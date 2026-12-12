@@ -1,0 +1,276 @@
+# VectorTrack El Oro
+
+Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
+
+## 1. La idea en breve
+
+Cada ovitrampa, punto crítico o vivienda intervenida tiene una etiqueta NFC (con QR de respaldo). El técnico la escanea con la app móvil, registra la inspección y el sistema la valida por firma y ubicación GPS. El panel web muestra el estado en el mapa y un modelo de IA, entrenado con datos reales del MSP y del clima, pronostica los casos semanales. Cada trampa es un UUID: NFC, QR y selección manual son solo canales para leer ese UUID.
+
+Este proyecto se presenta junto con la materia de bases de datos no estructuradas, por eso MongoDB y Redis son el núcleo de los datos y PostgreSQL queda para los maestros relacionales.
+
+## 2. Cómo se conecta todo
+
+```text
+   App móvil (Ionic + Angular)          Panel web (Angular)
+      Técnico / ciudadano                Supervisor / admin
+               |                                 |
+               +----------------+----------------+
+                                | HTTPS + WebSocket
+                         +------v------+
+                         | API Gateway |  JWT, rutas, límites
+                         +------+------+
+                                |
+   +-----------+-----------+----+------+------------+---------------+
+   |           |           |           |            |               |
+ auth-       tag-     inspection-    epi-          ml-        notification-
+ service    service     service     service      service         service
+ (Java)     (Node)      (Node)      (Java)       (Python)        (Node)
+   |           |           |           |            |               |
+Postgres    Postgres    MongoDB     MongoDB      MongoDB          Redis
+            +PostGIS    +GridFS
+   \______ bus de eventos: Redis Streams (consumer groups) ______/
+```
+
+### Flujo de una inspección
+
+- El técnico escanea la etiqueta. La app lee el UUID y la firma y captura GPS y hora. Sin señal, guarda en el teléfono y sincroniza después.
+- El gateway valida el JWT y enruta a **inspection-service**, que confirma con **tag-service** que la firma es válida y comprueba la geocerca en MongoDB.
+- Guarda el documento en MongoDB (foto en GridFS) y publica `inspection.created` en un Redis Stream.
+- **epi-service** recalcula indicadores con un aggregation pipeline. **ml-service** actualiza el riesgo. Redis actualiza el ranking y avisa al panel por Pub/Sub y WebSocket.
+
+## 3. Microservicios y lenguajes
+
+Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
+
+| Servicio | Lenguaje y framework | Responsabilidad | Datos |
+|---|---|---|---|
+| auth-service | **Java** + Spring Boot, Spring Security | Login, JWT, refresh tokens, roles (técnico, supervisor, admin, ciudadano). | PostgreSQL, sesiones en Redis |
+| tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered. | PostgreSQL + PostGIS |
+| inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
+| epi-service | **Java** + Spring Boot, Spring Data MongoDB | Casos semanales (MSP), indicadores por zona con aggregation pipelines, canal endémico. | MongoDB |
+| ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
+| notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y WebSocket) y notificaciones push. | Redis |
+
+### Cómo se comunican
+
+| Tipo | Mecanismo | Cuándo se usa |
+|---|---|---|
+| Síncrona | HTTP/REST (OpenAPI) | Cuando se necesita respuesta inmediata, por ejemplo validar una etiqueta. |
+| Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, forecast.updated, alert.raised. |
+| Tiempo real | Redis Pub/Sub + WebSocket | Alertas y cambios de estado hacia el panel web. |
+
+### Por qué cada lenguaje
+
+- **Java + Spring Boot** en autenticación y epidemiología: seguridad madura y lógica de negocio estricta.
+- **Node.js + NestJS** en captura y tiempo real: muchas peticiones pequeñas, WebSockets y el mismo TypeScript de las apps Angular.
+- **Python + FastAPI** en IA: todo el ecosistema de datos y ML vive ahí.
+
+## 4. Reparto de datos entre bases
+
+Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo le pregunta por su API o escucha sus eventos.
+
+| Base | Rol | Qué guarda |
+|---|---|---|
+| MongoDB | Núcleo de datos operativos y analíticos | Inspecciones, fotos (GridFS), series de tiempo (conteos, casos, clima), predicciones, auditoría y modelos de lectura (trampas, zonas). |
+| Redis | Tiempo real y velocidad | Eventos, caché, rankings, búsqueda geográfica rápida, sesiones, límites de peticiones. |
+| PostgreSQL + PostGIS | Maestros relacionales | Usuarios y roles, zonas, objetos de campo y etiquetas (datos de referencia, pocos y estables). |
+
+### Modelo relacional mínimo (PostgreSQL)
+
+```text
+usuario(id, nombre, rol, zona_id, activo)
+zona(id, nombre, parroquia, geom)                    -- polígono PostGIS
+objeto_campo(id UUID, tipo, nombre, zona_id,         -- OVITRAMPA | PUNTO_CRITICO | VIVIENDA
+             ubicacion geom, estado)
+etiqueta(id, objeto_id, canal, uid_fisico,           -- canal: NFC | QR
+         firma, bloqueada, activa)
+Relaciones:  zona 1-N objeto_campo 1-N etiqueta
+```
+
+### Cómo se enlazan sin compartir base
+
+- tag-service publica `tag.registered` cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colecciones `trampas` y `zonas`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
+- La inspección guarda solo el `objeto_id` (UUID), la zona y el id del técnico, en un documento autosuficiente.
+- epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` y agrega sobre su propia colección de conteos.
+
+## 5. MongoDB a fondo
+
+### Colecciones
+
+| Colección | Tipo | Contenido y decisión de modelado |
+|---|---|---|
+| inspecciones | Normal | Un documento por visita. El formulario va **embebido** (se lee siempre junto) y el objeto se **referencia** por UUID. |
+| trampas, zonas | Normal (lectura) | Copia de lectura con GeoJSON para consultas geográficas. Se actualiza por eventos. |
+| conteos_huevos | Time-series | Un punto por inspección de ovitrampa: huevos, trampa y zona como metadatos. |
+| casos_semanales, clima_semanal | Time-series | Datos del MSP y del clima para entrenar y mostrar la curva epidémica. |
+| predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
+| auditoria | Normal + TTL | Acciones relevantes; se borran solas a los 90 días. |
+| fs.files / fs.chunks | GridFS | Fotos de inspección. |
+
+### Documento de inspección
+
+```javascript
+{
+  "objeto_id": "uuid-de-la-trampa",  "tipo": "OVITRAMPA",
+  "zona_id": "z-machala-centro",     "tecnico_id": 12,
+  "canal": "NFC",  "timestamp": ISODate("2026-12-14T14:42:00Z"),
+  "gps": { "type": "Point", "coordinates": [-79.9554, -3.2581] },
+  "validacion": { "firma_ok": true, "en_geocerca": true },
+  "formulario": { "estado": "CON_AGUA", "huevos": 37, "paleta_cambiada": true },
+  "fotos": [ ObjectId("...") ],  "sincronizado": true
+}
+```
+
+### Índices
+
+```javascript
+db.inspecciones.createIndex({ gps: "2dsphere" })                      // geocerca y cercanía
+db.inspecciones.createIndex({ objeto_id: 1, timestamp: -1 })          // historial de una trampa
+db.inspecciones.createIndex({ zona_id: 1, timestamp: -1 })            // indicadores por zona
+db.inspecciones.createIndex({ timestamp: -1 },
+  { partialFilterExpression: { sincronizado: false } })               // pendientes de sincronizar
+db.auditoria.createIndex({ creado_en: 1 }, { expireAfterSeconds: 7776000 })   // TTL 90 días
+```
+
+Se mide cada índice con `explain("executionStats")` antes y después, y se anota el cambio (documentos examinados y tiempo).
+
+### Consultas y pipelines clave
+
+```javascript
+// Trampas a 30 m de la posición del técnico (geocerca)
+db.trampas.find({ ubicacion: { $near: {
+  $geometry: { type: "Point", coordinates: [-79.9554, -3.2581] },
+  $maxDistance: 30 } } })
+
+// Indicadores semanales por zona
+db.inspecciones.aggregate([
+  { $match: { tipo: "OVITRAMPA",
+              timestamp: { $gte: ISODate("2026-12-07"), $lt: ISODate("2026-12-14") } } },
+  { $group: { _id: "$zona_id",
+              visitadas: { $sum: 1 },
+              positivas: { $sum: { $cond: [{ $gt: ["$formulario.huevos", 0] }, 1, 0] } },
+              huevos:    { $sum: "$formulario.huevos" } } },
+  { $lookup: { from: "zonas", localField: "_id", foreignField: "_id", as: "zona" } },
+  { $sort: { huevos: -1 } }
+])
+
+// Actualizar sin reemplazar el documento
+db.inspecciones.updateOne({ _id: id },
+  { $set: { "formulario.estado": "SECA" }, $push: { fotos: fotoId } })
+```
+
+### Validación de esquema y time-series
+
+```javascript
+db.createCollection("inspecciones", { validator: { $jsonSchema: {
+  bsonType: "object",
+  required: ["objeto_id", "tecnico_id", "timestamp", "gps", "formulario"],
+  properties: {
+    canal: { enum: ["NFC", "QR", "MANUAL"] },
+    formulario: { bsonType: "object",
+                  properties: { huevos: { bsonType: "int", minimum: 0 } } } } } } })
+
+db.createCollection("conteos_huevos", { timeseries: {
+  timeField: "timestamp", metaField: "meta", granularity: "hours" } })
+```
+
+### Replica set y change streams
+
+- **Replica set de 3 nodos** en docker-compose (`--replSet rs0`): alta disponibilidad, elección de primario y lecturas de respaldo. Se demuestra apagando el primario y viendo que el sistema sigue.
+- **Change streams** (requieren replica set): inspection-service reacciona a cada inserción con `watch([{ $match: { operationType: "insert" } }])` para publicar el evento.
+- **Sharding y transacciones:** se explican y se justifican en el informe, sin implementarlos.
+
+## 6. Redis a fondo
+
+| Clave o estructura | Tipo | Uso |
+|---|---|---|
+| `sesion:{userId}` | Hash + TTL | Sesión y datos del usuario conectado. |
+| `ruta:{tecnicoId}:{fecha}` | Lista | Trampas pendientes del día para el técnico. |
+| `cache:indicadores:{zona}:{semana}` | String JSON + TTL | Indicadores del panel. Se invalidan al llegar una inspección nueva. |
+| `ranking:riesgo` | Sorted set | Zonas ordenadas por riesgo en tiempo real. |
+| `geo:trampas` | Geo | Trampas más cercanas al técnico, de forma instantánea. |
+| `eventos:inspecciones` | Stream + consumer groups | Bus de eventos entre servicios, con reintentos y confirmaciones. |
+| `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
+| `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
+| `cumplimiento:{fecha}` | Bitmap | Qué técnicos completaron su ruta (un bit por técnico). |
+| `activos:{semana}` | HyperLogLog | Conteo aproximado de técnicos activos únicos. |
+
+### Comandos de referencia
+
+```redis
+SET cache:indicadores:machala-centro:2026-50 "{...}" EX 300
+ZADD ranking:riesgo 0.82 "machala-centro"
+ZREVRANGE ranking:riesgo 0 4 WITHSCORES
+GEOADD geo:trampas -79.9554 -3.2581 "uuid-trampa"
+GEOSEARCH geo:trampas FROMLONLAT -79.9554 -3.2581 BYRADIUS 200 m ASC
+
+XADD eventos:inspecciones * objeto_id uuid zona z-machala-centro huevos 37
+XGROUP CREATE eventos:inspecciones epi-service $ MKSTREAM
+XREADGROUP GROUP epi-service worker1 COUNT 10 BLOCK 5000 STREAMS eventos:inspecciones >
+XACK eventos:inspecciones epi-service <id>
+
+SETBIT cumplimiento:2026-12-14 12 1                  BITCOUNT cumplimiento:2026-12-14
+PFADD activos:2026-50 12                             PFCOUNT activos:2026-50
+```
+
+### Persistencia
+
+- AOF con `appendfsync everysec` más instantáneas RDB. Se prueba reiniciando el contenedor y verificando que el stream y el ranking siguen.
+- Los consumer groups permiten que, si un servicio cae, los eventos pendientes se reprocesen al volver (comando `XPENDING`).
+
+## 7. Cobertura NoSQL y evidencias
+
+Cada característica se usa donde el dato lo pide, y cada una deja una evidencia para entregar en la materia.
+
+| Característica | Dónde se usa | Evidencia |
+|---|---|---|
+| Modelado embebido vs referenciado | inspecciones | Diagrama de colecciones y justificación. |
+| CRUD con operadores | Registrar y corregir inspecciones | Consultas ejecutadas con resultados. |
+| Índices simples, compuestos, parciales, TTL | inspecciones, auditoria | explain() antes y después. |
+| Índice 2dsphere y consultas geográficas | Geocerca, trampas cercanas | Consulta con resultado y mapa. |
+| Aggregation pipeline | Indicadores por zona, ranking | Pipeline comentado etapa por etapa. |
+| Validación de esquema | inspecciones | Intento de inserción inválida rechazada. |
+| Time-series | conteos_huevos, casos, clima | Consultas por rango de fechas. |
+| GridFS y change streams | Fotos y publicación de eventos | Subida de foto y evento disparado. |
+| Replica set | docker-compose de 3 nodos | Prueba de caída del primario. |
+| Estructuras de Redis (hash, lista, sorted set, geo) | Sesiones, ruta, ranking, cercanía | Comandos con resultados. |
+| Caché con TTL | Indicadores del panel | Tiempos con y sin caché. |
+| Streams, consumer groups, Pub/Sub | Eventos y alertas | Mensaje enviado, confirmado y reprocesado. |
+| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway | Resultados de cada comando. |
+| Persistencia AOF y RDB | Contenedor Redis | Reinicio sin pérdida de datos. |
+
+Medición recomendada: una tabla comparativa con tiempos de la misma consulta con y sin índice, con y sin caché, y tiempo de recuperación tras la caída del primario.
+
+## 8. NFC, IA y aplicaciones
+
+- **NFC:** etiqueta NTAG213/215 con NDEF (URL corta con UUID y firma HMAC), bloqueada en solo lectura. El backend valida firma, geocerca (GPS a unos 30 m) y marca de tiempo. El QR usa el mismo contenido y sirve de respaldo.
+- **Plan de 5 etiquetas:** 2 ovitrampas, 1 punto crítico, 1 vivienda y 1 de pruebas (sin bloquear hasta el final).
+- **IA:** pronóstico semanal a 1 a 4 semanas (Gradient Boosting o Random Forest con rezagos de casos, lluvia y temperatura) y detección de anomalías, entrenados con datos reales del MSP, OpenDengue e INAMHI/CHIRPS. Validación temporal y MAE/RMSE frente a una línea base. Los datos de inspección simulados se declaran como tales.
+- **Móvil:** Ionic + Angular + Capacitor, con ruta del día, escaneo NFC/QR, formularios, fotos y modo offline.
+- **Web:** Angular + Leaflet, con mapa de trampas, curva epidémica con pronóstico, alertas y gestión de etiquetas.
+
+## 9. Tecnologías que se pueden sumar
+
+| Tecnología | Qué aporta | Cuándo conviene |
+|---|---|---|
+| GitHub Actions, JUnit, Jest, pytest | Compilar y probar cada cambio. | Al tener 2 o 3 servicios. |
+| Prometheus + Grafana | Salud, latencia y errores de cada servicio. | Con todos los servicios arriba. |
+| OpenAPI / Swagger | Contratos de API visibles. | Desde el primer endpoint. |
+| RabbitMQ o Kafka | Mensajería más robusta que Redis Streams. | Para mostrar mensajería avanzada. |
+| Keycloak | Login centralizado y OAuth2. | Si quieren un SSO real. |
+| Go o Kotlin (servicio extra) | Un cuarto lenguaje, por ejemplo para reportes. | Si quieren más variedad. |
+| Kubernetes (k3s) y un VPS | Escalado y puesta en línea. | Al final, como mejora. |
+| MLflow, modelos de imágenes | Experimentos y clasificación de fotos de criaderos. | Fase 2 de IA. |
+
+### Orden de construcción
+
+| Fase | Contenido |
+|---|---|
+| 1 | Repositorio y docker-compose con MongoDB (replica set), Redis (persistente) y PostgreSQL. auth-service (Java). Login de punta a punta. |
+| 2 | tag-service e inspection-service (Node) con QR. Colecciones, validación de esquema e índices. Formulario móvil y modo offline. |
+| 3 | Datos reales en colecciones time-series, notebook y ml-service (Python). Pronóstico con línea base. |
+| 4 | epi-service (Java) con aggregation pipelines, eventos con Redis Streams y panel web con mapa y pronóstico. |
+| 5 | NFC real, firma HMAC, geocerca, GridFS, change streams y notificaciones en tiempo real. |
+| 6 | Mediciones NoSQL (explain, caché, replica set), observabilidad, CI y documentación. |
+
+Las cifras epidemiológicas citadas por prensa local conviene contrastarlas con la gaceta del MSP antes de la defensa.
