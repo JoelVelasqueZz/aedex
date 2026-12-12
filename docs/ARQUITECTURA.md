@@ -91,7 +91,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 ### Cómo se enlazan sin compartir base
 
-- tag-service publica `tag.registered` (con `objeto_id`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que incluye `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
+- tag-service publica `tag.registered` (con `objeto_id`, `tipo` [`OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`], `estado`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que guarda `tipo`, `estado` y `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
 - La inspección guarda solo el `objeto_id` (UUID), la zona (tomada de la trampa) y el id del técnico, en un documento autosuficiente.
 - epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` (con `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`) y agrega sobre su propia colección `conteos_huevos`.
 - tag-service publica `zona.updated`; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
@@ -111,7 +111,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 | Colección | Tipo | Contenido y decisión de modelado |
 |---|---|---|
 | inspecciones | Normal | Un documento por visita. El formulario va **embebido** (se lee siempre junto) y el objeto se **referencia** por UUID. |
-| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
+| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
 | conteos_huevos | Time-series | Un punto por inspección de ovitrampa: huevos, trampa y zona como metadatos. |
 | casos_semanales, clima_semanal | Time-series | Datos del MSP y del clima para entrenar y mostrar la curva epidémica. |
