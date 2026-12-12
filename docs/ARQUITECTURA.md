@@ -2,6 +2,8 @@
 
 Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
 
+> Este documento corrige al PDF original en dos puntos: el dueño de los datos de `epi-service` (secciones 3 a 6) y el índice `2dsphere` de `trampas` (sección 5).
+
 ## 1. La idea en breve
 
 Cada ovitrampa, punto crítico o vivienda intervenida tiene una etiqueta NFC (con QR de respaldo). El técnico la escanea con la app móvil, registra la inspección y el sistema la valida por firma y ubicación GPS. El panel web muestra el estado en el mapa y un modelo de IA, entrenado con datos reales del MSP y del clima, pronostica los casos semanales. Cada trampa es un UUID: NFC, QR y selección manual son solo canales para leer ese UUID.
@@ -45,7 +47,7 @@ Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
 | Servicio | Lenguaje y framework | Responsabilidad | Datos |
 |---|---|---|---|
 | auth-service | **Java** + Spring Boot, Spring Security | Login, JWT, refresh tokens, roles (técnico, supervisor, admin, ciudadano). | PostgreSQL, sesiones en Redis |
-| tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered. | PostgreSQL + PostGIS |
+| tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered y zona.updated. | PostgreSQL + PostGIS |
 | inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
 | epi-service | **Java** + Spring Boot, Spring Data MongoDB | Casos semanales (MSP), indicadores por zona con aggregation pipelines, canal endémico. | MongoDB |
 | ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
@@ -56,7 +58,7 @@ Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
 | Tipo | Mecanismo | Cuándo se usa |
 |---|---|---|
 | Síncrona | HTTP/REST (OpenAPI) | Cuando se necesita respuesta inmediata, por ejemplo validar una etiqueta. |
-| Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, forecast.updated, alert.raised. |
+| Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, zona.updated, forecast.updated, alert.raised. |
 | Tiempo real | Redis Pub/Sub + WebSocket | Alertas y cambios de estado hacia el panel web. |
 
 ### Por qué cada lenguaje
@@ -91,7 +93,16 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 - tag-service publica `tag.registered` cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colecciones `trampas` y `zonas`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
 - La inspección guarda solo el `objeto_id` (UUID), la zona y el id del técnico, en un documento autosuficiente.
-- epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` y agrega sobre su propia colección de conteos.
+- epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` (con `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`) y agrega sobre su propia colección `conteos_huevos`.
+- tag-service publica `zona.updated`; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
+
+### Dueño de cada colección
+
+| Servicio | Colecciones de MongoDB |
+|---|---|
+| inspection-service | `inspecciones`, `trampas`, `zonas` (su copia de lectura), `fs.files` / `fs.chunks` |
+| epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
+| ml-service | `predicciones` |
 
 ## 5. MongoDB a fondo
 
@@ -129,6 +140,7 @@ db.inspecciones.createIndex({ objeto_id: 1, timestamp: -1 })          // histori
 db.inspecciones.createIndex({ zona_id: 1, timestamp: -1 })            // indicadores por zona
 db.inspecciones.createIndex({ timestamp: -1 },
   { partialFilterExpression: { sincronizado: false } })               // pendientes de sincronizar
+db.trampas.createIndex({ ubicacion: "2dsphere" })                     // para $near en trampas cercanas
 db.auditoria.createIndex({ creado_en: 1 }, { expireAfterSeconds: 7776000 })   // TTL 90 días
 ```
 
@@ -142,14 +154,13 @@ db.trampas.find({ ubicacion: { $near: {
   $geometry: { type: "Point", coordinates: [-79.9554, -3.2581] },
   $maxDistance: 30 } } })
 
-// Indicadores semanales por zona
-db.inspecciones.aggregate([
-  { $match: { tipo: "OVITRAMPA",
-              timestamp: { $gte: ISODate("2026-12-07"), $lt: ISODate("2026-12-14") } } },
-  { $group: { _id: "$zona_id",
+// Indicadores semanales por zona (epi-service; conteos_huevos solo tiene ovitrampas)
+db.conteos_huevos.aggregate([
+  { $match: { timestamp: { $gte: ISODate("2026-12-07"), $lt: ISODate("2026-12-14") } } },
+  { $group: { _id: "$meta.zona_id",
               visitadas: { $sum: 1 },
-              positivas: { $sum: { $cond: [{ $gt: ["$formulario.huevos", 0] }, 1, 0] } },
-              huevos:    { $sum: "$formulario.huevos" } } },
+              positivas: { $sum: { $cond: [{ $gt: ["$huevos", 0] }, 1, 0] } },
+              huevos:    { $sum: "$huevos" } } },
   { $lookup: { from: "zonas", localField: "_id", foreignField: "_id", as: "zona" } },
   { $sort: { huevos: -1 } }
 ])
@@ -204,7 +215,7 @@ ZREVRANGE ranking:riesgo 0 4 WITHSCORES
 GEOADD geo:trampas -79.9554 -3.2581 "uuid-trampa"
 GEOSEARCH geo:trampas FROMLONLAT -79.9554 -3.2581 BYRADIUS 200 m ASC
 
-XADD eventos:inspecciones * objeto_id uuid zona z-machala-centro huevos 37
+XADD eventos:inspecciones * objeto_id uuid zona_id z-machala-centro tipo OVITRAMPA huevos 37 timestamp 2026-12-14T14:42:00Z
 XGROUP CREATE eventos:inspecciones epi-service $ MKSTREAM
 XREADGROUP GROUP epi-service worker1 COUNT 10 BLOCK 5000 STREAMS eventos:inspecciones >
 XACK eventos:inspecciones epi-service <id>

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Por ahora solo hay documentación: no existen código, servicios ni comandos de build, lint o pruebas. Cuando se creen, añadir aquí los comandos reales, incluido cómo correr una sola prueba.
 
-[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (transcripción fiel del PDF que está en `docs/`). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
+[docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
 En la materia de bases de datos no estructuradas, MongoDB y Redis son el núcleo de los datos y cada característica NoSQL debe dejar una evidencia entregable (sección 7).
 
@@ -28,8 +28,9 @@ Bases: MongoDB (replica set), Redis (Streams, caché, geo) y PostgreSQL + PostGI
 Reglas que atraviesan todos los servicios:
 
 - Cada servicio es dueño de sus datos: ninguno lee la base de otro; usa su API o sus eventos. Se comunican por eventos en Redis Streams; REST (OpenAPI) solo si hace falta respuesta inmediata.
-- Los eventos asíncronos (`inspection.created`, `tag.registered`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
+- Los eventos asíncronos (`inspection.created`, `tag.registered`, `zona.updated`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
 - PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` mantiene en MongoDB una copia de lectura (`trampas`, `zonas`, GeoJSON) a partir de `tag.registered`.
+- `epi-service` es dueño de `conteos_huevos`, `casos_semanales`, `clima_semanal` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones`.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.
 - MongoDB corre como replica set de 3 nodos (`rs0`); los change streams lo requieren. Sharding y transacciones solo se explican en el informe, no se implementan.
@@ -41,13 +42,6 @@ Reglas que atraviesan todos los servicios:
 - Todo corre con docker-compose y solo con herramientas gratuitas.
 - Cada servicio lleva Dockerfile, README breve y pruebas básicas.
 - Cada cambio termina explicando cómo probarlo.
-
-## Puntos abiertos del documento
-
-Confirmar con el usuario antes de implementarlos:
-
-- El pipeline "Indicadores semanales por zona" usa `db.inspecciones` y `zonas` (de `inspection-service`), pero la sección 4 dice que `epi-service` agrega sobre su propia colección de conteos.
-- `$near` sobre `trampas.ubicacion` requiere un índice `2dsphere` que la lista de índices no incluye.
 
 ## Configuración
 
