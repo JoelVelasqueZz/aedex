@@ -1,0 +1,5 @@
+# Binarios: sin conversión de fin de línea
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jar binary
