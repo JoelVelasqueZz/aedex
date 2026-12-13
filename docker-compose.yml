@@ -168,6 +168,7 @@ services:
       PORT: 3000
       INSPECTION_MONGO_URI: ${INSPECTION_MONGO_URI:-mongodb://mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0}
       INSPECTION_DB_NAME: ${INSPECTION_DB_NAME:-inspection_db}
+      GEOLAB_DB_NAME: ${GEOLAB_DB_NAME:-vectortrack_geolab}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}

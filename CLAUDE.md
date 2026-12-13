@@ -29,6 +29,8 @@ docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:
 cd apps/mobile; npm install; npx ionic serve
 # copiar la web al proyecto Android (desde la raíz; antes, ng build)
 docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
+# sembrar la geobase simulada (base vectortrack_geolab; idempotente)
+docker compose exec inspection-service node dist/geolab/sembrar.js
 # recorrido de punta a punta con datos de demostración
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 ```
@@ -57,6 +59,7 @@ Reglas que atraviesan todos los servicios:
 - Cada servicio es dueño de sus datos: ninguno lee la base de otro; usa su API o sus eventos. Se comunican por eventos en Redis Streams; REST (OpenAPI) solo si hace falta respuesta inmediata.
 - Los eventos asíncronos (`inspection.created`, `tag.registered`, `zona.updated`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
 - PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`.
+- `inspection-service` también es dueño de `vectortrack_geolab`, una base aparte con datos geográficos **simulados** (barrios, viviendas, ovitrampas, focos) para la evidencia de consultas 2dsphere; no alimenta la operación.
 - `epi-service` es dueño de `conteos_huevos`, `casos_semanales`, `clima_semanal` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones`.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.

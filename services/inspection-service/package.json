@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "geolab:sembrar": "npm run build && node dist/geolab/sembrar.js",
     "test": "jest --runInBand",
     "test:unit": "jest src"
   },

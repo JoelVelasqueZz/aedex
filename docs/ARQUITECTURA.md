@@ -105,6 +105,8 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 | epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones` |
 
+Aparte, inspection-service es dueño de la base `vectortrack_geolab` (`barrios`, `viviendas`, `ovitrampas`, `focos`): un laboratorio geográfico con datos **simulados** para las evidencias de índices y consultas 2dsphere. No alimenta la operación ni se comparte con otros servicios.
+
 ## 5. MongoDB a fondo
 
 ### Colecciones

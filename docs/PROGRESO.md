@@ -37,6 +37,17 @@ Hechos H1 (tema Sistema/Claro/Oscuro aplicado antes del primer pintado), H2 (pan
 - 128 pruebas de Vitest y 4 del proxy; `ng build` sin avisos. Capturas en `docs/capturas/fase3d/`.
 - **Sin probar:** compilar el APK y el plugin Java de ajustes del sistema; en un teléfono, la barra de estado, el botón de permisos, la vibración, «Solo Wi-Fi», el tema del sistema en el WebView y la pantalla de arranque en oscuro; la preferencia «reducir movimiento» de un sistema real (sí con pruebas); en pantalla, el error «No se pudo cargar la ruta».
 
+## Fase 3b: geobase con MongoDB (datos simulados)
+
+Se hizo después de la 3d. Base aparte `vectortrack_geolab`; detalle en el [README de inspection-service](../services/inspection-service/README.md#geobase-datos-simulados) y evidencia en [evidencias/geobase.md](evidencias/geobase.md).
+
+Hechos H1 (colecciones con `$jsonSchema` y siembra reproducible), H2 (índices 2dsphere y consultas), H3 (`explain` sin y con índice), H4 (`/api/geolab/…` y GeoJSON) y H5 (pruebas). inspection-service: 62 pruebas (38 anteriores y 24 nuevas).
+
+- Todo es **simulado**: los barrios son polígonos dibujados a mano, no límites oficiales.
+- `barrio_id` se calcula al sembrar con `$geoIntersects`; el índice `{barrio_id:1}` sirve a las consultas por barrio y **no** mejora la densidad, que lee todos los documentos.
+- `area_km2` es una aproximación válida para una zona pequeña.
+- **Sin probar:** el GeoJSON en la app o en un panel web (el panel no existe), la siembra con `npm run geolab:sembrar` fuera de Docker, y el arranque desde cero con volúmenes vacíos. Con pocos cientos de documentos los tiempos son casi 0 ms; la diferencia en tiempo solo se ve en la copia x100.
+
 ## Decisiones tomadas
 
 - `_id` de la inspección = UUID del cliente (idempotencia: 201 nueva, 200 reenvío).

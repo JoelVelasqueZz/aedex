@@ -46,6 +46,31 @@ La foto es JPEG, PNG o WebP de hasta 5 MB; se comprueban sus primeros bytes y de
 
 El canal `MANUAL` no lleva firma (`validacion.firma_ok: false`, `manual: true`), pero sí exige geocerca.
 
+## Geobase (datos simulados)
+
+Laboratorio geográfico en una base aparte, `vectortrack_geolab`, del mismo replica set. **Todo es simulado** (`source: "SIMULADO"`): 5 barrios de Machala con polígonos aproximados dibujados a mano (no son límites oficiales), 300 viviendas, 25 ovitrampas y 12 focos (ovitrampas positivas con fecha y huevos). No lee ni escribe `inspection_db`.
+
+Al arrancar, el servicio crea las colecciones con su `$jsonSchema` y sus índices, pero no siembra. Con el stack arriba:
+
+```powershell
+docker compose exec inspection-service node dist/geolab/sembrar.js
+```
+
+La siembra es idempotente (semilla y `_id` fijos) y, antes de escribir, comprueba en MongoDB que los barrios no se toquen y que cada punto caiga en exactamente uno; si no, aborta sin cambiar nada. `area_km2` es una aproximación (proyección equirectangular local), válida para una zona pequeña como Machala; no es un cálculo geodésico.
+
+Solo lectura, mismo JWT y roles. Las respuestas llevan `simulado: true`, `source` y `aviso` (las JSON, además, `datos`).
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /api/geolab/ovitrampas/cercanas?lng=&lat=&limite=&radio=` | Ovitrampas más cercanas con `distancia_m` (`$geoNear`; 5 por defecto). |
+| `GET /api/geolab/focos/:id/viviendas?radio=` | Viviendas a visitar alrededor de un foco (200 m por defecto, máximo 1000). |
+| `GET /api/geolab/intervencion?radio=` | Lo mismo para los 12 focos, con las viviendas únicas y las repetidas. |
+| `GET /api/geolab/barrios/densidad` | Focos por barrio, por km² y por 100 viviendas. |
+| `GET /api/geolab/barrios/en-punto?lng=&lat=` | Barrio que contiene el punto (`$geoIntersects`), o `datos: null`. |
+| `GET /api/geolab/geojson?capas=barrios,viviendas,ovitrampas,focos` | `FeatureCollection` para `L.geoJSON()` de Leaflet (todas las capas por defecto). |
+
+Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evidencias/geobase.md).
+
 ## Eventos
 
 - Consume `eventos:tags` (grupo `inspection-service`, desde el inicio del stream) y mantiene `trampas`. Confirma con `XACK` después de guardar; lo que falla se reclama con `XAUTOCLAIM` y a la quinta entrega va a `eventos:tags:dlq`.
@@ -53,7 +78,7 @@ El canal `MANUAL` no lleva firma (`validacion.firma_ok: false`, `manual: true`),
 
 ## Variables de entorno
 
-`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7). Ver `.env.example`.
+`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7). Ver `.env.example`.
 
 ## Limitaciones
 

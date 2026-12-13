@@ -80,13 +80,17 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
   auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
 };
 
+export type Indices = Record<string, [IndexSpecification, CreateIndexesOptions?][]>;
+
 /** Crea (o actualiza) las colecciones con su $jsonSchema y sus índices. Idempotente. */
-export async function prepararEsquema(db: Db): Promise<void> {
+export const prepararEsquema = (db: Db): Promise<void> => aplicarEsquema(db, VALIDADORES, INDICES);
+
+export async function aplicarEsquema(db: Db, validadores: Record<string, Document>, indices: Indices): Promise<void> {
   const existentes = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
-  for (const [nombre, schema] of Object.entries(VALIDADORES)) {
+  for (const [nombre, schema] of Object.entries(validadores)) {
     const opciones = { validator: { $jsonSchema: schema }, validationAction: 'error' as const };
     if (existentes.has(nombre)) await db.command({ collMod: nombre, ...opciones });
     else await db.createCollection(nombre, opciones);
-    for (const [clave, extra] of INDICES[nombre]) await db.collection(nombre).createIndex(clave, extra);
+    for (const [clave, extra] of indices[nombre]) await db.collection(nombre).createIndex(clave, extra);
   }
 }

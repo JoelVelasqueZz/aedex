@@ -4,6 +4,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { JwtRolesGuard } from './auth/jwt-roles.guard';
 import { CONFIG, Config, cargarConfig } from './config';
 import { PublicadorInspecciones } from './eventos/publicador';
+import { GeolabController } from './geolab/geolab.controller';
+import { GeolabService } from './geolab/geolab.service';
 import { HealthController } from './health';
 import { AuditoriaService } from './inspecciones/auditoria';
 import { InspeccionesController } from './inspecciones/inspecciones.controller';
@@ -22,7 +24,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
       }),
     }),
   ],
-  controllers: [HealthController, TrampasController, InspeccionesController],
+  controllers: [HealthController, TrampasController, InspeccionesController, GeolabController],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
     { provide: BaseDatos, useFactory: (c: Config) => BaseDatos.conectar(c), inject: [CONFIG] },
@@ -33,6 +35,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     VerificadorEtiquetas,
     InspeccionesService,
     PublicadorInspecciones,
+    GeolabService,
   ],
 })
 export class AppModule {}

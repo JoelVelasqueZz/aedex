@@ -15,6 +15,7 @@ export const bearer = (rol: string, sub = '7') => `Bearer ${jwt.sign({ sub, emai
 export interface Entorno {
   redis: Redis;
   db: Db;
+  geolab: Db;
   /** Levanta la aplicación contra los contenedores; `extra` sobrescribe variables. */
   iniciar(extra?: Record<string, string>): Promise<INestApplication>;
   cerrar(): Promise<void>;
@@ -31,6 +32,7 @@ export async function crearEntorno(): Promise<Entorno> {
   Object.assign(process.env, {
     INSPECTION_MONGO_URI: uri,
     INSPECTION_DB_NAME: 'inspection_db',
+    GEOLAB_DB_NAME: 'vectortrack_geolab',
     REDIS_HOST: redisC.getHost(),
     REDIS_PORT: String(redisC.getMappedPort(6379)),
     REDIS_PASSWORD: '',
@@ -40,6 +42,7 @@ export async function crearEntorno(): Promise<Entorno> {
   return {
     redis,
     db: cliente.db('inspection_db'),
+    geolab: cliente.db('vectortrack_geolab'),
     async iniciar(extra = {}) {
       Object.assign(process.env, extra);
       const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();

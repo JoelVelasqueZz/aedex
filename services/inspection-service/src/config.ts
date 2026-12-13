@@ -2,7 +2,8 @@ export const CONFIG = Symbol('CONFIG');
 
 export interface Config {
   port: number;
-  mongo: { uri: string; base: string };
+  /** `geolab` es la base del laboratorio geográfico (datos simulados). */
+  mongo: { uri: string; base: string; geolab: string };
   redis: { host: string; port: number; clave?: string };
   jwtSecret: string;
   /** URL de tag-service, para verificar la firma de las etiquetas. */
@@ -29,9 +30,13 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const jwtSecret = requerida('JWT_SECRET');
   if (Buffer.byteLength(jwtSecret, 'utf8') < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
 
+  const base = env.INSPECTION_DB_NAME || 'inspection_db';
+  const geolab = env.GEOLAB_DB_NAME || 'vectortrack_geolab';
+  if (geolab === base) throw new Error('GEOLAB_DB_NAME no puede ser la base de inspecciones');
+
   return {
     port: numero('PORT', 3000),
-    mongo: { uri: requerida('INSPECTION_MONGO_URI'), base: env.INSPECTION_DB_NAME || 'inspection_db' },
+    mongo: { uri: requerida('INSPECTION_MONGO_URI'), base, geolab },
     redis: {
       host: env.REDIS_HOST || 'localhost',
       port: numero('REDIS_PORT', 6380),
