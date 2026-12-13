@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { mensajeError } from './mensajes';
 
 /** El navegador no entrega un Error: es un objeto con `code` y `message`. */
@@ -5,7 +6,7 @@ const errorGps = (code: number) => ({ code, message: 'User denied Geolocation' }
 
 describe('mensajeError', () => {
   it('explica que el permiso de ubicación está denegado', () => {
-    expect(mensajeError(errorGps(1))).toBe('el permiso está denegado. Actívelo en los ajustes del navegador o del teléfono');
+    expect(mensajeError(errorGps(1))).toBe('el permiso está denegado; revísalo en Perfil, Ajustes, Permisos');
   });
 
   it('explica que no hay señal de ubicación', () => {
@@ -13,7 +14,7 @@ describe('mensajeError', () => {
   });
 
   it('explica que la ubicación tardó demasiado', () => {
-    expect(mensajeError(errorGps(3))).toBe('se agotó el tiempo de espera; pruebe de nuevo a cielo abierto');
+    expect(mensajeError(errorGps(3))).toBe('tardó demasiado; prueba de nuevo a cielo abierto');
   });
 
   it('usa el mensaje de un objeto que no es Error', () => {
@@ -29,4 +30,14 @@ describe('mensajeError con la cámara', () => {
     ['NotFoundError', 'No se encontró ninguna cámara en este equipo.'],
     ['NotReadableError', 'Otra aplicación está usando la cámara. Ciérrala y vuelve a intentar.'],
   ])('explica %s en español y qué hacer', (nombre, texto) => expect(fallo(nombre)).toBe(texto));
+});
+
+describe('mensajeError con el servidor', () => {
+  const http = (status: number, error: unknown = null) => mensajeError(new HttpErrorResponse({ status, error }));
+
+  it('sin conexión, un fallo del servidor o su propio mensaje', () => {
+    expect(http(0)).toBe('No hay conexión con el servidor');
+    expect(http(503)).toBe('El servidor tuvo un problema. Inténtalo más tarde');
+    expect(http(409, { message: 'La trampa está en estado INACTIVO' })).toBe('La trampa está en estado INACTIVO');
+  });
 });

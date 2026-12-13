@@ -2,9 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 /** Códigos de GeolocationPositionError, que no es un Error. */
 const UBICACION: Record<number, string> = {
-  1: 'el permiso está denegado. Actívelo en los ajustes del navegador o del teléfono',
+  1: 'el permiso está denegado; revísalo en Perfil, Ajustes, Permisos',
   2: 'el GPS no está disponible',
-  3: 'se agotó el tiempo de espera; pruebe de nuevo a cielo abierto',
+  3: 'tardó demasiado; prueba de nuevo a cielo abierto',
 };
 
 /** Fallos de getUserMedia, por nombre de la excepción. */
@@ -18,6 +18,7 @@ const CAMARA: Record<string, string> = {
 export function mensajeError(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0) return 'No hay conexión con el servidor';
+    if (e.status >= 500 && !e.error?.message) return 'El servidor tuvo un problema. Inténtalo más tarde';
     const m = e.error?.message ?? e.error?.detail;
     if (m) return Array.isArray(m) ? m.join('. ') : String(m);
     return `El servidor respondió ${e.status}`;

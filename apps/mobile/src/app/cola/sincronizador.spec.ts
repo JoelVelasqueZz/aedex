@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
+import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing';
 import { ApiInspecciones } from './api-inspecciones';
@@ -153,5 +154,20 @@ describe('cola y sincronizador', () => {
     enviar.mockRejectedValueOnce(error(422));
     await sincronizador.sincronizar();
     expect(sincronizador.fallo()).toBe('rechazo');
+  });
+
+  it('con «Solo Wi-Fi» y datos móviles espera; a mano envía igual', async () => {
+    const red = TestBed.inject(Red);
+    const retiene = vi.spyOn(red, 'retieneEnvio').mockResolvedValue(true);
+    await cola.agregar(nueva('a'));
+    await sincronizador.sincronizar();
+    expect(enviar).not.toHaveBeenCalled();
+    expect(sincronizador.pendientes()).toBe(1);
+    expect(sincronizador.fallo()).toBeNull();
+
+    await sincronizador.sincronizar({ forzar: true });
+    expect(enviar).toHaveBeenCalledTimes(1);
+    expect(await ids()).toEqual([]);
+    retiene.mockRestore();
   });
 });

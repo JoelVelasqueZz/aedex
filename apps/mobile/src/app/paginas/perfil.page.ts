@@ -1,29 +1,30 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToggle, IonToolbar } from '@ionic/angular';
+import { Router, RouterLink } from '@angular/router';
+import { IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { logOutOutline } from 'ionicons/icons';
-import { Sincronizador } from '../cola/sincronizador';
+import { chevronForward, logOutOutline, settingsOutline } from 'ionicons/icons';
 import { FranjaSync } from '../componentes/franja-sync';
-import { Demo, OpcionDemo } from '../core/demo';
+import { Demo } from '../core/demo';
 import { Sesion } from '../core/sesion';
 
 const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración' };
 
 @Component({
   selector: 'app-perfil',
-  imports: [FranjaSync, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToggle, IonToolbar],
+  imports: [FranjaSync, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
   styles: `
     .usuario { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
     .inicial { width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center;
       background: var(--vt-acento-fondo); color: var(--vt-acento-texto); font-size: 24px; font-weight: 700; }
     h2 { margin: 0 0 var(--vt-e1); font-size: var(--vt-cuerpo); font-weight: 600; overflow-wrap: anywhere; }
     p { margin: 0; }
-    h3 { margin: var(--vt-e3) 0 var(--vt-e1); font-size: var(--vt-cuerpo); font-weight: 700; }
-    .demo { padding-block: var(--vt-e1); margin-bottom: var(--vt-e3); }
-    ion-toggle { width: 100%; min-height: 64px; font-weight: 600; }
-    ion-toggle span { display: block; white-space: normal; font-weight: 400; font-size: var(--vt-aux); }
-    .nota { margin: var(--vt-e2) var(--vt-e1) 0; font-size: var(--vt-aux); }
+    .ajustes { display: flex; align-items: center; gap: var(--vt-e2); width: 100%; min-height: 72px;
+      margin-bottom: var(--vt-e3); color: inherit; font: inherit; text-align: start; text-decoration: none; }
+    .ajustes > ion-icon:first-child { flex: none; font-size: 28px; color: var(--vt-acento-texto); }
+    .ajustes span { flex: 1; }
+    .ajustes strong { display: block; margin-bottom: 2px; }
+    .ajustes small { display: block; font-size: var(--vt-aux); line-height: 1.4; }
+    .nota { margin: var(--vt-e2) 0 0; font-size: var(--vt-aux); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -38,17 +39,14 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
             <p class="vt-suave">{{ rol() }}</p>
           </div>
         </section>
-        <h3>Modo demostración</h3>
-        <section class="vt-tarjeta demo">
-          <ion-toggle [checked]="demo.datos()" (ionChange)="cambiar('datos', $event.detail.checked)">
-            Datos de demostración
-            <span class="vt-suave">12 trampas simuladas. No se envían al servidor.</span>
-          </ion-toggle>
-          <ion-toggle [checked]="demo.sinSenal()" (ionChange)="cambiar('sinSenal', $event.detail.checked)">
-            Simular sin señal
-            <span class="vt-suave">Lo que guardes se queda en la cola.</span>
-          </ion-toggle>
-        </section>
+        <a class="vt-tarjeta ajustes" routerLink="/ajustes">
+          <ion-icon name="settings-outline" aria-hidden="true" />
+          <span>
+            <strong>Ajustes</strong>
+            <small class="vt-suave">{{ resumen() }}</small>
+          </span>
+          <ion-icon class="vt-suave" name="chevron-forward" aria-hidden="true" />
+        </a>
         <ion-button expand="block" fill="outline" (click)="salir()">
           <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
           Cerrar sesión
@@ -62,19 +60,15 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 export class PerfilPage {
   readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  readonly demo = inject(Demo);
-  private readonly sincronizador = inject(Sincronizador);
+  private readonly demo = inject(Demo);
   readonly inicial = computed(() => (this.sesion.usuario()?.email[0] ?? '?').toUpperCase());
   readonly rol = computed(() => ROLES[this.sesion.usuario()?.rol ?? ''] ?? '');
+  readonly resumen = computed(() =>
+    this.demo.datos() ? 'Modo demostración activo' : 'Apariencia, texto, sincronización, permisos y más',
+  );
 
   constructor() {
-    addIcons({ logOutOutline });
-  }
-
-  async cambiar(opcion: OpcionDemo, valor: boolean): Promise<void> {
-    await this.demo.poner(opcion, valor);
-    // Al «recuperar la señal» se envía lo que esperaba
-    if (opcion === 'sinSenal' && !valor) await this.sincronizador.sincronizar();
+    addIcons({ chevronForward, logOutOutline, settingsOutline });
   }
 
   async salir(): Promise<void> {

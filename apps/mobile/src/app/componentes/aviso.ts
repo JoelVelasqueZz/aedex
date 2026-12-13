@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning } from 'ionicons/icons';
+import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning, wifiOutline } from 'ionicons/icons';
 
 /** Error o estado: tarjeta con icono y texto. Va dentro de `app-flotantes` para no empujar el contenido. */
 @Component({
@@ -32,6 +32,6 @@ export class Aviso {
   readonly cerrar = output<void>();
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning });
+    addIcons({ alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning, wifiOutline });
   }
 }

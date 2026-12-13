@@ -102,8 +102,9 @@ export class PendientesPage {
     this.cargado.set(true);
   }
 
+  /** A mano envía aunque el ajuste diga «Solo con Wi-Fi». */
   async sincronizar(): Promise<void> {
-    await this.sincronizador.sincronizar();
+    await this.sincronizador.sincronizar({ forzar: true });
     await this.cargar();
   }
 

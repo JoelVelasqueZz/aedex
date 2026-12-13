@@ -11,15 +11,20 @@ export interface Borrador {
   gps?: Gps;
 }
 
-/** Los mismos límites que valida inspection-service. */
+/**
+ * Los mismos límites que valida inspection-service, dichos como instrucciones:
+ * cada mensaje es una frase completa que dice qué hacer.
+ */
 export function validarBorrador(b: Borrador): string[] {
   const errores: string[] = [];
-  if (!b.estado) errores.push('Indique si la trampa tiene agua o está seca');
-  if (b.huevos === null || !Number.isInteger(b.huevos) || b.huevos < 0 || b.huevos > 100_000) {
-    errores.push('El conteo de huevos debe ser un número entero entre 0 y 100000');
+  if (!b.estado) errores.push('Indica si la trampa tiene agua o está seca.');
+  if (b.huevos === null) {
+    errores.push('Escribe cuántos huevos contaste, aunque sean 0.');
+  } else if (!Number.isInteger(b.huevos) || b.huevos < 0 || b.huevos > 100_000) {
+    errores.push('Los huevos se cuentan con un número entero, de 0 a 100 000.');
   }
-  if (b.observaciones.length > 1000) errores.push('Las observaciones admiten hasta 1000 caracteres');
-  if (!b.gps) errores.push('Falta la ubicación GPS');
+  if (b.observaciones.length > 1000) errores.push('Acorta las observaciones: caben hasta 1000 letras.');
+  if (!b.gps) errores.push('Falta tu ubicación. Toca «Reintentar», junto a la ubicación.');
   return errores;
 }
 

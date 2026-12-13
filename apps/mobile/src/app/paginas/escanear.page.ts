@@ -83,7 +83,7 @@ export class EscanearPage {
     const etiqueta = parsearUrlEtiqueta(this.url);
     if (!etiqueta) {
       this.reintentable.set(false);
-      return this.error.set('Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?s=».');
+      return this.error.set('Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?\u2060s=».');
     }
     this.error.set('');
     // Es el contenido del QR escrito a mano, así que cuenta como canal QR

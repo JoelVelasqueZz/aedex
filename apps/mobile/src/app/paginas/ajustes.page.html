@@ -1,0 +1,155 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="vt-barra">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/perfil" text="" aria-label="Volver" /></ion-buttons>
+    <ion-title>Ajustes</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="vt-pagina">
+    <h2 id="t-apariencia">Apariencia</h2>
+    <section class="vt-tarjeta">
+      <div class="vt-segmentos" role="group" aria-labelledby="t-apariencia">
+        @for (o of apariencias; track o.valor) {
+          <button type="button" [attr.aria-pressed]="ajustes.apariencia() === o.valor"
+            (click)="ajustes.poner('apariencia', o.valor)">
+            <ion-icon [name]="o.icono" aria-hidden="true" />{{ o.texto }}
+          </button>
+        }
+      </div>
+      <p class="nota vt-suave">{{ notaApariencia() }}</p>
+    </section>
+
+    <h2 id="t-texto">Tamaño de texto</h2>
+    <section class="vt-tarjeta">
+      <div class="vt-segmentos" role="group" aria-labelledby="t-texto">
+        @for (o of tamanos; track o.valor) {
+          <button type="button" [attr.aria-pressed]="ajustes.texto() === o.valor"
+            (click)="ajustes.poner('texto', o.valor)">
+            <span class="muestra muestra--{{ o.valor }}" aria-hidden="true">Aa</span>{{ o.texto }}
+          </button>
+        }
+      </div>
+      <p class="nota vt-suave">Se aplica a todas las pantallas.</p>
+    </section>
+
+    <h2>Movimiento y vibración</h2>
+    <section class="vt-tarjeta interruptores">
+      <ion-toggle [checked]="tema.actual().sinMovimiento" (ionChange)="ajustes.poner('reducirMovimiento', $event.detail.checked)">
+        Reducir animaciones
+        <span class="vt-suave">{{ notaMovimiento() }}</span>
+      </ion-toggle>
+      @if (ajustes.reducirMovimiento() !== null) {
+        <ion-button class="sistema" fill="clear" size="small" (click)="ajustes.poner('reducirMovimiento', null)">
+          Usar lo que diga el sistema
+        </ion-button>
+      }
+      <ion-toggle [checked]="ajustes.vibracion()" (ionChange)="ajustes.poner('vibracion', $event.detail.checked)">
+        Vibración
+        <span class="vt-suave">Al leer una etiqueta y al guardar una inspección. La app no emite sonidos.</span>
+      </ion-toggle>
+    </section>
+
+    <h2 id="t-envio">Sincronización</h2>
+    <section class="vt-tarjeta">
+      <div class="vt-segmentos" role="group" aria-labelledby="t-envio">
+        @for (o of envios; track o.valor) {
+          <button type="button" [attr.aria-pressed]="ajustes.envio() === o.valor"
+            (click)="ajustes.poner('envio', o.valor)">
+            <ion-icon [name]="o.icono" aria-hidden="true" />{{ o.texto }}
+          </button>
+        }
+      </div>
+      <p class="nota vt-suave">
+        @if (nativo) {
+          Con «Solo Wi-Fi», lo que guardes espera en el teléfono hasta que te conectes a una Wi-Fi.
+          «Sincronizar ahora», en Pendientes, envía igual con datos móviles.
+        } @else {
+          En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
+        }
+      </p>
+    </section>
+
+    <h2>Permisos</h2>
+    <section class="vt-tarjeta">
+      <ul class="permisos">
+        @for (p of permisosVista(); track p.nombre) {
+          <li>
+            <ion-icon class="vt-suave" [name]="p.icono" aria-hidden="true" />
+            <span class="nombre">{{ p.nombre }}</span>
+            <span class="vt-chip {{ p.estado.clase }}"><ion-icon [name]="p.estado.icono" aria-hidden="true" />{{ p.estado.texto }}</span>
+          </li>
+        }
+      </ul>
+      @if (permisos.nativo) {
+        <ion-button expand="block" fill="outline" (click)="abrirSistema()">
+          <ion-icon slot="start" name="open-outline" aria-hidden="true" />
+          Abrir ajustes del sistema
+        </ion-button>
+      } @else {
+        <p class="nota vt-suave">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+      }
+    </section>
+
+    <h2>Datos guardados</h2>
+    <section class="vt-tarjeta">
+      <p class="cuerpo">
+        Borra la ruta y los nombres de zona descargados y las marcas de lo que ya se envió.
+        @if (sinEnviar()) { <strong>{{ conservadas() }}</strong> }
+      </p>
+      <ion-button expand="block" fill="outline" class="borrar" (click)="borrarDatos()">
+        <ion-icon slot="start" name="trash-outline" aria-hidden="true" />
+        Borrar datos guardados
+      </ion-button>
+    </section>
+
+    <h2>Modo demostración</h2>
+    <section class="vt-tarjeta interruptores">
+      <ion-toggle [checked]="demo.datos()" (ionChange)="cambiarDemo('datos', $event.detail.checked)">
+        Datos de demostración
+        <span class="vt-suave">12 trampas simuladas. No se envían al servidor.</span>
+      </ion-toggle>
+      <ion-toggle [checked]="demo.sinSenal()" (ionChange)="cambiarDemo('sinSenal', $event.detail.checked)">
+        Simular sin señal
+        <span class="vt-suave">Lo que guardes se queda en la cola.</span>
+      </ion-toggle>
+    </section>
+
+    <h2>Acerca de</h2>
+    <section class="vt-tarjeta acerca">
+      <p class="fila"><span>Versión</span><strong>{{ version }}</strong></p>
+      <button type="button" class="enlace" (click)="licencias.set(true)">
+        Licencias de código abierto <ion-icon name="chevron-forward" aria-hidden="true" />
+      </button>
+      <a class="enlace" routerLink="/privacidad">
+        Política de privacidad (provisional) <ion-icon name="chevron-forward" aria-hidden="true" />
+      </a>
+    </section>
+  </div>
+
+  <div slot="fixed" class="vt-flotantes">
+    @if (aviso()) {
+      <app-aviso [tipo]="aviso()!.tipo" [icono]="aviso()!.icono" [texto]="aviso()!.texto" [cerrable]="true" (cerrar)="aviso.set(null)" />
+    }
+    <app-franja-sync />
+  </div>
+
+  <ion-modal class="vt-hoja" [isOpen]="licencias()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="licencias.set(false)">
+    <ng-template>
+      <div class="vt-hoja__caja">
+        <h2>Licencias de código abierto</h2>
+        <div class="vt-hoja__cuerpo">
+          <ul class="licencias">
+            @for (l of listaLicencias; track l.nombre) {
+              <li><span>{{ l.nombre }}</span><span class="vt-suave">{{ l.licencia }}</span></li>
+            }
+          </ul>
+          <p class="vt-suave">El texto completo de cada licencia va en el archivo 3rdpartylicenses.txt de la compilación.</p>
+        </div>
+        <div class="vt-hoja__pie">
+          <ion-button expand="block" (click)="licencias.set(false)">Cerrar</ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

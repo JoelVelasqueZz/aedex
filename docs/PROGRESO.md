@@ -24,6 +24,19 @@ Hechos H1 (tokens, Inter local, login), H2 (pestañas y Perfil), H3 (Hoy), H4 (l
 - **Sin probar:** APK, cámara y GPS de un teléfono, vibración, NFC (no hay plugin), `CapacitorHttp` hacia tag-service en Android y la fuente Inter en el WebView. Las pruebas en navegador usaron cámara y GPS simulados.
 - Observado: el lector web (ZXing) no leyó una copia digital perfecta del QR de demostración a 320 px y sí a 240 px. No se ha probado con una cámara real.
 
+## Fase 3d: Ajustes y detalles de la app móvil
+
+Hechos H1 (tema Sistema/Claro/Oscuro aplicado antes del primer pintado), H2 (pantalla Ajustes desde Perfil), H3 (pulidos de la 3c) y H4 (pruebas, mediciones y capturas). Sin cambios en los servicios, los contratos de API ni las dependencias. Detalle en el [README de la app](../apps/mobile/README.md#ajustes).
+
+- El **modo demostración** pasó de Perfil a Perfil → Ajustes.
+- La tarjeta de error del formulario se actualiza al corregir los campos; los mensajes van en lenguaje claro y de «tú».
+- «Todo enviado» aparece sobre la barra de título y ya no tapa la lista.
+- La ruta vacía sin conexión ahora lo dice y ofrece reintentar.
+- En el marco de teléfono de escritorio no se muestran barras de desplazamiento, así el contenido y el encabezado terminan en el mismo borde.
+- Medido en el navegador: contraste AA en claro y oscuro, con texto Normal y Grande (mínimo 5,13), y margen lateral de 16 px.
+- 128 pruebas de Vitest y 4 del proxy; `ng build` sin avisos. Capturas en `docs/capturas/fase3d/`.
+- **Sin probar:** compilar el APK y el plugin Java de ajustes del sistema; en un teléfono, la barra de estado, el botón de permisos, la vibración, «Solo Wi-Fi», el tema del sistema en el WebView y la pantalla de arranque en oscuro; la preferencia «reducir movimiento» de un sistema real (sí con pruebas); en pantalla, el error «No se pudo cargar la ruta».
+
 ## Decisiones tomadas
 
 - `_id` de la inspección = UUID del cliente (idempotencia: 201 nueva, 200 reenvío).

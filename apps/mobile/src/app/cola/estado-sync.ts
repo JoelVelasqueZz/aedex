@@ -1,5 +1,7 @@
 export interface DatosSync {
   conectado: boolean;
+  /** Con «Solo con Wi-Fi» y datos móviles. */
+  esperaWifi: boolean;
   enviando: boolean;
   pendientes: number;
   rechazadas: number;
@@ -28,6 +30,10 @@ export function estadoSync(d: DatosSync): EstadoSync | null {
       ? `Sin señal. ${inspecciones(d.pendientes)} ${guardadas} en el teléfono.`
       : 'Sin señal. Puedes seguir registrando.';
     return { tipo: 'neutro', icono: 'cloud-offline-outline', texto, accion: '' };
+  }
+  if (d.esperaWifi && d.pendientes) {
+    const guardadas = d.pendientes === 1 ? 'guardada' : 'guardadas';
+    return { tipo: 'neutro', icono: 'wifi-outline', texto: `Esperando Wi-Fi. ${inspecciones(d.pendientes)} ${guardadas} en el teléfono.`, accion: '' };
   }
   if (d.enviando) {
     return d.pendientes

@@ -5,7 +5,9 @@ import { Component, input } from '@angular/core';
   selector: 'app-exito',
   styles: `
     :host { position: absolute; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center;
-      gap: var(--vt-e3); padding: var(--vt-e3); background: var(--ion-background-color); text-align: center;
+      gap: var(--vt-e3); padding: var(--vt-e3); text-align: center;
+      /* Franja verde azulado bajo la barra de estado: sus iconos son siempre claros */
+      background: linear-gradient(var(--ion-color-primary) 0 var(--ion-safe-area-top, 0px), var(--ion-background-color) 0);
       animation: aparecer 0.2s ease-out; }
     svg { width: 120px; height: 120px; fill: none; stroke: var(--vt-acento-texto); stroke-linecap: round;
       stroke-linejoin: round; }
@@ -14,7 +16,6 @@ import { Component, input } from '@angular/core';
     p { margin: 0; font-size: 20px; font-weight: 700; text-wrap: balance; }
     @keyframes trazo { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
     @keyframes aparecer { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { :host, circle, path { animation: none; } }
   `,
   template: `
     <svg viewBox="0 0 100 100" aria-hidden="true">

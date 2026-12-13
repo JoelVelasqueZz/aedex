@@ -39,9 +39,9 @@ docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/apps/mobile:/app" -
 
 ### Modo demostración (para presentar)
 
-1. «Perfil» → activar **Datos de demostración** y **Simular sin señal**.
+1. «Perfil» → «Ajustes» → activar **Datos de demostración** y **Simular sin señal**.
 2. En «Hoy», inspeccionar `OV-D01` y `OV-D04`: quedan en la cola.
-3. En «Perfil», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Pendientes».
+3. En «Ajustes», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Pendientes».
 
 Las trampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
 
@@ -50,6 +50,26 @@ En un navegador de escritorio la app se muestra dentro de un marco de teléfono 
 ### Cookies de `localhost`
 
 El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
+
+## Ajustes
+
+Se abre desde «Perfil» → «Ajustes». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
+
+| Ajuste | Qué hace |
+|---|---|
+| Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
+| Tamaño de texto | Normal o Grande; escala los tokens de tipografía de `theme/variables.scss` |
+| Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
+| Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
+| Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
+| Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
+| Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
+| Modo demostración | Datos simulados y «sin señal» simulado |
+| Acerca de | Versión (de `package.json`), licencias y política de privacidad provisional (`/privacidad`) |
+
+**Barra de estado en Android.** La barra superior de la app es verde azulado en los dos temas, así que los iconos van siempre claros. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
+
+El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
 
 ## Pruebas
 
@@ -125,13 +145,13 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 
 | Carpeta | Contenido |
 |---|---|
-| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión y modo demostración |
+| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, modo demostración, ajustes, tema, permisos y borrado de datos |
 | `src/app/etiquetas` | `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Validación del formulario, cámara, GPS y vibración |
 | `src/app/cola` | Cola en IndexedDB, sincronizador y estado que se muestra |
 | `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
 | `src/app/ruta` | Estado de cada trampa, progreso y filtros de «Hoy» |
-| `src/app/paginas` | Login, pestañas (Hoy, Escanear, Pendientes, Perfil) y formulario |
+| `src/app/paginas` | Login, pestañas (Hoy, Escanear, Pendientes, Perfil), formulario, Ajustes y privacidad |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 
@@ -144,3 +164,6 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 - La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
 - En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
 - La sincronización solo ocurre con la app abierta.
+- En el navegador no se distingue Wi-Fi de datos móviles: «Solo Wi-Fi» no tiene efecto.
+- La pantalla de arranque nativa de Android no sigue la apariencia elegida en Ajustes.
+- La política de privacidad es un borrador, no un texto legal revisado.

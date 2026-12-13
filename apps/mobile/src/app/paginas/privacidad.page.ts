@@ -1,0 +1,49 @@
+import { Component } from '@angular/core';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+
+/** Borrador para la presentación: no es un texto legal revisado. */
+@Component({
+  selector: 'app-privacidad',
+  imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
+  styles: `
+    h2 { margin: var(--vt-e3) 0 var(--vt-e1); font-size: var(--vt-cuerpo); font-weight: 700; }
+    p, li { line-height: 1.5; }
+    p { margin: 0 0 var(--vt-e1); }
+    ul { margin: 0; padding-inline-start: 20px; }
+    .borrador { margin-bottom: var(--vt-e2); }
+  `,
+  template: `
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="vt-barra">
+        <ion-buttons slot="start"><ion-back-button defaultHref="/ajustes" text="" aria-label="Volver" /></ion-buttons>
+        <ion-title>Privacidad</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="vt-pagina">
+        <p class="borrador"><span class="vt-chip vt-chip--medio">Versión provisional</span></p>
+        <section class="vt-tarjeta">
+          <p>
+            VectorTrack El Oro es un proyecto académico de vigilancia del dengue. Esta política es un borrador y se
+            revisará antes de usar la app fuera del curso.
+          </p>
+          <h2>Qué se guarda</h2>
+          <ul>
+            <li>Tu correo y tu rol, para iniciar sesión.</li>
+            <li>Cada inspección: la trampa, su estado, los huevos contados, tus observaciones, la foto, la hora y la ubicación GPS del momento.</li>
+          </ul>
+          <h2>Para qué</h2>
+          <p>Solo para la vigilancia entomológica: mapas de riesgo, indicadores y pronósticos por zona. No se vende ni se comparte con terceros.</p>
+          <h2>En este teléfono</h2>
+          <p>
+            La ruta descargada, la sesión y las inspecciones sin enviar se guardan en el teléfono, sin cifrar, hasta que
+            se envían. Puedes borrar la ruta y lo ya enviado en Ajustes, Datos guardados.
+          </p>
+          <h2>Permisos</h2>
+          <p>La cámara se usa para leer etiquetas y tomar la foto; la ubicación, solo al registrar una inspección.</p>
+        </section>
+      </div>
+    </ion-content>
+  `,
+})
+export class PrivacidadPage {}

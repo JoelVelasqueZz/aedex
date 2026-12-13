@@ -1,7 +1,7 @@
 import { DURACION_LISTO, DatosSync, estadoSync } from './estado-sync';
 
 const base: DatosSync = {
-  conectado: true, enviando: false, pendientes: 0, rechazadas: 0, fallo: null, ultimoEnvio: null, ahora: 1_000_000,
+  conectado: true, esperaWifi: false, enviando: false, pendientes: 0, rechazadas: 0, fallo: null, ultimoEnvio: null, ahora: 1_000_000,
 };
 const de = (cambios: Partial<DatosSync>) => estadoSync({ ...base, ...cambios });
 
@@ -14,6 +14,13 @@ describe('estadoSync', () => {
     expect(de({ conectado: false, pendientes: 3, fallo: 'envio' })).toMatchObject({
       tipo: 'neutro', texto: 'Sin señal. 3 inspecciones guardadas en el teléfono.',
     });
+  });
+
+  it('con «Solo con Wi-Fi» y datos móviles explica que espera, sin error', () => {
+    expect(de({ esperaWifi: true, pendientes: 2, fallo: 'envio' })).toMatchObject({
+      tipo: 'neutro', icono: 'wifi-outline', texto: 'Esperando Wi-Fi. 2 inspecciones guardadas en el teléfono.', accion: '',
+    });
+    expect(de({ esperaWifi: true })).toBeNull();
   });
 
   it('mientras envía lo dice; con la cola vacía no parpadea', () => {

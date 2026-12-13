@@ -4,6 +4,14 @@ import { Borrador, ajustarHuevos, chipUbicacion, validarBorrador } from './formu
 const bueno: Borrador = { estado: 'CON_AGUA', huevos: 3, observaciones: '', gps: { lat: -3.2581, lng: -79.9554, precision: 5 } };
 
 describe('validarBorrador', () => {
+  it('dice qué hacer, en frases completas', () => {
+    expect(validarBorrador({ ...bueno, estado: undefined })).toEqual(['Indica si la trampa tiene agua o está seca.']);
+    expect(validarBorrador({ ...bueno, huevos: null })).toEqual(['Escribe cuántos huevos contaste, aunque sean 0.']);
+    for (const m of validarBorrador({ estado: undefined, huevos: -1, observaciones: 'x'.repeat(1001) })) {
+      expect(m).toMatch(/^[A-ZÁÉÍÓÚ].*\.$/);
+    }
+  });
+
   it('acepta un formulario completo, también sin huevos', () => {
     expect(validarBorrador(bueno)).toEqual([]);
     expect(validarBorrador({ ...bueno, estado: 'SECA', huevos: 0 })).toEqual([]);

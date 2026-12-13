@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Network } from '@capacitor/network';
 import { mensajeError } from '../core/mensajes';
+import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { ApiInspecciones } from './api-inspecciones';
 import { ColaInspecciones, Pendiente } from './cola';
@@ -20,6 +21,7 @@ export class Sincronizador {
   private readonly cola = inject(ColaInspecciones);
   private readonly api = inject(ApiInspecciones);
   private readonly sesion = inject(Sesion);
+  private readonly red = inject(Red);
 
   readonly pendientes = signal(0);
   readonly rechazadas = signal(0);
@@ -48,12 +50,16 @@ export class Sincronizador {
     });
   }
 
-  sincronizar(): Promise<void> {
+  /**
+   * Con «Solo con Wi-Fi» y datos móviles no envía, salvo que el técnico lo pida a
+   * mano (forzar): la cola espera y se vacía al conectarse a una Wi-Fi.
+   */
+  sincronizar(opciones: { forzar?: boolean } = {}): Promise<void> {
     if (this.enCurso) {
       this.otraVez = true; // por si se agregó algo mientras se enviaba
       return this.enCurso;
     }
-    this.enCurso = this.vaciar().finally(() => (this.enCurso = undefined));
+    this.enCurso = this.vaciar(!!opciones.forzar).finally(() => (this.enCurso = undefined));
     return this.enCurso;
   }
 
@@ -69,7 +75,7 @@ export class Sincronizador {
     const p = await this.cola.buscar(id);
     if (p) await this.cola.guardar({ ...p, estado: 'pendiente', motivo: undefined });
     await this.enReposo();
-    await this.sincronizar();
+    await this.sincronizar({ forzar: true });
   }
 
   async descartar(id: string): Promise<void> {
@@ -89,11 +95,12 @@ export class Sincronizador {
     this.rechazadas.set(propias.filter((p) => p.estado === 'rechazada').length);
   }
 
-  private async vaciar(): Promise<void> {
+  private async vaciar(forzar: boolean): Promise<void> {
     this.detener();
     this.fallo.set(null);
     this.enviadas = 0;
     await this.contar();
+    if (!forzar && (await this.red.retieneEnvio())) return;
     this.enviando.set(true);
     try {
       do {

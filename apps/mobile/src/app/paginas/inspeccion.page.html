@@ -66,8 +66,12 @@
       <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" accion="Reintentar" [cerrable]="true"
         (actuar)="ubicar()" (cerrar)="errorGps.set('')" />
     }
+    <!-- Se recalcula con cada cambio: desaparece en cuanto los campos están bien -->
     @if (errores().length) {
-      <app-aviso [texto]="errores().join('. ')" [cerrable]="true" (cerrar)="errores.set([])" />
+      <app-aviso [texto]="errores().join(' ')" [cerrable]="true" (cerrar)="intentado.set(false)" />
+    }
+    @if (errorGuardado()) {
+      <app-aviso [texto]="errorGuardado()" [cerrable]="true" (cerrar)="errorGuardado.set('')" />
     }
     <app-franja-sync />
   </div>

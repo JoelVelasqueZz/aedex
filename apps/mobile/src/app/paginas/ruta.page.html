@@ -33,28 +33,31 @@
 
     <app-rotulo-demo class="rotulo" />
 
-    <div class="vt-filtros" role="group" aria-label="Filtrar por estado">
-      @for (f of filtros; track f.valor) {
-        <button type="button" class="vt-filtro" [attr.aria-pressed]="estado() === f.valor" (click)="estado.set(f.valor)">
-          {{ f.texto }}
-        </button>
-      }
-    </div>
-    <ion-select
-      class="zona"
-      label="Zona"
-      labelPlacement="start"
-      interface="action-sheet"
-      [interfaceOptions]="hojaZona"
-      cancelText="Cancelar"
-      [value]="zona()"
-      (ionChange)="zona.set($event.detail.value)"
-    >
-      <ion-select-option value="">Todas</ion-select-option>
-      @for (z of zonas(); track z.id) {
-        <ion-select-option [value]="z.id">{{ z.nombre }}</ion-select-option>
-      }
-    </ion-select>
+    <!-- Sin trampas no hay nada que filtrar: el mensaje de la lista vacía queda a la vista -->
+    @if (cargando() || lista().length) {
+      <div class="vt-filtros" role="group" aria-label="Filtrar por estado">
+        @for (f of filtros; track f.valor) {
+          <button type="button" class="vt-filtro" [attr.aria-pressed]="estado() === f.valor" (click)="estado.set(f.valor)">
+            {{ f.texto }}
+          </button>
+        }
+      </div>
+      <ion-select
+        class="zona"
+        label="Zona"
+        labelPlacement="start"
+        interface="action-sheet"
+        [interfaceOptions]="hojaZona"
+        cancelText="Cancelar"
+        [value]="zona()"
+        (ionChange)="zona.set($event.detail.value)"
+      >
+        <ion-select-option value="">Todas</ion-select-option>
+        @for (z of zonas(); track z.id) {
+          <ion-select-option [value]="z.id">{{ z.nombre }}</ion-select-option>
+        }
+      </ion-select>
+    }
 
     @if (cargando()) {
       <div class="lista" role="status" aria-label="Cargando la ruta">
@@ -94,7 +97,12 @@
               <p>Ninguna trampa con este filtro.</p>
               <ion-button fill="outline" (click)="quitarFiltros()">Ver todas</ion-button>
             } @else if (!error()) {
-              <p>Todavía no hay trampas en tu ruta. Desliza hacia abajo para actualizar.</p>
+              @if (sinConexion()) {
+                <p>No hay ninguna ruta guardada en este teléfono. Conéctate y vuelve a intentar.</p>
+                <ion-button fill="outline" (click)="cargar()">Reintentar</ion-button>
+              } @else {
+                <p>Todavía no hay trampas en tu ruta. Desliza hacia abajo para actualizar.</p>
+              }
             }
           </li>
         }
@@ -106,7 +114,7 @@
     <app-franja-sync />
     @if (error()) {
       <app-aviso [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
-    } @else if (sinConexion()) {
+    } @else if (sinConexion() && lista().length) {
       <app-aviso tipo="neutro" icono="cloud-offline-outline" texto="No se pudo actualizar la ruta. Se muestra la última descargada." accion="Reintentar" (actuar)="cargar()" />
     }
   </div>

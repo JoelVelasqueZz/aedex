@@ -69,7 +69,10 @@ export class InspeccionPage {
   });
   readonly estado = signal<Borrador['estado']>(undefined);
   readonly vistaFoto = signal('');
-  readonly errores = signal<string[]>([]);
+  /** Tras el primer «Guardar» los errores de los campos se recalculan al corregirlos. */
+  readonly intentado = signal(false);
+  /** Errores que no son de un campo: la foto o el servidor. */
+  readonly errorGuardado = signal('');
   readonly guardando = signal(false);
   /** Mensaje de la confirmación; vacío mientras no se haya guardado. */
   readonly exito = signal('');
@@ -79,8 +82,18 @@ export class InspeccionPage {
     { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water' },
     { valor: 'SECA', texto: 'Seca', icono: 'sunny' },
   ] as const;
-  huevos: number | string | null = null;
-  observaciones = '';
+  readonly huevos = signal<number | string | null>(null);
+  readonly observaciones = signal('');
+  private readonly borrador = computed<Borrador>(() => {
+    const h = this.huevos();
+    return {
+      estado: this.estado(),
+      huevos: h === null || h === '' ? null : Number(h),
+      observaciones: (this.observaciones() ?? '').trim(),
+      gps: this.gps(),
+    };
+  });
+  readonly errores = computed(() => (this.intentado() ? validarBorrador(this.borrador()) : []));
   private foto?: Blob;
   private id = crypto.randomUUID();
 
@@ -89,7 +102,7 @@ export class InspeccionPage {
   }
 
   ajustar(paso: number): void {
-    this.huevos = ajustarHuevos(this.huevos, paso);
+    this.huevos.set(ajustarHuevos(this.huevos(), paso));
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -126,21 +139,16 @@ export class InspeccionPage {
       this.ponerFoto(await tomarFoto());
     } catch (e) {
       const mensaje = mensajeError(e);
-      if (!/cancel/i.test(mensaje)) this.errores.set([`Foto: ${mensaje}`]);
+      if (!/cancel/i.test(mensaje)) this.errorGuardado.set(`No se pudo usar la foto. ${mensaje}`);
     }
   }
 
   async guardar(): Promise<void> {
-    const borrador: Borrador = {
-      estado: this.estado(),
-      huevos: this.huevos === null || this.huevos === '' ? null : Number(this.huevos),
-      observaciones: this.observaciones.trim(),
-      gps: this.gps(),
-    };
-    const errores = validarBorrador(borrador);
-    this.errores.set(errores);
+    this.intentado.set(true);
+    this.errorGuardado.set('');
+    const borrador = this.borrador();
     const usuario = this.sesion.usuario();
-    if (errores.length || !usuario) return;
+    if (this.errores().length || !usuario) return;
 
     this.guardando.set(true);
     try {
@@ -148,7 +156,7 @@ export class InspeccionPage {
       await Promise.race([this.sincronizador.sincronizar(), new Promise((r) => setTimeout(r, ESPERA_ENVIO_MS))]);
       await this.informar(usuario.id);
     } catch (e) {
-      this.errores.set([`No se pudo guardar: ${mensajeError(e)}`]);
+      this.errorGuardado.set(`No se pudo guardar. ${mensajeError(e)}`);
     } finally {
       // Con la confirmación en pantalla el botón sigue bloqueado
       if (!this.exito()) this.guardando.set(false);
@@ -182,11 +190,12 @@ export class InspeccionPage {
     if (enCola?.estado === 'rechazada') {
       // Rechazo inmediato: se corrige aquí mismo, sin dejarla en la cola
       await this.sincronizador.descartar(this.id);
-      this.errores.set([enCola.motivo ?? 'El servidor rechazó la inspección']);
+      this.errorGuardado.set(enCola.motivo ?? 'El servidor rechazó la inspección');
       return;
     }
     await this.visitas.registrar(usuario, this.id, this.objetoId());
-    this.exito.set(enCola ? 'Guardada. Se enviará cuando haya señal' : 'Inspección enviada');
+    const espera = this.red.enEsperaDeWifi() ? 'al conectarte a una Wi-Fi' : 'cuando haya señal';
+    this.exito.set(enCola ? `Guardada. Se enviará ${espera}` : 'Inspección enviada');
     void vibrarExito();
     this.salida = setTimeout(() => void this.router.navigateByUrl('/ruta', { replaceUrl: true }), DURACION_EXITO_MS);
   }
@@ -199,11 +208,12 @@ export class InspeccionPage {
 
   private limpiar(): void {
     this.id = crypto.randomUUID();
-    this.huevos = null;
-    this.observaciones = '';
+    this.huevos.set(null);
+    this.observaciones.set('');
     this.estado.set(undefined);
     this.gps.set(undefined);
-    this.errores.set([]);
+    this.intentado.set(false);
+    this.errorGuardado.set('');
     this.exito.set('');
     this.guardando.set(false);
     this.ponerFoto(undefined);

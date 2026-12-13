@@ -19,6 +19,26 @@
     <!-- add to homescreen for ios -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+
+    <!-- Apariencia, texto y movimiento antes del primer pintado (sin parpadeo).
+         Misma regla que visual() en src/app/core/tema.ts; los ajustes los copia ahí core/ajustes.ts. -->
+    <script>
+      (function () {
+        var raiz = document.documentElement;
+        var a = {};
+        try {
+          a = JSON.parse(localStorage.getItem('vt-ajustes') || '{}') || {};
+        } catch (e) {}
+        var consulta = function (q) {
+          return !!(window.matchMedia && window.matchMedia(q).matches);
+        };
+        var oscuro = a.apariencia === 'oscuro' || (a.apariencia !== 'claro' && consulta('(prefers-color-scheme: dark)'));
+        var quieto = typeof a.reducirMovimiento === 'boolean' ? a.reducirMovimiento : consulta('(prefers-reduced-motion: reduce)');
+        raiz.classList.toggle('ion-palette-dark', oscuro);
+        raiz.classList.toggle('vt-texto-grande', a.texto === 'grande');
+        raiz.classList.toggle('vt-sin-movimiento', quieto);
+      })();
+    </script>
   </head>
 
   <body>

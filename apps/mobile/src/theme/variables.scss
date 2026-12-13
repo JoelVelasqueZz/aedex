@@ -3,6 +3,7 @@
 // https://ionicframework.com/docs/theming/
 
 :root {
+  color-scheme: light; // sin esto, «Claro» con el sistema en oscuro dejaría controles oscuros
   --ion-font-family: 'Inter Variable', system-ui, sans-serif;
 
   --ion-color-primary: #0f766e;
@@ -104,10 +105,14 @@
   --vt-sombra: 0 1px 2px rgba(15, 60, 55, 0.06), 0 8px 24px rgba(15, 60, 55, 0.08);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root,
-  :root.ios,
-  :root.md {
+// Oscuro: la clase la pone el script de index.html antes del primer pintado y
+// luego el servicio Tema (Sistema, Claro u Oscuro)
+:root.ion-palette-dark {
+  color-scheme: dark;
+
+  &,
+  &.ios,
+  &.md {
     --ion-color-primary: #0f766e;
     --ion-color-primary-rgb: 15, 118, 110;
     --ion-color-primary-contrast: #ffffff;
@@ -153,4 +158,14 @@
     --vt-riesgo-critico-texto: #ffa29d;
     --vt-riesgo-critico-fondo: #3d1919;
   }
+}
+
+// Texto grande (Ajustes): la escala de la app y, por el tamaño raíz, la de Ionic
+:root.vt-texto-grande {
+  font-size: 118.75%; // 19 px: los componentes de Ionic miden en rem
+  --vt-titulo: 30px;
+  --vt-cifra: 36px;
+  --vt-cuerpo: 19px;
+  --vt-aux: 17px;
+  --vt-control: 16px;
 }

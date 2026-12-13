@@ -36,8 +36,8 @@
  */
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Oscuro por clase (.ion-palette-dark en <html>): lo decide el servicio Tema */
+@import "@ionic/angular/css/palettes/dark.class.css";
 
 /* ---- Identidad «vigilancia con pulso» ---------------------------------- */
 
@@ -363,12 +363,16 @@ ion-action-sheet .action-sheet-group .action-sheet-button {
   color: #fff;
 }
 
-ion-alert {
+/* .md/.ios: sin ellas, las reglas de Ionic ganan por especificidad */
+ion-alert.md,
+ion-alert.ios {
   --width: calc(100% - 48px);
   --max-width: 320px;
+  --background: var(--vt-tarjeta);
 }
 
-ion-alert .alert-wrapper {
+ion-alert.md .alert-wrapper.alert-wrapper,
+ion-alert.ios .alert-wrapper.alert-wrapper {
   border-radius: var(--vt-radio-tarjeta);
   outline: none;
 }
@@ -423,13 +427,13 @@ ion-toolbar.vt-barra :focus-visible {
   outline-color: #fff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
+/* Reducir animaciones (Ajustes; por defecto, lo que diga el sistema) */
+html.vt-sin-movimiento *,
+html.vt-sin-movimiento *::before,
+html.vt-sin-movimiento *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 /* ---- Barra inferior ---------------------------------------------------- */
@@ -548,6 +552,26 @@ ion-tab-bar.vt-tabs {
     max-height: min(560px, 70vh);
   }
 
+  /* Sin barras de desplazamiento dentro del marco: le quitaban ancho al contenido y no
+     al encabezado. Se sigue pudiendo desplazar. Van en reglas separadas porque un
+     selector que el navegador no entienda anula toda su regla. */
+  html.plt-desktop ion-app,
+  html.plt-desktop ion-app * {
+    scrollbar-width: none;
+  }
+
+  html.plt-desktop ion-content::part(scroll) {
+    scrollbar-width: none;
+  }
+
+  html.plt-desktop ion-app ::-webkit-scrollbar {
+    display: none;
+  }
+
+  html.plt-desktop ion-content::part(scroll)::-webkit-scrollbar {
+    display: none;
+  }
+
   html.plt-desktop ion-app {
     --ion-safe-area-top: 44px;
     --ion-safe-area-bottom: 24px;
@@ -610,4 +634,55 @@ ion-tab-bar.vt-tabs {
     transform: translateX(-50%);
     pointer-events: none;
   }
+}
+
+/* ---- Selector de opciones (Ajustes): botones de radio en una fila ------ */
+
+.vt-segmentos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vt-e1);
+}
+
+.vt-segmentos button {
+  flex: 1 1 0;
+  min-width: 88px;
+  min-height: 56px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--vt-e1);
+  border: 1px solid var(--vt-borde);
+  border-radius: var(--vt-radio-control);
+  background: var(--vt-tarjeta);
+  color: var(--ion-text-color);
+  font: 600 var(--vt-control) var(--ion-font-family);
+}
+
+.vt-segmentos button ion-icon {
+  font-size: 22px;
+}
+
+.vt-segmentos button[aria-pressed='true'] {
+  background: var(--vt-acento-fondo);
+  border-color: var(--vt-acento-texto);
+  box-shadow: inset 0 0 0 1px var(--vt-acento-texto); /* borde de 2 px sin mover nada */
+}
+
+/* El texto elegido conserva el color normal: en verde azulado sobre su fondo daba 4,65:1 */
+.vt-segmentos button[aria-pressed='true'] ion-icon {
+  color: var(--vt-acento-texto);
+}
+
+/* Texto y botones de los diálogos: el verde primario no llega a AA sobre la tarjeta oscura */
+ion-alert.md .alert-message.alert-message,
+ion-alert.ios .alert-message.alert-message {
+  color: var(--vt-texto-suave);
+}
+
+ion-alert.md .alert-button.alert-button,
+ion-alert.ios .alert-button.alert-button {
+  color: var(--vt-acento-texto);
 }

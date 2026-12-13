@@ -1,0 +1,18 @@
+import { version } from '../../../package.json';
+
+/** La de package.json: se cambia ahí y se ve en Ajustes → Acerca de. */
+export const VERSION_APP = version;
+
+/** Bibliotecas de código abierto que van dentro de la app, con su licencia. */
+export const LICENCIAS: readonly { nombre: string; licencia: string }[] = [
+  { nombre: 'Angular', licencia: 'MIT' },
+  { nombre: 'Ionic Framework e Ionicons', licencia: 'MIT' },
+  { nombre: 'Capacitor y sus plugins oficiales', licencia: 'MIT' },
+  { nombre: 'Capacitor ML Kit Barcode Scanning', licencia: 'Apache 2.0' },
+  { nombre: 'Google ML Kit (lector de códigos en Android)', licencia: 'Términos de ML Kit, sin costo' },
+  { nombre: 'ZXing (lector de QR en el navegador)', licencia: 'Apache 2.0 y MIT' },
+  { nombre: 'Inter (tipografía)', licencia: 'SIL Open Font License 1.1' },
+  { nombre: 'RxJS', licencia: 'Apache 2.0' },
+  { nombre: 'idb', licencia: 'ISC' },
+  { nombre: 'tslib', licencia: '0BSD' },
+];
