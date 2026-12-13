@@ -1,6 +1,6 @@
 # Progreso de la Fase 3 (inspection-service y app móvil)
 
-Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md. **La Fase 3 está terminada (H1 a H8). H1 a H4 están en `main`; H5 a H8 esperan confirmación para el commit.**
+Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md. **La Fase 3 está terminada (H1 a H8). Todo está en `main`.**
 
 | Hito | Contenido | Estado |
 |---|---|---|
