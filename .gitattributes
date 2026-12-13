@@ -3,3 +3,8 @@
 *.png binary
 *.jpg binary
 *.jar binary
+
+# Archivos que se ejecutan en Linux
+*.sh text eol=lf
+mvnw text eol=lf
+*.cmd text eol=crlf

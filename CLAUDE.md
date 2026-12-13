@@ -4,11 +4,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Por ahora solo hay documentación: no existen código, servicios ni comandos de build, lint o pruebas. Cuando se creen, añadir aquí los comandos reales, incluido cómo correr una sola prueba.
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hecha la Fase 1: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS) y `services/auth-service`. Los demás servicios no existen todavía.
 
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
 En la materia de bases de datos no estructuradas, MongoDB y Redis son el núcleo de los datos y cada característica NoSQL debe dejar una evidencia entregable (sección 7).
+
+## Comandos
+
+PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven: compilar y probar dentro de Docker. No hay linter configurado.
+
+```powershell
+docker compose up -d --build            # levantar todo (requiere .env)
+docker compose logs -f auth-service
+# pruebas de auth-service; una sola: añadir -Dtest=Clase o -Dtest=Clase#metodo
+docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
+```
+
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): auth 8081, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio nuevo tiene su propia base y usuario (ver `infra/postgres/01-init-dbs.sh`, que solo corre con el volumen vacío).
 
 ## Arquitectura
 
@@ -45,4 +58,4 @@ Reglas que atraviesan todos los servicios:
 
 ## Configuración
 
-Claves y secretos solo en variables de entorno (`.env`, ignorado por git). Mantener `.env.example` actualizado con cada variable nueva (hoy está vacío).
+Claves y secretos solo en variables de entorno (`.env`, ignorado por git). Mantener `.env.example` actualizado con cada variable nueva.
