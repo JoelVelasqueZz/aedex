@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hecha la Fase 1: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS) y `services/auth-service`. Los demás servicios no existen todavía.
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `services/auth-service` (Fase 1) y `services/tag-service` (Fase 2, paso 1). Los demás servicios no existen todavía.
 
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
@@ -12,16 +12,20 @@ En la materia de bases de datos no estructuradas, MongoDB y Redis son el núcleo
 
 ## Comandos
 
-PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven: compilar y probar dentro de Docker. No hay linter configurado.
+PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven, y Node se usa solo dentro de Docker: compilar y probar en contenedores. No hay linter configurado.
 
 ```powershell
 docker compose up -d --build            # levantar todo (requiere .env)
 docker compose logs -f auth-service
 # pruebas de auth-service; una sola: añadir -Dtest=Clase o -Dtest=Clase#metodo
 docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
+# pruebas de tag-service; una sola: cambiar npm test por npx jest <archivo> o npx jest -t "nombre"
+docker run --rm -v "${PWD}/services/tag-service:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 ```
 
-Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): auth 8081, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio nuevo tiene su propia base y usuario (ver `infra/postgres/01-init-dbs.sh`, que solo corre con el volumen vacío).
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): auth 8081, tag 8082, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
+
+Para probar un arranque desde cero sin tocar los volúmenes reales: usar otro proyecto (`docker compose -p vt-test ...` y luego `down -v`) con un override que quite `container_name` y `ports` (`!reset`), porque los nombres y puertos fijos chocan con el stack real.
 
 ## Arquitectura
 

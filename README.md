@@ -4,7 +4,7 @@ Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y
 
 ## Estado
 
-Fase 1: bases de datos en docker-compose y [auth-service](services/auth-service/README.md).
+Bases de datos en docker-compose, [auth-service](services/auth-service/README.md) (Fase 1) y [tag-service](services/tag-service/README.md) (Fase 2, paso 1).
 
 ## Cómo levantarlo
 
@@ -17,6 +17,7 @@ docker compose up -d --build
 | Servicio | Desde Windows |
 |---|---|
 | auth-service | `http://localhost:8081` |
+| tag-service | `http://localhost:8082` |
 | PostgreSQL + PostGIS | `localhost:5433` |
 | Redis | `localhost:6380` |
 | MongoDB (replica set `rs0`) | `localhost:27018`, `27019`, `27020` |
@@ -36,4 +37,4 @@ Los puertos evitan chocar con un PostgreSQL (5432) o MongoDB (27017) instalados 
 
 ## Configuración
 
-Las variables de entorno van en un archivo `.env` local, que no se sube al repositorio; `.env.example` las lista todas. Las claves de PostgreSQL solo se aplican al crear el volumen: si se cambian después, hay que actualizarlas en la base.
+Las variables de entorno van en un archivo `.env` local, que no se sube al repositorio; `.env.example` las lista todas. El contenedor `postgres-init` crea en cada arranque la base y el usuario que falten; si un usuario ya existe, no cambia su contraseña aunque cambie en `.env`.

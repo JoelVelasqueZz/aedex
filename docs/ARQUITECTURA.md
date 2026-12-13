@@ -2,7 +2,7 @@
 
 Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
 
-> Este documento corrige al PDF original en dos puntos: el dueño de los datos de `epi-service` e `inspection-service` (secciones 3 a 6) y el índice `2dsphere` de `trampas` (sección 5).
+> Este documento corrige y amplía al PDF original: el dueño de los datos de `epi-service` e `inspection-service` (secciones 3 a 6), el índice `2dsphere` de `trampas` (sección 5), y los estados de los objetos de campo y los streams de eventos de tag-service (secciones 4 y 6).
 
 ## 1. La idea en breve
 
@@ -83,7 +83,7 @@ Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo
 usuario(id, nombre, rol, zona_id, activo)
 zona(id, nombre, parroquia, geom)                    -- polígono PostGIS
 objeto_campo(id UUID, tipo, nombre, zona_id,         -- OVITRAMPA | PUNTO_CRITICO | VIVIENDA
-             ubicacion geom, estado)
+             ubicacion geom, estado)                 -- estado: ACTIVO | INACTIVO | RETIRADO
 etiqueta(id, objeto_id, canal, uid_fisico,           -- canal: NFC | QR
          firma, bloqueada, activa)
 Relaciones:  zona 1-N objeto_campo 1-N etiqueta
@@ -94,7 +94,8 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 - tag-service publica `tag.registered` (con `objeto_id`, `tipo` [`OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`], `estado`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que guarda `tipo`, `estado` y `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
 - La inspección guarda solo el `objeto_id` (UUID), la zona (tomada de la trampa) y el id del técnico, en un documento autosuficiente.
 - epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` (con `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`) y agrega sobre su propia colección `conteos_huevos`.
-- tag-service publica `zona.updated`; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
+- tag-service publica `zona.updated` (con `zona_id`, `nombre`, `parroquia` y `geom` en GeoJSON) al crear o cambiar una zona; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
+- `tag.registered` va en el stream `eventos:tags` y `zona.updated` en `eventos:zonas`. Un objeto no se borra: pasa a estado `RETIRADO`.
 
 ### Dueño de cada colección
 
@@ -202,6 +203,8 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `ranking:riesgo` | Sorted set | Zonas ordenadas por riesgo en tiempo real. |
 | `geo:trampas` | Geo | Trampas más cercanas al técnico, de forma instantánea. |
 | `eventos:inspecciones` | Stream + consumer groups | Bus de eventos entre servicios, con reintentos y confirmaciones. |
+| `eventos:tags` | Stream + consumer groups | `tag.registered`, publicado por tag-service y consumido por inspection-service. |
+| `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
 | `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
 | `cumplimiento:{fecha}` | Bitmap | Qué técnicos completaron su ruta (un bit por técnico). |
