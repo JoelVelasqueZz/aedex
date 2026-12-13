@@ -1,0 +1,39 @@
+import { DURACION_LISTO, DatosSync, estadoSync } from './estado-sync';
+
+const base: DatosSync = {
+  conectado: true, enviando: false, pendientes: 0, rechazadas: 0, fallo: null, ultimoEnvio: null, ahora: 1_000_000,
+};
+const de = (cambios: Partial<DatosSync>) => estadoSync({ ...base, ...cambios });
+
+describe('estadoSync', () => {
+  it('no muestra nada cuando todo está normal', () => expect(de({})).toBeNull());
+
+  it('sin señal es un aviso neutro, no un error', () => {
+    expect(de({ conectado: false })).toMatchObject({ tipo: 'neutro', texto: 'Sin señal. Puedes seguir registrando.', accion: '' });
+    expect(de({ conectado: false, pendientes: 1 })?.texto).toBe('Sin señal. 1 inspección guardada en el teléfono.');
+    expect(de({ conectado: false, pendientes: 3, fallo: 'envio' })).toMatchObject({
+      tipo: 'neutro', texto: 'Sin señal. 3 inspecciones guardadas en el teléfono.',
+    });
+  });
+
+  it('mientras envía lo dice; con la cola vacía no parpadea', () => {
+    expect(de({ enviando: true, pendientes: 2 })?.texto).toBe('Enviando 2 inspecciones');
+    expect(de({ enviando: true })).toBeNull();
+  });
+
+  it('un envío fallido se puede reintentar', () => {
+    expect(de({ fallo: 'envio', pendientes: 1 })).toMatchObject({ tipo: 'error', accion: 'Reintentar' });
+    expect(de({ fallo: 'envio' })).toBeNull();
+  });
+
+  it('un rechazo lleva a revisar', () => {
+    expect(de({ fallo: 'rechazo', rechazadas: 1 })).toMatchObject({ tipo: 'error', texto: '1 inspección rechazada', accion: 'Revisar' });
+    expect(de({ fallo: 'rechazo' })).toBeNull();
+  });
+
+  it('confirma el envío con la hora y se quita solo', () => {
+    const ultimoEnvio = new Date(2026, 11, 13, 9, 5).getTime();
+    expect(de({ ultimoEnvio, ahora: ultimoEnvio + 100 })).toMatchObject({ tipo: 'ok', texto: 'Todo enviado a las 09:05' });
+    expect(de({ ultimoEnvio, ahora: ultimoEnvio + DURACION_LISTO })).toBeNull();
+  });
+});

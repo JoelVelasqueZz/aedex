@@ -23,6 +23,11 @@ export class Sincronizador {
 
   readonly pendientes = signal(0);
   readonly rechazadas = signal(0);
+  // Solo informan a la interfaz; no cambian qué se envía ni cuándo
+  readonly enviando = signal(false);
+  readonly ultimoEnvio = signal<number | null>(null);
+  readonly fallo = signal<'envio' | 'rechazo' | null>(null);
+  private enviadas = 0;
   private enCurso?: Promise<void>;
   private otraVez = false;
   private temporizador?: ReturnType<typeof setTimeout>;
@@ -86,6 +91,10 @@ export class Sincronizador {
 
   private async vaciar(): Promise<void> {
     this.detener();
+    this.fallo.set(null);
+    this.enviadas = 0;
+    await this.contar();
+    this.enviando.set(true);
     try {
       do {
         this.otraVez = false;
@@ -96,6 +105,8 @@ export class Sincronizador {
       } while (this.otraVez);
     } finally {
       await this.contar();
+      this.enviando.set(false);
+      if (this.enviadas && !this.fallo()) this.ultimoEnvio.set(Date.now());
     }
   }
 
@@ -105,15 +116,18 @@ export class Sincronizador {
       await this.api.enviar(p);
       await this.cola.quitar(p.id);
       this.espera = 0;
+      this.enviadas++;
       return true;
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
       if (RECHAZOS.includes(status)) {
+        this.fallo.set('rechazo');
         await this.cola.guardar({ ...p, estado: 'rechazada', motivo: mensajeError(e), intentos: p.intentos + 1 });
         return true;
       }
       // Sin red o fallo del servidor: se reintenta más tarde
+      this.fallo.set('envio');
       await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
       this.espera = this.espera ? Math.min(this.espera * 2, ESPERA_MAXIMA) : ESPERA_INICIAL;
       this.temporizador = setTimeout(() => void this.sincronizar(), this.espera);

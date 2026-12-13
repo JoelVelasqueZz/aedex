@@ -13,6 +13,17 @@ Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md.
 | H7 | Cola offline, sincronización, `cap add android` + `cap sync`, guía del APK | Hecho |
 | H8 | CLAUDE.md, ARQUITECTURA.md, PROGRESO.md y recorrido de aceptación | Hecho |
 
+## Fase 3c: rediseño de la app móvil
+
+Hechos H1 (tokens, Inter local, login), H2 (pestañas y Perfil), H3 (Hoy), H4 (leer etiqueta), H5 (formulario), H6 (estado de sincronización y confirmación) y H7 (esqueletos, errores y modo demostración). Sin cambios en los servicios ni en los contratos de API. Capturas en `docs/capturas/fase3c/`. 104 pruebas de Vitest y 4 del proxy.
+
+- El estado «Visitada» es **local al teléfono**: se anota en el dispositivo, por usuario y por día, al guardar una inspección. No viene del servidor, así que otro teléfono no lo ve y se pierde al borrar los datos de la app. «Rechazada» sale de la cola local.
+- La **asignación de rutas por técnico** (`ruta:{tecnicoId}:{fecha}` en Redis) queda para la **Fase 4b**; hasta entonces «Hoy» muestra todas las trampas activas.
+- Los nombres de zona salen de `GET /api/zonas` de tag-service (puerto 8082), que la app no usaba antes.
+- El **modo demostración** (Perfil) es todo del cliente: 12 trampas simuladas y rotuladas, cuyas inspecciones nunca llegan al servidor, y un interruptor que simula estar sin señal. Sigue haciendo falta iniciar sesión de verdad. Una de las trampas (OV-D04) se rechaza a propósito.
+- **Sin probar:** APK, cámara y GPS de un teléfono, vibración, NFC (no hay plugin), `CapacitorHttp` hacia tag-service en Android y la fuente Inter en el WebView. Las pruebas en navegador usaron cámara y GPS simulados.
+- Observado: el lector web (ZXing) no leyó una copia digital perfecta del QR de demostración a 320 px y sí a 240 px. No se ha probado con una cámara real.
+
 ## Decisiones tomadas
 
 - `_id` de la inspección = UUID del cliente (idempotencia: 201 nueva, 200 reenvío).

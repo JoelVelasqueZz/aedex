@@ -138,4 +138,20 @@ describe('cola y sincronizador', () => {
     await sincronizador.sincronizar();
     expect(sincronizador.pendientes()).toBe(0);
   });
+
+  it('expone si el envío fue bien, falló o hubo un rechazo', async () => {
+    await cola.agregar(nueva('a'));
+    enviar.mockRejectedValueOnce(error(503));
+    await sincronizador.sincronizar();
+    expect([sincronizador.fallo(), sincronizador.ultimoEnvio(), sincronizador.enviando()]).toEqual(['envio', null, false]);
+
+    await sincronizador.sincronizar();
+    expect(sincronizador.fallo()).toBeNull();
+    expect(sincronizador.ultimoEnvio()).toBeGreaterThan(0);
+
+    await cola.agregar(nueva('mala'));
+    enviar.mockRejectedValueOnce(error(422));
+    await sincronizador.sincronizar();
+    expect(sincronizador.fallo()).toBe('rechazo');
+  });
 });

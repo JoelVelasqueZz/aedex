@@ -20,3 +20,13 @@ describe('mensajeError', () => {
     expect(mensajeError({ message: 'algo falló' })).toBe('algo falló');
   });
 });
+
+describe('mensajeError con la cámara', () => {
+  const fallo = (nombre: string) => mensajeError(new DOMException('Permission denied', nombre));
+
+  it.each([
+    ['NotAllowedError', 'La cámara está bloqueada. Permítela en los ajustes del navegador o del teléfono y vuelve a intentar.'],
+    ['NotFoundError', 'No se encontró ninguna cámara en este equipo.'],
+    ['NotReadableError', 'Otra aplicación está usando la cámara. Ciérrala y vuelve a intentar.'],
+  ])('explica %s en español y qué hacer', (nombre, texto) => expect(fallo(nombre)).toBe(texto));
+});

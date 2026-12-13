@@ -14,4 +14,5 @@ module.exports = {
   '/api/auth': servicio(8081),
   '/api/inspecciones': servicio(8083),
   '/api/trampas': servicio(8083),
+  '/api/zonas': servicio(8082),
 };

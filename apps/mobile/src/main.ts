@@ -8,6 +8,8 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
+import { Demo } from './app/core/demo';
+import { demoInterceptor } from './app/core/demo.interceptor';
 import { sesionInterceptor } from './app/core/interceptor';
 import { Sesion } from './app/core/sesion';
 import { CANALES_LECTURA, CanalNfc, CanalQr } from './app/etiquetas/canales';
@@ -20,11 +22,12 @@ bootstrapApplication(AppComponent, {
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([sesionInterceptor])),
-    // La sesión guardada se lee antes de que actúen los guards
+    provideHttpClient(withInterceptors([demoInterceptor, sesionInterceptor])),
     // Canales de lectura, en el orden en que se ofrecen
     { provide: CANALES_LECTURA, useClass: CanalNfc, multi: true },
     { provide: CANALES_LECTURA, useClass: CanalQr, multi: true },
+    // La sesión y el modo demostración se leen antes de que actúen los guards
+    provideAppInitializer(() => inject(Demo).cargar()),
     provideAppInitializer(() => inject(Sesion).cargar()),
   ],
 });

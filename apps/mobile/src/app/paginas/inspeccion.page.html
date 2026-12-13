@@ -1,0 +1,82 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="vt-barra">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" text="" aria-label="Volver" /></ion-buttons>
+    <ion-title>{{ titulo() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="vt-pagina">
+    <app-rotulo-demo />
+    <div class="chips">
+      @if (canal() === 'MANUAL') {
+        <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />Manual, sin etiqueta</span>
+      } @else {
+        <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ canal() }}</span>
+      }
+    </div>
+    <div class="ubicacion">
+      <span class="vt-chip {{ chip().clase }}" role="status">
+        @if (buscandoGps()) { <ion-spinner name="dots" /> } @else { <ion-icon [name]="chip().icono" aria-hidden="true" /> }
+        {{ chip().texto }}
+      </span>
+      <ion-button fill="clear" (click)="ubicar()" [disabled]="buscandoGps()">
+        <ion-icon slot="start" name="refresh" aria-hidden="true" />
+        {{ gps() ? 'Actualizar' : 'Reintentar' }}
+      </ion-button>
+    </div>
+
+    <h2 id="titulo-estado">Estado de la trampa</h2>
+    <div class="estados" role="group" aria-labelledby="titulo-estado">
+      @for (o of opciones; track o.valor) {
+        <button type="button" class="opcion" [attr.aria-pressed]="estado() === o.valor" (click)="elegirEstado(o.valor)">
+          <ion-icon class="principal" [name]="o.icono" aria-hidden="true" />
+          {{ o.texto }}
+          <ion-icon class="marca" [name]="estado() === o.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+        </button>
+      }
+    </div>
+
+    <h2><label for="huevos">Huevos contados</label></h2>
+    <div class="contador">
+      <button type="button" (click)="ajustar(-1)" aria-label="Restar un huevo"><ion-icon name="remove" aria-hidden="true" /></button>
+      <input id="huevos" type="number" min="0" max="100000" inputmode="numeric" placeholder="–" [(ngModel)]="huevos" />
+      <button type="button" (click)="ajustar(1)" aria-label="Sumar un huevo"><ion-icon name="add" aria-hidden="true" /></button>
+    </div>
+
+    <h2>Foto</h2>
+    @if (vistaFoto()) {
+      <figure class="foto">
+        <img [src]="vistaFoto()" alt="Foto de la inspección" />
+        <ion-button expand="block" fill="outline" (click)="fotografiar()">Cambiar foto</ion-button>
+      </figure>
+    } @else {
+      <button type="button" class="sin-foto" (click)="fotografiar()">
+        <ion-icon name="camera-outline" aria-hidden="true" />
+        Tomar foto
+      </button>
+    }
+
+    <ion-textarea class="notas" fill="outline" label="Observaciones (opcional)" labelPlacement="stacked" [autoGrow]="true"
+      [rows]="3" [maxlength]="1000" [(ngModel)]="observaciones" />
+  </div>
+
+  <div slot="fixed" class="vt-flotantes">
+    @if (errorGps()) {
+      <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" accion="Reintentar" [cerrable]="true"
+        (actuar)="ubicar()" (cerrar)="errorGps.set('')" />
+    }
+    @if (errores().length) {
+      <app-aviso [texto]="errores().join('. ')" [cerrable]="true" (cerrar)="errores.set([])" />
+    }
+    <app-franja-sync />
+  </div>
+</ion-content>
+
+<ion-footer class="ion-no-border pie">
+  <ion-button expand="block" (click)="guardar()" [disabled]="guardando()">
+    @if (guardando()) { <ion-spinner name="dots" /> } @else { Guardar inspección }
+  </ion-button>
+</ion-footer>
+
+@if (exito()) { <app-exito [texto]="exito()" /> }

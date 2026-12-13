@@ -33,9 +33,17 @@ docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/apps/mobile:/app" -
 ### Probarlo en el navegador
 
 1. Entrar con el técnico.
-2. «Leer etiqueta» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
+2. «Escanear» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
 3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
 4. Guardar. Para probar sin señal: **Red → Sin conexión**, guardar, y volver a conectar.
+
+### Modo demostración (para presentar)
+
+1. «Perfil» → activar **Datos de demostración** y **Simular sin señal**.
+2. En «Hoy», inspeccionar `OV-D01` y `OV-D04`: quedan en la cola.
+3. En «Perfil», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Pendientes».
+
+Las trampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
 
 En un navegador de escritorio la app se muestra dentro de un marco de teléfono (al final de `src/global.scss`); en el teléfono ocupa toda la pantalla.
 
@@ -85,7 +93,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 ### Instalarlo y conectarlo con el backend
 
-Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081` y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona) y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -102,6 +110,10 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 ```
 
 ```powershell
+& $adb reverse tcp:8082 tcp:8082
+```
+
+```powershell
 & $adb reverse tcp:8083 tcp:8083
 ```
 
@@ -113,11 +125,13 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 
 | Carpeta | Contenido |
 |---|---|
-| `src/app/core` | Sesión, guard por rol, interceptor, ruta del día |
+| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión y modo demostración |
 | `src/app/etiquetas` | `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
-| `src/app/inspeccion` | Validación del formulario, cámara y GPS |
-| `src/app/cola` | Cola en IndexedDB y sincronizador |
-| `src/app/paginas` | Login, ruta, lectura, formulario y pendientes |
+| `src/app/inspeccion` | Validación del formulario, cámara, GPS y vibración |
+| `src/app/cola` | Cola en IndexedDB, sincronizador y estado que se muestra |
+| `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
+| `src/app/ruta` | Estado de cada trampa, progreso y filtros de «Hoy» |
+| `src/app/paginas` | Login, pestañas (Hoy, Escanear, Pendientes, Perfil) y formulario |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 

@@ -1,0 +1,134 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="vt-barra">
+    <ion-title>Hoy</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="ayuda.set(true)" aria-label="Ayuda sobre la ruta">
+        <ion-icon slot="icon-only" name="help-circle-outline" aria-hidden="true" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
+
+  <div class="vt-cresta"><p class="fecha">{{ hoy }}</p></div>
+
+  <div class="vt-pagina vt-sobre-cresta">
+    <section class="vt-tarjeta resumen" aria-live="polite">
+      <svg class="anillo" viewBox="0 0 96 96" aria-hidden="true">
+        <circle class="pista" cx="48" cy="48" r="40" />
+        @if (avance().hechas) {
+          <circle class="avance" cx="48" cy="48" r="40" pathLength="100" [attr.stroke-dasharray]="avance().fraccion * 100 + ' 100'" />
+        }
+        <text x="48" y="49">{{ (avance().fraccion * 100).toFixed(0) }}%</text>
+      </svg>
+      <div>
+        <h2>{{ avance().hechas }} de {{ avance().total }}</h2>
+        <p class="vt-suave">
+          {{ avance().total && avance().hechas === avance().total ? 'Ruta del día completa' : 'trampas visitadas hoy' }}
+        </p>
+      </div>
+    </section>
+
+    <app-rotulo-demo class="rotulo" />
+
+    <div class="vt-filtros" role="group" aria-label="Filtrar por estado">
+      @for (f of filtros; track f.valor) {
+        <button type="button" class="vt-filtro" [attr.aria-pressed]="estado() === f.valor" (click)="estado.set(f.valor)">
+          {{ f.texto }}
+        </button>
+      }
+    </div>
+    <ion-select
+      class="zona"
+      label="Zona"
+      labelPlacement="start"
+      interface="action-sheet"
+      [interfaceOptions]="hojaZona"
+      cancelText="Cancelar"
+      [value]="zona()"
+      (ionChange)="zona.set($event.detail.value)"
+    >
+      <ion-select-option value="">Todas</ion-select-option>
+      @for (z of zonas(); track z.id) {
+        <ion-select-option [value]="z.id">{{ z.nombre }}</ion-select-option>
+      }
+    </ion-select>
+
+    @if (cargando()) {
+      <div class="lista" role="status" aria-label="Cargando la ruta">
+        @for (n of [1, 2, 3]; track n) {
+          <div class="trampa">
+            <span class="datos">
+              <ion-skeleton-text [animated]="true" style="width: 40%; height: 16px" />
+              <ion-skeleton-text [animated]="true" style="width: 70%; height: 16px" />
+              <ion-skeleton-text [animated]="true" style="width: 32%; height: 32px; border-radius: 16px" />
+            </span>
+          </div>
+        }
+      </div>
+    } @else {
+      <ul class="lista">
+        @for (i of visibles(); track i.trampa.objeto_id) {
+          <li>
+            <button type="button" class="trampa" (click)="inspeccionar(i.trampa)">
+              <span class="datos">
+                <span class="nombre">{{ i.nombre }}</span>
+                <span class="vt-suave detalle">{{ i.detalle }}</span>
+                <span class="pie">
+                  <span class="vt-chip {{ i.chip.clase }}">
+                    <ion-icon [name]="i.chip.icono" aria-hidden="true" />{{ i.chip.texto }}
+                  </span>
+                  @if (i.distancia) {
+                    <span class="vt-suave distancia"><ion-icon name="navigate-outline" aria-hidden="true" />a {{ i.distancia }}</span>
+                  }
+                </span>
+              </span>
+              <ion-icon class="vt-suave" name="chevron-forward" aria-hidden="true" />
+            </button>
+          </li>
+        } @empty {
+          <li class="vacio">
+            @if (lista().length) {
+              <p>Ninguna trampa con este filtro.</p>
+              <ion-button fill="outline" (click)="quitarFiltros()">Ver todas</ion-button>
+            } @else if (!error()) {
+              <p>Todavía no hay trampas en tu ruta. Desliza hacia abajo para actualizar.</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div slot="fixed" class="vt-flotantes">
+    <app-franja-sync />
+    @if (error()) {
+      <app-aviso [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
+    } @else if (sinConexion()) {
+      <app-aviso tipo="neutro" icono="cloud-offline-outline" texto="No se pudo actualizar la ruta. Se muestra la última descargada." accion="Reintentar" (actuar)="cargar()" />
+    }
+  </div>
+
+  <ion-modal class="vt-hoja" [isOpen]="ayuda()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="ayuda.set(false)">
+    <ng-template>
+      <div class="vt-hoja__caja">
+        <h2>Cómo funciona tu ruta</h2>
+        <div class="vt-hoja__cuerpo">
+          <p>Lo normal es usar <strong>Escanear</strong> y leer la etiqueta de la trampa.</p>
+          <p>
+            Si la etiqueta está dañada, toca la trampa en la lista. Queda registrada como lectura manual, sin validar la
+            etiqueta.
+          </p>
+          <p><strong>Visitada</strong> significa que la inspeccionaste hoy desde este teléfono.</p>
+          <p><strong>Rechazada</strong> significa que el servidor no la aceptó. El motivo está en Pendientes.</p>
+          <p>La distancia es orientativa. El servidor comprueba que estés a unos 30 m.</p>
+        </div>
+        <div class="vt-hoja__pie">
+          <ion-button expand="block" (click)="ayuda.set(false)">Entendido</ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

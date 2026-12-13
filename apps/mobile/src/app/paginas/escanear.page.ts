@@ -1,60 +1,50 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonText, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonButton, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { chevronDown, qrCodeOutline, radioOutline } from 'ionicons/icons';
+import { Aviso } from '../componentes/aviso';
+import { FranjaSync } from '../componentes/franja-sync';
+import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from '../etiquetas/canales';
 import { parsearUrlEtiqueta } from '../etiquetas/url';
+import { vibrarLectura } from '../inspeccion/tacto';
 
 @Component({
   selector: 'app-escanear',
-  imports: [FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonText, IonTitle, IonToolbar],
-  styles: `video { width: 100%; max-height: 50vh; background: #000; border-radius: 8px; } video[hidden] { display: none; }`,
-  template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" /></ion-buttons>
-        <ion-title>Leer etiqueta</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content class="ion-padding">
-      @for (c of canales(); track c.canal) {
-        <ion-button expand="block" (click)="leer(c)" [disabled]="leyendo()">{{ c.titulo }}</ion-button>
-      }
-      <video #video playsinline muted [hidden]="!leyendo() || nativo"></video>
-      @if (leyendo() && !nativo) {
-        <ion-button expand="block" fill="outline" (click)="cancelar()">Cancelar</ion-button>
-      }
-      @if (error()) { <ion-text color="danger"><p role="alert">{{ error() }}</p></ion-text> }
-
-      <form (ngSubmit)="usarUrl()">
-        <ion-item>
-          <ion-input label="Dirección impresa bajo el QR" labelPlacement="stacked" name="url" type="url"
-            placeholder="https://vt.ec/t/…?s=…" [(ngModel)]="url" />
-        </ion-item>
-        <ion-button type="submit" expand="block" fill="outline">Usar esta dirección</ion-button>
-      </form>
-    </ion-content>
-  `,
+  imports: [Aviso, FranjaSync, RotuloDemo, FormsModule, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
+  templateUrl: 'escanear.page.html',
+  styleUrl: 'escanear.page.scss',
 })
 export class EscanearPage {
   private readonly registrados = inject(CANALES_LECTURA);
   private readonly router = inject(Router);
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private lectura?: AbortController;
+  private ultimo?: CanalLectura;
 
   readonly nativo = Capacitor.isNativePlatform();
   readonly canales = signal<CanalLectura[]>([]);
+  /** Mientras NFC no esté conectado se explica en una tarjeta; al conectarlo sale como botón. */
+  readonly sinNfc = computed(() => !this.canales().some((c) => c.canal === 'NFC'));
   readonly leyendo = signal(false);
+  readonly manual = signal(false);
   readonly error = signal('');
+  /** Solo los fallos de lectura se pueden reintentar con el mismo canal. */
+  readonly reintentable = signal(false);
   url = '';
+
+  constructor() {
+    addIcons({ chevronDown, qrCodeOutline, radioOutline });
+  }
 
   async ionViewWillEnter(): Promise<void> {
     this.error.set('');
     this.url = '';
+    this.manual.set(false);
     this.canales.set(await canalesDisponibles(this.registrados));
   }
 
@@ -64,16 +54,25 @@ export class EscanearPage {
 
   async leer(canal: CanalLectura): Promise<void> {
     this.error.set('');
+    this.ultimo = canal;
     this.lectura = new AbortController();
     this.leyendo.set(true);
     try {
       const leida = await canal.leer({ video: this.video().nativeElement, señal: this.lectura.signal });
-      if (leida) await this.abrir(leida);
+      if (leida) {
+        void vibrarLectura();
+        await this.abrir(leida);
+      }
     } catch (e) {
+      this.reintentable.set(true);
       this.error.set(mensajeError(e));
     } finally {
       this.leyendo.set(false);
     }
+  }
+
+  reintentar(): void {
+    if (this.ultimo) void this.leer(this.ultimo);
   }
 
   cancelar(): void {
@@ -82,7 +81,10 @@ export class EscanearPage {
 
   async usarUrl(): Promise<void> {
     const etiqueta = parsearUrlEtiqueta(this.url);
-    if (!etiqueta) return this.error.set('Esa dirección no es de una etiqueta (falta el identificador o la firma)');
+    if (!etiqueta) {
+      this.reintentable.set(false);
+      return this.error.set('Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?s=».');
+    }
     this.error.set('');
     // Es el contenido del QR escrito a mano, así que cuenta como canal QR
     await this.abrir({ ...etiqueta, canal: 'QR' });

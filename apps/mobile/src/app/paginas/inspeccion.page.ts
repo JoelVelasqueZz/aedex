@@ -1,93 +1,44 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Network } from '@capacitor/network';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList, IonNote,
-  IonSegment, IonSegmentButton, IonSpinner, IonText, IonTextarea, IonTitle, IonToolbar, ToastController,
+  IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTextarea, IonTitle,
+  IonToolbar,
 } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import {
+  add, alertCircle, cameraOutline, checkmarkCircle, ellipseOutline, locateOutline, refresh, remove, sunny, warning, water,
+} from 'ionicons/icons';
+import { Aviso } from '../componentes/aviso';
+import { Exito } from '../componentes/exito';
+import { FranjaSync } from '../componentes/franja-sync';
+import { RotuloDemo } from '../componentes/rotulo-demo';
 import { ColaInspecciones, DatosInspeccion } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
+import { Demo } from '../core/demo';
+import { esDemo } from '../core/demo-datos';
 import { distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
+import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
+import { Visitas } from '../core/visitas';
 import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
-import { Borrador, Gps, validarBorrador } from '../inspeccion/formulario';
+import { vibrarExito } from '../inspeccion/tacto';
+import { Borrador, Gps, ajustarHuevos, chipUbicacion, validarBorrador } from '../inspeccion/formulario';
 
 /** Cuánto se espera al envío antes de dejarlo en segundo plano. */
 const ESPERA_ENVIO_MS = 10_000;
+const DURACION_EXITO_MS = 1_800;
 
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonItem, IonLabel, IonList,
-    IonNote, IonSegment, IonSegmentButton, IonSpinner, IonText, IonTextarea, IonTitle, IonToolbar,
+    Aviso, Exito, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner,
+    IonTextarea, IonTitle, IonToolbar,
   ],
-  styles: `img { display: block; max-width: 100%; max-height: 40vh; margin: 8px auto; border-radius: 8px; }`,
-  template: `
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" /></ion-buttons>
-        <ion-title>{{ titulo() }}</ion-title>
-      </ion-toolbar>
-    </ion-header>
-    <ion-content>
-      <ion-list>
-        <ion-item>
-          <ion-label>
-            <h2>{{ titulo() }}</h2>
-            <ion-note>Lectura: {{ canal() === 'MANUAL' ? 'manual (sin etiqueta)' : canal() }}</ion-note>
-          </ion-label>
-        </ion-item>
-
-        <ion-item>
-          <ion-label>
-            <h3>Ubicación</h3>
-            @if (buscandoGps()) {
-              <ion-spinner name="dots" />
-            } @else if (gps(); as g) {
-              <p>{{ g.lat.toFixed(5) }}, {{ g.lng.toFixed(5) }} (±{{ g.precision }} m)</p>
-              @if (distancia() !== null) {
-                <p><ion-text [color]="distancia()! > 30 ? 'danger' : 'success'">A {{ distancia() }} m de la trampa</ion-text></p>
-              }
-            } @else {
-              <p><ion-text color="danger">{{ errorGps() || 'Sin ubicación' }}</ion-text></p>
-            }
-          </ion-label>
-          <ion-button slot="end" fill="clear" (click)="ubicar()" [disabled]="buscandoGps()">Actualizar</ion-button>
-        </ion-item>
-      </ion-list>
-
-      <div class="ion-padding-horizontal">
-        <p>Estado de la trampa</p>
-        <ion-segment [value]="estado()" (ionChange)="elegirEstado($event.detail.value)">
-          <ion-segment-button value="CON_AGUA"><ion-label>Con agua</ion-label></ion-segment-button>
-          <ion-segment-button value="SECA"><ion-label>Seca</ion-label></ion-segment-button>
-        </ion-segment>
-      </div>
-
-      <ion-list>
-        <ion-item>
-          <ion-input label="Huevos contados" labelPlacement="stacked" type="number" min="0" inputmode="numeric" [(ngModel)]="huevos" />
-        </ion-item>
-        <ion-item>
-          <ion-textarea label="Observaciones" labelPlacement="stacked" [autoGrow]="true" [maxlength]="1000" [(ngModel)]="observaciones" />
-        </ion-item>
-      </ion-list>
-
-      <div class="ion-padding">
-        @if (vistaFoto()) { <img [src]="vistaFoto()" alt="Foto de la inspección" /> }
-        <ion-button expand="block" fill="outline" (click)="fotografiar()">{{ vistaFoto() ? 'Cambiar foto' : 'Tomar foto' }}</ion-button>
-        @if (errores().length) {
-          <ion-text color="danger">@for (e of errores(); track e) { <p role="alert">{{ e }}</p> }</ion-text>
-        }
-        <ion-button expand="block" (click)="guardar()" [disabled]="guardando()">
-          @if (guardando()) { <ion-spinner name="dots" /> } @else { Guardar inspección }
-        </ion-button>
-      </div>
-    </ion-content>
-  `,
+  templateUrl: 'inspeccion.page.html',
+  styleUrl: 'inspeccion.page.scss',
 })
 export class InspeccionPage {
   private readonly trampas = inject(Trampas);
@@ -95,7 +46,9 @@ export class InspeccionPage {
   private readonly sincronizador = inject(Sincronizador);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
-  private readonly avisos = inject(ToastController);
+  private readonly red = inject(Red);
+  private readonly demo = inject(Demo);
+  private readonly visitas = inject(Visitas);
 
   // Del enlace: /inspeccion/:objetoId?canal=&firma=
   readonly objetoId = input.required<string>();
@@ -118,10 +71,26 @@ export class InspeccionPage {
   readonly vistaFoto = signal('');
   readonly errores = signal<string[]>([]);
   readonly guardando = signal(false);
+  /** Mensaje de la confirmación; vacío mientras no se haya guardado. */
+  readonly exito = signal('');
+  private salida?: ReturnType<typeof setTimeout>;
+  readonly chip = computed(() => chipUbicacion(this.buscandoGps(), this.gps(), this.distancia()));
+  readonly opciones = [
+    { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water' },
+    { valor: 'SECA', texto: 'Seca', icono: 'sunny' },
+  ] as const;
   huevos: number | string | null = null;
   observaciones = '';
   private foto?: Blob;
   private id = crypto.randomUUID();
+
+  constructor() {
+    addIcons({ add, alertCircle, cameraOutline, checkmarkCircle, ellipseOutline, locateOutline, refresh, remove, sunny, warning, water });
+  }
+
+  ajustar(paso: number): void {
+    this.huevos = ajustarHuevos(this.huevos, paso);
+  }
 
   async ionViewWillEnter(): Promise<void> {
     this.limpiar();
@@ -129,18 +98,24 @@ export class InspeccionPage {
     await this.ubicar();
   }
 
-  elegirEstado(valor: unknown): void {
-    this.estado.set(valor as Borrador['estado']);
+  ionViewWillLeave(): void {
+    clearTimeout(this.salida);
+  }
+
+  elegirEstado(valor: Borrador['estado']): void {
+    this.estado.set(valor);
   }
 
   async ubicar(): Promise<void> {
     this.buscandoGps.set(true);
     this.errorGps.set('');
     try {
-      this.gps.set(await obtenerGps());
+      // En la demostración el teléfono «está» a unos metros de la trampa simulada
+      const simulada = this.demo.datos() && esDemo(this.objetoId()) ? this.trampa()?.ubicacion.coordinates : undefined;
+      this.gps.set(simulada ? { lat: simulada[1] + 0.00005, lng: simulada[0], precision: 5 } : await obtenerGps());
     } catch (e) {
       this.gps.set(undefined);
-      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}`);
+      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
     } finally {
       this.buscandoGps.set(false);
     }
@@ -171,17 +146,18 @@ export class InspeccionPage {
     try {
       await this.encolar(borrador, usuario.id);
       await Promise.race([this.sincronizador.sincronizar(), new Promise((r) => setTimeout(r, ESPERA_ENVIO_MS))]);
-      await this.informar();
+      await this.informar(usuario.id);
     } catch (e) {
       this.errores.set([`No se pudo guardar: ${mensajeError(e)}`]);
     } finally {
-      this.guardando.set(false);
+      // Con la confirmación en pantalla el botón sigue bloqueado
+      if (!this.exito()) this.guardando.set(false);
     }
   }
 
   /** Todo pasa por la cola: con o sin señal, primero queda en el teléfono. */
   private async encolar(b: Borrador, usuario: string): Promise<void> {
-    const { connected } = await Network.getStatus();
+    const connected = await this.red.comprobar();
     await this.cola.agregar({
       id: this.id,
       usuario,
@@ -201,7 +177,7 @@ export class InspeccionPage {
     });
   }
 
-  private async informar(): Promise<void> {
+  private async informar(usuario: string): Promise<void> {
     const enCola = await this.cola.buscar(this.id);
     if (enCola?.estado === 'rechazada') {
       // Rechazo inmediato: se corrige aquí mismo, sin dejarla en la cola
@@ -209,13 +185,10 @@ export class InspeccionPage {
       this.errores.set([enCola.motivo ?? 'El servidor rechazó la inspección']);
       return;
     }
-    const aviso = await this.avisos.create({
-      message: enCola ? 'Guardada en el teléfono. Se enviará cuando haya conexión.' : 'Inspección enviada',
-      color: enCola ? 'warning' : 'success',
-      duration: 4000,
-    });
-    await aviso.present();
-    await this.router.navigateByUrl('/ruta', { replaceUrl: true });
+    await this.visitas.registrar(usuario, this.id, this.objetoId());
+    this.exito.set(enCola ? 'Guardada. Se enviará cuando haya señal' : 'Inspección enviada');
+    void vibrarExito();
+    this.salida = setTimeout(() => void this.router.navigateByUrl('/ruta', { replaceUrl: true }), DURACION_EXITO_MS);
   }
 
   private ponerFoto(foto?: Blob): void {
@@ -231,6 +204,8 @@ export class InspeccionPage {
     this.estado.set(undefined);
     this.gps.set(undefined);
     this.errores.set([]);
+    this.exito.set('');
+    this.guardando.set(false);
     this.ponerFoto(undefined);
   }
 }
