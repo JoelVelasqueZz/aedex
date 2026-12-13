@@ -1,0 +1,65 @@
+import { Type } from 'class-transformer';
+import {
+  IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min,
+  ValidateNested,
+} from 'class-validator';
+import { CANALES, ESTADOS_AGUA } from '../dominio';
+
+export class GpsDto {
+  @IsNumber() @Min(-90) @Max(90)
+  lat: number;
+
+  @IsNumber() @Min(-180) @Max(180)
+  lng: number;
+
+  @IsOptional() @IsNumber() @Min(0)
+  precision?: number;
+}
+
+export class FormularioDto {
+  @IsIn(ESTADOS_AGUA)
+  estado: string;
+
+  @IsInt() @Min(0) @Max(100_000)
+  huevos: number;
+
+  @IsOptional() @IsString() @MaxLength(1000)
+  observaciones?: string;
+}
+
+/** Contenido del campo `datos` del multipart. */
+export class NuevaInspeccionDto {
+  /** UUID generado en el teléfono: reenviar el mismo no duplica. */
+  @IsUUID()
+  id: string;
+
+  @IsUUID()
+  objeto_id: string;
+
+  /** Obligatoria salvo en el canal MANUAL. */
+  @IsOptional() @IsString() @Length(1, 64)
+  firma?: string;
+
+  @IsIn(CANALES)
+  canal: string;
+
+  @IsISO8601()
+  timestamp: string;
+
+  @IsObject() @ValidateNested() @Type(() => GpsDto)
+  gps: GpsDto;
+
+  @IsObject() @ValidateNested() @Type(() => FormularioDto)
+  formulario: FormularioDto;
+
+  @IsOptional() @IsBoolean()
+  capturada_offline?: boolean;
+}
+
+export class FiltrosInspeccionDto {
+  @IsOptional() @IsUUID()
+  objeto_id?: string;
+
+  @IsOptional() @IsString()
+  zona_id?: string;
+}

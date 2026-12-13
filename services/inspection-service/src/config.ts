@@ -1,0 +1,47 @@
+export const CONFIG = Symbol('CONFIG');
+
+export interface Config {
+  port: number;
+  mongo: { uri: string; base: string };
+  redis: { host: string; port: number; clave?: string };
+  jwtSecret: string;
+  /** URL de tag-service, para verificar la firma de las etiquetas. */
+  tagServiceUrl: string;
+  geocercaMetros: number;
+  maxDiasOffline: number;
+  /** Cada cuánto se reintentan los eventos pendientes de eventos:tags. */
+  reintentoMs: number;
+  /** Cada cuánto se republican las inspecciones sin evento publicado. */
+  outboxMs: number;
+}
+
+export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const requerida = (k: string): string => {
+    const v = env[k];
+    if (!v) throw new Error(`Falta la variable de entorno ${k}`);
+    return v;
+  };
+  const numero = (k: string, porDefecto: number): number => {
+    const n = Number(env[k] || porDefecto);
+    if (!Number.isFinite(n) || n <= 0) throw new Error(`${k} debe ser un número mayor que 0`);
+    return n;
+  };
+  const jwtSecret = requerida('JWT_SECRET');
+  if (Buffer.byteLength(jwtSecret, 'utf8') < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
+
+  return {
+    port: numero('PORT', 3000),
+    mongo: { uri: requerida('INSPECTION_MONGO_URI'), base: env.INSPECTION_DB_NAME || 'inspection_db' },
+    redis: {
+      host: env.REDIS_HOST || 'localhost',
+      port: numero('REDIS_PORT', 6380),
+      clave: env.REDIS_PASSWORD || undefined,
+    },
+    jwtSecret,
+    tagServiceUrl: (env.TAG_SERVICE_URL || 'http://localhost:8082').replace(/\/+$/, ''),
+    geocercaMetros: numero('GEOCERCA_METROS', 30),
+    maxDiasOffline: numero('MAX_DIAS_OFFLINE', 7),
+    reintentoMs: numero('REINTENTO_MS', 30_000),
+    outboxMs: numero('OUTBOX_MS', 30_000),
+  };
+}

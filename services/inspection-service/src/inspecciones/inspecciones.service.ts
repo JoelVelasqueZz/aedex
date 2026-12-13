@@ -1,0 +1,202 @@
+import {
+  BadRequestException, ConflictException, ForbiddenException, HttpException, Inject, Injectable, NotFoundException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate, ValidationError } from 'class-validator';
+import { GridFSBucket, ObjectId } from 'mongodb';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { Usuario } from '../auth/jwt-roles.guard';
+import { CONFIG, Config } from '../config';
+import { Inspeccion, UUID } from '../dominio';
+import { BaseDatos } from '../mongo/base-datos';
+import { TrampasService } from '../trampas/trampas';
+import { AuditoriaService } from './auditoria';
+import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
+import { TipoImagen, tipoImagen } from './tipo-imagen';
+import { VerificadorEtiquetas } from './verificador';
+
+const TOLERANCIA_FUTURO_MS = 5 * 60_000;
+
+export interface Foto {
+  buffer: Buffer;
+  mimetype: string;
+}
+
+export const salida = ({ _id, ...resto }: Inspeccion) => ({ id: _id, ...resto });
+
+@Injectable()
+export class InspeccionesService {
+  private readonly fotos: GridFSBucket;
+
+  constructor(
+    private readonly bd: BaseDatos,
+    private readonly trampas: TrampasService,
+    private readonly verificador: VerificadorEtiquetas,
+    private readonly auditoria: AuditoriaService,
+    @Inject(CONFIG) private readonly config: Config,
+  ) {
+    this.fotos = new GridFSBucket(bd.db, { bucketName: 'fs' });
+  }
+
+  private get inspecciones() {
+    return this.bd.db.collection<Inspeccion>('inspecciones');
+  }
+
+  /** `nueva: false` cuando es el reenvío de una inspección ya guardada. */
+  async registrar(crudo: unknown, foto: Foto | undefined, usuario: Usuario, autorizacion: string) {
+    const tecnico = Number(usuario.sub);
+    let dto: NuevaInspeccionDto | undefined;
+    try {
+      dto = await this.leer(crudo);
+      const previa = await this.inspecciones.findOne({ _id: dto.id });
+      if (previa) return this.repetida(previa, tecnico);
+      return await this.guardar(dto, foto, tecnico, autorizacion);
+    } catch (e) {
+      if (e instanceof HttpException) {
+        await this.auditoria.registrar({
+          accion: 'inspeccion.rechazada',
+          usuario_id: tecnico,
+          inspeccion_id: dto?.id,
+          detalle: { status: e.getStatus(), motivo: e.message, objeto_id: dto?.objeto_id },
+        });
+      }
+      throw e;
+    }
+  }
+
+  private async leer(crudo: unknown): Promise<NuevaInspeccionDto> {
+    let plano: unknown;
+    try {
+      plano = JSON.parse(String(crudo));
+    } catch {
+      throw new BadRequestException('El campo datos debe ser un JSON');
+    }
+    if (typeof plano !== 'object' || plano === null || Array.isArray(plano)) {
+      throw new BadRequestException('El campo datos debe ser un objeto JSON');
+    }
+    const dto = plainToInstance(NuevaInspeccionDto, plano);
+    const errores = await validate(dto, { whitelist: true, forbidNonWhitelisted: true });
+    if (errores.length) throw new BadRequestException(mensajes(errores));
+    dto.id = dto.id.toLowerCase();
+    dto.objeto_id = dto.objeto_id.toLowerCase();
+    return dto;
+  }
+
+  private repetida(previa: Inspeccion, tecnico: number) {
+    if (previa.tecnico_id !== tecnico) throw new ConflictException('Ese id ya pertenece a otra inspección');
+    return { nueva: false, inspeccion: salida(previa) };
+  }
+
+  private async guardar(dto: NuevaInspeccionDto, foto: Foto | undefined, tecnico: number, autorizacion: string) {
+    const tipoFoto = foto && this.comprobarFoto(foto);
+    const timestamp = this.comprobarHora(dto.timestamp);
+
+    const manual = dto.canal === 'MANUAL';
+    if (!manual && !dto.firma) throw new BadRequestException('Falta la firma de la etiqueta');
+
+    const trampa = await this.trampas.buscar(dto.objeto_id);
+    if (!trampa) throw new ConflictException('La trampa no está registrada en este servicio');
+    if (trampa.estado !== 'ACTIVO') throw new ConflictException(`La trampa está en estado ${trampa.estado}`);
+
+    if (!manual && !(await this.verificador.esValida(dto.objeto_id, dto.firma!, autorizacion))) {
+      throw new ForbiddenException('La firma de la etiqueta no es válida');
+    }
+
+    const { lat, lng, precision } = dto.gps;
+    const distancia = await this.trampas.distancia(dto.objeto_id, lng, lat);
+    if (distancia > this.config.geocercaMetros) {
+      throw new UnprocessableEntityException(
+        `Fuera de la geocerca: a ${Math.round(distancia)} m de la trampa (máximo ${this.config.geocercaMetros} m)`,
+      );
+    }
+
+    const fotoId = foto && (await this.subir(foto.buffer, dto.id, tipoFoto!));
+    const { estado, huevos, observaciones } = dto.formulario;
+    const doc: Inspeccion = {
+      _id: dto.id,
+      objeto_id: dto.objeto_id,
+      tipo: trampa.tipo,
+      zona_id: trampa.zona_id,
+      tecnico_id: tecnico,
+      canal: dto.canal,
+      timestamp,
+      gps: { type: 'Point', coordinates: [lng, lat] },
+      validacion: {
+        firma_ok: !manual,
+        manual,
+        en_geocerca: true,
+        distancia_m: Math.round(distancia * 10) / 10,
+        ...(precision !== undefined && { precision_gps_m: precision }),
+      },
+      formulario: { estado, huevos, ...(observaciones && { observaciones }) },
+      fotos: fotoId ? [fotoId] : [],
+      sincronizado: false,
+      capturada_offline: dto.capturada_offline ?? false,
+      recibido_en: new Date(),
+    };
+
+    try {
+      await this.inspecciones.insertOne(doc);
+    } catch (e) {
+      if (fotoId) await this.fotos.delete(fotoId);
+      // Otro envío del mismo id ganó la carrera
+      if ((e as { code?: number }).code !== 11000) throw e;
+      return this.repetida((await this.inspecciones.findOne({ _id: dto.id }))!, tecnico);
+    }
+    await this.auditoria.registrar({ accion: 'inspeccion.creada', usuario_id: tecnico, inspeccion_id: doc._id });
+    return { nueva: true, inspeccion: salida(doc) };
+  }
+
+  private comprobarFoto(foto: Foto): TipoImagen {
+    const tipo = tipoImagen(foto.buffer);
+    if (!tipo || tipo !== foto.mimetype) {
+      throw new BadRequestException('La foto debe ser JPEG, PNG o WebP y su contenido coincidir con el tipo declarado');
+    }
+    return tipo;
+  }
+
+  private comprobarHora(iso: string): Date {
+    const hora = new Date(iso);
+    const ahora = Date.now();
+    if (hora.getTime() > ahora + TOLERANCIA_FUTURO_MS) {
+      throw new UnprocessableEntityException('La hora de la inspección está en el futuro');
+    }
+    if (hora.getTime() < ahora - this.config.maxDiasOffline * 86_400_000) {
+      throw new UnprocessableEntityException(`La inspección tiene más de ${this.config.maxDiasOffline} días`);
+    }
+    return hora;
+  }
+
+  private async subir(bytes: Buffer, inspeccionId: string, tipo: TipoImagen): Promise<ObjectId> {
+    const destino = this.fotos.openUploadStream(`${inspeccionId}.${tipo.split('/')[1]}`, {
+      metadata: { inspeccion_id: inspeccionId, contentType: tipo },
+    });
+    await pipeline(Readable.from([bytes]), destino);
+    return destino.id;
+  }
+
+  async listar({ objeto_id, zona_id }: FiltrosInspeccionDto) {
+    const filtro = { ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }), ...(zona_id && { zona_id }) };
+    const lista = await this.inspecciones.find(filtro).sort({ timestamp: -1 }).limit(100).toArray();
+    return lista.map(salida);
+  }
+
+  async foto(inspeccionId: string, fotoId: string) {
+    const noExiste = new NotFoundException('La foto no existe');
+    if (!UUID.test(inspeccionId) || !ObjectId.isValid(fotoId)) throw noExiste;
+    const _id = new ObjectId(fotoId);
+    const inspeccion = await this.inspecciones.findOne({ _id: inspeccionId.toLowerCase(), fotos: _id });
+    const [archivo] = inspeccion ? await this.fotos.find({ _id }).toArray() : [];
+    if (!archivo) throw noExiste;
+    return { tipo: String(archivo.metadata?.contentType), contenido: this.fotos.openDownloadStream(_id) };
+  }
+}
+
+function mensajes(errores: ValidationError[], prefijo = ''): string[] {
+  return errores.flatMap((e) => [
+    ...Object.values(e.constraints ?? {}).map((m) => prefijo + m),
+    ...mensajes(e.children ?? [], `${prefijo}${e.property}.`),
+  ]);
+}

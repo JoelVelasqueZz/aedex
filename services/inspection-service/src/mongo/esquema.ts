@@ -1,0 +1,91 @@
+import { CreateIndexesOptions, Db, Document, IndexSpecification } from 'mongodb';
+import { CANALES, ESTADOS, ESTADOS_AGUA, TIPOS } from '../dominio';
+
+const texto = { bsonType: 'string' };
+const fecha = { bsonType: 'date' };
+const booleano = { bsonType: 'bool' };
+const punto = {
+  bsonType: 'object',
+  required: ['type', 'coordinates'],
+  properties: {
+    type: { enum: ['Point'] },
+    coordinates: { bsonType: 'array', minItems: 2, maxItems: 2, items: { bsonType: 'number' } },
+  },
+};
+
+const VALIDADORES: Record<string, Document> = {
+  trampas: {
+    bsonType: 'object',
+    required: ['_id', 'tipo', 'estado', 'zona_id', 'ubicacion', 'actualizado_en'],
+    properties: {
+      _id: texto,
+      tipo: { enum: TIPOS },
+      estado: { enum: ESTADOS },
+      zona_id: texto,
+      ubicacion: punto,
+      actualizado_en: fecha,
+    },
+  },
+  inspecciones: {
+    bsonType: 'object',
+    required: [
+      '_id', 'objeto_id', 'tipo', 'zona_id', 'tecnico_id', 'canal', 'timestamp', 'gps', 'validacion',
+      'formulario', 'fotos', 'sincronizado', 'capturada_offline', 'recibido_en',
+    ],
+    properties: {
+      _id: texto,
+      objeto_id: texto,
+      tipo: { enum: TIPOS },
+      zona_id: texto,
+      tecnico_id: { bsonType: ['int', 'long'] },
+      canal: { enum: CANALES },
+      timestamp: fecha,
+      gps: punto,
+      validacion: {
+        bsonType: 'object',
+        required: ['firma_ok', 'manual', 'en_geocerca'],
+        properties: { firma_ok: booleano, manual: booleano, en_geocerca: booleano, distancia_m: { bsonType: 'number' } },
+      },
+      formulario: {
+        bsonType: 'object',
+        required: ['estado', 'huevos'],
+        properties: {
+          estado: { enum: ESTADOS_AGUA },
+          huevos: { bsonType: 'int', minimum: 0 },
+          observaciones: texto,
+        },
+      },
+      fotos: { bsonType: 'array', items: { bsonType: 'objectId' } },
+      sincronizado: booleano,
+      capturada_offline: booleano,
+      recibido_en: fecha,
+    },
+  },
+  auditoria: {
+    bsonType: 'object',
+    required: ['creado_en', 'accion'],
+    properties: { creado_en: fecha, accion: texto },
+  },
+};
+
+const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
+  trampas: [[{ ubicacion: '2dsphere' }]],
+  inspecciones: [
+    [{ gps: '2dsphere' }],
+    [{ objeto_id: 1, timestamp: -1 }],
+    [{ zona_id: 1, timestamp: -1 }],
+    [{ timestamp: -1 }, { partialFilterExpression: { sincronizado: false } }],
+  ],
+  auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
+};
+
+/** Crea (o actualiza) las colecciones con su $jsonSchema y sus índices. Idempotente. */
+export async function prepararEsquema(db: Db): Promise<void> {
+  const existentes = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
+  for (const [nombre, schema] of Object.entries(VALIDADORES)) {
+    const opciones = { validator: { $jsonSchema: schema }, validationAction: 'error' as const };
+    if (existentes.has(nombre)) await db.command({ collMod: nombre, ...opciones });
+    else await db.createCollection(nombre, opciones);
+    for (const [clave, extra] of INDICES[nombre]) await db.collection(nombre).createIndex(clave, extra);
+  }
+}
