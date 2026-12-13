@@ -2,7 +2,7 @@
 
 Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
 
-> Este documento corrige y amplía al PDF original: el dueño de los datos de `epi-service` e `inspection-service` (secciones 3 a 6), el índice `2dsphere` de `trampas` (sección 5), y los estados de los objetos de campo y los streams de eventos de tag-service (secciones 4 y 6).
+> Este documento corrige y amplía al PDF original: el dueño de los datos de `epi-service` e `inspection-service` (secciones 3 a 6), el índice `2dsphere` de `trampas` (sección 5), los estados de los objetos de campo y los streams de eventos de tag-service (secciones 4 y 6), y el comportamiento de inspection-service y de la app de campo (secciones 5, 6 y 8).
 
 ## 1. La idea en breve
 
@@ -91,7 +91,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 ### Cómo se enlazan sin compartir base
 
-- tag-service publica `tag.registered` (con `objeto_id`, `tipo` [`OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`], `estado`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que guarda `tipo`, `estado` y `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL.
+- tag-service publica `tag.registered` (con `objeto_id`, `nombre`, `tipo` [`OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`], `estado`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que guarda `nombre`, `tipo`, `estado` y `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL; el `nombre` permite mostrar la ruta del día sin llamar a tag-service (los eventos anteriores a este campo se aceptan sin él, y un `PATCH` del objeto lo completa).
 - La inspección guarda solo el `objeto_id` (UUID), la zona (tomada de la trampa) y el id del técnico, en un documento autosuficiente.
 - epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` (con `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`) y agrega sobre su propia colección `conteos_huevos`.
 - tag-service publica `zona.updated` (con `zona_id`, `nombre`, `parroquia` y `geom` en GeoJSON) al crear o cambiar una zona; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
@@ -101,7 +101,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 | Servicio | Colecciones de MongoDB |
 |---|---|
-| inspection-service | `inspecciones`, `trampas`, `fs.files` / `fs.chunks` |
+| inspection-service | `inspecciones`, `trampas`, `auditoria`, `fs.files` / `fs.chunks` |
 | epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones` |
 
@@ -112,7 +112,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 | Colección | Tipo | Contenido y decisión de modelado |
 |---|---|---|
 | inspecciones | Normal | Un documento por visita. El formulario va **embebido** (se lee siempre junto) y el objeto se **referencia** por UUID. |
-| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
+| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
 | conteos_huevos | Time-series | Un punto por inspección de ovitrampa: huevos, trampa y zona como metadatos. |
 | casos_semanales, clima_semanal | Time-series | Datos del MSP y del clima para entrenar y mostrar la curva epidémica. |
@@ -128,11 +128,30 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
   "zona_id": "z-machala-centro",     "tecnico_id": 12,
   "canal": "NFC",  "timestamp": ISODate("2026-12-14T14:42:00Z"),
   "gps": { "type": "Point", "coordinates": [-79.9554, -3.2581] },
-  "validacion": { "firma_ok": true, "en_geocerca": true },
+  "validacion": { "firma_ok": true, "manual": false, "en_geocerca": true, "distancia_m": 4, "precision_gps_m": 8 },
   "formulario": { "estado": "CON_AGUA", "huevos": 37, "paleta_cambiada": true },
-  "fotos": [ ObjectId("...") ],  "sincronizado": true
+  "fotos": [ ObjectId("...") ],  "sincronizado": true,
+  "capturada_offline": false,        "recibido_en": ISODate("2026-12-14T14:42:03Z")
 }
 ```
+
+- El `_id` es un UUID que genera el teléfono: reenviar la misma inspección devuelve 200 con la guardada (201 la primera vez) y no duplica.
+- `sincronizado` significa **evento publicado** (outbox): se inserta en `false` y pasa a `true` cuando `inspection.created` está en el stream. No indica si el teléfono envió la inspección; para eso está `capturada_offline`. La entrega es al menos una vez, así que los consumidores deduplican por `inspeccion_id`.
+- Canal `MANUAL` (último recurso, elegir la trampa de la ruta): no lleva firma (`firma_ok: false`, `manual: true`), pero exige la geocerca.
+
+### Validación al registrar
+
+| Respuesta | Motivo |
+|---|---|
+| 201 / 200 | Inspección nueva / reenvío del mismo `id`. |
+| 400 | Datos o foto inválidos. La foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
+| 403 | Firma de etiqueta inválida, o rol sin permiso. |
+| 409 | Trampa desconocida o no `ACTIVO`; `id` de otro técnico. |
+| 413 | Foto de más de 5 MB. |
+| 422 | Fuera de la geocerca (`GEOCERCA_METROS`, 30), hora futura (más de 5 min) o más vieja que `MAX_DIAS_OFFLINE` (7 días). |
+| 503 | tag-service no responde: la app reintenta. |
+
+Las altas y los rechazos se anotan en `auditoria`, salvo los 401/403 del token o del rol y el 413.
 
 ### Índices
 
@@ -190,7 +209,7 @@ db.createCollection("conteos_huevos", { timeseries: {
 ### Replica set y change streams
 
 - **Replica set de 3 nodos** en docker-compose (`--replSet rs0`): alta disponibilidad, elección de primario y lecturas de respaldo. Se demuestra apagando el primario y viendo que el sistema sigue.
-- **Change streams** (requieren replica set): inspection-service reacciona a cada inserción con `watch([{ $match: { operationType: "insert" } }])` para publicar el evento.
+- **Change streams** (requieren replica set): inspection-service reacciona a cada inserción con `watch([{ $match: { operationType: "insert" } }])` para publicar el evento. Un barrido sobre el índice parcial `sincronizado: false` recoge lo que quedó sin publicar (por ejemplo, tras un reinicio).
 - **Sharding y transacciones:** se explican y se justifican en el informe, sin implementarlos.
 
 ## 6. Redis a fondo
@@ -204,6 +223,7 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `geo:trampas` | Geo | Trampas más cercanas al técnico, de forma instantánea. |
 | `eventos:inspecciones` | Stream + consumer groups | Bus de eventos entre servicios, con reintentos y confirmaciones. |
 | `eventos:tags` | Stream + consumer groups | `tag.registered`, publicado por tag-service y consumido por inspection-service. |
+| `eventos:tags:dlq` | Stream | Eventos de `eventos:tags` que inspection-service no pudo procesar tras 5 entregas (antes se reclaman con `XAUTOCLAIM`). |
 | `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
 | `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
@@ -263,6 +283,16 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 - **IA:** pronóstico semanal a 1 a 4 semanas (Gradient Boosting o Random Forest con rezagos de casos, lluvia y temperatura) y detección de anomalías, entrenados con datos reales del MSP, OpenDengue e INAMHI/CHIRPS. Validación temporal y MAE/RMSE frente a una línea base. Los datos de inspección simulados se declaran como tales.
 - **Móvil:** Ionic + Angular + Capacitor, con ruta del día, escaneo NFC/QR, formularios, fotos y modo offline.
 - **Web:** Angular + Leaflet, con mapa de trampas, curva epidémica con pronóstico, alertas y gestión de etiquetas.
+
+### App de campo
+
+1. Login contra auth-service; solo entran `TECNICO`, `SUPERVISOR` y `ADMIN`.
+2. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
+3. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
+4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), foto y GPS. Al guardar, la inspección pasa por una cola en IndexedDB con su UUID.
+5. Se envía al guardar, al volver la red o a mano. Un rechazo (400, 403, 409, 413 o 422) queda en «Pendientes» con su motivo; los errores de red y 5xx se reintentan con espera creciente.
+
+En el navegador la app llega a las API por el proxy del servidor de desarrollo, que no reenvía cookies; en Android usa `CapacitorHttp`. En un navegador de escritorio se dibuja dentro de un marco de teléfono (solo apariencia).
 
 ## 9. Tecnologías que se pueden sumar
 

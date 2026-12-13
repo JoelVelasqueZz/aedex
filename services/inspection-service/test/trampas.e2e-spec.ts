@@ -34,6 +34,7 @@ describe('copia de lectura de trampas (e2e)', () => {
     expect(await guardada(previa)).toMatchObject({
       tipo: 'OVITRAMPA',
       estado: 'ACTIVO',
+      nombre: 'OV-prueba',
       zona_id: 'z-centro',
       ubicacion: { type: 'Point', coordinates: [-79.9554, -3.2581] },
     });
@@ -61,6 +62,12 @@ describe('copia de lectura de trampas (e2e)', () => {
     expect(await trampas().findOne({ _id: id })).toBeNull();
   });
 
+  it('acepta eventos anteriores al campo nombre', async () => {
+    const id = randomUUID();
+    await publicarTag(entorno.redis, id, { nombre: '' });
+    expect((await guardada(id)).nombre).toBeUndefined();
+  });
+
   it('lista las trampas activas por zona y tipo', async () => {
     const id = randomUUID();
     await publicarTag(entorno.redis, id, { zona_id: 'z-norte', tipo: 'VIVIENDA' });
@@ -68,7 +75,7 @@ describe('copia de lectura de trampas (e2e)', () => {
 
     const { body } = await get('/api/trampas?zona_id=z-norte').expect(200);
     expect(body).toEqual([
-      { objeto_id: id, tipo: 'VIVIENDA', estado: 'ACTIVO', zona_id: 'z-norte', ubicacion: expect.any(Object) },
+      { objeto_id: id, nombre: 'OV-prueba', tipo: 'VIVIENDA', estado: 'ACTIVO', zona_id: 'z-norte', ubicacion: expect.any(Object) },
     ]);
     expect((await get('/api/trampas?zona_id=z-norte&tipo=OVITRAMPA').expect(200)).body).toEqual([]);
     expect((await get('/api/trampas/zonas').expect(200)).body).toEqual(['z-centro', 'z-norte']);

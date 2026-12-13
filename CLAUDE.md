@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `services/auth-service` (Fase 1), `services/tag-service` (Fase 2, paso 1) y `services/inspection-service`. La app móvil y los demás servicios no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `services/auth-service` (Fase 1), `services/tag-service` (Fase 2, paso 1), `services/inspection-service` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). El gateway, el panel web y los demás servicios no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
@@ -12,7 +12,7 @@ En la materia de bases de datos no estructuradas, MongoDB y Redis son el núcleo
 
 ## Comandos
 
-PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven, y Node se usa solo dentro de Docker: compilar y probar en contenedores. No hay linter configurado.
+PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven: compilar y probar en contenedores. El Node del equipo (22) sirve para correr la app (`ionic serve`), pero la CLI de Capacitor 9 exige Node 24. No hay linter configurado.
 
 ```powershell
 docker compose up -d --build            # levantar todo (requiere .env)
@@ -23,11 +23,17 @@ docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.
 docker run --rm -v "${PWD}/services/tag-service:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # pruebas de inspection-service (igual que tag-service, con su propio volumen de node_modules)
 docker run --rm -v "${PWD}/services/inspection-service:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+# app móvil: pruebas (Vitest y node:test del proxy) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
+docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+# app móvil en el navegador (http://localhost:8100), con el Node del equipo
+cd apps/mobile; npm install; npx ionic serve
+# copiar la web al proyecto Android (desde la raíz; antes, ng build)
+docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
 # recorrido de punta a punta con datos de demostración
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 ```
 
-Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): auth 8081, tag 8082, inspection 8083, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): auth 8081, tag 8082, inspection 8083, app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
 
 Para probar un arranque desde cero sin tocar los volúmenes reales: usar otro proyecto (`docker compose -p vt-test ...` y luego `down -v`) con un override que quite `container_name` y `ports` (`!reset`), porque los nombres y puertos fijos chocan con el stack real.
 
@@ -50,12 +56,20 @@ Reglas que atraviesan todos los servicios:
 
 - Cada servicio es dueño de sus datos: ninguno lee la base de otro; usa su API o sus eventos. Se comunican por eventos en Redis Streams; REST (OpenAPI) solo si hace falta respuesta inmediata.
 - Los eventos asíncronos (`inspection.created`, `tag.registered`, `zona.updated`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
-- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`.
+- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`.
 - `epi-service` es dueño de `conteos_huevos`, `casos_semanales`, `clima_semanal` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones`.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.
 - MongoDB corre como replica set de 3 nodos (`rs0`); los change streams lo requieren. Sharding y transacciones solo se explican en el informe, no se implementan.
 - Los datos de inspección simulados se declaran como tales.
+
+## App móvil
+
+`apps/mobile` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](apps/mobile/README.md).
+
+- En el navegador las rutas `/api/*` son relativas y las resuelve `proxy.conf.js` (auth-service no tiene CORS); en Android van a URL absolutas con `CapacitorHttp`. El proxy **no reenvía cookies**: `localhost` las comparte entre puertos y Tomcat rechaza con 400 las cabeceras de más de 8 KB.
+- El marco de teléfono del final de `src/global.scss` es solo para navegadores de escritorio (`html.plt-desktop`). Con él, los desplegables van como `action-sheet`: un `popover` sale descolocado.
+- Limitaciones conocidas: en [docs/PROGRESO.md](docs/PROGRESO.md).
 
 ## Reglas de trabajo
 

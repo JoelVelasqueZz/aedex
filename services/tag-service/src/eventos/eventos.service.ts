@@ -28,6 +28,7 @@ export class EventosService implements OnModuleDestroy {
     return this.publicar(STREAM_TAGS, {
       evento: 'tag.registered',
       objeto_id: o.id,
+      nombre: o.nombre,
       zona_id: o.zona_id,
       tipo: o.tipo,
       estado: o.estado,

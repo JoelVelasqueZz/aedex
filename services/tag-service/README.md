@@ -29,7 +29,7 @@ Valida el JWT de auth-service con el mismo `JWT_SECRET` (HS256), sin consultar s
 
 | Stream | Evento | Campos |
 |---|---|---|
-| `eventos:tags` | `tag.registered` | `objeto_id`, `zona_id`, `tipo`, `estado`, `ubicacion` (GeoJSON), `timestamp` |
+| `eventos:tags` | `tag.registered` | `objeto_id`, `nombre`, `zona_id`, `tipo`, `estado`, `ubicacion` (GeoJSON), `timestamp` |
 | `eventos:zonas` | `zona.updated` | `zona_id`, `nombre`, `parroquia`, `geom` (GeoJSON), `timestamp` |
 
 Se publican después de guardar. Si Redis falla, la operación queda guardada y el error se registra en el log (sin outbox todavía).

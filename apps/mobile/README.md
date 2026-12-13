@@ -1,0 +1,132 @@
+# App de campo (Ionic + Angular + Capacitor)
+
+El técnico inicia sesión, ve las trampas de su ruta, lee la etiqueta (QR, o a mano como último recurso), registra la inspección con foto y GPS, y la app la envía a inspection-service. Sin señal queda en el teléfono y se envía al volver la conexión.
+
+No va en docker-compose. Necesita el backend arriba (`docker compose up -d --build` en la raíz) y un usuario `TECNICO`, `SUPERVISOR` o `ADMIN`. Para datos de demostración: `powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1` (el usuario de prueba está en ese script).
+
+## Correr en el navegador
+
+El servidor de desarrollo queda en `http://localhost:8100` y reenvía `/api/*` a los servicios (`proxy.conf.js`).
+
+### Con el Node del equipo
+
+Requiere Node 22.22.3 o superior (o 24.15+); la CLI de Capacitor (`npx cap …`) exige además Node 24. Desde `apps/mobile`:
+
+```powershell
+npm install
+```
+
+```powershell
+npx ionic serve
+```
+
+`npm start` hace lo mismo sin la CLI de Ionic.
+
+### Con Docker
+
+Desde la raíz:
+
+```powershell
+docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -e API_HOST=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npx ng serve --host 0.0.0.0 --poll 2000"
+```
+
+### Probarlo en el navegador
+
+1. Entrar con el técnico.
+2. «Leer etiqueta» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
+3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
+4. Guardar. Para probar sin señal: **Red → Sin conexión**, guardar, y volver a conectar.
+
+En un navegador de escritorio la app se muestra dentro de un marco de teléfono (al final de `src/global.scss`); en el teléfono ocupa toda la pantalla.
+
+### Cookies de `localhost`
+
+El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
+
+## Pruebas
+
+Unitarias (Vitest + jsdom). Desde la raíz:
+
+```powershell
+docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+```
+
+## Compilar el APK con Android Studio
+
+La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sync`). Usa `minSdk 26` (Android 8), `compileSdk 37`, Android Gradle Plugin 9.4 y Java 21.
+
+1. **Instalar o actualizar Android Studio** a la última versión estable (<https://developer.android.com/studio>), que trae el JDK. En el primer arranque, completar el asistente para que descargue el SDK y aceptar sus licencias.
+2. **SDK Manager** (*Tools → SDK Manager*): instalar *Android 37* (SDK Platform), *Android SDK Build-Tools* y *Android SDK Platform-Tools*.
+3. **Preparar la web y sincronizar.** Gradle lee los plugins de `node_modules`, así que `npm install` en el equipo es obligatorio. Desde `apps/mobile`:
+
+   ```powershell
+   npm install
+   ```
+
+   ```powershell
+   npm run build
+   ```
+
+   Luego `cap sync`, que copia la web al proyecto Android. Con Node 24 o superior:
+
+   ```powershell
+   npx cap sync android
+   ```
+
+   Con Node 22 ese comando falla (`The Capacitor CLI requires NodeJS >=24.0.0`); hacerlo con Docker, desde `apps/mobile`:
+
+   ```powershell
+   docker run --rm -v "${PWD}:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx cap sync android"
+   ```
+
+4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `apps/mobile/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
+5. **Compilar**: menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
+6. El APK queda en `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Instalarlo y conectarlo con el backend
+
+Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081` y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+
+En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+```
+
+```powershell
+& $adb install -r android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+```powershell
+& $adb reverse tcp:8081 tcp:8081
+```
+
+```powershell
+& $adb reverse tcp:8083 tcp:8083
+```
+
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Pendientes → Sincronizar ahora».
+
+Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `src/app/core` | Sesión, guard por rol, interceptor, ruta del día |
+| `src/app/etiquetas` | `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
+| `src/app/inspeccion` | Validación del formulario, cámara y GPS |
+| `src/app/cola` | Cola en IndexedDB y sincronizador |
+| `src/app/paginas` | Login, ruta, lectura, formulario y pendientes |
+
+Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
+
+## Limitaciones
+
+- En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
+- Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
+- Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
+- El token de sesión y la cola se guardan sin cifrar en el almacenamiento de la app.
+- La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
+- En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
+- La sincronización solo ocurre con la app abierta.

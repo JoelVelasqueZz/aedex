@@ -19,6 +19,7 @@ const VALIDADORES: Record<string, Document> = {
     required: ['_id', 'tipo', 'estado', 'zona_id', 'ubicacion', 'actualizado_en'],
     properties: {
       _id: texto,
+      nombre: texto,
       tipo: { enum: TIPOS },
       estado: { enum: ESTADOS },
       zona_id: texto,

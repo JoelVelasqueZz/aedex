@@ -102,7 +102,7 @@ describe('tag-service (e2e)', () => {
     const eventos = await redis.xrange('eventos:tags', '-', '+');
     expect(eventos).toHaveLength(1);
     const campos = Object.fromEntries(eventos[0][1].reduce<string[][]>((p, v, i, a) => (i % 2 ? p : [...p, [v, a[i + 1]]]), []));
-    expect(campos).toMatchObject({ evento: 'tag.registered', objeto_id: objeto.body.id, zona_id: 'z-centro', tipo: 'OVITRAMPA', estado: 'ACTIVO' });
+    expect(campos).toMatchObject({ evento: 'tag.registered', objeto_id: objeto.body.id, zona_id: 'z-centro', tipo: 'OVITRAMPA', estado: 'ACTIVO', nombre: 'OV-01' });
     expect(JSON.parse(campos.ubicacion)).toEqual(DENTRO);
     expect(await redis.xlen('eventos:zonas')).toBe(1);
 

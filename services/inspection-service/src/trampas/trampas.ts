@@ -27,8 +27,9 @@ export class CercanasDto {
   radio?: number;
 }
 
-const salida = ({ _id, tipo, estado, zona_id, ubicacion }: Trampa) => ({
+const salida = ({ _id, nombre, tipo, estado, zona_id, ubicacion }: Trampa) => ({
   objeto_id: _id,
+  nombre,
   tipo,
   estado,
   zona_id,

@@ -1,0 +1,123 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { Network } from '@capacitor/network';
+import { mensajeError } from '../core/mensajes';
+import { Sesion } from '../core/sesion';
+import { ApiInspecciones } from './api-inspecciones';
+import { ColaInspecciones, Pendiente } from './cola';
+
+/** El servidor la rechazó por su contenido: repetirla tal cual no sirve. */
+const RECHAZOS = [400, 403, 409, 413, 422];
+const ESPERA_INICIAL = 5_000;
+const ESPERA_MAXIMA = 5 * 60_000;
+
+/**
+ * Vacía la cola en orden de captura. Reenviar es seguro porque el id de cada
+ * inspección se generó en el teléfono y el servidor no la duplica.
+ */
+@Injectable({ providedIn: 'root' })
+export class Sincronizador {
+  private readonly cola = inject(ColaInspecciones);
+  private readonly api = inject(ApiInspecciones);
+  private readonly sesion = inject(Sesion);
+
+  readonly pendientes = signal(0);
+  readonly rechazadas = signal(0);
+  private enCurso?: Promise<void>;
+  private otraVez = false;
+  private temporizador?: ReturnType<typeof setTimeout>;
+  private espera = 0;
+
+  constructor() {
+    // Al iniciar con sesión guardada y después de cada login
+    effect(() => {
+      this.sesion.usuario();
+      untracked(() => void this.sincronizar());
+    });
+  }
+
+  /** Reintenta al volver la conexión. Se llama una vez, al arrancar la app. */
+  async escucharRed(): Promise<void> {
+    await Network.addListener('networkStatusChange', ({ connected }) => {
+      if (connected) void this.sincronizar();
+    });
+  }
+
+  sincronizar(): Promise<void> {
+    if (this.enCurso) {
+      this.otraVez = true; // por si se agregó algo mientras se enviaba
+      return this.enCurso;
+    }
+    this.enCurso = this.vaciar().finally(() => (this.enCurso = undefined));
+    return this.enCurso;
+  }
+
+  enReposo(): Promise<void> {
+    return this.enCurso ?? Promise.resolve();
+  }
+
+  detener(): void {
+    clearTimeout(this.temporizador);
+  }
+
+  async reintentar(id: string): Promise<void> {
+    const p = await this.cola.buscar(id);
+    if (p) await this.cola.guardar({ ...p, estado: 'pendiente', motivo: undefined });
+    await this.enReposo();
+    await this.sincronizar();
+  }
+
+  async descartar(id: string): Promise<void> {
+    await this.cola.quitar(id);
+    await this.contar();
+  }
+
+  /** Las del usuario actual. */
+  async propias(): Promise<Pendiente[]> {
+    const usuario = this.sesion.usuario()?.id;
+    return usuario ? (await this.cola.listar()).filter((p) => p.usuario === usuario) : [];
+  }
+
+  async contar(): Promise<void> {
+    const propias = await this.propias();
+    this.pendientes.set(propias.filter((p) => p.estado === 'pendiente').length);
+    this.rechazadas.set(propias.filter((p) => p.estado === 'rechazada').length);
+  }
+
+  private async vaciar(): Promise<void> {
+    this.detener();
+    try {
+      do {
+        this.otraVez = false;
+        for (const p of await this.propias()) {
+          if (p.estado !== 'pendiente') continue;
+          if (!(await this.enviar(p))) return;
+        }
+      } while (this.otraVez);
+    } finally {
+      await this.contar();
+    }
+  }
+
+  /** false si no tiene sentido seguir con la siguiente. */
+  private async enviar(p: Pendiente): Promise<boolean> {
+    try {
+      await this.api.enviar(p);
+      await this.cola.quitar(p.id);
+      this.espera = 0;
+      return true;
+    } catch (e) {
+      const status = e instanceof HttpErrorResponse ? e.status : 0;
+      if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
+      if (RECHAZOS.includes(status)) {
+        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: mensajeError(e), intentos: p.intentos + 1 });
+        return true;
+      }
+      // Sin red o fallo del servidor: se reintenta más tarde
+      await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
+      this.espera = this.espera ? Math.min(this.espera * 2, ESPERA_MAXIMA) : ESPERA_INICIAL;
+      this.temporizador = setTimeout(() => void this.sincronizar(), this.espera);
+      return false;
+    }
+  }
+}

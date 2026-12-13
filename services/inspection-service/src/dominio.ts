@@ -12,6 +12,7 @@ export interface Punto {
 
 export interface Trampa {
   _id: string; // objeto_id de tag-service
+  nombre?: string; // ausente en eventos anteriores a que tag-service lo publicara
   tipo: string;
   estado: string;
   zona_id: string;

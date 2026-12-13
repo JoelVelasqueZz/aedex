@@ -10,6 +10,7 @@ export function publicarTag(redis: Redis, objetoId: string, extra: Record<string
     zona_id: 'z-centro',
     tipo: 'OVITRAMPA',
     estado: 'ACTIVO',
+    nombre: 'OV-prueba',
     ubicacion: JSON.stringify(UBICACION),
     timestamp: '2026-10-01T10:00:00.000Z',
     ...extra,

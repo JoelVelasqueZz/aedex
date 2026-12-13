@@ -98,7 +98,7 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
 
   private async guardar(evento: Record<string, string>): Promise<void> {
     if (evento.evento !== 'tag.registered') return;
-    const { objeto_id, tipo, estado, zona_id } = evento;
+    const { objeto_id, nombre, tipo, estado, zona_id } = evento;
     const actualizado_en = new Date(evento.timestamp);
     if (!UUID.test(objeto_id) || !TIPOS.includes(tipo) || !ESTADOS.includes(estado) || !zona_id) {
       throw new Error('tag.registered con campos inválidos');
@@ -110,7 +110,7 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
       // El filtro impide que un evento atrasado pise al más nuevo
       await this.bd.db.collection<Trampa>('trampas').updateOne(
         { _id: objeto_id, actualizado_en: { $lte: actualizado_en } },
-        { $set: { tipo, estado, zona_id, ubicacion, actualizado_en } },
+        { $set: { tipo, estado, zona_id, ubicacion, actualizado_en, ...(nombre && { nombre }) } },
         { upsert: true },
       );
     } catch (e) {
