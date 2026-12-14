@@ -9,7 +9,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | Método y ruta | Qué hace |
 |---|---|
 | `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y `foto` opcional. |
-| `GET /api/inspecciones?objeto_id=&zona_id=` | Últimas 100 inspecciones. |
+| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. |
 | `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. |
 | `GET /api/trampas?zona_id=&tipo=&estado=` | Trampas de la copia de lectura (por defecto `ACTIVO`). |
 | `GET /api/trampas/zonas` | Zonas que tienen trampas activas. |
@@ -48,7 +48,7 @@ El canal `MANUAL` no lleva firma (`validacion.firma_ok: false`, `manual: true`),
 
 ## Geobase (datos simulados)
 
-Laboratorio geográfico en una base aparte, `vectortrack_geolab`, del mismo replica set. **Todo es simulado** (`source: "SIMULADO"`): 5 barrios de Machala con polígonos aproximados dibujados a mano (no son límites oficiales), 300 viviendas, 25 ovitrampas y 12 focos (ovitrampas positivas con fecha y huevos). No lee ni escribe `inspection_db`.
+Laboratorio geográfico en una base aparte, `vectortrack_geolab`, del mismo replica set. **Todo es simulado** (`source: "SIMULADO"`): 5 barrios de Machala con polígonos aproximados dibujados a mano (no son límites oficiales), 300 viviendas, 25 ovitrampas y 12 focos (cada uno en una ovitrampa, con fecha y huevos). No lee ni escribe `inspection_db`.
 
 Al arrancar, el servicio crea las colecciones con su `$jsonSchema` y sus índices, pero no siembra. Con el stack arriba:
 
@@ -58,16 +58,16 @@ docker compose exec inspection-service node dist/geolab/sembrar.js
 
 La siembra es idempotente (semilla y `_id` fijos) y, antes de escribir, comprueba en MongoDB que los barrios no se toquen y que cada punto caiga en exactamente uno; si no, aborta sin cambiar nada. `area_km2` es una aproximación (proyección equirectangular local), válida para una zona pequeña como Machala; no es un cálculo geodésico.
 
-Solo lectura, mismo JWT y roles. Las respuestas llevan `simulado: true`, `source` y `aviso` (las JSON, además, `datos`).
+Solo lectura, con el mismo JWT, pero **solo `SUPERVISOR` y `ADMIN`** (un `TECNICO` recibe 403). Las respuestas llevan `simulado: true`, `source` y `aviso` (las JSON, además, `datos`).
 
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /api/geolab/ovitrampas/cercanas?lng=&lat=&limite=&radio=` | Ovitrampas más cercanas con `distancia_m` (`$geoNear`; 5 por defecto). |
 | `GET /api/geolab/focos/:id/viviendas?radio=` | Viviendas a visitar alrededor de un foco (200 m por defecto, máximo 1000). |
 | `GET /api/geolab/intervencion?radio=` | Lo mismo para los 12 focos, con las viviendas únicas y las repetidas. |
-| `GET /api/geolab/barrios/densidad` | Focos por barrio, por km² y por 100 viviendas. |
+| `GET /api/geolab/barrios/densidad?desde=&hasta=` | Por barrio: viviendas, ovitrampas, ovitrampas con focos, focos y huevos, también por km². El periodo (ISO 8601) es opcional. |
 | `GET /api/geolab/barrios/en-punto?lng=&lat=` | Barrio que contiene el punto (`$geoIntersects`), o `datos: null`. |
-| `GET /api/geolab/geojson?capas=barrios,viviendas,ovitrampas,focos` | `FeatureCollection` para `L.geoJSON()` de Leaflet (todas las capas por defecto). |
+| `GET /api/geolab/geojson?capas=&barrio=&desde=&hasta=&huevos_min=&huevos_max=` | `FeatureCollection` para Leaflet (todas las capas por defecto). Los filtros son opcionales: `barrio` recorta los puntos (los polígonos van siempre), las fechas y los huevos recortan focos y ovitrampas. Cada ovitrampa trae `focos` y `huevos` del periodo. 400 si el rango está al revés. |
 
 Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evidencias/geobase.md).
 

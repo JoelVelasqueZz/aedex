@@ -1,0 +1,50 @@
+export interface Config {
+  port: number;
+  jwtSecret: string;
+  redis: { host: string; port: number; clave?: string };
+  /** Orígenes a los que se permite llamar desde un navegador o WebView. */
+  corsOrigins: string[];
+  limitePorMin: number;
+  /** Límite más estricto de login y registro. */
+  limiteLoginPorMin: number;
+  maxBodyBytes: number;
+  timeoutMs: number;
+  servicios: { auth: string; tag: string; inspection: string; notification: string };
+}
+
+const ORIGENES =
+  'http://127.0.0.1:4200,http://localhost:4200,http://localhost:8100,http://localhost:8088,' +
+  'http://127.0.0.1:8088,https://localhost,capacitor://localhost';
+
+export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const numero = (k: string, porDefecto: number): number => {
+    const n = Number(env[k] || porDefecto);
+    if (!Number.isFinite(n) || n <= 0) throw new Error(`${k} debe ser un número mayor que 0`);
+    return n;
+  };
+  const url = (k: string, porDefecto: string) => (env[k] || porDefecto).replace(/\/+$/, '');
+  const jwtSecret = env.JWT_SECRET;
+  if (!jwtSecret) throw new Error('Falta la variable de entorno JWT_SECRET');
+  if (Buffer.byteLength(jwtSecret, 'utf8') < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
+
+  return {
+    port: numero('PORT', 3000),
+    jwtSecret,
+    redis: {
+      host: env.REDIS_HOST || 'localhost',
+      port: numero('REDIS_PORT', 6380),
+      clave: env.REDIS_PASSWORD || undefined,
+    },
+    corsOrigins: (env.CORS_ORIGINS || ORIGENES).split(',').map((o) => o.trim()).filter(Boolean),
+    limitePorMin: numero('RATE_LIMIT_POR_MIN', 300),
+    limiteLoginPorMin: numero('RATE_LIMIT_LOGIN_POR_MIN', 10),
+    maxBodyBytes: numero('GATEWAY_MAX_BODY_BYTES', 6 * 1024 * 1024),
+    timeoutMs: numero('GATEWAY_TIMEOUT_MS', 15_000),
+    servicios: {
+      auth: url('AUTH_SERVICE_URL', 'http://localhost:8081'),
+      tag: url('TAG_SERVICE_URL', 'http://localhost:8082'),
+      inspection: url('INSPECTION_SERVICE_URL', 'http://localhost:8083'),
+      notification: url('NOTIFICATION_SERVICE_URL', 'http://localhost:8084'),
+    },
+  };
+}

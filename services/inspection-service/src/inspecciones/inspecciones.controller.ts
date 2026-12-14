@@ -27,9 +27,12 @@ export class InspeccionesController {
     return r.inspeccion;
   }
 
+  /** El cuerpo sigue siendo un arreglo; el total va en X-Total-Count. */
   @Get()
-  listar(@Query() filtros: FiltrosInspeccionDto) {
-    return this.inspecciones.listar(filtros);
+  async listar(@Query() filtros: FiltrosInspeccionDto, @Res({ passthrough: true }) res: any) {
+    const { lista, total } = await this.inspecciones.listar(filtros);
+    res.setHeader('X-Total-Count', total);
+    return lista;
   }
 
   @Get(':id/fotos/:fotoId')

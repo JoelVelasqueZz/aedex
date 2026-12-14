@@ -1,9 +1,9 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Query } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, Max, Min } from 'class-validator';
-import { LECTURA, Roles } from '../auth/roles';
+import { IsISO8601, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, Matches, Max, Min } from 'class-validator';
+import { ESCRITURA, Roles } from '../auth/roles';
 import { envolver } from './geojson';
-import { GeolabService } from './geolab.service';
+import { GeolabService, Periodo } from './geolab.service';
 import { CAPAS, Capa } from './modelo';
 
 export class PuntoDto {
@@ -28,15 +28,40 @@ export class IntervencionDto {
   radio: number = 200;
 }
 
-export class GeojsonDto {
+/** Periodo opcional sobre la fecha de los focos. */
+export class PeriodoDto {
+  @IsOptional() @IsISO8601({ strict: true })
+  desde?: string;
+
+  @IsOptional() @IsISO8601({ strict: true })
+  hasta?: string;
+}
+
+export class GeojsonDto extends PeriodoDto {
   @Transform(({ value }) => String(value).split(','))
   @IsIn(CAPAS, { each: true })
   capas: Capa[] = [...CAPAS];
+
+  /** Filtra viviendas, ovitrampas y focos; la capa de barrios va siempre completa. */
+  @IsOptional() @Matches(/^[a-z0-9-]{1,40}$/)
+  barrio?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  huevos_min?: number;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  huevos_max?: number;
 }
 
-/** Solo lectura. Datos SIMULADOS de la base vectortrack_geolab. */
+function periodo({ desde, hasta }: PeriodoDto): Periodo {
+  const p = { desde: desde ? new Date(desde) : undefined, hasta: hasta ? new Date(hasta) : undefined };
+  if (p.desde && p.hasta && p.desde > p.hasta) throw new BadRequestException('desde no puede ser posterior a hasta');
+  return p;
+}
+
+/** Solo lectura, para SUPERVISOR y ADMIN. Datos SIMULADOS de la base vectortrack_geolab. */
 @Controller('api/geolab')
-@Roles(...LECTURA)
+@Roles(...ESCRITURA)
 export class GeolabController {
   constructor(private readonly geolab: GeolabService) {}
 
@@ -56,8 +81,8 @@ export class GeolabController {
   }
 
   @Get('barrios/densidad')
-  async densidad() {
-    return envolver(await this.geolab.densidad());
+  async densidad(@Query() consulta: PeriodoDto) {
+    return envolver(await this.geolab.densidad(periodo(consulta)));
   }
 
   @Get('barrios/en-punto')
@@ -66,7 +91,11 @@ export class GeolabController {
   }
 
   @Get('geojson')
-  geojson(@Query() { capas }: GeojsonDto) {
-    return this.geolab.geojson(capas);
+  geojson(@Query() consulta: GeojsonDto) {
+    const { capas, barrio, huevos_min: huevosMin, huevos_max: huevosMax } = consulta;
+    if (huevosMin !== undefined && huevosMax !== undefined && huevosMin > huevosMax) {
+      throw new BadRequestException('huevos_min no puede ser mayor que huevos_max');
+    }
+    return this.geolab.geojson(capas, { barrio, huevosMin, huevosMax, ...periodo(consulta) });
   }
 }

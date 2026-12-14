@@ -107,6 +107,8 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 Aparte, inspection-service es dueño de la base `vectortrack_geolab` (`barrios`, `viviendas`, `ovitrampas`, `focos`): un laboratorio geográfico con datos **simulados** para las evidencias de índices y consultas 2dsphere. No alimenta la operación ni se comparte con otros servicios.
 
+Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *positiva* es una inspección con huevos; en el **mapa** del panel, una ovitrampa *con focos* es una ovitrampa de la geobase simulada con al menos un foco en el periodo filtrado. El mapa nunca las llama «positivas».
+
 ## 5. MongoDB a fondo
 
 ### Colecciones
@@ -284,7 +286,7 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 - **Plan de 5 etiquetas:** 2 ovitrampas, 1 punto crítico, 1 vivienda y 1 de pruebas (sin bloquear hasta el final).
 - **IA:** pronóstico semanal a 1 a 4 semanas (Gradient Boosting o Random Forest con rezagos de casos, lluvia y temperatura) y detección de anomalías, entrenados con datos reales del MSP, OpenDengue e INAMHI/CHIRPS. Validación temporal y MAE/RMSE frente a una línea base. Los datos de inspección simulados se declaran como tales.
 - **Móvil:** Ionic + Angular + Capacitor, con ruta del día, escaneo NFC/QR, formularios, fotos y modo offline.
-- **Web:** Angular + Leaflet, con mapa de trampas, curva epidémica con pronóstico, alertas y gestión de etiquetas.
+- **Web:** Angular + Leaflet, con mapa de trampas, curva epidémica con pronóstico, alertas y gestión de etiquetas. El mapa base es de Stadia Maps; condiciones, privacidad y lo que falta para publicar con dominio propio (fase 6) están en [MAPA.md](MAPA.md).
 
 ### App de campo
 

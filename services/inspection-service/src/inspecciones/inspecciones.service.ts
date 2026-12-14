@@ -177,10 +177,26 @@ export class InspeccionesService {
     return destino.id;
   }
 
-  async listar({ objeto_id, zona_id }: FiltrosInspeccionDto) {
-    const filtro = { ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }), ...(zona_id && { zona_id }) };
-    const lista = await this.inspecciones.find(filtro).sort({ timestamp: -1 }).limit(100).toArray();
-    return lista.map(salida);
+  /** `total` cuenta todo lo que cumple el filtro, no solo la página devuelta. */
+  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto) {
+    const filtro = {
+      ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }),
+      ...(zona_id && { zona_id }),
+      ...(tipo && { tipo }),
+      ...((desde || hasta) && {
+        timestamp: { ...(desde && { $gte: new Date(desde) }), ...(hasta && { $lt: new Date(hasta) }) },
+      }),
+    };
+    const [lista, total] = await Promise.all([
+      this.inspecciones
+        .find(filtro)
+        .sort({ timestamp: -1, _id: 1 })
+        .skip((pagina - 1) * tamano)
+        .limit(tamano)
+        .toArray(),
+      this.inspecciones.countDocuments(filtro),
+    ]);
+    return { lista: lista.map(salida), total };
   }
 
   async foto(inspeccionId: string, fotoId: string) {

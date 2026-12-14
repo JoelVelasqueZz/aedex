@@ -2,9 +2,31 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Document } from 'mongodb';
 import { BaseDatos } from '../mongo/base-datos';
 import { coleccionGeoJson } from './geojson';
-import { Barrio, Capa, Foco, Posicion, RADIO_TIERRA_M, Vivienda } from './modelo';
+import { Barrio, Capa, Foco, Ovitrampa, Posicion, RADIO_TIERRA_M, Vivienda } from './modelo';
 
 type Cercano = Vivienda & { distancia_m: number };
+
+export interface Periodo {
+  desde?: Date;
+  hasta?: Date;
+}
+
+export interface Filtros extends Periodo {
+  barrio?: string;
+  huevosMin?: number;
+  huevosMax?: number;
+}
+
+/** Condición de rango de MongoDB, o nada si no se pide. */
+const rango = (campo: string, min?: Date | number, max?: Date | number) =>
+  min === undefined && max === undefined
+    ? {}
+    : { [campo]: { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) } };
+
+/** $lookup de los focos del periodo. */
+const unirFocos = (foreignField: 'barrio_id' | 'ovitrampa_id', { desde, hasta }: Periodo) => ({
+  $lookup: { from: 'focos', localField: '_id', foreignField, pipeline: [{ $match: rango('fecha', desde, hasta) }], as: 'focos' },
+});
 
 const punto = (coordinates: Posicion) => ({ type: 'Point' as const, coordinates });
 const salida = ({ _id, barrio_id, ubicacion, distancia_m }: Vivienda & { distancia_m?: number }) => ({
@@ -68,12 +90,13 @@ export class GeolabService {
   }
 
   /** Focos por barrio. Usa el barrio_id que la siembra materializó con $geoIntersects. */
-  densidad() {
+  densidad(periodo: Periodo = {}) {
     const unir = (from: string) => ({ $lookup: { from, localField: '_id', foreignField: 'barrio_id', as: from } });
     return this.coleccion<Barrio>('barrios')
       .aggregate([
-        unir('focos'),
+        unirFocos('barrio_id', periodo),
         unir('viviendas'),
+        unir('ovitrampas'),
         {
           $project: {
             _id: 0,
@@ -82,12 +105,16 @@ export class GeolabService {
             area_km2: 1,
             focos: { $size: '$focos' },
             viviendas: { $size: '$viviendas' },
+            ovitrampas: { $size: '$ovitrampas' },
+            // Ovitrampas con al menos un foco en el periodo (no es la «positiva» de las alertas)
+            ovitrampas_con_focos: { $size: { $setUnion: ['$focos.ovitrampa_id', []] } },
             huevos: { $sum: '$focos.huevos' },
           },
         },
         {
           $addFields: {
             focos_por_km2: { $round: [{ $divide: ['$focos', '$area_km2'] }, 3] },
+            huevos_por_km2: { $round: [{ $divide: ['$huevos', '$area_km2'] }, 3] },
             focos_por_100_viviendas: {
               $cond: [
                 { $eq: ['$viviendas', 0] },
@@ -137,10 +164,28 @@ export class GeolabService {
     };
   }
 
-  async geojson(capas: readonly Capa[]) {
-    const pares = await Promise.all(
-      capas.map(async (c) => [c, await this.coleccion(c).find().sort({ _id: 1 }).toArray()] as const),
-    );
+  /** Sin filtros devuelve toda la geobase; las ovitrampas llevan agregados de sus focos. */
+  async geojson(capas: readonly Capa[], filtros: Filtros = {}) {
+    const pares = await Promise.all(capas.map(async (c) => [c, await this.documentos(c, filtros)] as const));
     return coleccionGeoJson(Object.fromEntries(pares));
+  }
+
+  private documentos(capa: Capa, { barrio, desde, hasta, huevosMin, huevosMax }: Filtros): Promise<object[]> {
+    const enBarrio = barrio ? { barrio_id: barrio } : {};
+    const porHuevos = rango('huevos', huevosMin, huevosMax);
+    if (capa === 'ovitrampas') {
+      return this.coleccion<Ovitrampa>(capa)
+        .aggregate([
+          { $match: enBarrio },
+          unirFocos('ovitrampa_id', { desde, hasta }),
+          { $addFields: { focos: { $size: '$focos' }, huevos: { $sum: '$focos.huevos' } } },
+          { $match: porHuevos },
+          { $sort: { _id: 1 } },
+        ])
+        .toArray();
+    }
+    const condicion =
+      capa === 'barrios' ? {} : capa === 'focos' ? { ...enBarrio, ...rango('fecha', desde, hasta), ...porHuevos } : enBarrio;
+    return this.coleccion(capa).find(condicion).sort({ _id: 1 }).toArray();
   }
 }

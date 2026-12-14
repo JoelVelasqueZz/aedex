@@ -1,0 +1,70 @@
+# api-gateway
+
+Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol.
+
+## Rutas
+
+La ruta no se reescribe.
+
+| Prefijo | Servicio |
+|---|---|
+| `/api/auth` | auth-service |
+| `/api/zonas`, `/api/objetos`, `/api/etiquetas` | tag-service |
+| `/api/inspecciones`, `/api/trampas`, `/api/geolab` | inspection-service |
+| `/api/notificaciones` | notification-service |
+| `/health` | el propio gateway (sin token) |
+
+## Qué hace con cada petición
+
+- **JWT:** salvo `POST /api/auth/login` y `/api/auth/register`, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
+- **CORS:** solo los orígenes de `CORS_ORIGINS`. Expone `X-Total-Count` y `X-Correlation-Id`.
+- **Cabeceras de seguridad:** Helmet.
+- **Límite de peticiones** (429): por minuto e IP, en Redis (`ratelimit:general:{ip}` y `ratelimit:login:{ip}`).
+- **Cuerpo máximo** (413): `GATEWAY_MAX_BODY_BYTES`, con o sin `Content-Length`.
+- **Errores del servicio:** 503 si está apagado, 502 si responde mal o se corta, 504 si supera `GATEWAY_TIMEOUT_MS`. El cuerpo es `{statusCode, error, servicio, correlacion}`. `/api/notificaciones/stream` (SSE) no tiene tiempo de espera.
+- **Correlación:** usa `X-Correlation-Id` si es un UUID; si no, crea uno. Lo reenvía, lo devuelve y lo escribe en el log junto con método, ruta (sin query), servicio, estado y tiempo. Nunca registra tokens, cuerpos ni IP.
+
+## Si Redis cae
+
+El gateway **no se cae**: deja pasar las peticiones sin limitar (fail-open), escribe una sola vez `Redis no responde: límite de peticiones desactivado` y, cuando Redis vuelve, se reconecta solo y escribe `límite de peticiones restablecido` con la primera petición.
+
+Demostración (afecta a todo el stack mientras Redis está parado):
+
+```powershell
+docker compose stop redis
+```
+
+```powershell
+docker compose logs --tail 20 api-gateway
+```
+
+```powershell
+docker compose start redis
+```
+
+## Variables de entorno
+
+| Variable | Por defecto |
+|---|---|
+| `JWT_SECRET` | obligatoria (la misma de auth-service) |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `localhost`, `6380`, vacío |
+| `AUTH_SERVICE_URL`, `TAG_SERVICE_URL`, `INSPECTION_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` | `http://localhost:8081` a `8084` (en compose, los nombres internos) |
+| `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
+| `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
+| `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
+
+## Limitaciones
+
+- La IP es la de la conexión. No se confía en `X-Forwarded-For` (se podría falsear), así que detrás de un proxy (el nginx del panel en Docker) o de la red de Docker varios clientes comparten el mismo cupo.
+- Sin HTTPS: en local es HTTP sobre `127.0.0.1`.
+- El cupo se cuenta por ventanas fijas de un minuto.
+
+## Probar
+
+```powershell
+docker run --rm -v "${PWD}/services/api-gateway:/app" -v vectortrack-gateway-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+```
+
+```powershell
+docker compose up -d --build api-gateway; curl.exe -i http://127.0.0.1:8080/health
+```

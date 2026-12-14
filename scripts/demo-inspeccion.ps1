@@ -4,7 +4,10 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 param(
   [string]$TecnicoEmail = 'tecnico.demo@vectortrack.local',
-  [string]$TecnicoClave = 'tecnico-demo-123'
+  [string]$TecnicoClave = 'tecnico-demo-123',
+  # Cuenta de demostracion para entrar al panel web
+  [string]$SupervisorEmail = 'supervisor.demo@vectortrack.local',
+  [string]$SupervisorClave = 'supervisor-demo-123'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -31,6 +34,7 @@ function Send-SiNoExiste($Url, $Cuerpo, $Token) {
 Write-Host '1. Sesion de administrador y tecnico'
 $admin = (Send-Json Post "$AUTH/login" @{ email = $entorno.ADMIN_EMAIL; password = $entorno.ADMIN_PASSWORD }).accessToken
 Send-SiNoExiste "$AUTH/users" @{ nombre = 'Tecnico Demo'; email = $TecnicoEmail; password = $TecnicoClave; rol = 'TECNICO' } $admin
+Send-SiNoExiste "$AUTH/users" @{ nombre = 'Supervisor Demo'; email = $SupervisorEmail; password = $SupervisorClave; rol = 'SUPERVISOR' } $admin
 $tecnico = (Send-Json Post "$AUTH/login" @{ email = $TecnicoEmail; password = $TecnicoClave }).accessToken
 
 Write-Host '2. Zona, ovitrampa y etiqueta QR en tag-service'

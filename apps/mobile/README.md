@@ -51,6 +51,16 @@ En un navegador de escritorio la app se muestra dentro de un marco de teléfono 
 
 El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
 
+### Usar el API gateway (opcional)
+
+Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../../services/api-gateway/README.md):
+
+```powershell
+$env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
+```
+
+Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
+
 ## Ajustes
 
 Se abre desde «Perfil» → «Ajustes». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.

@@ -185,6 +185,41 @@ describe('inspecciones (e2e)', () => {
     await enviar(d).expect(201);
   });
 
+  it('pagina y filtra el listado; sin parámetros responde como antes', async () => {
+    const base = (await inspecciones().findOne({}))!;
+    const ids = [1, 2, 3, 4, 5].map(() => randomUUID());
+    await inspecciones().insertMany(
+      ids.map((_id, i) => ({
+        ...base,
+        _id,
+        fotos: [],
+        zona_id: 'z-paginas',
+        tipo: i === 0 ? ('VIVIENDA' as const) : ('OVITRAMPA' as const),
+        timestamp: new Date(`2026-01-0${i + 1}T12:00:00Z`),
+        sincronizado: true,
+      })),
+    );
+    const listar = (consulta: string) =>
+      request(app.getHttpServer())
+        .get(`/api/inspecciones?zona_id=z-paginas${consulta}`)
+        .set('Authorization', bearer('SUPERVISOR'));
+    const idsDe = (cuerpo: { id: string }[]) => cuerpo.map((i) => i.id);
+
+    const todas = await listar('').expect(200).expect('X-Total-Count', '5');
+    expect(idsDe(todas.body)).toEqual([...ids].reverse());
+
+    const segunda = await listar('&tamano=2&pagina=2').expect(200).expect('X-Total-Count', '5');
+    expect(idsDe(segunda.body)).toEqual([ids[2], ids[1]]);
+
+    await listar('&tipo=VIVIENDA').expect(200).expect('X-Total-Count', '1');
+    const rango = await listar('&desde=2026-01-02T00:00:00Z&hasta=2026-01-04T00:00:00Z').expect(200);
+    expect(idsDe(rango.body)).toEqual([ids[2], ids[1]]);
+
+    for (const mala of ['&tamano=0', '&tamano=101', '&pagina=0', '&pagina=x', '&desde=ayer', '&tipo=OTRO']) {
+      await listar(mala).expect(400);
+    }
+  });
+
   it('al arrancar publica las inspecciones que quedaron sin evento', async () => {
     await app.close();
     const id = randomUUID();

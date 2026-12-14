@@ -40,3 +40,23 @@ for (const ruta of Object.keys(config)) {
     assert.equal(recibidas.authorization, 'Bearer abc');
   });
 }
+
+test('API_GATEWAY manda todo /api al gateway; sin ella, cada servicio en su puerto', () => {
+  const require = createRequire(import.meta.url);
+  const cargar = (gateway) => {
+    delete require.cache[require.resolve('./proxy.conf.js')];
+    if (gateway) process.env.API_GATEWAY = gateway;
+    else delete process.env.API_GATEWAY;
+    return require('./proxy.conf.js');
+  };
+  const destinos = (c) => Object.fromEntries(Object.entries(c).map(([ruta, o]) => [ruta, o.target]));
+
+  assert.deepEqual(Object.keys(cargar('http://localhost:8080')), ['/api']);
+  assert.equal(cargar('http://localhost:8080')['/api'].target, 'http://localhost:8080');
+  assert.deepEqual(destinos(cargar()), {
+    '/api/auth': 'http://localhost:8081',
+    '/api/inspecciones': 'http://localhost:8083',
+    '/api/trampas': 'http://localhost:8083',
+    '/api/zonas': 'http://localhost:8082',
+  });
+});

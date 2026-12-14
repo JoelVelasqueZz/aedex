@@ -3,7 +3,7 @@ import {
   IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min,
   ValidateNested,
 } from 'class-validator';
-import { CANALES, ESTADOS_AGUA } from '../dominio';
+import { CANALES, ESTADOS_AGUA, TIPOS } from '../dominio';
 
 export class GpsDto {
   @IsNumber() @Min(-90) @Max(90)
@@ -62,4 +62,20 @@ export class FiltrosInspeccionDto {
 
   @IsOptional() @IsString()
   zona_id?: string;
+
+  @IsOptional() @IsIn(TIPOS)
+  tipo?: string;
+
+  /** Fecha de la inspección: desde (incluida) y hasta (excluida). */
+  @IsOptional() @IsISO8601()
+  desde?: string;
+
+  @IsOptional() @IsISO8601()
+  hasta?: string;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100_000)
+  pagina?: number;
+
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100)
+  tamano?: number;
 }

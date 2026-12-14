@@ -1,0 +1,33 @@
+server {
+    listen 8080;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    client_max_body_size 6m;
+    # DNS de Docker con variable: nginx arranca aunque el gateway no esté
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    # OpenStreetMap exige recibir el origen en Referer
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: ${TILES_ORIGIN}; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+
+    location = /config.json {
+        default_type application/json;
+        return 200 '{"apiBase":"","tiles":{"claro":{"url":"${TILES_URL_CLARO}","atribucion":"${TILES_ATRIBUCION}"},"oscuro":{"url":"${TILES_URL_OSCURO}","atribucion":"${TILES_ATRIBUCION}"},"maxZoom":19}}';
+    }
+
+    location /api/ {
+        set $gateway http://${GATEWAY_HOST};
+        proxy_pass $gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # SSE: sin búfer y sin cortar la conexión
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

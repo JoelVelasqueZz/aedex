@@ -34,6 +34,11 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
           </ul>
           <h2>Para qué</h2>
           <p>Solo para la vigilancia entomológica: mapas de riesgo, indicadores y pronósticos por zona. No se vende ni se comparte con terceros.</p>
+          <h2>Mapas del panel web</h2>
+          <p>
+            Para dibujar el mapa, el navegador pide las imágenes (teselas) directamente a Stadia Maps o a
+            OpenStreetMap. Ese proveedor ve tu dirección IP y la zona que miras; no recibe tus inspecciones.
+          </p>
           <h2>En este teléfono</h2>
           <p>
             La ruta descargada, la sesión y las inspecciones sin enviar se guardan en el teléfono, sin cifrar, hasta que

@@ -1,0 +1,48 @@
+import { Controller, Get, INestApplication, Module, OnApplicationShutdown } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import cors from 'cors';
+import helmet from 'helmet';
+import Redis from 'ioredis';
+import { cargarConfig } from './config';
+import { limites, registro, tamano, token } from './intermediarios';
+import { Contador, crearRedis } from './limite';
+import { proxy } from './proxy';
+
+/** Solo dice que el gateway está vivo: ni Redis ni los servicios lo tumban. */
+@Controller('health')
+class HealthController {
+  @Get()
+  estado() {
+    return { status: 'ok' };
+  }
+}
+
+class CierreRedis implements OnApplicationShutdown {
+  constructor(private readonly redis: Redis) {}
+
+  onApplicationShutdown(): void {
+    this.redis.disconnect();
+  }
+}
+
+@Module({ controllers: [HealthController] })
+class AppModule {}
+
+export async function crearApp(): Promise<INestApplication> {
+  const config = cargarConfig();
+  const redis = await crearRedis(config);
+  const app = await NestFactory.create(
+    { module: AppModule, providers: [{ provide: CierreRedis, useValue: new CierreRedis(redis) }] },
+    // El cuerpo no se lee aquí: pasa tal cual al servicio
+    { bodyParser: false, abortOnError: false },
+  );
+  const jwt = new JwtService({ secret: config.jwtSecret, verifyOptions: { algorithms: ['HS256'] } });
+
+  app.use(registro());
+  app.use(helmet());
+  app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['X-Total-Count', 'X-Correlation-Id'], maxAge: 600 }));
+  app.use(...limites(config, new Contador(redis)), token(jwt), tamano(config.maxBodyBytes), proxy(config));
+  app.enableShutdownHooks();
+  return app;
+}
