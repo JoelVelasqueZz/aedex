@@ -1,0 +1,12 @@
+#!/bin/sh
+# Quita del mensaje la atribución a Claude. Las líneas de otros coautores se conservan.
+# Se activa una vez por clon: git config core.hooksPath .githooks
+tmp="$1.sin-claude"
+# LC_ALL=C: git ejecuta el hook en UTF-8 y ahí el grep de Git para Windows no reconoce el emoji
+LC_ALL=C grep -ivE '^[[:space:]]*co-authored-by:.*(claude|@anthropic\.com)|^[^[:alnum:]]*generated with \[?claude' "$1" > "$tmp"
+# grep devuelve 1 si no queda ninguna línea (git rechazará el mensaje vacío) y 2 o más si falla
+if [ $? -gt 1 ]; then
+  rm -f "$tmp"
+  exit 1
+fi
+mv "$tmp" "$1"

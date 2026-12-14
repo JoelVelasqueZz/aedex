@@ -80,6 +80,7 @@ Reglas que atraviesan todos los servicios:
 - Todo corre con docker-compose y solo con herramientas gratuitas.
 - Cada servicio lleva Dockerfile, README breve y pruebas básicas.
 - Cada cambio termina explicando cómo probarlo.
+- Nunca añadas Co-Authored-By ni menciones a Claude en mensajes de commit o PR; el autor es solo el usuario.
 
 ## Configuración
 

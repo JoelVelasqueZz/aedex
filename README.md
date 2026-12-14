@@ -30,6 +30,16 @@ Los puertos evitan chocar con un PostgreSQL (5432) o MongoDB (27017) instalados 
 - Desde Windows a un nodo: `mongodb://localhost:27018/?directConnection=true`
 - Desde Windows al replica set completo: añadir `127.0.0.1 mongo1 mongo2 mongo3` al archivo `C:\Windows\System32\drivers\etc\hosts` (como administrador) y usar la misma URI que en un contenedor.
 
+## Hooks de git
+
+Una vez por clon:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+`.githooks/commit-msg` quita de los mensajes de commit las líneas de coautoría de Claude y «Generated with Claude». No actúa sobre las descripciones de los PR; de eso se ocupa `.claude/settings.json`.
+
 ## Documentación
 
 - [Arquitectura](docs/ARQUITECTURA.md)
