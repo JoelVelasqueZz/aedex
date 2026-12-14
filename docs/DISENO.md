@@ -1,0 +1,58 @@
+# Diseño del panel web
+
+Criterios de `apps/web`. Los valores viven en un solo archivo, [tokens.css](../apps/web/src/tokens.css), y `apps/web/test/diseno.test.mjs` comprueba las reglas que se pueden automatizar.
+
+## Escala de letra
+
+| Token | Tamaño | Peso | Uso |
+|---|---|---|---|
+| `--letra-etiqueta` | 12 px | 600, mono, mayúsculas | etiquetas de sección, fuentes, ayudas |
+| `--letra-texto` | 14 px | 400 | texto corriente y controles |
+| `--letra-subtitulo` | 16 px | 600 | subtítulos y marca de la barra |
+| `--letra-seccion` | 20 px | 600 | título de sección |
+| `--letra-cifra-s` | 28 px | 600, Space Grotesk | título de página y cifras secundarias |
+| `--letra-cifra` | 40 px | 600, Space Grotesk | cifra de un indicador |
+
+Van en `rem` para que «texto grande» las amplíe. No se escriben tamaños sueltos.
+
+## Escala de espacios
+
+`--espacio-1` a `--espacio-7`: 4, 8, 12, 16, 24, 32 y 48 px. Todo `margin`, `padding` y `gap` usa estos tokens (se admiten `0`, `auto` y `calc` con tokens). Bordes y contornos de 1 px quedan fuera de la regla. La densidad compacta reduce los tres intermedios.
+
+Las tarjetas comparten relleno (24 px) y sus etiquetas caben en una línea, para que las cifras queden alineadas.
+
+## Reglas
+
+- Un solo acento: teal. El rojo, naranja y amarillo solo significan severidad o error.
+- La severidad se dice con texto, forma y color; nunca solo con color.
+- Translucidez solo en paneles sobre el mapa; el resto son tarjetas sólidas.
+- Radios de 12 y 16 px (y círculos). Sombras mínimas.
+- Sin degradados (la coropleta usa cuatro tonos planos), sin emoji.
+- Cifras tabulares y español natural.
+- Lo simulado se rotula «SIMULADO»: una vez por pantalla como chip y, en el Resumen, además en la fuente de cada cifra.
+- Los avisos sobre el mapa nunca se solapan con paneles, ficha ni riel.
+
+## Contraste
+
+WCAG AA en los dos temas: 4,5:1 para texto y 3:1 para bordes de control, foco y marcas. El texto secundario del tema oscuro ronda 6:1 y se distingue del principal.
+
+## Accesibilidad
+
+Foco visible, etiquetas en todos los controles, `prefers-reduced-motion`, transiciones de 160 ms. Los controles miden 44 px; en la barra y con ratón, 36 px (en pantallas táctiles vuelven a 44).
+
+## Composición
+
+- **Barra:** logo, cuatro pestañas con icono, cantón (menú), tema (botón) y usuario.
+- **Mapa:** lienzo a pantalla completa. Riel a la derecha con un panel a la vez (Capas se abre solo la primera visita), ficha a la derecha, leyenda compacta abajo. En móvil, riel abajo y paneles como hoja inferior.
+- **Resumen:** ancho máximo de 1200 px y cuadrícula de 4, 2×2 (bajo 1150 px) o 1 columna (bajo 560 px): etiqueta, cifra, cambio frente a la semana anterior y fuente.
+- **Ajustes:** dos columnas de tarjetas sólidas; una sola bajo 800 px.
+- **Login:** marca y formulario en dos columnas que comparten borde superior e inferior, con los nombres de los barrios junto a sus contornos; una columna hasta 640 px. La marca usa una copia fija de la geobase simulada, comprobada por `test/portada.test.mjs`.
+
+## Referencias
+
+Solo inspiración: no se copian marcas, logotipos, textos ni código.
+
+- **kepler.gl** (demo de terremotos de California): paneles de mapa por pestañas (capas, filtros, mapa base) y filtros como tarjetas plegables con su estado.
+- **Felt:** etiquetas de sección pequeñas en mayúsculas, barra de coordenadas y escala, leyenda flotante compacta.
+- **Linear:** contención: un acento, bordes finos, densidad ajustable y foco visible.
+- **Informes de dengue de la OPS:** semana epidemiológica, comparación con la semana anterior, fuente y aviso de datos preliminares.

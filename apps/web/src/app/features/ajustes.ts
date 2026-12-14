@@ -1,0 +1,193 @@
+import { Component, computed, inject } from '@angular/core';
+import { CANTONES } from '../config/cantones';
+import { ContadorAlertas } from '../core/alertas';
+import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores } from '../core/preferencias';
+import { Sesion } from '../core/sesion';
+import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
+import { EncabezadoPagina } from '../ui/encabezado-pagina';
+import { CAPAS, Capa } from './mapa/tipos';
+import { ROLES_ALTA } from './usuarios';
+
+/** La comprueba test/tema-inicial.test.mjs contra package.json. */
+const VERSION = '0.1.0';
+
+const LICENCIAS = [
+  'Angular y componentes: MIT',
+  'RxJS: Apache 2.0',
+  'Leaflet: BSD de 2 cláusulas',
+  'Inter y Space Grotesk: SIL Open Font License 1.1',
+  'Datos del mapa: © OpenStreetMap (ODbL), © OpenMapTiles, teselas de Stadia Maps',
+];
+
+const APARIENCIA: Record<Apariencia, string> = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
+const SEVERIDAD: Record<SeveridadAlerta, string> = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
+
+interface Grupo {
+  id: string;
+  titulo: string;
+  elegido: string;
+  opciones: [valor: string, nombre: string][];
+  elegir: (valor: string) => void;
+}
+
+@Component({
+  selector: 'app-ajustes',
+  imports: [EncabezadoPagina],
+  template: `
+    <div class="contenido">
+      <app-encabezado-pagina titulo="Ajustes" sobretitulo="Se guardan en este navegador" />
+      <div class="rejilla">
+        <section class="panel" aria-labelledby="s-apariencia">
+          <h2 id="s-apariencia">Apariencia</h2>
+          @for (g of apariencia(); track g.id) {
+            <fieldset>
+              <legend class="sobretitulo">{{ g.titulo }}</legend>
+              <div class="fila">
+                @for (o of g.opciones; track o[0]) {
+                  <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
+                }
+              </div>
+            </fieldset>
+          }
+          <label for="sinAnimaciones"><input type="checkbox" id="sinAnimaciones" [checked]="valor().sinAnimaciones" (change)="cambiar({ sinAnimaciones: !valor().sinAnimaciones })" />Reducir animaciones</label>
+        </section>
+
+        <section class="panel" aria-labelledby="s-mapa">
+          <h2 id="s-mapa">Mapa</h2>
+          @for (g of mapa(); track g.id) {
+            <fieldset>
+              <legend class="sobretitulo">{{ g.titulo }}</legend>
+              <div class="fila">
+                @for (o of g.opciones; track o[0]) {
+                  <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
+                }
+              </div>
+            </fieldset>
+          }
+          <label for="canton" class="sobretitulo">Cantón al abrir</label>
+          <select #canton id="canton" (change)="cambiar({ canton: canton.value })">
+            @for (c of cantones; track c.id) {
+              <option [value]="c.id" [selected]="c.id === valor().canton">{{ c.nombre }}{{ c.conDatos ? '' : ' (sin datos)' }}</option>
+            }
+          </select>
+          <fieldset>
+            <legend class="sobretitulo">Capas al abrir</legend>
+            <div class="fila">
+              @for (c of capas; track c.id) {
+                <label [for]="'capa-' + c.id"><input type="checkbox" [id]="'capa-' + c.id" [checked]="valor().capas[c.id]" (change)="alternarCapa(c.id)" />{{ c.nombre }}</label>
+              }
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="panel" aria-labelledby="s-alertas">
+          <h2 id="s-alertas">Alertas</h2>
+          <label for="sonido"><input type="checkbox" id="sonido" [checked]="valor().sonido" (change)="cambiar({ sonido: !valor().sonido })" />Sonido al llegar alertas nuevas</label>
+          <p class="suave ayuda">El navegador solo lo permite después de que hayas tocado la página.</p>
+          <fieldset>
+            <legend class="sobretitulo">Severidades visibles</legend>
+            <div class="fila">
+              @for (s of severidades; track s.id) {
+                <label [for]="'severidad-' + s.id"><input type="checkbox" [id]="'severidad-' + s.id" [checked]="valor().severidades.includes(s.id)" (change)="alternarSeveridad(s.id)" />{{ s.nombre }}</label>
+              }
+            </div>
+          </fieldset>
+          <p class="suave ayuda">Por ahora solo afectan al contador de la barra, que suma las críticas y altas que dejes visibles.</p>
+        </section>
+
+        <section class="panel" id="cuenta" aria-labelledby="s-cuenta">
+          <h2 id="s-cuenta">Cuenta</h2>
+          <dl>
+            <dt>Correo</dt>
+            <dd>{{ usuario()?.email }}</dd>
+            <dt>Rol</dt>
+            <dd>{{ rol() }}</dd>
+          </dl>
+          <p class="suave ayuda">Cambiar la contraseña y ver las sesiones activas llegará más adelante.</p>
+        </section>
+
+        <section class="panel ancho" aria-labelledby="s-privacidad">
+          <h2 id="s-privacidad">Privacidad y acerca de</h2>
+          <p>El mapa base lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
+          <p>VectorTrack El Oro, panel web, versión {{ version }}.</p>
+          <ul>
+            @for (l of licencias; track l) {
+              <li>{{ l }}</li>
+            }
+          </ul>
+        </section>
+      </div>
+    </div>
+  `,
+  styles: `
+    .contenido { max-width: 960px; margin: 0 auto; }
+    .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-4); }
+    .panel { display: flex; flex-direction: column; gap: var(--espacio-4); }
+    .ancho { grid-column: 1 / -1; }
+    h2, p, ul, dl, dd { margin: 0; }
+    ul { padding: 0 0 0 var(--espacio-5); }
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    legend { padding: 0; margin: 0 0 var(--espacio-2); }
+    .fila { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-5); }
+    label:not(.sobretitulo) { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); font-weight: 400; }
+    label input { width: 16px; height: 16px; padding: 0; }
+    select { margin: calc(-1 * var(--espacio-2)) 0 0; }
+    .ayuda { font-size: var(--letra-etiqueta); }
+    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); }
+    dt { color: var(--suave); }
+    dd { overflow-wrap: anywhere; }
+    @media (max-width: 800px) {
+      .rejilla { grid-template-columns: minmax(0, 1fr); }
+    }
+  `,
+})
+export class Ajustes {
+  private readonly preferencias = inject(Preferencias);
+  private readonly tema = inject(Tema);
+  private readonly alertas = inject(ContadorAlertas);
+  protected readonly usuario = inject(Sesion).usuario;
+  protected readonly valor = this.preferencias.valor;
+
+  protected readonly version = VERSION;
+  protected readonly licencias = LICENCIAS;
+  protected readonly cantones = CANTONES;
+  protected readonly capas = CAPAS;
+  protected readonly severidades = SEVERIDADES.map((id) => ({ id, nombre: SEVERIDAD[id] }));
+  protected readonly rol = computed(() => ROLES_ALTA.find((r) => r.valor === this.usuario()?.rol)?.nombre ?? this.usuario()?.rol);
+
+  protected readonly apariencia = computed<Grupo[]>(() => [
+    {
+      id: 'tema',
+      titulo: 'Tema',
+      elegido: this.tema.apariencia(),
+      opciones: APARIENCIAS.map((a) => [a, APARIENCIA[a]]),
+      elegir: (v) => this.tema.elegir(v as Apariencia),
+    },
+    this.grupo('texto', 'Tamaño del texto', [['normal', 'Normal'], ['grande', 'Grande']]),
+    this.grupo('densidad', 'Densidad', [['comoda', 'Cómoda'], ['compacta', 'Compacta']]),
+  ]);
+
+  protected readonly mapa = computed<Grupo[]>(() => [
+    this.grupo('mapaBase', 'Estilo del mapa base', [['tema', 'Según el tema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]),
+    this.grupo('distancia', 'Distancias', [['m', 'Metros'], ['km', 'Kilómetros']]),
+    this.grupo('area', 'Áreas', [['km2', 'km²'], ['ha', 'Hectáreas']]),
+  ]);
+
+  private grupo(id: 'texto' | 'densidad' | 'mapaBase' | 'distancia' | 'area', titulo: string, opciones: Grupo['opciones']): Grupo {
+    return { id, titulo, opciones, elegido: this.valor()[id], elegir: (v) => this.cambiar({ [id]: v }) };
+  }
+
+  protected cambiar(cambio: Partial<Valores>): void {
+    this.preferencias.cambiar(cambio);
+  }
+
+  protected alternarCapa(capa: Capa): void {
+    this.cambiar({ capas: { ...this.valor().capas, [capa]: !this.valor().capas[capa] } });
+  }
+
+  protected alternarSeveridad(s: SeveridadAlerta): void {
+    const actuales = this.valor().severidades;
+    this.cambiar({ severidades: SEVERIDADES.filter((x) => (x === s ? !actuales.includes(x) : actuales.includes(x))) });
+    void this.alertas.actualizar();
+  }
+}

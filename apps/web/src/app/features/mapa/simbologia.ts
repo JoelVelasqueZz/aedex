@@ -12,11 +12,11 @@ export function severidad(huevos: number, u: Umbrales | null): Severidad | null 
 }
 
 /** Lado del símbolo en píxeles. */
-export const TAMANOS: Record<Severidad, number> = { BAJA: 13, MEDIA: 17, ALTA: 22 };
-const SIN_SEVERIDAD = 16;
+export const TAMANOS: Record<Severidad, number> = { BAJA: 10, MEDIA: 13, ALTA: 17 };
+const SIN_SEVERIDAD = 12;
 /** La ovitrampa asoma alrededor del foco, que está en el mismo punto. */
-const HALO = 7;
-const VACIA = 11;
+const HALO = 5;
+const VACIA = 9;
 
 export function simbolo(capa: 'focos' | 'ovitrampas', huevos: number, u: Umbrales | null) {
   const sev = severidad(huevos, u);

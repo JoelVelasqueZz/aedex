@@ -56,8 +56,24 @@ export interface Acciones {
   mapa(posicion: L.LatLng): void;
 }
 
+/** Lo que el mapa va contando: zoom, centro o cursor, y la escala en pantalla. */
+export interface Vista {
+  zoom(nivel: number): void;
+  posicion(p: L.LatLng): void;
+  escala(metros: number, pixeles: number): void;
+}
+
+const PASOS = [5, 2, 1];
+/** Mayor distancia «redonda» que no pasa de `metros`. */
+const redondear = (metros: number) => {
+  const base = 10 ** Math.floor(Math.log10(metros));
+  return (PASOS.find((p) => p * base <= metros) ?? 1) * base;
+};
+
 export class Dibujo {
   readonly mapa: L.Map;
+  /** Píxeles que tapa el panel de la izquierda al encuadrar. */
+  margenIzquierdo = 24;
   private base?: L.TileLayer;
   private readonly grupos: Record<Capa, L.FeatureGroup>;
   private readonly resaltes = L.layerGroup();
@@ -66,6 +82,8 @@ export class Dibujo {
   private readonly marcadores = new Map<string, L.Marker>();
   private visibles: Record<Capa, boolean> = { barrios: true, focos: true, ovitrampas: true, viviendas: false };
   private barrios = new Map<string, string>();
+  /** Cantón sin datos: ni el zoom vuelve a mostrar capas. */
+  private oculto = false;
 
   constructor(
     contenedor: HTMLElement,
@@ -73,7 +91,7 @@ export class Dibujo {
     zoom: number,
     private readonly teselas: Teselas,
     private readonly acciones: Acciones,
-    alCambiarZoom: (zoom: number) => void,
+    vista: Vista,
   ) {
     this.mapa = L.map(contenedor, {
       center: centro,
@@ -84,7 +102,10 @@ export class Dibujo {
       // Medios niveles: los barrios encuadran más de cerca
       zoomSnap: 0.5,
       zoomDelta: 0.5,
+      zoomControl: false,
     });
+    // Abajo a la derecha: arriba están el riel y el panel
+    L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.mapa);
     for (const [nombre, z] of Object.entries(PANELES)) this.mapa.createPane(nombre).style.zIndex = String(z);
     this.grupos = {
       barrios: L.featureGroup(),
@@ -95,11 +116,26 @@ export class Dibujo {
     this.resaltes.addTo(this.mapa);
     this.mapa.on('click', (e: L.LeafletMouseEvent) => this.acciones.mapa(e.latlng));
     this.mapa.on('zoomend', () => {
-      this.mostrar(this.visibles);
-      this.rotular();
-      alCambiarZoom(this.mapa.getZoom());
+      if (!this.oculto) {
+        this.mostrar(this.visibles);
+        this.rotular();
+      }
+      vista.zoom(this.mapa.getZoom());
     });
-    alCambiarZoom(zoom);
+    const medir = () => {
+      const y = this.mapa.getSize().y / 2;
+      const metros = this.mapa.distance(this.mapa.containerPointToLatLng([0, y]), this.mapa.containerPointToLatLng([100, y]));
+      if (metros > 0) vista.escala(redondear(metros), Math.round((100 * redondear(metros)) / metros));
+    };
+    this.mapa.on('mousemove', (e: L.LeafletMouseEvent) => vista.posicion(e.latlng));
+    // En pantallas táctiles no hay cursor: se muestra el centro
+    this.mapa.on('moveend', () => {
+      vista.posicion(this.mapa.getCenter());
+      medir();
+    });
+    vista.zoom(zoom);
+    vista.posicion(this.mapa.getCenter());
+    medir();
   }
 
   /** Solo las teselas visibles, sin precarga. Si el proveedor falla, pasa al de respaldo. */
@@ -165,6 +201,7 @@ export class Dibujo {
 
   mostrar(visibles: Record<Capa, boolean>): void {
     this.visibles = visibles;
+    this.oculto = false;
     for (const [capa, grupo] of Object.entries(this.grupos) as [Capa, L.FeatureGroup][]) {
       const ver = visibles[capa] && (capa !== 'viviendas' || this.mapa.getZoom() >= ZOOM_VIVIENDAS);
       if (ver) grupo.addTo(this.mapa);
@@ -173,6 +210,7 @@ export class Dibujo {
   }
 
   ocultarTodo(): void {
+    this.oculto = true;
     Object.values(this.grupos).forEach((x) => x.remove());
     this.limpiarHerramienta();
   }
@@ -250,7 +288,8 @@ export class Dibujo {
   encuadrarBarrios(id?: string): void {
     const destino = id ? this.poligonos.get(id) : this.grupos.barrios;
     const limites = destino?.getBounds();
-    if (limites?.isValid()) this.mapa.fitBounds(limites, { padding: [24, 24], animate: false });
+    if (!limites?.isValid()) return;
+    this.mapa.fitBounds(limites, { paddingTopLeft: [this.margenIzquierdo, 88], paddingBottomRight: [72, 112], animate: false });
   }
 
   irA(id: string): boolean {
@@ -281,13 +320,13 @@ export class Dibujo {
     this.mapa.fitBounds(circulo.getBounds(), { padding: [32, 32], animate: false });
   }
 
-  cercanas(desde: L.LatLng, ovitrampas: Cercano[]): void {
+  cercanas(desde: L.LatLng, ovitrampas: Cercano[], rotulo: (metros: number) => string): void {
     this.limpiarHerramienta();
     L.circleMarker(desde, { pane: 'resaltes', radius: 7, className: 'desde', interactive: false }).addTo(this.resaltes);
     for (const o of ovitrampas) {
       const hasta = posicion(o.ubicacion.coordinates);
       L.polyline([desde, hasta], { pane: 'resaltes', className: 'hacia-cercana', interactive: false })
-        .bindTooltip(`${Math.round(o.distancia_m)} m`, { permanent: true, direction: 'center', className: 'distancia' })
+        .bindTooltip(rotulo(o.distancia_m), { permanent: true, direction: 'center', className: 'distancia' })
         .addTo(this.resaltes);
     }
     this.mapa.closePopup();
@@ -296,6 +335,8 @@ export class Dibujo {
   }
 
   destruir(): void {
+    // Una animación de zoom puede terminar después: sin esto, avisaría a un mapa ya desmontado
+    this.mapa.off('zoomend moveend');
     this.mapa.remove();
   }
 }

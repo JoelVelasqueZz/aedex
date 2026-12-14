@@ -3,9 +3,14 @@ import {
   viewChild,
 } from '@angular/core';
 import L from 'leaflet';
-import { CANTONES } from '../../config/cantones';
+import { Canton } from '../../core/canton';
 import { Config } from '../../core/config';
+import { Preferencias } from '../../core/preferencias';
+import { distancia } from '../../core/unidades';
 import { Tema } from '../../core/tema';
+import { Icono, NombreIcono } from '../../ui/icono';
+import { Pestana, Pestanas } from '../../ui/pestanas';
+import { TarjetaPlegable } from '../../ui/tarjeta-plegable';
 import { METRICAS, clases, formatear } from './coropleta';
 import { csvViviendas, descargar } from './csv';
 import { Dibujo, ZOOM_VIVIENDAS } from './dibujo';
@@ -21,31 +26,56 @@ const MODOS: { id: Modo; nombre: string; ayuda: string }[] = [
   { id: 'radio', nombre: 'Radio de intervención', ayuda: `Toca un foco, o elígelo de la lista, para ver qué hay a ${RADIO_M} m.` },
   { id: 'cercanas', nombre: 'Ovitrampas cercanas', ayuda: 'Toca un punto del mapa para ver las ovitrampas más cercanas.' },
 ];
-const CAPAS_INICIALES: Record<Capa, boolean> = { barrios: true, focos: true, ovitrampas: true, viviendas: false };
+
+export type Panel = 'capas' | 'filtros' | 'base' | 'herramientas' | 'leyenda' | 'info';
+const RIEL: { id: Panel; nombre: string; icono: NombreIcono }[] = [
+  { id: 'capas', nombre: 'Capas', icono: 'capas' },
+  { id: 'filtros', nombre: 'Filtros', icono: 'filtros' },
+  { id: 'herramientas', nombre: 'Herramientas', icono: 'herramientas' },
+  { id: 'leyenda', nombre: 'Leyenda', icono: 'leyenda' },
+  { id: 'info', nombre: 'Acerca de los datos', icono: 'info' },
+];
+/** Los tres que comparten pestañas y buscador. */
+const PESTANAS: Pestana[] = [
+  { id: 'capas', texto: 'Capas', icono: 'capas' },
+  { id: 'filtros', texto: 'Filtros', icono: 'filtros' },
+  { id: 'base', texto: 'Mapa base', icono: 'mapa' },
+];
+const ESTILOS = [
+  { id: 'tema', nombre: 'Según el tema' },
+  { id: 'claro', nombre: 'Claro' },
+  { id: 'oscuro', nombre: 'Oscuro' },
+] as const;
+/** Ancho del panel flotante más sus márgenes. */
+const ANCHO_PANEL = 344;
+const fechaCorta = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Guayaquil' });
 
 @Component({
   selector: 'app-mapa',
-  imports: [FichaBarrio],
+  imports: [FichaBarrio, Icono, Pestanas, TarjetaPlegable],
   // Sin encapsular: Leaflet crea su propio DOM
   encapsulation: ViewEncapsulation.None,
   templateUrl: './mapa.html',
-  styleUrl: './mapa.scss',
+  styleUrls: ['./mapa.scss', './mapa-capas.scss'],
 })
 export class Mapa {
   private readonly api = inject(GeolabApi);
   private readonly config = inject(Config);
   private readonly tema = inject(Tema);
+  private readonly preferencias = inject(Preferencias);
   private readonly lienzo = viewChild.required<ElementRef<HTMLElement>>('lienzo');
 
-  protected readonly cantones = CANTONES;
   protected readonly capas = CAPAS;
+  protected readonly riel = RIEL;
+  protected readonly pestanas = PESTANAS;
+  protected readonly estilos = ESTILOS;
   protected readonly metricas = METRICAS;
   protected readonly modos = MODOS;
   protected readonly radioM = RADIO_M;
-  protected readonly redondear = Math.round;
+  protected readonly distancia = (metros: number) => distancia(metros, this.preferencias.valor().distancia);
   protected readonly n = formatear;
 
-  protected readonly canton = signal(CANTONES[0]);
+  protected readonly canton = inject(Canton).actual;
   protected readonly geobase = signal<Geobase | null>(null);
   protected readonly densidad = signal<Densidad[]>([]);
   protected readonly umbrales = signal<Umbrales | null>(null);
@@ -54,11 +84,17 @@ export class Mapa {
   protected readonly error = signal(false);
   protected readonly filtros = signal<Filtros>(SIN_FILTROS);
   protected readonly errorFiltros = signal('');
-  protected readonly visibles = signal(CAPAS_INICIALES);
+  protected readonly visibles = signal(this.preferencias.valor().capas);
   protected readonly metrica = signal<(typeof METRICAS)[number]>(METRICAS[0]);
   protected readonly modo = signal<Modo>('explorar');
   protected readonly zoom = signal(14);
-  protected readonly panelAbierto = signal(false);
+  protected readonly panel = signal<Panel | null>(null);
+  protected readonly cursor = signal<{ lat: number; lng: number } | null>(null);
+  protected readonly regla = signal<{ texto: string; pixeles: number } | null>(null);
+  protected readonly estilo = computed(() => this.preferencias.valor().mapaBase);
+  protected readonly conPestanas = computed(() => PESTANAS.some((x) => x.id === this.panel()));
+  protected readonly tituloPanel = computed(() => RIEL.find((r) => r.id === this.panel())?.nombre ?? 'Mapa base');
+  protected readonly nombreModo = computed(() => MODOS.find((m) => m.id === this.modo())!.nombre);
   protected readonly fondoRespaldo = signal(false);
   protected readonly elegido = signal('');
   protected readonly radio = signal<RadioDeFoco | null>(null);
@@ -96,8 +132,23 @@ export class Mapa {
     return partes.filter(Boolean).join(' · ') || 'Sin capas de puntos';
   });
   protected readonly acercarParaViviendas = computed(() => this.visibles().viviendas && this.zoom() < ZOOM_VIVIENDAS);
+  protected readonly filtroBarrio = computed(() => this.nombres().get(this.filtros().barrio) ?? 'Todos');
+  protected readonly filtroHuevos = computed(
+    () => this.etiquetas().find((e) => e.claves.includes('huevosMin'))?.texto.replace('Huevos: ', '') ?? 'Cualquiera',
+  );
+  protected readonly filtroPeriodo = computed(
+    () => this.etiquetas().filter((e) => e.claves.includes('desde') || e.claves.includes('hasta')).map((e) => e.texto).join(' · ') || 'Todo',
+  );
+  protected readonly periodo = computed(() => {
+    const fechas = this.focos().flatMap((f) => (f.properties.fecha ? [Date.parse(f.properties.fecha)] : []));
+    return fechas.length ? `${fechaCorta.format(Math.min(...fechas))} a ${fechaCorta.format(Math.max(...fechas))}` : 'sin focos';
+  });
 
   constructor() {
+    if (!this.preferencias.valor().mapaVisto) {
+      this.panel.set('capas');
+      this.preferencias.cambiar({ mapaVisto: true });
+    }
     afterNextRender(() => this.crear());
     // Datos y simbología
     effect(() => {
@@ -106,9 +157,9 @@ export class Mapa {
       const u = this.umbrales();
       if (!d || !g) return;
       d.datos(g, u);
-      if (!this.encuadrado) {
+      if (!this.encuadrado && untracked(this.activo)) {
         this.encuadrado = true;
-        d.encuadrarBarrios();
+        untracked(() => this.encuadrar(d));
       }
     });
     effect(() => {
@@ -131,12 +182,20 @@ export class Mapa {
     });
     effect(() => {
       const d = this.dibujo();
-      const oscuro = this.tema.oscuro();
+      const estilo = this.estilo();
+      const oscuro = estilo === 'tema' ? this.tema.oscuro() : estilo === 'oscuro';
       if (!d) return;
       untracked(() => {
         this.fondoRespaldo.set(false);
         d.fondo(oscuro, () => this.fondoRespaldo.set(true));
       });
+    });
+    let cantonDibujado = this.canton().id;
+    effect(() => {
+      const canton = this.canton();
+      if (canton.id === cantonDibujado) return;
+      cantonDibujado = canton.id;
+      untracked(() => this.cambiarCanton());
     });
     inject(DestroyRef).onDestroy(() => this.dibujo()?.destruir());
     void this.cargar();
@@ -164,7 +223,11 @@ export class Mapa {
           if (this.modo() === 'cercanas' && this.activo()) void this.buscarCercanas(p);
         },
       },
-      (zoom) => this.zoom.set(zoom),
+      {
+        zoom: (z) => this.zoom.set(z),
+        posicion: (p) => this.cursor.set({ lat: p.lat, lng: p.lng }),
+        escala: (m, pixeles) => this.regla.set({ texto: m >= 1000 ? `${m / 1000} km` : `${m} m`, pixeles }),
+      },
     );
     // El hueco cambia al aparecer avisos o al girar el móvil; Leaflet no se entera solo
     if (typeof ResizeObserver !== 'undefined') {
@@ -201,12 +264,28 @@ export class Mapa {
     }
   }
 
-  protected elegirCanton(valor: string): void {
-    this.canton.set(CANTONES.find((c) => c.id === valor) ?? CANTONES[0]);
+  private cambiarCanton(): void {
     this.soltarHerramienta();
     this.elegido.set('');
     this.dibujo()?.encuadrar(this.canton().centro, this.canton().zoom);
-    if (this.activo()) this.dibujo()?.encuadrarBarrios();
+    const d = this.dibujo();
+    if (d && this.activo()) this.encuadrar(d);
+  }
+
+  /** Deja libre el hueco del panel si está abierto y la pantalla es ancha. */
+  private encuadrar(d: Dibujo, barrio?: string): void {
+    d.margenIzquierdo = this.panel() && d.mapa.getSize().x > 700 ? ANCHO_PANEL : 24;
+    d.encuadrarBarrios(barrio);
+  }
+
+  protected alternarPanel(id: Panel): void {
+    const abierto = this.panel();
+    // El botón «Capas» también cierra la pestaña «Mapa base», que no tiene botón propio
+    this.panel.set(abierto === id || (id === 'capas' && abierto === 'base') ? null : id);
+  }
+
+  protected elegirEstilo(id: (typeof ESTILOS)[number]['id']): void {
+    this.preferencias.cambiar({ mapaBase: id });
   }
 
   private aplicar(filtros: Filtros): void {
@@ -232,7 +311,7 @@ export class Mapa {
   }
 
   protected limpiar(): void {
-    this.visibles.set(CAPAS_INICIALES);
+    this.visibles.set(this.preferencias.valor().capas);
     this.aplicar(SIN_FILTROS);
   }
 
@@ -254,14 +333,16 @@ export class Mapa {
       this.densidad().find((d) => d.nombre.toLowerCase().includes(q));
     if (barrio) {
       this.elegido.set(barrio.barrio_id);
-      this.dibujo()?.encuadrarBarrios(barrio.barrio_id);
+      const d = this.dibujo();
+      if (d) this.encuadrar(d, barrio.barrio_id);
     } else if (!this.dibujo()?.irA(this.ovitrampas().find((o) => o.id.toLowerCase() === q)?.id ?? '')) {
       this.avisoBusqueda.set('No hay ningún barrio ni ovitrampa con ese nombre.');
     }
   }
 
   protected ajustar(): void {
-    this.dibujo()?.encuadrarBarrios(this.elegido());
+    const d = this.dibujo();
+    if (d) this.encuadrar(d, this.elegido());
   }
 
   private soltarHerramienta(): void {
@@ -291,6 +372,7 @@ export class Mapa {
 
   protected async verRadio(foco: Elemento): Promise<void> {
     this.avisoHerramienta.set('');
+    this.panel.set('herramientas');
     try {
       const radio = await this.api.viviendasDeFoco(foco.id);
       this.radio.set(radio);
@@ -318,10 +400,11 @@ export class Mapa {
   private async buscarCercanas(p: L.LatLng): Promise<void> {
     this.desde = p;
     this.avisoHerramienta.set('');
+    this.panel.set('herramientas');
     try {
       const lista = await this.api.cercanas(p.lng, p.lat, this.cuantas());
       this.cercanas.set(lista);
-      this.dibujo()?.cercanas(p, lista);
+      this.dibujo()?.cercanas(p, lista, this.distancia);
     } catch {
       this.avisoHerramienta.set('No se pudieron buscar las ovitrampas cercanas. Vuelve a intentarlo.');
     }

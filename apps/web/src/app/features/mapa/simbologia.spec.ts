@@ -1,4 +1,4 @@
-import { severidad, simbolo } from './simbologia';
+import { TAMANOS, severidad, simbolo } from './simbologia';
 
 const U = { media: 20, alta: 50 };
 
@@ -19,6 +19,12 @@ describe('simbología', () => {
     expect(new Set(tamanos).size).toBe(3);
     expect(simbolo('focos', 90, U).clase).toContain('sev-alta');
     expect(simbolo('focos', 90, U).titulo).toBe('90 huevos, severidad alta');
+  });
+
+  it('los símbolos son pequeños para dejar ver los barrios', () => {
+    expect(TAMANOS).toEqual({ BAJA: 10, MEDIA: 13, ALTA: 17 });
+    expect(simbolo('ovitrampas', 0, U).tamano).toBe(9);
+    expect(simbolo('ovitrampas', 90, U).tamano).toBeLessThanOrEqual(22);
   });
 
   it('una ovitrampa con focos es más grande que su foco, para que se vea debajo', () => {

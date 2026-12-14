@@ -72,4 +72,18 @@ describe('Login', () => {
     api.expectNone('http://127.0.0.1:8080/api/auth/login');
     expect(el('[role=alert]').textContent).toContain('Escribe tu correo y tu contraseña');
   });
+
+  it('la marca muestra la geobase rotulada como simulada, sin pedir nada antes de entrar', async () => {
+    await crear();
+    const marca = el('.marca').textContent!.replace(/\s+/g, ' ');
+    expect(marca).toContain('Vigilancia entomológica · El Oro');
+    expect(marca).toContain('SIMULADO');
+    expect(marca).toMatch(/barrios ?5/);
+    expect(marca).toMatch(/ovitrampas ?25/);
+    expect(marca).toMatch(/focos ?12/);
+    expect((vista.nativeElement as HTMLElement).querySelectorAll('.barrios path')).toHaveLength(5);
+    const nombres = [...(vista.nativeElement as HTMLElement).querySelectorAll('.nombre')].map((n) => n.textContent!.trim());
+    expect(nombres).toEqual(['Centro', 'La Providencia', 'Las Brisas', 'El Bosque', 'Puerto Bolívar']);
+    api.verify();
+  });
 });

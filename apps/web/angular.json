@@ -22,7 +22,9 @@
             "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": [
               "node_modules/@fontsource-variable/inter/index.css",
+              "node_modules/@fontsource-variable/space-grotesk/index.css",
               "node_modules/leaflet/dist/leaflet.css",
+              "src/tokens.css",
               "src/styles.scss"
             ]
           },
@@ -41,6 +43,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.js" },
           "configurations": {
             "production": { "buildTarget": "panel:build:production" },
             "development": { "buildTarget": "panel:build:development" }

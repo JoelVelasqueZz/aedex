@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Config } from '../core/config';
+import { EncabezadoPagina } from '../ui/encabezado-pagina';
 
 export const ROLES_ALTA = [
   { valor: 'TECNICO', nombre: 'Técnico de campo' },
@@ -11,8 +12,10 @@ export const ROLES_ALTA = [
 
 @Component({
   selector: 'app-usuarios',
+  imports: [EncabezadoPagina],
   template: `
-    <h1>Usuarios</h1>
+    <div class="contenido">
+    <app-encabezado-pagina titulo="Usuarios" sobretitulo="Administración" />
     <p class="suave">Crea cuentas para el equipo. Todavía no existe un listado de usuarios.</p>
     <form class="panel" (submit)="crear($event, formulario, nombre.value, email.value, clave.value, rol.value)" #formulario novalidate>
       <label for="nombre">Nombre</label>
@@ -35,8 +38,9 @@ export const ROLES_ALTA = [
       }
       <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear usuario' }}</button>
     </form>
+    </div>
   `,
-  styles: `form { max-width: 420px; display: flex; flex-direction: column; gap: 8px; } button { margin-top: 16px; align-self: flex-start; }`,
+  styles: `.contenido { max-width: 480px; margin: 0 auto; } .contenido > p { margin: 0 0 var(--espacio-4); } form { display: flex; flex-direction: column; gap: var(--espacio-2); } button { margin-top: var(--espacio-4); align-self: flex-start; }`,
 })
 export class Usuarios {
   private readonly http = inject(HttpClient);

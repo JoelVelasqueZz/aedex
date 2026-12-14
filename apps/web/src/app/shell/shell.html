@@ -1,0 +1,74 @@
+<a class="saltar" href="#contenido" (click)="saltar($event, contenido)">Saltar al contenido</a>
+<header class="barra">
+  <a class="marca" routerLink="/">
+    <app-logo />
+    <span>VectorTrack</span>
+  </a>
+  <button type="button" class="hamburguesa" [attr.aria-expanded]="plegado()" aria-controls="navegacion" (click)="plegado.set(!plegado())">
+    <app-icono nombre="menu" />
+    <span class="solo-lectores">Menú</span>
+  </button>
+  <div id="navegacion" class="cuerpo" [class.abierto]="plegado()">
+    <nav aria-label="Principal">
+      @for (p of pestanas; track p.ruta) {
+        <a [routerLink]="p.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">
+          <app-icono [nombre]="p.icono" />
+          <span class="texto">{{ p.texto }}</span>
+          @if (p.ruta === '/alertas' && alertas.total(); as n) {
+            <span class="contador" role="img" [attr.aria-label]="n + ' alertas críticas y altas'">{{ n }}</span>
+          }
+        </a>
+      }
+    </nav>
+    <div class="controles">
+      <div #zonaCanton class="canton" (keydown.escape)="cerrarCanton()">
+        <button #botonCanton type="button" class="plano boton-canton" [attr.aria-label]="'Cantón: ' + canton.actual().nombre" [attr.aria-expanded]="menuCanton()" aria-controls="lista-canton" (click)="menuCanton.set(!menuCanton())">
+          {{ canton.actual().nombre }}
+          <app-icono nombre="abajo" />
+        </button>
+        <ul id="lista-canton" class="desplegable lista-canton" aria-label="Cantón" [hidden]="!menuCanton()">
+          @for (c of cantones; track c.id) {
+            <li>
+              <button type="button" [attr.aria-current]="c.id === canton.actual().id" (click)="elegirCanton(c.id)">
+                <span>{{ c.nombre }}</span>
+                @if (!c.conDatos) {
+                  <span class="nota">sin datos</span>
+                }
+                @if (c.id === canton.actual().id) {
+                  <app-icono nombre="elegido" />
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+      <button type="button" class="plano boton-tema" [attr.aria-label]="avisoTema()" [title]="avisoTema()" (click)="rotarTema()">
+        <app-icono [nombre]="temaActual().icono" />
+      </button>
+      <div #zonaUsuario class="usuario" (keydown.escape)="cerrarMenu()">
+        <button #botonUsuario type="button" class="plano chip-usuario" [attr.aria-expanded]="menu()" aria-controls="menu-usuario" (click)="menu.set(!menu())">
+          <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
+          <span class="rol">{{ rol() }}</span>
+          <app-icono nombre="abajo" />
+        </button>
+        <div id="menu-usuario" class="desplegable menu-usuario" [hidden]="!menu()">
+          <p class="quien">{{ sesion.usuario()?.email }}</p>
+          <a routerLink="/ajustes"><app-icono nombre="ajustes" /> Ajustes</a>
+          @if (admin()) {
+            <a routerLink="/usuarios"><app-icono nombre="usuarios" /> Usuarios</a>
+          }
+          <button type="button" (click)="salir()"><app-icono nombre="salir" /> Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="contenido" #contenido tabindex="-1">
+  @if (sesion.porVencer()) {
+    <div class="aviso medio" role="alert">
+      Tu sesión vence en menos de 2 minutos.
+      <button type="button" (click)="sesion.expirar()">Volver a entrar</button>
+    </div>
+  }
+  <router-outlet />
+</main>

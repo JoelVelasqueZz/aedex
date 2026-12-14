@@ -30,6 +30,11 @@ export class GeolabApi {
     return this.pedir<Geobase>('geolab/geojson?capas=barrios,viviendas,ovitrampas,focos', params);
   }
 
+  /** Todos los focos con su fecha y sus huevos. */
+  focos() {
+    return this.pedir<Geobase>('geolab/geojson?capas=focos');
+  }
+
   /** Solo el periodo: la coropleta compara todos los barrios. */
   densidad({ desde, hasta }: Record<string, string>) {
     const periodo: Record<string, string> = {};

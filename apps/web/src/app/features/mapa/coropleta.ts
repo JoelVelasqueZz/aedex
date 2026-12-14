@@ -25,11 +25,11 @@ export function clases(valores: number[], { entera }: Metrica): Clase[] {
     cortes.push(hasta);
     if (hasta >= max) break;
   }
+  // La unidad va aparte, una sola vez. Cada tramo incluye su límite superior.
   return cortes.map((hasta, i) => {
     const previo = i ? cortes[i - 1] : 0;
-    if (!i) return { hasta, etiqueta: `0 a ${formatear(hasta)}` };
-    if (!entera) return { hasta, etiqueta: `más de ${formatear(previo)} a ${formatear(hasta)}` };
-    return { hasta, etiqueta: hasta === previo + 1 ? formatear(hasta) : `${formatear(previo + 1)} a ${formatear(hasta)}` };
+    const desde = i && entera ? previo + 1 : previo;
+    return { hasta, etiqueta: i && desde === hasta ? formatear(hasta) : `${formatear(desde)}–${formatear(hasta)}` };
   });
 }
 

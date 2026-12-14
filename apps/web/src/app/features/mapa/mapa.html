@@ -1,144 +1,54 @@
-<div class="cabecera">
-  <h1>Mapa</h1>
-  <div>
-    <label for="canton">Cantón</label>
-    <select #cantonSel id="canton" (change)="elegirCanton(cantonSel.value)">
-      @for (c of cantones; track c.id) {
-        <option [value]="c.id" [selected]="c.id === canton().id">{{ c.nombre }}{{ c.conDatos ? '' : ' (sin datos)' }}</option>
-      }
-    </select>
-  </div>
-</div>
+<h1 class="solo-lectores">Mapa</h1>
 
-<div class="avisos">
+<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13"></div>
+
+<div class="arriba">
   @if (activo() && geobase(); as g) {
-    <p class="aviso medio"><strong>SIMULADO</strong> <span class="largo">{{ g.aviso }}</span></p>
+    <p class="chip-simulado" [title]="g.aviso"><strong>SIMULADO</strong></p>
   }
   @if (!activo()) {
-    <p class="vacio" role="status">{{ canton().nombre }}: sin datos todavía. Elige Machala para analizar.</p>
+    <p class="mensaje" role="status">{{ canton().nombre }}: sin datos todavía. Elige Machala para analizar.</p>
   } @else if (error()) {
-    <div class="aviso error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
+    <div class="mensaje error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
   } @else if (cargando()) {
-    <p class="suave" role="status">Cargando los datos del mapa…</p>
+    <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {
-    <p class="vacio" role="status">La geobase está vacía. Falta ejecutar la siembra de datos simulados.</p>
+    <p class="mensaje" role="status">La geobase está vacía. Falta ejecutar la siembra de datos simulados.</p>
   } @else if (nadaCumple()) {
-    <p class="vacio" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
+    <p class="mensaje" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
   }
   @if (sinUmbrales() && activo()) {
-    <p class="aviso medio">Sin umbrales de alerta: los símbolos se dibujan sin tamaño por severidad.</p>
+    <p class="mensaje">Sin umbrales de alerta: los símbolos se dibujan sin tamaño por severidad.</p>
   }
   @if (fondoRespaldo()) {
-    <p class="aviso medio" role="status">El mapa base principal no respondió; se usa OpenStreetMap.</p>
+    <p class="mensaje" role="status">El mapa base principal no respondió; se usa OpenStreetMap.</p>
   }
-  <div class="resumen">
-    <span aria-live="polite">{{ activo() ? contador() : '' }}</span>
-    <ul class="etiquetas" aria-label="Filtros activos">
-      @for (e of etiquetas(); track e.texto) {
-        <li><button type="button" [attr.aria-label]="'Quitar filtro ' + e.texto" (click)="quitar(e)">{{ e.texto }} ×</button></li>
-      }
-    </ul>
-  </div>
+  @if (activo() && modo() !== 'explorar' && panel() !== 'herramientas') {
+    <p class="mensaje herramienta-activa">Herramienta activa: {{ nombreModo() }}</p>
+  }
+  <ul class="etiquetas" aria-label="Filtros activos">
+    @for (e of etiquetas(); track e.texto) {
+      <li><button type="button" [attr.aria-label]="'Quitar filtro ' + e.texto" (click)="quitar(e)">{{ e.texto }} <app-icono nombre="cerrar" /></button></li>
+    }
+  </ul>
 </div>
 
-<button type="button" class="abrir-panel" aria-controls="controles" [attr.aria-expanded]="panelAbierto()" (click)="panelAbierto.set(!panelAbierto())">
-  Filtros y capas
-</button>
-
-<div class="lateral">
-  @if (activo() && ficha(); as b) {
-    <app-ficha-barrio [barrio]="b" (cerrar)="elegido.set('')" (ajustar)="ajustar()" />
+<nav class="riel" aria-label="Paneles del mapa">
+  @for (r of riel; track r.id) {
+    <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="panel() === r.id || (r.id === 'capas' && panel() === 'base')" (click)="alternarPanel(r.id)">
+      <app-icono [nombre]="r.icono" />
+      <span class="rotulo" aria-hidden="true">{{ r.nombre }}</span>
+    </button>
   }
+</nav>
 
-  @if (activo() && modo() !== 'explorar') {
-    <section class="resultado panel-lateral" aria-live="polite">
-      @if (avisoHerramienta()) {
-        <p class="aviso error" role="alert">{{ avisoHerramienta() }}</p>
-      }
-      @if (modo() === 'radio') {
-        @if (radio(); as r) {
-          <h2>Foco {{ r.foco.id }}: {{ r.total }} viviendas a {{ r.radio_m }} m</h2>
-          <p class="simulado">SIMULADO</p>
-          @if (r.total) {
-            <button type="button" (click)="exportar(r)">Exportar CSV</button>
-            <ul class="lista">
-              @for (v of r.viviendas; track v.id) {
-                <li><span>{{ v.id }}</span><span>{{ redondear(v.distancia_m) }} m</span></li>
-              }
-            </ul>
-          }
-        } @else {
-          <h2>Elige un foco</h2>
-        }
-        <ul class="opciones" aria-label="Focos">
-          @for (f of focos(); track f.id) {
-            <li><button type="button" (click)="verRadio(f)">{{ f.id }}, {{ f.properties.huevos }} huevos</button></li>
-          }
-        </ul>
-        @if (plan(); as p) {
-          <p class="suave ayuda">Entre todos los focos hay {{ p.viviendas_unicas }} viviendas a menos de {{ radioM }} m; {{ p.en_mas_de_un_radio }} están en más de un radio.</p>
-        }
-      } @else {
-        <h2>Ovitrampas cercanas</h2>
-        <label for="cuantas">Cuántas</label>
-        <select #nSel id="cuantas" (change)="elegirCuantas(nSel.value)">
-          @for (k of [3, 5, 10]; track k) {
-            <option [value]="k" [selected]="k === cuantas()">{{ k }}</option>
-          }
-        </select>
-        <button type="button" (click)="desdeElCentro()">Usar el centro del mapa</button>
-        @if (cercanas(); as lista) {
-          <p class="simulado">SIMULADO</p>
-          <ol class="lista">
-            @for (o of lista; track o.id) {
-              <li><span>{{ o.id }}</span><span>{{ redondear(o.distancia_m) }} m</span></li>
-            }
-          </ol>
-        }
-      }
-    </section>
-  }
-
-  <div id="controles" class="controles" [class.abierto]="panelAbierto()">
-    <fieldset class="bloque" [disabled]="!activo()">
-      <legend>Colorear por</legend>
-      <label for="metrica" class="oculto">Colorear barrios por</label>
-      <select #metricaSel id="metrica" (change)="elegirMetrica(metricaSel.value)">
-        @for (m of metricas; track m.id) {
-          <option [value]="m.id" [selected]="m.id === metrica().id">{{ m.nombre }}</option>
-        }
-      </select>
-      @if (activo()) {
-        <ul class="leyenda" [attr.aria-label]="'Escala en ' + metrica().unidad">
-          @for (c of escala(); track c.etiqueta; let i = $index) {
-            <li><span class="tono coro-{{ i }}" aria-hidden="true"></span>{{ c.etiqueta }} {{ metrica().unidad }}</li>
-          }
-        </ul>
-        <p class="suave ayuda">El color cuenta los focos del periodo elegido; no le afectan el filtro de huevos ni el de barrio.</p>
-      }
-    </fieldset>
-
-    <fieldset class="bloque" [disabled]="!activo()">
-      <legend>Herramienta</legend>
-      @for (m of modos; track m.id) {
-        <label class="opcion" [for]="'modo-' + m.id">
-          <input type="radio" name="modo" [id]="'modo-' + m.id" [checked]="modo() === m.id" (change)="cambiarModo(m.id)" />
-          {{ m.nombre }}
-        </label>
-        @if (modo() === m.id) {
-          <p class="suave ayuda">{{ m.ayuda }}</p>
-        }
-      }
-    </fieldset>
-
-    <form class="bloque" (submit)="buscar($event, buscarCampo.value)">
+<section id="panel-mapa" class="flotante panel-mapa" [attr.aria-label]="tituloPanel()" [hidden]="!panel()">
+  <div [hidden]="!conPestanas()">
+    <form class="buscador" (submit)="buscar($event, buscarCampo.value)">
       <fieldset [disabled]="!activo()">
-        <legend>Buscar</legend>
-        <label for="buscar">Barrio o código de ovitrampa</label>
-        <div class="fila">
-          <input #buscarCampo id="buscar" type="search" list="sugerencias" autocomplete="off" />
-          <button type="submit">Buscar</button>
-        </div>
+        <label for="buscar" class="solo-lectores">Barrio o código de ovitrampa</label>
+        <input #buscarCampo id="buscar" type="search" list="sugerencias" autocomplete="off" placeholder="Barrio u ovitrampa" />
+        <button type="submit">Buscar</button>
         <datalist id="sugerencias">
           @for (b of listaBarrios(); track b.barrio_id) {
             <option [value]="b.nombre"></option>
@@ -147,37 +57,17 @@
             <option [value]="o.id"></option>
           }
         </datalist>
-        @if (avisoBusqueda()) {
-          <p class="aviso error" role="alert">{{ avisoBusqueda() }}</p>
-        }
       </fieldset>
-    </form>
-
-    <fieldset class="bloque" [disabled]="!activo()">
-      <legend>Filtros</legend>
-      <label for="barrio">Barrio</label>
-      <select #barrioSel id="barrio" (change)="filtrar({ barrio: barrioSel.value })">
-        <option value="" [selected]="!filtros().barrio">Todos</option>
-        @for (b of listaBarrios(); track b.barrio_id) {
-          <option [value]="b.barrio_id" [selected]="filtros().barrio === b.barrio_id">{{ b.nombre }}</option>
-        }
-      </select>
-      <div class="par">
-        <label>Huevos desde <input #min id="huevos-min" type="number" min="0" step="1" inputmode="numeric" [value]="filtros().huevosMin ?? ''" (change)="filtrar({ huevosMin: numeroDe(min.value) })" /></label>
-        <label>Huevos hasta <input #max id="huevos-max" type="number" min="0" step="1" inputmode="numeric" [value]="filtros().huevosMax ?? ''" (change)="filtrar({ huevosMax: numeroDe(max.value) })" /></label>
-      </div>
-      <div class="par fechas">
-        <label>Fecha desde <input #d id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: d.value })" /></label>
-        <label>Fecha hasta <input #h id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: h.value })" /></label>
-      </div>
-      @if (errorFiltros()) {
-        <p class="aviso error" role="alert">{{ errorFiltros() }}</p>
+      @if (avisoBusqueda()) {
+        <p class="aviso error" role="alert">{{ avisoBusqueda() }}</p>
       }
-      <button type="button" (click)="limpiar()">Limpiar</button>
-    </fieldset>
+    </form>
+    <app-pestanas [opciones]="pestanas" [activa]="panel() ?? 'capas'" (activaChange)="panel.set($any($event))" nombre="Panel del mapa" />
+  </div>
 
-    <fieldset class="bloque" [disabled]="!activo()">
-      <legend>Capas</legend>
+  <div id="panel-capas" class="contenido" role="tabpanel" aria-labelledby="pestana-capas" [hidden]="panel() !== 'capas'">
+    <fieldset [disabled]="!activo()">
+      <legend class="sobretitulo">Capas</legend>
       @for (c of capas; track c.id) {
         <label class="opcion" [for]="'capa-' + c.id">
           <input type="checkbox" [id]="'capa-' + c.id" [checked]="visibles()[c.id]" (change)="alternar(c.id)" />
@@ -188,17 +78,188 @@
       @if (acercarParaViviendas()) {
         <p class="suave ayuda">Acerca el mapa para ver las viviendas.</p>
       }
-      @if (umbrales(); as u) {
-        <p class="suave ayuda">El tamaño de focos y ovitrampas sigue los huevos:</p>
-        <ul class="leyenda-tamano">
-          <li><span class="rombo t-baja" aria-hidden="true"></span>Baja: menos de {{ u.media }}</li>
-          <li><span class="rombo t-media" aria-hidden="true"></span>Media: {{ u.media }} a {{ u.alta - 1 }}</li>
-          <li><span class="rombo t-alta" aria-hidden="true"></span>Alta: {{ u.alta }} o más</li>
-          <li><span class="aro" aria-hidden="true"></span>Ovitrampa sin focos</li>
-        </ul>
-      }
+    </fieldset>
+    <fieldset [disabled]="!activo()">
+      <legend class="sobretitulo">Colorear por</legend>
+      <label for="metrica" class="solo-lectores">Colorear barrios por</label>
+      <select #metricaSel id="metrica" (change)="elegirMetrica(metricaSel.value)">
+        @for (m of metricas; track m.id) {
+          <option [value]="m.id" [selected]="m.id === metrica().id">{{ m.nombre }}</option>
+        }
+      </select>
+      <p class="suave ayuda">El color cuenta los focos del periodo elegido; no le afectan el filtro de huevos ni el de barrio.</p>
     </fieldset>
   </div>
+
+  <div id="panel-filtros" class="contenido" role="tabpanel" aria-labelledby="pestana-filtros" [hidden]="panel() !== 'filtros'">
+    <fieldset [disabled]="!activo()">
+      <legend class="solo-lectores">Filtros</legend>
+      <app-tarjeta-plegable titulo="Barrio" [resumen]="filtroBarrio()" [activo]="!!filtros().barrio">
+        <label for="barrio" class="solo-lectores">Barrio</label>
+        <select #barrioSel id="barrio" (change)="filtrar({ barrio: barrioSel.value })">
+          <option value="" [selected]="!filtros().barrio">Todos</option>
+          @for (b of listaBarrios(); track b.barrio_id) {
+            <option [value]="b.barrio_id" [selected]="filtros().barrio === b.barrio_id">{{ b.nombre }}</option>
+          }
+        </select>
+      </app-tarjeta-plegable>
+      <app-tarjeta-plegable titulo="Huevos" [resumen]="filtroHuevos()" [activo]="filtros().huevosMin !== null || filtros().huevosMax !== null">
+        <div class="par">
+          <label>Desde <input #min id="huevos-min" type="number" min="0" step="1" inputmode="numeric" [value]="filtros().huevosMin ?? ''" (change)="filtrar({ huevosMin: numeroDe(min.value) })" /></label>
+          <label>Hasta <input #max id="huevos-max" type="number" min="0" step="1" inputmode="numeric" [value]="filtros().huevosMax ?? ''" (change)="filtrar({ huevosMax: numeroDe(max.value) })" /></label>
+        </div>
+      </app-tarjeta-plegable>
+      <app-tarjeta-plegable titulo="Periodo" [resumen]="filtroPeriodo()" [activo]="!!filtros().desde || !!filtros().hasta">
+        <div class="par una">
+          <label>Fecha desde <input #d id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: d.value })" /></label>
+          <label>Fecha hasta <input #h id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: h.value })" /></label>
+        </div>
+      </app-tarjeta-plegable>
+      @if (errorFiltros()) {
+        <p class="aviso error" role="alert">{{ errorFiltros() }}</p>
+      }
+      <button type="button" (click)="limpiar()">Limpiar</button>
+    </fieldset>
+  </div>
+
+  <div id="panel-base" class="contenido" role="tabpanel" aria-labelledby="pestana-base" [hidden]="panel() !== 'base'">
+    <div role="radiogroup" aria-labelledby="estilo-titulo">
+      <p class="sobretitulo" id="estilo-titulo">Estilo</p>
+      @for (e of estilos; track e.id) {
+        <label class="opcion" [for]="'base-' + e.id">
+          <input type="radio" name="base" [id]="'base-' + e.id" [checked]="estilo() === e.id" (change)="elegirEstilo(e.id)" />
+          {{ e.nombre }}
+        </label>
+      }
+    </div>
+    <p class="suave ayuda">El mapa base son imágenes ya dibujadas: no se pueden apagar por separado las etiquetas, las calles, los edificios ni el agua.</p>
+  </div>
+
+  <div class="contenido" [hidden]="panel() !== 'herramientas'">
+    <fieldset [disabled]="!activo()">
+      <legend class="sobretitulo">Herramienta</legend>
+      @for (m of modos; track m.id) {
+        <label class="opcion" [for]="'modo-' + m.id">
+          <input type="radio" name="modo" [id]="'modo-' + m.id" [checked]="modo() === m.id" (change)="cambiarModo(m.id)" />
+          {{ m.nombre }}
+        </label>
+        @if (modo() === m.id) {
+          <p class="suave ayuda">{{ m.ayuda }}</p>
+        }
+      }
+    </fieldset>
+    @if (activo() && modo() !== 'explorar') {
+      <section class="resultado" aria-live="polite">
+        @if (avisoHerramienta()) {
+          <p class="aviso error" role="alert">{{ avisoHerramienta() }}</p>
+        }
+        @if (modo() === 'radio') {
+          @if (radio(); as r) {
+            <h2>Foco {{ r.foco.id }}: {{ r.total }} viviendas a {{ distancia(r.radio_m) }}</h2>
+            <p class="simulado">SIMULADO</p>
+            @if (r.total) {
+              <button type="button" (click)="exportar(r)">Exportar CSV</button>
+              <ul class="lista">
+                @for (v of r.viviendas; track v.id) {
+                  <li><span>{{ v.id }}</span><span>{{ distancia(v.distancia_m) }}</span></li>
+                }
+              </ul>
+            }
+          } @else {
+            <h2>Elige un foco</h2>
+          }
+          <ul class="opciones" aria-label="Focos">
+            @for (f of focos(); track f.id) {
+              <li><button type="button" (click)="verRadio(f)">{{ f.id }}, {{ f.properties.huevos }} huevos</button></li>
+            }
+          </ul>
+          @if (plan(); as p) {
+            <p class="suave ayuda">Entre todos los focos hay {{ p.viviendas_unicas }} viviendas a menos de {{ distancia(radioM) }}; {{ p.en_mas_de_un_radio }} están en más de un radio.</p>
+          }
+        } @else {
+          <h2>Ovitrampas cercanas</h2>
+          <label for="cuantas">Cuántas</label>
+          <select #nSel id="cuantas" (change)="elegirCuantas(nSel.value)">
+            @for (k of [3, 5, 10]; track k) {
+              <option [value]="k" [selected]="k === cuantas()">{{ k }}</option>
+            }
+          </select>
+          <button type="button" (click)="desdeElCentro()">Usar el centro del mapa</button>
+          @if (cercanas(); as lista) {
+            <p class="simulado">SIMULADO</p>
+            <ol class="lista">
+              @for (o of lista; track o.id) {
+                <li><span>{{ o.id }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
+              }
+            </ol>
+          }
+        }
+      </section>
+    }
+  </div>
+
+  <div class="contenido leyenda-completa" [hidden]="panel() !== 'leyenda'">
+    <p class="sobretitulo">{{ metrica().nombre }} ({{ metrica().unidad }})</p>
+    <ul>
+      @for (c of escala(); track c.etiqueta; let i = $index) {
+        <li><span class="tono coro-{{ i }}" aria-hidden="true"></span>{{ c.etiqueta }}</li>
+      }
+    </ul>
+    <p class="suave ayuda">Cada tramo incluye su límite superior.</p>
+    @if (umbrales(); as u) {
+      <p class="sobretitulo">Huevos por punto</p>
+      <ul>
+        <li><span class="rombo t-baja" aria-hidden="true"></span>Baja: menos de {{ u.media }}</li>
+        <li><span class="rombo t-media" aria-hidden="true"></span>Media: {{ u.media }} a {{ u.alta - 1 }}</li>
+        <li><span class="rombo t-alta" aria-hidden="true"></span>Alta: {{ u.alta }} o más</li>
+        <li><span class="aro" aria-hidden="true"></span>Ovitrampa sin focos</li>
+      </ul>
+    }
+  </div>
+
+  <div class="contenido acerca" [hidden]="panel() !== 'info'">
+    <p class="simulado">SIMULADO</p>
+    <p>Geobase de demostración de Machala: barrios aproximados dibujados a mano y puntos generados. No son datos reales.</p>
+    @if (geobase(); as g) {
+      <p>{{ g.aviso }}</p>
+    }
+    <dl>
+      <dt>Fuente</dt>
+      <dd>inspection-service (vectortrack_geolab)</dd>
+      <dt>Periodo de los focos mostrados</dt>
+      <dd>{{ periodo() }}</dd>
+      <dt>Fecha de generación</dt>
+      <dd>no se registra</dd>
+    </dl>
+  </div>
+</section>
+
+@if (activo() && ficha(); as b) {
+  <div class="derecha">
+    <app-ficha-barrio [barrio]="b" (cerrar)="elegido.set('')" (ajustar)="ajustar()" />
+  </div>
+}
+
+<div class="flotante leyenda-compacta">
+  <span class="contador-capas" aria-live="polite">{{ activo() ? contador() : '' }}</span>
+  @if (activo()) {
+    <div class="leyenda">
+      <span class="unidad">{{ metrica().unidad }}</span>
+      <ul [attr.aria-label]="'Escala en ' + metrica().unidad">
+        @for (c of escala(); track c.etiqueta; let i = $index) {
+          <li><span class="tono coro-{{ i }}" aria-hidden="true"></span>{{ c.etiqueta }}</li>
+        }
+      </ul>
+    </div>
+  }
 </div>
 
-<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13"></div>
+@if (cursor(); as p) {
+  <div class="flotante coordenadas" aria-hidden="true">
+    <span>LAT {{ p.lat.toFixed(5) }}</span>
+    <span>LON {{ p.lng.toFixed(5) }}</span>
+    @if (regla(); as r) {
+      <span class="regla"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</span>
+    }
+  </div>
+}

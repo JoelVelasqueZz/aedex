@@ -1,47 +1,4 @@
-// Mismo lenguaje visual que la app móvil (apps/mobile/src/theme/variables.scss).
-
-:root {
-  color-scheme: light;
-  --fondo: #f6f8f7;
-  --superficie: #ffffff;
-  --borde: #dbe4e2;
-  --borde-control: #7d8f8c; // 3:1 sobre la superficie
-  --texto: #12201e;
-  --suave: #4c5a58;
-  --acento: #0f766e;
-  --acento-texto: #0f766e;
-  --acento-fondo: #dff0ee;
-  --barra: #0b4f4a;
-  --bajo-texto: #1b5e20;
-  --bajo-fondo: #e4f1e5;
-  --medio-texto: #704800;
-  --medio-fondo: #fef0cf;
-  --alto-texto: #963f00;
-  --alto-fondo: #fde8d6;
-  --critico-texto: #a11b1b;
-  --critico-fondo: #fbe4e4;
-}
-
-:root.oscuro {
-  color-scheme: dark;
-  --fondo: #0f1514;
-  --superficie: #17211f;
-  --borde: #2b3936;
-  --borde-control: #63756f;
-  --texto: #e8f0ee;
-  --suave: #a3b3b0;
-  --acento-texto: #5fcabe;
-  --acento-fondo: #143733;
-  --barra: #0a2b28;
-  --bajo-texto: #93d897;
-  --bajo-fondo: #18321b;
-  --medio-texto: #ffd166;
-  --medio-fondo: #36290a;
-  --alto-texto: #ffae70;
-  --alto-fondo: #38210e;
-  --critico-texto: #ffa29d;
-  --critico-fondo: #3d1919;
-}
+// Estilos base. Los valores viven en tokens.css.
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -49,36 +6,61 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font: 0.9375rem/1.5 'Inter Variable', system-ui, sans-serif;
+  font: 400 var(--letra-texto)/1.5 var(--fuente-texto);
+  font-variant-numeric: tabular-nums;
 }
 
-h1 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 8px; }
-h2 { font-size: 1.25rem; line-height: 1.3; }
+h1, h2, h3 { font-family: var(--fuente-titulo); font-weight: 600; color: var(--titulo); letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-size: var(--letra-cifra-s); line-height: 1.2; margin: 0 0 var(--espacio-2); }
+h2 { font-size: var(--letra-seccion); line-height: 1.3; }
+h3 { font-size: var(--letra-subtitulo); line-height: 1.35; }
 a { color: var(--acento-texto); }
 .suave { color: var(--suave); }
+.cifra { font-family: var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+
+/* Etiqueta pequeña sobre los títulos de sección */
+.sobretitulo {
+  margin: 0;
+  color: var(--suave);
+  font-family: var(--fuente-mono);
+  font-size: var(--letra-etiqueta);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 :focus-visible { outline: 3px solid var(--acento-texto); outline-offset: 2px; }
 
 input, select, button {
   font: inherit;
-  min-height: 40px;
-  border-radius: 10px;
+  min-height: var(--control);
+  border-radius: var(--radio-s);
   border: 1px solid var(--borde-control);
   background: var(--superficie);
   color: var(--texto);
-  padding: 8px 12px;
+  padding: var(--espacio-2) var(--espacio-3);
+  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion);
 }
+input[type='checkbox'], input[type='radio'] { min-height: 0; accent-color: var(--acento); }
 button { cursor: pointer; font-weight: 600; }
 button:disabled { cursor: progress; opacity: 0.7; }
-button.principal { background: var(--acento); border-color: var(--acento); color: #fff; }
+button.principal { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 label { font-weight: 600; }
 
-.panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 24px; }
-.aviso { padding: 10px 14px; border-radius: 10px; margin: 8px 0; }
-.aviso.error { background: var(--critico-fondo); color: var(--critico-texto); }
-.aviso.ok { background: var(--bajo-fondo); color: var(--bajo-texto); }
-.aviso.medio { background: var(--medio-fondo); color: var(--medio-texto); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.vacio { padding: 32px; border: 1px dashed var(--borde-control); border-radius: 16px; color: var(--suave); }
+.panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
+.aviso { padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-s); margin: var(--espacio-2) 0; }
+.aviso.error { background: var(--peligro-fondo); color: var(--peligro-texto); }
+.aviso.ok { background: var(--ok-fondo); color: var(--ok-texto); }
+.aviso.medio { background: var(--aviso-fondo); color: var(--aviso-texto); display: flex; flex-wrap: wrap; gap: var(--espacio-3); align-items: center; }
+.vacio { padding: var(--espacio-6); border: 1px dashed var(--borde-control); border-radius: var(--radio-l); color: var(--suave); }
+
+:root.sin-animaciones *, :root.sin-animaciones *::before, :root.sin-animaciones *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

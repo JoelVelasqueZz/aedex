@@ -48,6 +48,10 @@ Hechos H1 (colecciones con `$jsonSchema` y siembra reproducible), H2 (índices 2
 - `area_km2` es una aproximación válida para una zona pequeña.
 - **Sin probar:** el GeoJSON en la app o en un panel web (el panel no existe), la siembra con `npm run geolab:sembrar` fuera de Docker, y el arranque desde cero con volúmenes vacíos. Con pocos cientos de documentos los tiempos son casi 0 ms; la diferencia en tiempo solo se ve en la copia x100.
 
+## Fase 4c (H4c): identidad visual del panel
+
+Solo `apps/web`. Un archivo de tokens con dos temas y escalas de letra y espacios ([DISENO.md](DISENO.md)), barra superior, mapa a pantalla completa con riel y un panel a la vez ([MAPA.md](MAPA.md)), Resumen semanal, login, Ajustes y componentes comunes. En desarrollo el panel llama a `/api` en su origen y `ng serve` lo reenvía al gateway.
+
 ## Decisiones tomadas
 
 - `_id` de la inspección = UUID del cliente (idempotencia: 201 nueva, 200 reenvío).

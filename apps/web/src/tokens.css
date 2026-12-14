@@ -1,0 +1,158 @@
+/* Único sitio con colores, radios, sombras, espaciado y duraciones. Reglas de uso: docs/DISENO.md.
+   test/diseno.test.mjs comprueba el contraste de estos valores en los dos temas. */
+
+:root {
+  color-scheme: light;
+
+  --fondo: #f3f7f6;
+  --superficie: #ffffff;
+  --vidrio: rgb(255 255 255 / 0.92); /* solo sobre el mapa */
+  --borde: #e3ebe9;
+  --borde-control: #75878a;
+  --texto: #1f2d2b;
+  --titulo: #0b3b36;
+  --suave: #5b6b68;
+
+  --acento: #0f766e;
+  --sobre-acento: #ffffff;
+  --acento-texto: #0f766e;
+  --acento-fondo: #dff0ee;
+
+  --peligro: #dc2626;
+  --peligro-texto: #b91c1c;
+  --peligro-fondo: #fdecec;
+  --ok-texto: #1b5e20;
+  --ok-fondo: #e4f1e5;
+  --aviso-texto: #92400e; /* también la etiqueta SIMULADO */
+  --aviso-fondo: #fef3c7;
+
+  --sev-critica: #dc2626;
+  --sev-critica-texto: #991b1b;
+  --sev-critica-fondo: #fdecec;
+  --sev-alta: #c2410c;
+  --sev-alta-texto: #9a3412;
+  --sev-alta-fondo: #ffedd5;
+  --sev-media: #a16207;
+  --sev-media-texto: #713f12;
+  --sev-media-fondo: #fef9c3;
+  --sev-baja: #0f766e;
+  --sev-baja-texto: #115e59;
+  --sev-baja-fondo: #dff0ee;
+
+  /* Panel de marca del login */
+  --marca-fondo: #0b3b36;
+  --marca-texto: #ffffff;
+  --marca-suave: #cfe9e5;
+
+  --radio-s: 12px;
+  --radio-l: 16px;
+  --sombra: 0 1px 2px rgb(11 59 54 / 0.07);
+
+  /* Mapa: escala de la coropleta y símbolos */
+  --coro-0: #d5ebe8;
+  --coro-1: #8ccbc2;
+  --coro-2: #3f9f95;
+  --coro-3: #0b5a53;
+  --mapa-trazo: #0b4f4a;
+  --mapa-foco: #c62828;
+  --mapa-aro: #ffffff;
+  --mapa-contorno: rgb(0 0 0 / 0.55);
+  --mapa-ovitrampa: #0b4f4a;
+  --mapa-vivienda: #53605e;
+  --mapa-radio: #f59e0b;
+  --mapa-radio-trazo: #963f00;
+  --mapa-radio-borde: #3d2600;
+
+  /* Escala de 4 px: todo margen, relleno y separación sale de aquí */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+  /* Escala de letra: 12, 14, 16, 20, 28 y 40 px (en rem, para «texto grande») */
+  --letra-etiqueta: 0.75rem; /* mono, mayúsculas, 600 */
+  --letra-texto: 0.875rem; /* 400 */
+  --letra-subtitulo: 1rem; /* 600 */
+  --letra-seccion: 1.25rem; /* 600 */
+  --letra-cifra-s: 1.75rem; /* Space Grotesk 600; también el título de página */
+  --letra-cifra: 2.5rem; /* Space Grotesk 600 */
+  --control: 44px;
+  --barra-alto: 64px;
+  --transicion: 160ms ease;
+
+  --fuente-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
+  --fuente-texto: 'Inter Variable', system-ui, sans-serif;
+  --fuente-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+:root.oscuro {
+  color-scheme: dark;
+
+  --fondo: #0b1214;
+  --superficie: #121c1f;
+  --vidrio: rgb(11 20 22 / 0.93);
+  --borde: rgb(255 255 255 / 0.1);
+  --borde-control: #7b918d;
+  --texto: #e6f0ee;
+  --titulo: #e6f0ee;
+  --suave: #8fa6a3;
+
+  --acento: #2dd4bf;
+  --sobre-acento: #04201c;
+  --acento-texto: #2dd4bf;
+  --acento-fondo: #103530;
+
+  --peligro: #f43f5e;
+  --peligro-texto: #ff8a9b;
+  --peligro-fondo: #3a1620;
+  --ok-texto: #93d897;
+  --ok-fondo: #18321b;
+  --aviso-texto: #fbbf24;
+  --aviso-fondo: #33270a;
+
+  --sev-critica: #f43f5e;
+  --sev-critica-texto: #ffb3bf;
+  --sev-critica-fondo: #3a1620;
+  --sev-alta: #fb923c;
+  --sev-alta-texto: #fdba74;
+  --sev-alta-fondo: #39210f;
+  --sev-media: #facc15;
+  --sev-media-texto: #fde047;
+  --sev-media-fondo: #332a0a;
+  --sev-baja: #2dd4bf;
+  --sev-baja-texto: #5eead4;
+  --sev-baja-fondo: #103530;
+
+  --marca-fondo: #0f1d20;
+  --marca-texto: #e6f0ee;
+  --marca-suave: #8fa6a3;
+
+  --sombra: none;
+
+  --coro-0: #173c38;
+  --coro-1: #247069;
+  --coro-2: #45b0a3;
+  --coro-3: #a5ede1;
+  --mapa-trazo: #9ad8cf;
+  --mapa-radio-trazo: #ffae70;
+}
+
+/* Preferencias de Ajustes (core/preferencias.ts) */
+:root.texto-grande {
+  font-size: 112.5%;
+}
+
+:root.compacta {
+  --espacio-4: 12px;
+  --espacio-5: 16px;
+  --espacio-6: 24px;
+}
+
+/* Con ratón, la densidad compacta también baja los controles; al tacto siguen en 44 px */
+@media (pointer: fine) {
+  :root.compacta {
+    --control: 36px;
+  }
+}

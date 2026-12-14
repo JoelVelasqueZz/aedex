@@ -1,0 +1,52 @@
+/* Lo que dibuja Leaflet: barrios, símbolos, herramientas y controles */
+app-mapa {
+  .coro-0 { --coro: var(--coro-0); }
+  .coro-1 { --coro: var(--coro-1); }
+  .coro-2 { --coro: var(--coro-2); }
+  .coro-3 { --coro: var(--coro-3); }
+  .tono { width: 16px; height: 12px; flex: none; border: 1px solid var(--borde-control); background: var(--coro); }
+  path.barrio { stroke: var(--mapa-trazo); stroke-width: 1.5; fill: var(--coro, var(--coro-1)); fill-opacity: 0.55; }
+  path.barrio:focus-visible { stroke: var(--texto); stroke-width: 4; }
+
+  .nombre-barrio { display: none; padding: var(--espacio-1) var(--espacio-2); background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--radio-s); box-shadow: none; font: 400 var(--letra-etiqueta)/1.25 var(--fuente-texto); text-align: center; }
+  .nombre-barrio::before { display: none; }
+  .con-nombres .nombre-barrio { display: block; }
+
+  /* Símbolos pequeños, forma distinta y aro fino. El área de clic es mayor que el dibujo */
+  .punto { box-sizing: border-box; }
+  .punto::before { content: ''; position: absolute; inset: -6px; }
+  .punto-focos::after { content: ''; position: absolute; inset: 1px; background: var(--mapa-foco); border: 1px solid var(--mapa-aro); box-shadow: 0 0 0 1px var(--mapa-contorno); rotate: 45deg; }
+  .punto-ovitrampas { border-radius: 50%; background: var(--mapa-aro); border: 2px solid var(--mapa-ovitrampa); box-shadow: 0 0 0 1px var(--mapa-aro); }
+  .leaflet-marker-icon:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+
+  .muestra { width: 12px; height: 12px; flex: none; box-sizing: border-box; }
+  .muestra-barrios { background: var(--coro-1); border: 1px solid var(--mapa-trazo); }
+  .muestra-focos { background: var(--mapa-foco); rotate: 45deg; scale: 0.8; }
+  .muestra-ovitrampas { border: 2px solid var(--mapa-ovitrampa); border-radius: 50%; background: var(--mapa-aro); }
+  .muestra-viviendas { background: var(--mapa-vivienda); border: 1px solid var(--mapa-aro); border-radius: 50%; scale: 0.75; }
+  .rombo { background: var(--mapa-foco); rotate: 45deg; flex: none; }
+  .t-baja { width: 7px; height: 7px; margin: 0 var(--espacio-1); }
+  .t-media { width: 9px; height: 9px; margin: 0 var(--espacio-1); }
+  .t-alta { width: 12px; height: 12px; margin: 0 var(--espacio-1); }
+  .aro { width: 9px; height: 9px; margin: 0 var(--espacio-1); border: 2px solid var(--mapa-ovitrampa); border-radius: 50%; background: var(--mapa-aro); box-sizing: border-box; flex: none; }
+
+  path.vivienda { fill: var(--mapa-vivienda); fill-opacity: 1; stroke: var(--mapa-aro); stroke-width: 1; }
+  path.vivienda-en-radio { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 1.5; }
+  path.radio { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; stroke-dasharray: 6 5; fill: var(--mapa-radio); fill-opacity: 0.12; }
+  path.desde { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 2; }
+  path.hacia-cercana { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; }
+  .distancia { font: 600 var(--letra-etiqueta) var(--fuente-texto); background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
+  .distancia::before { display: none; }
+
+  .leaflet-container { font: inherit; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
+  .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
+  .leaflet-popup-content { font: 400 var(--letra-texto)/1.5 var(--fuente-texto); }
+  .leaflet-popup-content .simulado { margin: var(--espacio-1) 0 0; }
+  .leaflet-control-attribution { background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
+  .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
+  .leaflet-container a { color: var(--acento-texto); }
+  .leaflet-container .leaflet-bar a { color: var(--texto); }
+  .leyenda-completa ul { list-style: none; margin: 0; padding: 0; }
+  .leyenda-completa li { display: flex; align-items: center; gap: var(--espacio-2); min-height: 24px; }
+}

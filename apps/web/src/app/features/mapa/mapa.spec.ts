@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Canton } from '../../core/canton';
+import { Preferencias } from '../../core/preferencias';
 import { Tema } from '../../core/tema';
 import { DENSIDAD, EJEMPLO, VIVIENDAS_DE_FOCO } from './ejemplo';
 import { Mapa } from './mapa';
@@ -20,7 +22,10 @@ describe('Mapa', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
 
   const asentar = async () => {
     await new Promise((r) => setTimeout(r));
@@ -67,7 +72,8 @@ describe('Mapa', () => {
     expect(todos('path[class*="coro-"]').length).toBe(2);
     await cambiar('#metrica', 'huevos');
     expect($('.leyenda').textContent).toContain('huevos');
-    expect($('.leyenda').textContent).toContain('0 a 22');
+    expect($('.leyenda').textContent).toContain('0–22');
+    expect($('.leyenda').textContent!.match(/huevos/g)).toHaveLength(1);
   });
 
   it('los nombres de barrio siguen puestos, sin repetirse, al hacer zoom y al recolorear', async () => {
@@ -116,12 +122,13 @@ describe('Mapa', () => {
 
   it('un filtro pide al servidor, muestra etiqueta y contador, y «Limpiar» lo quita', async () => {
     await crear();
-    expect($('[aria-live]').textContent).toContain('2 focos');
+    expect($('.contador-capas').textContent).toContain('2 focos');
+    expect($('.contador-capas').closest('.leyenda-compacta')).toBeTruthy();
     await cambiar('#huevos-min', '50');
     const url = await responder({ ...EJEMPLO, features: EJEMPLO.features.filter((f) => f.id !== 'foco-02') });
     expect(url).toContain('huevos_min=50');
     expect($('.etiquetas').textContent).toContain('Huevos: 50 o más');
-    expect($('[aria-live]').textContent).toContain('1 foco ');
+    expect($('.contador-capas').textContent).toContain('1 foco ');
     await pulsar(boton('Limpiar'));
     expect(await responder()).not.toContain('huevos_min');
     expect(todos('.etiquetas button')).toHaveLength(0);
@@ -203,12 +210,19 @@ describe('Mapa', () => {
 
   it('un cantón sin datos deshabilita todo, lo dice y no pide nada', async () => {
     await crear();
-    await cambiar('#canton', 'huaquillas');
+    TestBed.inject(Canton).elegir('huaquillas');
+    await asentar();
     expect(texto()).toContain('Huaquillas: sin datos todavía');
     for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(true);
     expect(todos('.punto')).toHaveLength(0);
+    // Hacer zoom no debe traer de vuelta los puntos de Machala
+    const mapa = (vista.componentInstance as any).dibujo().mapa;
+    mapa.setZoom(mapa.getZoom() + 1, { animate: false });
+    await asentar();
+    expect(todos('.punto')).toHaveLength(0);
     api.verify();
-    await cambiar('#canton', 'machala');
+    TestBed.inject(Canton).elegir('machala');
+    await asentar();
     expect(todos('.punto-focos')).toHaveLength(2);
   });
 
@@ -234,11 +248,110 @@ describe('Mapa', () => {
     expect(todos('.punto-focos')).toHaveLength(2);
   });
 
-  it('en móvil, filtros y capas se pliegan', async () => {
+  const panel = () => $('#panel-mapa');
+  const riel = (id: string) => $<HTMLButtonElement>(`#riel-${id}`);
+
+  it('abre Capas solo la primera vez y lo recuerda', async () => {
     await crear();
-    const b = boton('Filtros y capas');
-    expect(b.getAttribute('aria-expanded')).toBe('false');
-    await pulsar(b);
-    expect(b.getAttribute('aria-expanded')).toBe('true');
+    expect(panel().hidden).toBe(false);
+    expect(riel('capas').getAttribute('aria-expanded')).toBe('true');
+    expect(TestBed.inject(Preferencias).valor().mapaVisto).toBe(true);
+    TestBed.resetTestingModule();
+    await crear();
+    expect(panel().hidden).toBe(true);
+  });
+
+  it('el riel abre un panel a la vez y el mismo botón lo cierra', async () => {
+    localStorage.setItem('vt-panel-preferencias', JSON.stringify({ mapaVisto: true }));
+    await crear();
+    expect(todos('.riel button').map((b) => b.getAttribute('aria-label'))).toEqual(['Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
+    expect(todos('.riel .rotulo').map((r) => r.textContent)).toEqual(['Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
+    await pulsar(riel('filtros'));
+    expect(panel().hidden).toBe(false);
+    expect($('#panel-filtros').hidden).toBe(false);
+    expect($('#panel-capas').hidden).toBe(true);
+    await pulsar(riel('leyenda'));
+    expect($('.leyenda-completa').closest('[hidden]')).toBeNull();
+    expect(todos('.riel [aria-expanded=true]')).toHaveLength(1);
+    await pulsar(riel('leyenda'));
+    expect(panel().hidden).toBe(true);
+  });
+
+  it('las pestañas cambian entre Capas, Filtros y Mapa base', async () => {
+    await crear();
+    expect(todos('[role=tab]').map((t) => t.textContent!.trim())).toEqual(['Capas', 'Filtros', 'Mapa base']);
+    await pulsar($('#pestana-base'));
+    expect($('#panel-base').hidden).toBe(false);
+    expect($('#panel-capas').hidden).toBe(true);
+    expect($('#panel-base').textContent).toContain('no se pueden apagar');
+  });
+
+  it('el estilo del mapa base se elige y se guarda, sin cambiar el tema', async () => {
+    await crear();
+    await pulsar($('#base-oscuro'));
+    expect(TestBed.inject(Preferencias).valor().mapaBase).toBe('oscuro');
+    expect($('.leaflet-tile-pane img').getAttribute('src')).toContain('dark');
+    expect(TestBed.inject(Tema).oscuro()).toBe(false);
+  });
+
+  it('al abrir usa las capas guardadas en Ajustes', async () => {
+    localStorage.setItem('vt-panel-preferencias', JSON.stringify({ capas: { focos: false } }));
+    await crear();
+    expect($<HTMLInputElement>('#capa-focos').checked).toBe(false);
+    expect(todos('.punto-focos')).toHaveLength(0);
+  });
+
+  it('«Acerca de los datos» dice que es simulada, su periodo y que no hay fecha de generación', async () => {
+    await crear();
+    await pulsar(riel('info'));
+    const info = $('.acerca').textContent!.replace(/\s+/g, ' ');
+    expect(info).toContain('SIMULADO');
+    expect(info).toMatch(/\d{2}\/\d{2}\/2026 a \d{2}\/\d{2}\/2026/);
+    expect(info).toContain('no se registra');
+  });
+
+  it('muestra coordenadas y escala', async () => {
+    await crear();
+    const barra = $('.coordenadas').textContent!;
+    expect(barra).toMatch(/LAT\s*-3\.\d{5}/);
+    expect(barra).toMatch(/LON\s*-79\.\d{5}/);
+    expect(barra).toMatch(/\d+ (m|km)/);
+  });
+
+  it('la herramienta elegida sigue puesta al cerrar el panel, y el mapa lo dice', async () => {
+    await crear();
+    await pulsar(riel('herramientas'));
+    await pulsar($('#modo-cercanas'));
+    await pulsar(riel('herramientas'));
+    expect($('.herramienta-activa').textContent).toContain('Ovitrampas cercanas');
+  });
+
+  it('el chip dice solo SIMULADO y el aviso completo está en «Acerca de los datos»', async () => {
+    await crear();
+    expect($('.chip-simulado').textContent!.trim()).toBe('SIMULADO');
+    expect($('.chip-simulado').title).toContain('Datos simulados');
+    expect($('.acerca').textContent).toContain('Datos simulados con fines académicos.');
+  });
+
+  it('usa las unidades elegidas en Ajustes en la ficha y en las distancias', async () => {
+    localStorage.setItem('vt-panel-preferencias', JSON.stringify({ distancia: 'km', area: 'ha' }));
+    await crear();
+    await cambiar('#buscar', 'Centro (simulado)');
+    await pulsar(boton('Buscar'));
+    expect($('.ficha').textContent).toContain('200 ha');
+    await pulsar($('#modo-cercanas'));
+    await pulsar(boton('Usar el centro del mapa'));
+    pedida('/geolab/ovitrampas/cercanas').flush({ datos: [{ id: 'ovi-01', barrio_id: 'barrio-01', distancia_m: 87.4, ubicacion: { type: 'Point', coordinates: [-79.956, -3.261] } }] });
+    await asentar();
+    expect($('.resultado').textContent).toContain('0,09 km');
+    expect($('.distancia').textContent).toBe('0,09 km');
+  });
+
+  it('un zoom que termina después de salir del mapa no falla', async () => {
+    await crear();
+    const mapa = (vista.componentInstance as unknown as { dibujo(): { mapa: { fire(e: string): void } } }).dibujo().mapa;
+    vista.destroy();
+    expect(() => mapa.fire('zoomend')).not.toThrow();
+    expect(() => mapa.fire('moveend')).not.toThrow();
   });
 });

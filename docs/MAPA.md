@@ -1,5 +1,16 @@
 # Mapa del panel web
 
+## Pantalla
+
+El mapa ocupa todo lo que queda bajo la barra y lo demás flota encima:
+
+- **Riel** a la derecha: Capas, Filtros, Herramientas, Leyenda y Acerca de los datos. Un panel a la vez; Capas se abre solo la primera visita. Las tres primeras pestañas del panel son Capas, Filtros y Mapa base.
+- **Chip «SIMULADO»** y filtros activos, centrados en el espacio que dejan el panel, la ficha y el riel. El aviso completo está en «Acerca de los datos».
+- **Leyenda compacta** abajo, con los contadores y la escala (la unidad una sola vez; cada tramo incluye su límite superior). Abajo a la izquierda, coordenadas y escala gráfica.
+- En móvil, el riel va abajo y los paneles son una hoja inferior.
+
+Distancias y áreas salen en las unidades elegidas en Ajustes; el CSV siempre en metros.
+
 ## Mapa base
 
 Proveedor: **Stadia Maps**, estilos `alidade_smooth` (tema claro) y `alidade_smooth_dark` (tema oscuro). Condiciones consultadas el 13/12/2026; conviene revisarlas antes de cada entrega:
@@ -8,6 +19,8 @@ Proveedor: **Stadia Maps**, estilos `alidade_smooth` (tema claro) y `alidade_smo
 - Desde `localhost` y `127.0.0.1` funciona sin clave.
 - La atribución «© Stadia Maps © OpenMapTiles © OpenStreetMap» debe verse siempre.
 - No se permite hacer de proxy ni guardar las teselas en caché: el navegador las pide directamente.
+
+El estilo (según el tema, claro u oscuro) se elige en la pestaña «Mapa base» o en Ajustes. Son imágenes ya dibujadas, así que no se pueden apagar capas sueltas (calles, edificios, agua).
 
 Si Stadia falla cuatro veces seguidas, el mapa pasa a OpenStreetMap estándar y lo avisa.
 

@@ -2,7 +2,9 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, tema, alta de usuarios (solo ADMIN) y mapa de análisis de la geobase **simulada**. Resumen, inspecciones y alertas todavía no.
+Hecho: entrada, navegación por rol, Resumen semanal, mapa de análisis de la geobase **simulada**, Ajustes y alta de usuarios (solo ADMIN). Las pantallas de inspecciones y alertas todavía no.
+
+Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../../docs/DISENO.md).
 
 ## Ejecutar
 
@@ -17,11 +19,28 @@ docker compose exec inspection-service node dist/geolab/sembrar.js     # geobase
 
 Las cuentas de demostración están en los parámetros de `scripts/demo-inspeccion.ps1`.
 
+## API en desarrollo
+
+El panel llama a `/api` en su propio origen (`apiBase` vacío en `public/config.json`) y `ng serve` lo reenvía al gateway con `proxy.conf.js`, así que no hay CORS y se puede abrir desde cualquier navegador de este equipo por `http://127.0.0.1:4200` o `http://localhost:4200`. El destino es `http://127.0.0.1:8080`; para otro:
+
+```powershell
+$env:API_GATEWAY = 'http://127.0.0.1:9080'; npm start
+```
+
+El proxy no reenvía cookies. `ng serve` escucha solo en este equipo, no en la red local. Producción no cambia: allí reenvía nginx.
+
 ## Pruebas
 
 ```powershell
 cd apps/web; npm test; npx ng build
 ```
+
+`npm test` corre primero las pruebas de `node:test` (reglas de diseño, proxy, portada del login y arranque de la apariencia) y luego las de Angular.
+
+## Resumen y Ajustes
+
+- **Resumen:** semana epidemiológica (domingo a sábado) de la última fecha con datos; focos, huevos y ovitrampas con focos salen de la geobase simulada, y las alertas críticas y altas, de notification-service.
+- **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), cuenta de solo lectura y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
 ## Mapa
 
@@ -50,4 +69,7 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../../docs/MAPA.md).
 - Detrás de nginx todos los navegadores comparten el límite de peticiones del gateway.
 - En desarrollo, la primera vez que se abre el mapa Vite puede recargar la página (y pedir entrar otra vez).
 - En desarrollo, al guardar cambios del mapa la recarga en caliente lo deja en blanco hasta recargar la página.
+- El contador de alertas de la barra se consulta cada 60 s y al cambiar de pantalla; el panel todavía no usa el flujo en vivo (SSE).
+- La API entrega 100 alertas por consulta: el Resumen no contaría las anteriores a las 100 más recientes de cada severidad.
+- Las cifras del login son una copia fija de la geobase simulada (`src/app/config/geobase-portada.ts`).
 - En pantallas estrechas los nombres de barrio aparecen al acercar (zoom 13); antes solo se ven el color y la leyenda, o la ficha al tocar.
