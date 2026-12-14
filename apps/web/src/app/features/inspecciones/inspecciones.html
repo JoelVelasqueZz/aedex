@@ -1,0 +1,135 @@
+<div class="contenido">
+  <app-encabezado-pagina titulo="Inspecciones" sobretitulo="Registro de campo" [simulado]="true">
+    <button type="button" [disabled]="exportando()" (click)="exportar()">{{ exportando() ? 'Exportando…' : 'Exportar CSV' }}</button>
+  </app-encabezado-pagina>
+  @if (avisoCsv()) {
+    <p class="aviso medio" role="status">{{ avisoCsv() }}</p>
+  }
+
+  <section class="panel filtros" aria-label="Filtros">
+    <div>
+      <label class="sobretitulo" for="tipo">Tipo</label>
+      <select #tipo id="tipo" (change)="filtrar({ tipo: tipo.value })">
+        <option value="" [selected]="!filtros().tipo">Todos</option>
+        @for (t of tipos; track t[0]) {
+          <option [value]="t[0]" [selected]="filtros().tipo === t[0]">{{ t[1] }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="sobretitulo" for="desde">Desde</label>
+      <input #desde id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: desde.value })" />
+    </div>
+    <div>
+      <label class="sobretitulo" for="hasta">Hasta</label>
+      <input #hasta id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: hasta.value })" />
+    </div>
+    <button type="button" (click)="filtrar({ tipo: '', desde: '', hasta: '' })">Limpiar filtros</button>
+  </section>
+  @if (rangoInvalido()) {
+    <p class="aviso error" role="alert">«Desde» no puede ser posterior a «Hasta».</p>
+  }
+
+  <section class="panel" aria-labelledby="t-tabla">
+    <h2 id="t-tabla" class="sobretitulo">Más recientes primero</h2>
+    @if (datos() === 'cargando') {
+      <app-esqueleto [lineas]="8" />
+    } @else if (datos() === 'error') {
+      <app-estado-error mensaje="No se pudieron cargar las inspecciones." (reintentar)="cargar()" />
+    } @else {
+      @let d = $any(datos());
+      @if (d.items.length) {
+        <div class="marco" tabindex="0" role="region" aria-label="Tabla de inspecciones">
+          <table>
+            <caption class="solo-lectores">Inspecciones, de la más reciente a la más antigua</caption>
+            <thead>
+              <tr>
+                <th scope="col">Fecha</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Zona</th>
+                <th scope="col">Canal</th>
+                <th scope="col">Agua</th>
+                <th scope="col" class="numerica">Huevos</th>
+                <th scope="col">Validación</th>
+                <th scope="col">Sin conexión</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of d.items; track i.id) {
+                <tr [class.elegida]="detalle()?.id === i.id" (click)="abrir(i)">
+                  <td><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button></td>
+                  <td>{{ nombreTipo[i.tipo] }}</td>
+                  <td>{{ zona(i.zona_id) }}</td>
+                  <td>{{ canales[i.canal] }}</td>
+                  <td>{{ agua[i.formulario.estado] }}</td>
+                  <td class="numerica">{{ i.formulario.huevos }}</td>
+                  <td>{{ validacion(i) }}</td>
+                  <td>{{ i.capturada_offline ? 'Sí' : 'No' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-estado-vacio titulo="Sin inspecciones con estos filtros" texto="Cambia o limpia los filtros para ver más." />
+      }
+      <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="d.total" (cambiar)="ir($event)" />
+    }
+  </section>
+</div>
+
+@if (detalle(); as i) {
+  <app-panel-lateral titulo="Detalle de la inspección" (cerrar)="cerrar()">
+    <dl>
+      <dt>Fecha</dt>
+      <dd>{{ fechaHora(i.timestamp) }}</dd>
+      <dt>Recibida</dt>
+      <dd>{{ fechaHora(i.recibido_en) }}{{ i.capturada_offline ? ' (capturada sin conexión)' : '' }}</dd>
+      <dt>Tipo</dt>
+      <dd>{{ nombreTipo[i.tipo] }}</dd>
+      @if (trampa(i); as nombre) {
+        <dt>Trampa</dt>
+        <dd>{{ nombre }}</dd>
+      }
+      <dt>Zona</dt>
+      <dd>{{ zona(i.zona_id) }}</dd>
+    </dl>
+    <h3 class="sobretitulo">Resultado</h3>
+    <dl>
+      <dt>Agua</dt>
+      <dd>{{ agua[i.formulario.estado] }}</dd>
+      <dt>Huevos</dt>
+      <dd>{{ i.formulario.huevos }}</dd>
+      @if (i.formulario.observaciones) {
+        <dt>Observaciones</dt>
+        <dd>{{ i.formulario.observaciones }}</dd>
+      }
+    </dl>
+    <h3 class="sobretitulo">Ubicación y validación</h3>
+    <dl>
+      <dt>Coordenadas</dt>
+      <dd>{{ i.gps.coordinates[1].toFixed(5) }}, {{ i.gps.coordinates[0].toFixed(5) }}</dd>
+      @if (i.validacion.precision_gps_m !== undefined) {
+        <dt>Precisión GPS</dt>
+        <dd>{{ numero(i.validacion.precision_gps_m) }} m</dd>
+      }
+      <dt>Distancia</dt>
+      <dd>{{ numero(i.validacion.distancia_m) }} m a la trampa</dd>
+      <dt>Lectura</dt>
+      <dd>{{ canales[i.canal] }}{{ i.validacion.manual ? ', sin firma' : '. ' + validacion(i) }}</dd>
+    </dl>
+    <h3 class="sobretitulo">Fotos</h3>
+    @for (f of fotos(); track f.id; let n = $index) {
+      @if (f.url) {
+        <img [src]="f.url" [alt]="'Foto ' + (n + 1) + ' de la inspección del ' + fechaHora(i.timestamp)" />
+      } @else if (f.error) {
+        <p class="aviso error" role="alert">No se pudo cargar la foto {{ n + 1 }}.</p>
+      } @else {
+        <app-esqueleto />
+      }
+    } @empty {
+      <p class="suave">Sin fotos.</p>
+    }
+    <button type="button" class="principal" (click)="verEnMapa(i)">Ver en el mapa</button>
+  </app-panel-lateral>
+}

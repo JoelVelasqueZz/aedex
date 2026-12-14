@@ -32,6 +32,7 @@ app-mapa {
 
   path.vivienda { fill: var(--mapa-vivienda); fill-opacity: 1; stroke: var(--mapa-aro); stroke-width: 1; }
   path.vivienda-en-radio { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 1.5; }
+  path.enfoque { fill: none; stroke: var(--acento-texto); stroke-width: 3; }
   path.radio { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; stroke-dasharray: 6 5; fill: var(--mapa-radio); fill-opacity: 0.12; }
   path.desde { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 2; }
   path.hacia-cercana { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; }

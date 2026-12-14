@@ -2,9 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { ContadorAlertas } from '../core/alertas';
 import { Canton } from '../core/canton';
+import { FlujoAlertas } from '../core/flujo-alertas';
 import { Preferencias } from '../core/preferencias';
 import { token } from '../core/pruebas';
+import { servidorSSE } from '../core/pruebas-sse';
 import { Sesion } from '../core/sesion';
 import { Sonido } from '../core/sonido';
 import { Tema } from '../core/tema';
@@ -15,6 +18,7 @@ const API = 'http://127.0.0.1:8080/api/notificaciones';
 describe('Barra superior', () => {
   let vista: ComponentFixture<Shell>;
   let api: HttpTestingController;
+  let servidor: ReturnType<typeof servidorSSE>;
   const el = () => vista.nativeElement as HTMLElement;
   const $ = <T extends Element = HTMLElement>(s: string) => el().querySelector<T & HTMLElement>(s)!;
   const todos = (s: string) => [...el().querySelectorAll<HTMLElement>(s)];
@@ -34,6 +38,7 @@ describe('Barra superior', () => {
   };
   const crear = async (rol = 'ADMIN', totales: Record<string, number> | null = { CRITICA: 2, ALTA: 3 }) => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    servidor = servidorSSE();
     TestBed.inject(Sesion).usar(token({ rol, email: 'ana@test.ec' }));
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Shell);
@@ -52,6 +57,7 @@ describe('Barra superior', () => {
     TestBed.inject(Sesion).usar(null);
     localStorage.clear();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('tiene las cuatro pestañas y el contenido principal', async () => {
@@ -101,21 +107,51 @@ describe('Barra superior', () => {
     expect(el().querySelector('.contador')).toBeNull();
   });
 
-  it('cada 60 segundos vuelve a contar y suena solo si sube', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    try {
-      await crear();
-      const tocar = vi.spyOn(TestBed.inject(Sonido), 'tocar').mockImplementation(() => {});
-      vi.advanceTimersByTime(60_000);
-      await responder({ CRITICA: 2, ALTA: 3 });
-      expect(tocar).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(60_000);
-      await responder({ CRITICA: 3, ALTA: 3 });
-      expect(tocar).toHaveBeenCalledTimes(1);
-      expect($('.contador').textContent!.trim()).toBe('6');
-    } finally {
-      vi.useRealTimers();
-    }
+  const alerta = (id: string, severidad: string) =>
+    `id: ${id}\nevent: alerta\ndata: ${JSON.stringify({ id, severidad, mensaje: `Ovitrampa con 60 huevos (${id})` })}\n\n`;
+  const llega = async (texto: string) => {
+    servidor.conexiones[0].enviar(texto);
+    await asentar();
+  };
+
+  it('no sondea: recuenta cuando llega una alerta, una sola vez, y la anuncia', async () => {
+    await crear();
+    const tocar = vi.spyOn(TestBed.inject(Sonido), 'tocar').mockImplementation(() => {});
+    expect(servidor.conexiones).toHaveLength(1);
+    await llega(alerta('a1', 'ALTA') + alerta('a1', 'ALTA'));
+    await responder({ CRITICA: 2, ALTA: 4 });
+    expect($('.contador').textContent!.trim()).toBe('6');
+    expect(tocar).toHaveBeenCalledTimes(1);
+    expect($('.avisos').textContent).toContain('Ovitrampa con 60 huevos (a1)');
+    $<HTMLButtonElement>('.avisos .cerrar').click();
+    await asentar();
+    expect($('.avisos app-aviso-flotante')).toBeNull();
+  });
+
+  it('una severidad oculta en Ajustes ni avisa ni suena', async () => {
+    localStorage.setItem('vt-panel-preferencias', JSON.stringify({ severidades: ['CRITICA'] }));
+    await crear();
+    const tocar = vi.spyOn(TestBed.inject(Sonido), 'tocar').mockImplementation(() => {});
+    await llega(alerta('a2', 'BAJA'));
+    expect($('.avisos app-aviso-flotante')).toBeNull();
+    expect(tocar).not.toHaveBeenCalled();
+  });
+
+  it('«Ver» deja la alerta lista para abrirla y va a Alertas', async () => {
+    await crear();
+    vi.spyOn(TestBed.inject(Sonido), 'tocar').mockImplementation(() => {});
+    const ir = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await llega(alerta('a3', 'MEDIA'));
+    $<HTMLButtonElement>('.avisos .ver').click();
+    expect(TestBed.inject(ContadorAlertas).porAbrir()?.id).toBe('a3');
+    expect(ir).toHaveBeenCalledWith('/alertas');
+  });
+
+  it('al destruirse la barra se cierra el flujo', async () => {
+    await crear();
+    vista.destroy();
+    expect(servidor.conexiones[0].signal.aborted).toBe(true);
+    expect(TestBed.inject(FlujoAlertas).estado()).toBe('cerrado');
   });
 
   const canton = () => $<HTMLButtonElement>('.boton-canton');

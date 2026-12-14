@@ -1,19 +1,25 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { EstadoVacio } from './estado-vacio';
-import { EtiquetaSimulado } from './etiqueta-simulado';
 import type { EstadoDatos } from './tarjeta-indicador';
 
-/** Marco de un gráfico: el dibujo se proyecta dentro. */
+export interface Tabla {
+  columnas: string[];
+  filas: (string | number)[][];
+}
+
+let siguiente = 0;
+
+/** Marco de un gráfico: el dibujo se proyecta dentro, con su descripción y la misma información en tabla. */
 @Component({
   selector: 'app-tarjeta-grafico',
-  imports: [Esqueleto, EstadoError, EstadoVacio, EtiquetaSimulado],
+  imports: [Esqueleto, EstadoError, EstadoVacio],
   template: `
     <header>
-      <h2>{{ titulo() }}</h2>
-      @if (simulado()) {
-        <app-etiqueta-simulado />
+      <h2 class="sobretitulo">{{ titulo() }}</h2>
+      @if (tabla() && estado() === 'ok') {
+        <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
       }
     </header>
     @switch (estado()) {
@@ -21,22 +27,60 @@ import type { EstadoDatos } from './tarjeta-indicador';
         <app-esqueleto [lineas]="6" />
       }
       @case ('error') {
-        <app-estado-error (reintentar)="reintentar.emit()" />
+        <app-estado-error [mensaje]="'No se pudo cargar «' + titulo() + '».'" (reintentar)="reintentar.emit()" />
       }
       @case ('vacio') {
         <app-estado-vacio titulo="Sin datos" texto="No hay nada que graficar en este periodo." />
       }
       @default {
-        <ng-content />
+        @if (descripcion()) {
+          <p class="descripcion" [id]="id">{{ descripcion() }}</p>
+        }
+        <div class="dibujo" role="img" [attr.aria-label]="titulo()" [attr.aria-describedby]="descripcion() ? id : null" [hidden]="comoTabla()">
+          <ng-content />
+        </div>
+        @if (nota()) {
+          <p class="nota-grafico">{{ nota() }}</p>
+        }
+        @if (comoTabla() && tabla(); as t) {
+          <div class="marco" tabindex="0" role="region" [attr.aria-label]="titulo()">
+            <table>
+              <caption class="solo-lectores">{{ titulo() }}</caption>
+              <thead>
+                <tr>
+                  @for (c of t.columnas; track c) {
+                    <th scope="col">{{ c }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of t.filas; track $index) {
+                  <tr>
+                    @for (v of f; track $index) {
+                      <td>{{ v }}</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
       }
     }
-    <p class="fuente">Fuente: {{ fuente() }}</p>
+    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? ' · SIMULADO' : '' }}</p>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
-    header { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-2); }
-    h2 { margin: 0; font-size: var(--letra-subtitulo); }
-    .fuente { margin: auto 0 0; color: var(--suave); font-size: var(--letra-etiqueta); }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--espacio-2); }
+    p { margin: 0; }
+    .dibujo { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; }
+    .dibujo[hidden] { display: none; }
+    .nota-grafico { color: var(--suave); }
+    .marco { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
+    th { color: var(--suave); font-size: var(--letra-etiqueta); }
+    .fuente { margin: auto 0 0; padding-top: var(--espacio-3); border-top: 1px solid var(--borde); color: var(--suave); font-size: var(--letra-etiqueta); }
   `,
 })
 export class TarjetaGrafico {
@@ -44,5 +88,12 @@ export class TarjetaGrafico {
   readonly fuente = input.required<string>();
   readonly estado = input<EstadoDatos>('ok');
   readonly simulado = input(false);
+  /** Lo que dice el gráfico, en una frase. */
+  readonly descripcion = input('');
+  /** Aclaración bajo el dibujo. */
+  readonly nota = input('');
+  readonly tabla = input<Tabla | null>(null);
   readonly reintentar = output<void>();
+  protected readonly comoTabla = signal(false);
+  protected readonly id = `grafico-${siguiente++}`;
 }

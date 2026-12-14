@@ -4,9 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { CANTONES } from '../config/cantones';
 import { ContadorAlertas } from '../core/alertas';
+import { Alerta } from '../core/alertas-api';
 import { Canton } from '../core/canton';
+import { FlujoAlertas } from '../core/flujo-alertas';
 import { Sesion } from '../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
+import { AvisoFlotante } from '../ui/aviso';
+import { ChipSeveridad } from '../ui/chip-severidad';
 import { Icono, NombreIcono } from '../ui/icono';
 import { Logo } from '../ui/logo';
 
@@ -21,12 +25,10 @@ const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
   { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },
 ];
-/** Cada cuánto se vuelven a contar las alertas con el panel abierto. */
-const REVISION_MS = 60_000;
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoFlotante, ChipSeveridad, Icono, Logo],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: { '(document:click)': 'clicFuera($event)' },
@@ -65,11 +67,18 @@ export class Shell {
         void this.alertas.actualizar();
       });
     void this.alertas.actualizar();
-    const reloj = setInterval(() => void this.alertas.actualizar(), REVISION_MS);
+    const flujo = inject(FlujoAlertas);
+    flujo.conectar();
     inject(DestroyRef).onDestroy(() => {
-      clearInterval(reloj);
+      flujo.cerrar();
       this.alertas.olvidar();
     });
+  }
+
+  protected verAlerta(a: Alerta): void {
+    this.alertas.porAbrir.set(a);
+    this.alertas.descartarAviso();
+    void this.router.navigateByUrl('/alertas');
   }
 
   protected rotarTema(): void {

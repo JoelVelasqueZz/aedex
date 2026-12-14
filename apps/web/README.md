@@ -2,7 +2,7 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, Resumen semanal, mapa de análisis de la geobase **simulada**, Ajustes y alta de usuarios (solo ADMIN). Las pantallas de inspecciones y alertas todavía no.
+Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Ajustes y alta de usuarios (solo ADMIN).
 
 Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../../docs/DISENO.md).
 
@@ -40,7 +40,20 @@ cd apps/web; npm test; npx ng build
 ## Resumen y Ajustes
 
 - **Resumen:** semana epidemiológica (domingo a sábado) de la última fecha con datos; focos, huevos y ovitrampas con focos salen de la geobase simulada, y las alertas críticas y altas, de notification-service.
-- **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), cuenta de solo lectura y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
+- **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
+- **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
+
+## Alertas
+
+- Lista paginada con filtros. Severidad y zona se filtran en el servidor; **tipo y fechas, en el navegador, sobre las 1.000 más recientes** (la pantalla lo avisa).
+- Detalle en panel lateral con el motivo de la regla y «Ver en el mapa».
+- **Tiempo real:** SSE de `GET /api/notificaciones/stream` leído con `fetch`, porque `EventSource` no admite la cabecera `Authorization`; el token nunca va en la URL. Reconecta con espera creciente (1 a 30 s) y `Last-Event-ID`, no repite alertas y se cierra al cerrar sesión, al vencer el token y al salir.
+- El rótulo dice «En vivo», «Reconectando» o «Sin conexión», con una forma distinta para cada estado. El sonido exige activarlo en Ajustes y haber tocado la página.
+
+## Inspecciones
+
+- Tabla con filtros de tipo y fechas, paginada con `X-Total-Count`, siempre de la más reciente a la más antigua. Detalle en panel lateral, con las fotos si la inspección las tiene.
+- **Exportar CSV** de lo filtrado (hasta 5.000), con «DATOS SIMULADOS», separador `;` y las celdas que empiezan por `=`, `+`, `-` o `@` neutralizadas. No incluye al técnico.
 
 ## Mapa
 
@@ -69,7 +82,8 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../../docs/MAPA.md).
 - Detrás de nginx todos los navegadores comparten el límite de peticiones del gateway.
 - En desarrollo, la primera vez que se abre el mapa Vite puede recargar la página (y pedir entrar otra vez).
 - En desarrollo, al guardar cambios del mapa la recarga en caliente lo deja en blanco hasta recargar la página.
-- El contador de alertas de la barra se consulta cada 60 s y al cambiar de pantalla; el panel todavía no usa el flujo en vivo (SSE).
+- Sin red, el flujo puede tardar hasta un minuto en darse por caído; el rótulo de Alertas usa además el aviso del navegador.
+- El filtro por tipo y fechas de Alertas no ve más allá de las 1.000 más recientes.
 - La API entrega 100 alertas por consulta: el Resumen no contaría las anteriores a las 100 más recientes de cada severidad.
 - Las cifras del login son una copia fija de la geobase simulada (`src/app/config/geobase-portada.ts`).
 - En pantallas estrechas los nombres de barrio aparecen al acercar (zoom 13); antes solo se ven el color y la leyenda, o la ficha al tocar.

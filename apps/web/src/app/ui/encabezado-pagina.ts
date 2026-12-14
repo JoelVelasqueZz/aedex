@@ -6,6 +6,7 @@ import { EtiquetaSimulado } from './etiqueta-simulado';
   imports: [EtiquetaSimulado],
   template: `
     <div>
+      <ng-content select="[sobretitulo]" />
       @if (sobretitulo()) {
         <p class="sobretitulo">{{ sobretitulo() }}</p>
       }

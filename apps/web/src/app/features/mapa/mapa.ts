@@ -2,6 +2,7 @@ import {
   Component, DestroyRef, ElementRef, ViewEncapsulation, afterNextRender, computed, effect, inject, signal, untracked,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import L from 'leaflet';
 import { Canton } from '../../core/canton';
 import { Config } from '../../core/config';
@@ -49,6 +50,13 @@ const ESTILOS = [
 /** Ancho del panel flotante más sus márgenes. */
 const ANCHO_PANEL = 344;
 const fechaCorta = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Guayaquil' });
+
+/** `?lat=&lng=&etiqueta=`, como llegan «Ver en el mapa» de Alertas e Inspecciones. */
+function puntoDeEnfoque(q: ParamMap | undefined) {
+  const [lat, lng] = [q?.get('lat'), q?.get('lng')].map((v) => (v ? Number(v) : NaN));
+  if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) return null;
+  return { donde: L.latLng(lat, lng), etiqueta: q!.get('etiqueta')?.slice(0, 80) || 'Punto elegido' };
+}
 
 @Component({
   selector: 'app-mapa',
@@ -108,6 +116,8 @@ export class Mapa {
   private desde: L.LatLng | null = null;
   private pedido = 0;
   private encuadrado = false;
+  private enfocado = false;
+  private readonly enfoque = puntoDeEnfoque(inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap);
 
   private readonly nombres = computed(() => new Map(this.densidad().map((d) => [d.barrio_id, d.nombre])));
   protected readonly listaBarrios = computed(() => [...this.densidad()].sort((a, b) => a.nombre.localeCompare(b.nombre)));
@@ -160,6 +170,11 @@ export class Mapa {
       if (!this.encuadrado && untracked(this.activo)) {
         this.encuadrado = true;
         untracked(() => this.encuadrar(d));
+      }
+      // Después de encuadrar, para que el punto pedido gane
+      if (this.enfoque && !this.enfocado) {
+        this.enfocado = true;
+        untracked(() => d.enfocar(this.enfoque!.donde, this.enfoque!.etiqueta));
       }
     });
     effect(() => {

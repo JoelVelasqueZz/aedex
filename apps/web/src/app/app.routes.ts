@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { conSesion, soloAdmin } from './core/guards';
 import { Ajustes } from './features/ajustes';
 import { Login } from './features/login';
-import { Pendiente } from './features/pendiente';
 import { Resumen } from './features/resumen';
 import { SinAcceso } from './features/sin-acceso';
 import { Usuarios } from './features/usuarios';
@@ -19,8 +18,8 @@ export const rutas: Routes = [
     children: [
       { path: '', component: Resumen, title: 'Resumen · VectorTrack' },
       { path: 'mapa', loadComponent: () => import('./features/mapa/mapa').then((m) => m.Mapa), title: 'Mapa · VectorTrack' },
-      { path: 'inspecciones', component: Pendiente, title: 'Inspecciones · VectorTrack', data: { titulo: 'Inspecciones' } },
-      { path: 'alertas', component: Pendiente, title: 'Alertas · VectorTrack', data: { titulo: 'Alertas' } },
+      { path: 'inspecciones', loadComponent: () => import('./features/inspecciones/inspecciones').then((m) => m.Inspecciones), title: 'Inspecciones · VectorTrack' },
+      { path: 'alertas', loadComponent: () => import('./features/alertas/alertas').then((m) => m.Alertas), title: 'Alertas · VectorTrack' },
       { path: 'ajustes', component: Ajustes, title: 'Ajustes · VectorTrack' },
       { path: 'usuarios', component: Usuarios, canActivate: [soloAdmin], title: 'Usuarios · VectorTrack' },
     ],

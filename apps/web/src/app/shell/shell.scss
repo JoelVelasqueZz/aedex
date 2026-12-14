@@ -30,6 +30,9 @@ nav a.activo app-icono { color: var(--acento-texto); }
 .lista-canton .nota { color: var(--suave); font-size: var(--letra-etiqueta); }
 .lista-canton button app-icono { margin-left: auto; color: var(--acento-texto); }
 
+.avisos { position: fixed; z-index: 1150; top: calc(var(--barra-alto) + var(--espacio-3)); left: 50%; translate: -50% 0; display: flex; justify-content: center; width: min(360px, calc(100% - var(--espacio-6))); }
+.avisos p { margin: 0 0 var(--espacio-2); }
+
 main { flex: 1; min-width: 0; padding: var(--espacio-6); }
 main:focus { outline: none; }
 /* El mapa ocupa todo lo que queda bajo la barra */

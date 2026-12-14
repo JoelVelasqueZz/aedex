@@ -63,6 +63,16 @@
     </div>
   </div>
 </header>
+<div class="avisos" role="status" aria-live="polite">
+  @for (a of alertas.ultima() ? [alertas.ultima()!] : []; track a.id) {
+    <app-aviso-flotante (cerrar)="alertas.descartarAviso()">
+      <p class="sobretitulo">Nueva alerta</p>
+      <app-chip-severidad [severidad]="a.severidad" />
+      <p>{{ a.mensaje }}</p>
+      <button type="button" class="ver" (click)="verAlerta(a)">Ver</button>
+    </app-aviso-flotante>
+  }
+</div>
 <main id="contenido" #contenido tabindex="-1">
   @if (sesion.porVencer()) {
     <div class="aviso medio" role="alert">

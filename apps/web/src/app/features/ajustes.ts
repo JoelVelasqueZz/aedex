@@ -1,7 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CANTONES } from '../config/cantones';
 import { ContadorAlertas } from '../core/alertas';
-import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores } from '../core/preferencias';
+import { descargar } from '../core/csv';
+import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../core/preferencias';
 import { Sesion } from '../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
 import { EncabezadoPagina } from '../ui/encabezado-pagina';
@@ -21,6 +22,12 @@ const LICENCIAS = [
 
 const APARIENCIA: Record<Apariencia, string> = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const SEVERIDAD: Record<SeveridadAlerta, string> = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
+
+/** Hasta dos iniciales de la parte local del correo. */
+export function iniciales(correo: string): string {
+  const partes = correo.split('@')[0].split(/[._\-+]+/).filter(Boolean);
+  return partes.slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?';
+}
 
 interface Grupo {
   id: string;
@@ -92,18 +99,36 @@ interface Grupo {
               }
             </div>
           </fieldset>
-          <p class="suave ayuda">Por ahora solo afectan al contador de la barra, que suma las críticas y altas que dejes visibles.</p>
+          <p class="suave ayuda">Afectan a los avisos de alertas nuevas y al contador de la barra, que suma las críticas y altas que dejes visibles.</p>
         </section>
 
         <section class="panel" id="cuenta" aria-labelledby="s-cuenta">
-          <h2 id="s-cuenta">Cuenta</h2>
-          <dl>
-            <dt>Correo</dt>
-            <dd>{{ usuario()?.email }}</dd>
-            <dt>Rol</dt>
-            <dd>{{ rol() }}</dd>
-          </dl>
+          <h2 id="s-cuenta">Perfil</h2>
+          <div class="perfil">
+            <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+            <dl>
+              <dt>Correo</dt>
+              <dd>{{ usuario()?.email }}</dd>
+              <dt>Rol</dt>
+              <dd>{{ rol() }}</dd>
+            </dl>
+          </div>
           <p class="suave ayuda">Cambiar la contraseña y ver las sesiones activas llegará más adelante.</p>
+        </section>
+
+        <section class="panel ancho" aria-labelledby="s-preferencias">
+          <h2 id="s-preferencias">Mis preferencias</h2>
+          <p>Llévalas a otro navegador en un archivo. No incluye tu sesión, tu correo ni ningún dato del sistema.</p>
+          <div class="fila">
+            <button type="button" id="exportar" (click)="exportar()">Exportar preferencias</button>
+            <label for="importar">Importar desde un archivo <input #archivo type="file" id="importar" accept="application/json,.json" (change)="importar(archivo)" /></label>
+          </div>
+          @if (importado()) {
+            <p class="aviso ok" role="status">Preferencias importadas. Ya están aplicadas.</p>
+          }
+          @if (errorImportar()) {
+            <p class="aviso error" role="alert">Ese archivo no es un archivo de preferencias de VectorTrack. No se cambió nada.</p>
+          }
         </section>
 
         <section class="panel ancho" aria-labelledby="s-privacidad">
@@ -130,7 +155,10 @@ interface Grupo {
     legend { padding: 0; margin: 0 0 var(--espacio-2); }
     .fila { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-5); }
     label:not(.sobretitulo) { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); font-weight: 400; }
-    label input { width: 16px; height: 16px; padding: 0; }
+    label input[type='radio'], label input[type='checkbox'] { width: 16px; height: 16px; padding: 0; }
+    label[for='importar'] { flex-wrap: wrap; }
+    .perfil { display: flex; align-items: center; gap: var(--espacio-4); }
+    .avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--acento-fondo); color: var(--acento-texto); font-weight: 700; }
     select { margin: calc(-1 * var(--espacio-2)) 0 0; }
     .ayuda { font-size: var(--letra-etiqueta); }
     dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); }
@@ -154,6 +182,36 @@ export class Ajustes {
   protected readonly capas = CAPAS;
   protected readonly severidades = SEVERIDADES.map((id) => ({ id, nombre: SEVERIDAD[id] }));
   protected readonly rol = computed(() => ROLES_ALTA.find((r) => r.valor === this.usuario()?.rol)?.nombre ?? this.usuario()?.rol);
+
+  protected readonly iniciales = computed(() => iniciales(this.usuario()?.email ?? ''));
+  protected readonly importado = signal(false);
+  protected readonly errorImportar = signal(false);
+
+  protected exportar(): void {
+    const datos = { version: VERSION, apariencia: this.tema.apariencia(), preferencias: this.valor() };
+    descargar('vectortrack-preferencias.json', JSON.stringify(datos, null, 2), 'application/json');
+  }
+
+  protected async importar(entrada: HTMLInputElement): Promise<void> {
+    const archivo = entrada.files?.[0];
+    if (!archivo) return;
+    this.importado.set(false);
+    this.errorImportar.set(false);
+    try {
+      const datos = JSON.parse(await archivo.text());
+      if (!datos?.preferencias || typeof datos.preferencias !== 'object') throw new Error('sin preferencias');
+      // leer() deja pasar solo claves y valores conocidos
+      this.preferencias.cambiar(leer(JSON.stringify(datos.preferencias)));
+      const apariencia = APARIENCIAS.find((a) => a === datos.apariencia);
+      if (apariencia) this.tema.elegir(apariencia);
+      this.importado.set(true);
+      void this.alertas.actualizar();
+    } catch {
+      this.errorImportar.set(true);
+    }
+    // Permite volver a elegir el mismo archivo
+    entrada.value = '';
+  }
 
   protected readonly apariencia = computed<Grupo[]>(() => [
     {

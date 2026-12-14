@@ -38,6 +38,8 @@ describe('Componentes base', () => {
     const { el, texto } = await crear(ChipSeveridad, { severidad });
     expect(texto()).toBe(nombre);
     expect(el.querySelector(`svg[data-forma="${severidad}"]`)).toBeTruthy();
+    // Solo la crítica lleva un signo de exclamación calado: a 14 px el octágono solo parecía un círculo
+    expect(el.querySelector('path')!.getAttribute('fill-rule')).toBe(severidad === 'CRITICA' ? 'evenodd' : null);
   });
 
   it('tarjeta de indicador: valor, cambio, promedio y fuente', async () => {

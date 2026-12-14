@@ -31,8 +31,17 @@ describe('Resumen', () => {
     await vista.whenStable();
   };
   const focos = () => api.expectOne(`${API}/geolab/geojson?capas=focos`);
+  const TOTALES: Record<string, number> = { CRITICA: 1, ALTA: 4, MEDIA: 2, BAJA: 7 };
+  const graficos = () => {
+    for (const p of api.match((r) => r.urlWithParams.startsWith(`${API}/notificaciones?`) && r.urlWithParams.endsWith('tamano=1'))) {
+      p.flush({ items: [], total: TOTALES[new URL(p.request.urlWithParams).searchParams.get('severidad')!] });
+    }
+    for (const p of api.match((r) => r.url === `${API}/geolab/barrios/densidad`)) {
+      p.flush({ simulado: true, datos: [{ barrio_id: 'b1', nombre: 'Centro (simulado)', focos: 5 }, { barrio_id: 'b2', nombre: 'Norte (simulado)', focos: 9 }] });
+    }
+  };
   const alertas = (items: object[] | null) => {
-    for (const p of api.match((r) => r.urlWithParams.startsWith(`${API}/notificaciones?`))) {
+    for (const p of api.match((r) => r.urlWithParams.startsWith(`${API}/notificaciones?`) && r.urlWithParams.endsWith('tamano=100'))) {
       const alta = p.request.urlWithParams.includes('severidad=ALTA');
       expect(p.request.urlWithParams).toContain('tamano=100');
       if (items) p.flush({ items: alta ? items : [], total: alta ? items.length : 0 });
@@ -50,6 +59,7 @@ describe('Resumen', () => {
     await crear();
     focos().flush({ type: 'FeatureCollection', simulado: true, features });
     alertas(items);
+    graficos();
     await asentar();
   };
 
@@ -82,12 +92,29 @@ describe('Resumen', () => {
 
   it('avisa de las alertas urgentes posteriores a la semana mostrada', async () => {
     await cargar(FOCOS, [alerta('2026-12-15T13:00:00Z'), alerta('2026-12-07T13:00:00Z')]);
-    expect(texto()).toContain('Hay 1 alerta urgente posterior a esta semana');
+    expect(texto()).toContain('La tarjeta cuenta solo la semana 49. Hay 1 alerta urgente posterior; el contador de la barra suma las de todas las semanas.');
+    const aviso = el().querySelector('.informativo')!;
+    expect(aviso.querySelector('app-icono svg')).toBeTruthy();
+    expect(aviso.classList).not.toContain('medio');
+  });
+
+  const nota = () => el().querySelector('app-tarjeta-grafico .nota-grafico');
+
+  it('explica las semanas en cero bajo la serie, fuera del dibujo', async () => {
+    await cargar();
+    expect(nota()!.textContent).toBe('Sin focos registrados en la geobase simulada antes de la semana 47.');
+    expect(nota()!.closest('[role=img]')).toBeNull();
+  });
+
+  it('no pone la nota si hay focos anteriores a las 12 semanas', async () => {
+    await cargar([...FOCOS, foco('ovi-1', '2026-06-10T13:00:00Z', 3)]);
+    expect(nota()).toBeNull();
   });
 
   it('mientras carga muestra esqueletos', async () => {
     await crear();
-    expect(el().querySelectorAll('app-esqueleto')).toHaveLength(4);
+    expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(4);
+    expect(el().querySelectorAll('app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
     focos();
     alertas([]);
   });
@@ -97,6 +124,7 @@ describe('Resumen', () => {
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     alertas([alerta('2026-12-07T13:00:00Z')]);
+    graficos();
     await asentar();
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(0);
     api.verify();
@@ -107,7 +135,9 @@ describe('Resumen', () => {
     focos().flush({}, { status: 503, statusText: 'x' });
     alertas([]);
     await asentar();
-    expect(el().querySelectorAll('[role=alert]')).toHaveLength(3);
+    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(3);
+    // La serie semanal sale de los mismos focos
+    expect(el().querySelectorAll('app-tarjeta-grafico [role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
     focos().flush({ features: FOCOS });
     await asentar();
@@ -126,5 +156,41 @@ describe('Resumen', () => {
     await asentar();
     expect(texto()).toContain('Pasaje: sin datos todavía');
     expect(tarjetas()).toHaveLength(0);
+  });
+
+  const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('app-tarjeta-grafico')];
+
+  it('tres gráficos con etiqueta, fuente SIMULADO, descripción y SVG', async () => {
+    await cargar();
+    const [serie, severidad, barrios] = tarjetasGrafico();
+    expect(tarjetasGrafico().map((t) => t.querySelector('h2')!.textContent)).toEqual(['Focos y huevos por semana', 'Alertas por severidad', 'Barrios con más focos']);
+    for (const t of tarjetasGrafico()) {
+      expect(t.querySelector('h2')!.classList).toContain('sobretitulo');
+      expect(t.querySelector('.fuente')!.textContent).toContain('· SIMULADO');
+      const dibujo = t.querySelector('[role=img]')!;
+      expect(t.querySelector(`#${dibujo.getAttribute('aria-describedby')}`)!.textContent!.length).toBeGreaterThan(20);
+      expect(dibujo.querySelector('svg')).toBeTruthy();
+    }
+    expect(serie.querySelectorAll('app-serie-semanal')).toHaveLength(2);
+    expect(serie.textContent).toContain('S49');
+    expect(serie.textContent).not.toMatch(/\b1 focos\b/);
+    expect(severidad.textContent).toContain('14 alertas en total');
+    expect(severidad.querySelectorAll('app-chip-severidad')).toHaveLength(4);
+    expect(barrios.textContent!.indexOf('Norte')).toBeLessThan(barrios.textContent!.indexOf('Centro'));
+  });
+
+  it('cada gráfico se puede ver como tabla', async () => {
+    await cargar();
+    for (const t of tarjetasGrafico()) {
+      expect(t.querySelector('table')).toBeNull();
+      t.querySelector<HTMLButtonElement>('.alternar')!.click();
+    }
+    await asentar();
+    const [serie, severidad, barrios] = tarjetasGrafico();
+    expect(serie.querySelectorAll('tbody tr')).toHaveLength(12);
+    expect(severidad.querySelectorAll('tbody tr')).toHaveLength(4);
+    expect(barrios.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(serie.querySelector('.alternar')!.textContent!.trim()).toBe('Ver como gráfico');
+    expect(serie.querySelector<HTMLElement>('[role=img]')!.hidden).toBe(true);
   });
 });

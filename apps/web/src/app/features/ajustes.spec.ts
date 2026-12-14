@@ -2,11 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Preferencias } from '../core/preferencias';
+import { descargas } from '../core/csv';
+import { POR_DEFECTO, Preferencias } from '../core/preferencias';
 import { token } from '../core/pruebas';
 import { Sesion } from '../core/sesion';
 import { Tema } from '../core/tema';
-import { Ajustes } from './ajustes';
+import { Ajustes, iniciales } from './ajustes';
 
 describe('Ajustes', () => {
   let vista: ComponentFixture<Ajustes>;
@@ -34,8 +35,8 @@ describe('Ajustes', () => {
     clases().remove('texto-grande', 'compacta', 'sin-animaciones');
   });
 
-  it('tiene las cinco secciones', () => {
-    expect([...el().querySelectorAll('h2')].map((h) => h.textContent!.trim())).toEqual(['Apariencia', 'Mapa', 'Alertas', 'Cuenta', 'Privacidad y acerca de']);
+  it('tiene las seis secciones', () => {
+    expect([...el().querySelectorAll('h2')].map((h) => h.textContent!.trim())).toEqual(['Apariencia', 'Mapa', 'Alertas', 'Perfil', 'Mis preferencias', 'Privacidad y acerca de']);
   });
 
   it('cada control tiene su etiqueta', () => {
@@ -78,9 +79,11 @@ describe('Ajustes', () => {
     expect(texto()).toContain('contador');
   });
 
-  it('la cuenta es de solo lectura', () => {
+  it('el perfil muestra iniciales, correo y rol en solo lectura', () => {
     const cuenta = el().querySelector('#cuenta')!;
-    expect(cuenta.textContent).toContain(TestBed.inject(Sesion).usuario()!.email);
+    const correo = TestBed.inject(Sesion).usuario()!.email;
+    expect(cuenta.textContent).toContain(correo);
+    expect(cuenta.querySelector('.avatar')!.textContent!.trim()).toBe(iniciales(correo));
     expect(cuenta.querySelector('input, select, button')).toBeNull();
   });
 
@@ -95,5 +98,52 @@ describe('Ajustes', () => {
     await pulsar('texto-grande');
     const guardado = Object.keys(localStorage).map((k) => localStorage.getItem(k)).join(' ');
     expect(guardado).not.toContain(TestBed.inject(Sesion).token!);
+  });
+
+  const importar = async (contenido: string) => {
+    const entrada = campo('importar');
+    Object.defineProperty(entrada, 'files', { configurable: true, value: [{ text: () => Promise.resolve(contenido) }] });
+    entrada.dispatchEvent(new Event('change'));
+    await new Promise((r) => setTimeout(r));
+    await vista.whenStable();
+  };
+
+  it('saca hasta dos iniciales de la parte local del correo', () => {
+    expect(iniciales('ana.maria.perez@x.test')).toBe('AM');
+    expect(iniciales('tecnico@x.test')).toBe('T');
+    expect(iniciales('')).toBe('?');
+  });
+
+  it('exporta las preferencias y el tema, sin token ni correo', async () => {
+    const guardar = vi.spyOn(descargas, 'guardar').mockImplementation(() => {});
+    await pulsar('tema-oscuro');
+    await pulsar('texto-grande');
+    el().querySelector<HTMLButtonElement>('#exportar')!.click();
+    const [nombre, contenido, tipo] = guardar.mock.calls[0];
+    expect(nombre).toBe('vectortrack-preferencias.json');
+    expect(tipo).toBe('application/json');
+    expect(JSON.parse(contenido)).toEqual({ version: '0.1.0', apariencia: 'oscuro', preferencias: { ...POR_DEFECTO, texto: 'grande' } });
+    expect(contenido).not.toContain(TestBed.inject(Sesion).token!);
+    expect(contenido).not.toContain(TestBed.inject(Sesion).usuario()!.email);
+    guardar.mockRestore();
+  });
+
+  it('importa solo claves y valores conocidos, y lo dice', async () => {
+    const api = TestBed.inject(HttpTestingController);
+    await importar(JSON.stringify({ apariencia: 'oscuro', preferencias: { densidad: 'compacta', area: 'leguas', token: 'x', severidades: ['ALTA'] } }));
+    expect(valor()).toEqual({ ...POR_DEFECTO, densidad: 'compacta', severidades: ['ALTA'] });
+    expect(TestBed.inject(Tema).apariencia()).toBe('oscuro');
+    expect(localStorage.getItem('vt-panel-preferencias')).not.toContain('token');
+    expect(el().querySelector('[role=status]')!.textContent).toContain('Preferencias importadas');
+    api.expectOne((r) => r.urlWithParams.includes('severidad=ALTA'));
+  });
+
+  it('un archivo que no sirve no cambia nada y explica por qué', async () => {
+    await pulsar('texto-grande');
+    for (const malo of ['no es json', '[1,2]', '{"otra":"cosa"}']) {
+      await importar(malo);
+      expect(el().querySelector('[role=alert]')!.textContent).toContain('no es un archivo de preferencias');
+      expect(valor().texto).toBe('grande');
+    }
   });
 });

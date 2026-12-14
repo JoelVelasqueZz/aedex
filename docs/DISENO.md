@@ -31,6 +31,8 @@ Las tarjetas comparten relleno (24 px) y sus etiquetas caben en una línea, para
 - Cifras tabulares y español natural.
 - Lo simulado se rotula «SIMULADO»: una vez por pantalla como chip y, en el Resumen, además en la fuente de cada cifra.
 - Los avisos sobre el mapa nunca se solapan con paneles, ficha ni riel.
+- Una aclaración no es una alerta: va en tarjeta con borde fino e icono de información, sin color de severidad.
+- La severidad crítica lleva un octágono de 14 px con un signo de exclamación calado; las demás, formas de 11 px.
 
 ## Contraste
 
@@ -45,6 +47,9 @@ Foco visible, etiquetas en todos los controles, `prefers-reduced-motion`, transi
 - **Barra:** logo, cuatro pestañas con icono, cantón (menú), tema (botón) y usuario.
 - **Mapa:** lienzo a pantalla completa. Riel a la derecha con un panel a la vez (Capas se abre solo la primera visita), ficha a la derecha, leyenda compacta abajo. En móvil, riel abajo y paneles como hoja inferior.
 - **Resumen:** ancho máximo de 1200 px y cuadrícula de 4, 2×2 (bajo 1150 px) o 1 columna (bajo 560 px): etiqueta, cifra, cambio frente a la semana anterior y fuente.
+- **Gráficos:** SVG propio dentro de `ui/tarjeta-grafico`: etiqueta mono, descripción en una frase, dibujo, fuente con «SIMULADO» y «Ver como tabla». Series neutras en teal, distinguidas por la forma del punto; las barras de severidad usan sus tokens y el chip.
+- **Listas y tablas:** máximo de 1200 px. El detalle se abre en un panel lateral (se cierra con Escape). Una tabla ancha se desplaza dentro de su tarjeta, nunca la página.
+- **Aviso de alerta nueva:** uno a la vez, arriba al centro bajo la barra, con «Ver».
 - **Ajustes:** dos columnas de tarjetas sólidas; una sola bajo 800 px.
 - **Login:** marca y formulario en dos columnas que comparten borde superior e inferior, con los nombres de los barrios junto a sus contornos; una columna hasta 640 px. La marca usa una copia fija de la geobase simulada, comprobada por `test/portada.test.mjs`.
 

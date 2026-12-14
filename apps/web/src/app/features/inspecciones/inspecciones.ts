@@ -1,0 +1,160 @@
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AlertasApi, Trampa } from '../../core/alertas-api';
+import { descargar } from '../../core/csv';
+import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
+import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
+import { EncabezadoPagina } from '../../ui/encabezado-pagina';
+import { Esqueleto } from '../../ui/esqueleto';
+import { EstadoError } from '../../ui/estado-error';
+import { EstadoVacio } from '../../ui/estado-vacio';
+import { Paginacion } from '../../ui/paginacion';
+import { PanelLateral } from '../../ui/panel-lateral';
+import { AGUA, CANALES, TIPOS, csvInspecciones, validacion } from './exportar';
+
+const TAMANO = 20;
+const LOTE = 100;
+const TOPE_CSV = 5000;
+const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
+
+interface Foto {
+  id: string;
+  url: string | null;
+  error: boolean;
+}
+
+@Component({
+  selector: 'app-inspecciones',
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Paginacion, PanelLateral],
+  templateUrl: './inspecciones.html',
+  styleUrl: './inspecciones.scss',
+})
+export class Inspecciones {
+  private readonly api = inject(InspeccionesApi);
+  private readonly catalogo = inject(AlertasApi);
+  private readonly router = inject(Router);
+
+  protected readonly tipos = Object.entries(TIPOS);
+  protected readonly nombreTipo = TIPOS;
+  protected readonly agua = AGUA;
+  protected readonly canales = CANALES;
+  protected readonly validacion = validacion;
+  protected readonly fechaHora = fechaHora;
+  protected readonly numero = (n: number) => numero.format(n);
+  protected readonly tamano = TAMANO;
+
+  protected readonly filtros = signal({ tipo: '', desde: '', hasta: '' });
+  protected readonly pagina = signal(1);
+  protected readonly datos = signal<{ items: Inspeccion[]; total: number } | 'cargando' | 'error'>('cargando');
+  private readonly zonas = signal<{ id: string; nombre: string }[]>([]);
+  private readonly trampas = signal<Trampa[]>([]);
+  protected readonly detalle = signal<Inspeccion | null>(null);
+  protected readonly fotos = signal<Foto[]>([]);
+  protected readonly exportando = signal(false);
+  protected readonly avisoCsv = signal('');
+  private pedido = 0;
+
+  protected readonly rangoInvalido = computed(() => {
+    const { desde, hasta } = this.filtros();
+    return !!desde && !!hasta && desde > hasta;
+  });
+
+  constructor() {
+    void this.cargar();
+    void this.catalogo.zonas().then((z) => this.zonas.set(z), () => {});
+    void this.catalogo.trampas().then((t) => this.trampas.set(t), () => {});
+    inject(DestroyRef).onDestroy(() => this.soltarFotos());
+  }
+
+  protected readonly zona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
+  protected trampa(i: Inspeccion): string | undefined {
+    return this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
+  }
+
+  private consulta(): Omit<FiltrosInspeccion, 'tamano'> {
+    const { tipo, desde, hasta } = this.filtros();
+    return { tipo, desde: desdeDia(desde), hasta: hastaDia(hasta) };
+  }
+
+  protected async cargar(): Promise<void> {
+    const pedido = ++this.pedido;
+    this.datos.set('cargando');
+    try {
+      const r = await this.api.listar({ ...this.consulta(), pagina: this.pagina(), tamano: TAMANO });
+      if (pedido === this.pedido) this.datos.set(r);
+    } catch {
+      if (pedido === this.pedido) this.datos.set('error');
+    }
+  }
+
+  protected filtrar(cambio: Partial<{ tipo: string; desde: string; hasta: string }>): void {
+    this.filtros.update((f) => ({ ...f, ...cambio }));
+    this.pagina.set(1);
+    this.avisoCsv.set('');
+    if (!this.rangoInvalido()) void this.cargar();
+  }
+
+  protected ir(pagina: number): void {
+    this.pagina.set(pagina);
+    void this.cargar();
+  }
+
+  protected abrir(i: Inspeccion): void {
+    this.soltarFotos();
+    this.detalle.set(i);
+    this.fotos.set(i.fotos.map((id) => ({ id, url: null, error: false })));
+    for (const id of i.fotos) void this.traerFoto(i, id);
+  }
+
+  private async traerFoto(i: Inspeccion, id: string): Promise<void> {
+    let cambio: Partial<Foto>;
+    try {
+      cambio = { url: URL.createObjectURL(await this.api.foto(i.id, id)) };
+    } catch {
+      cambio = { error: true };
+    }
+    // Si mientras tanto se cerró o se abrió otra, la foto ya no tiene dónde ir
+    if (this.detalle() !== i) {
+      if (cambio.url) URL.revokeObjectURL(cambio.url);
+      return;
+    }
+    this.fotos.update((l) => l.map((f) => (f.id === id ? { ...f, ...cambio } : f)));
+  }
+
+  private soltarFotos(): void {
+    for (const f of this.fotos()) if (f.url) URL.revokeObjectURL(f.url);
+    this.fotos.set([]);
+  }
+
+  protected cerrar(): void {
+    this.soltarFotos();
+    this.detalle.set(null);
+  }
+
+  protected verEnMapa(i: Inspeccion): void {
+    const [lng, lat] = i.gps.coordinates;
+    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa(i) ?? 'Inspección' } });
+  }
+
+  protected async exportar(): Promise<void> {
+    this.exportando.set(true);
+    this.avisoCsv.set('');
+    const consulta = this.consulta();
+    try {
+      // Por id: si llega una inspección a media descarga, las páginas se corren
+      const todas = new Map<string, Inspeccion>();
+      let total = 0;
+      for (let pagina = 1; pagina === 1 || (pagina - 1) * LOTE < Math.min(total, TOPE_CSV); pagina++) {
+        const r = await this.api.listar({ ...consulta, pagina, tamano: LOTE });
+        total = r.total;
+        for (const i of r.items) todas.set(i.id, i);
+      }
+      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.zona));
+      if (total > TOPE_CSV) this.avisoCsv.set(`Se exportaron las ${TOPE_CSV} más recientes de ${total}. Acota las fechas para el resto.`);
+    } catch {
+      this.avisoCsv.set('No se pudo exportar. Vuelve a intentarlo.');
+    } finally {
+      this.exportando.set(false);
+    }
+  }
+}

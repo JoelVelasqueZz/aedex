@@ -77,6 +77,7 @@ export class Dibujo {
   private base?: L.TileLayer;
   private readonly grupos: Record<Capa, L.FeatureGroup>;
   private readonly resaltes = L.layerGroup();
+  private readonly enfoque = L.layerGroup();
   private readonly poligonos = new Map<string, L.Polygon>();
   private readonly rotulos = new Map<string, L.Tooltip>();
   private readonly marcadores = new Map<string, L.Marker>();
@@ -114,6 +115,7 @@ export class Dibujo {
       viviendas: L.featureGroup(),
     };
     this.resaltes.addTo(this.mapa);
+    this.enfoque.addTo(this.mapa);
     this.mapa.on('click', (e: L.LeafletMouseEvent) => this.acciones.mapa(e.latlng));
     this.mapa.on('zoomend', () => {
       if (!this.oculto) {
@@ -298,6 +300,17 @@ export class Dibujo {
     this.mapa.setView(m.getLatLng(), 17, { animate: false });
     m.openPopup();
     return true;
+  }
+
+  /** El punto del que se viene (una alerta o una inspección), con su etiqueta. */
+  enfocar(donde: L.LatLng, etiqueta: string): void {
+    this.enfoque.clearLayers();
+    const texto = document.createElement('div');
+    texto.textContent = etiqueta;
+    L.circleMarker(donde, { pane: 'resaltes', radius: 14, className: 'enfoque', interactive: false })
+      .bindTooltip(texto, { permanent: true, direction: 'top', offset: [0, -14], className: 'distancia' })
+      .addTo(this.enfoque);
+    this.mapa.setView(donde, 17, { animate: false });
   }
 
   limpiarHerramienta(): void {

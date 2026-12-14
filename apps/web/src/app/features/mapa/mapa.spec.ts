@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { Preferencias } from '../../core/preferencias';
 import { Tema } from '../../core/tema';
@@ -64,6 +65,17 @@ describe('Mapa', () => {
   const boton = (nombre: string) => todos('button').find((b) => b.textContent!.trim() === nombre)!;
   // Sin los que Leaflet está desvaneciendo
   const rotulos = () => todos('.nombre-barrio').filter((e) => e.style.opacity !== '0');
+
+  it('«ver en el mapa» centra en el punto pedido y lo rotula', async () => {
+    const queryParamMap = convertToParamMap({ lat: '-3.2581', lng: '-79.9554', etiqueta: 'Alerta de prueba' });
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap } } });
+    await crear();
+    const mapa = (vista.componentInstance as any).dibujo().mapa;
+    expect(mapa.getCenter().lat).toBeCloseTo(-3.2581, 3);
+    expect(mapa.getZoom()).toBe(17);
+    expect(el().querySelector('path.enfoque')).toBeTruthy();
+    expect(texto()).toContain('Alerta de prueba');
+  });
 
   it('colorea por densidad, con leyenda y unidades, y permite cambiar la métrica', async () => {
     await crear();

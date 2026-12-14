@@ -1,0 +1,143 @@
+<div class="contenido">
+  <app-encabezado-pagina titulo="Alertas" [simulado]="true">
+    <p sobretitulo class="sobretitulo flujo" role="status">
+      <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false" [attr.data-forma]="conexion().forma">
+        @switch (conexion().forma) {
+          @case ('vivo') {
+            <circle cx="6" cy="6" r="5" />
+          }
+          @case ('reconectando') {
+            <circle class="hueco" cx="6" cy="6" r="4" stroke-dasharray="4 2.3" />
+          }
+          @default {
+            <path class="hueco" d="M2 2h8v8H2zM2 10 10 2" />
+          }
+        }
+      </svg>
+      {{ conexion().nombre }}
+    </p>
+  </app-encabezado-pagina>
+
+  @if (conexion().forma !== 'vivo' && flujo.estado() !== 'conectando') {
+    <p class="aviso medio reconectando" role="status">{{ conexion().nombre }}{{ conexion().forma === 'reconectando' ? '…' : '.' }} Las alertas nuevas aparecerán al recuperar la conexión.</p>
+  }
+
+  <section class="panel filtros" aria-label="Filtros">
+    <fieldset>
+      <legend class="sobretitulo">Severidad</legend>
+      <div class="chips">
+        @for (s of severidades; track s.id) {
+          <button type="button" class="chip" [attr.aria-pressed]="filtros().severidades.includes(s.id)" (click)="alternar(s.id)">
+            <app-chip-severidad [severidad]="s.id" />
+          </button>
+        }
+      </div>
+    </fieldset>
+    <div>
+      <label class="sobretitulo" for="regla">Tipo</label>
+      <select #regla id="regla" (change)="filtrar({ regla: $any(regla.value) })">
+        <option value="" [selected]="!filtros().regla">Todos</option>
+        @for (r of reglas; track r[0]) {
+          <option [value]="r[0]" [selected]="filtros().regla === r[0]">{{ r[1] }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="sobretitulo" for="zona">Zona</label>
+      <select #zonaElegida id="zona" (change)="filtrar({ zona: zonaElegida.value })">
+        <option value="" [selected]="!filtros().zona">Todas</option>
+        @for (z of zonas(); track z.id) {
+          <option [value]="z.id" [selected]="filtros().zona === z.id">{{ z.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="sobretitulo" for="desde">Desde</label>
+      <input #desde id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: desde.value })" />
+    </div>
+    <div>
+      <label class="sobretitulo" for="hasta">Hasta</label>
+      <input #hasta id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: hasta.value })" />
+    </div>
+    <button type="button" (click)="limpiar()">Limpiar filtros</button>
+  </section>
+
+  @if (local()) {
+    <p class="suave nota">El tipo y las fechas se filtran en este navegador, sobre las 1.000 alertas más recientes.</p>
+  }
+
+  <section class="panel" aria-label="Lista de alertas">
+    @switch (estado()) {
+      @case ('cargando') {
+        <app-esqueleto [lineas]="8" />
+      }
+      @case ('error') {
+        <app-estado-error mensaje="No se pudieron cargar las alertas." (reintentar)="cargar()" />
+      }
+      @default {
+        @if (visibles().length) {
+          <ul class="lista">
+            @for (a of visibles(); track a.id) {
+              <li [attr.data-id]="a.id">
+                <button type="button" [attr.aria-current]="detalle()?.id === a.id" (click)="abrir(a)">
+                  <app-chip-severidad [severidad]="a.severidad" />
+                  <span class="que">
+                    <span class="mensaje">{{ a.mensaje }}</span>
+                    <span class="suave">{{ nombreRegla[a.regla] }} · {{ zona(a.zona_id) }}</span>
+                  </span>
+                  @if (nuevas().has(a.id)) {
+                    <span class="marca">Nueva</span>
+                  }
+                  <span class="cuando">
+                    <span>{{ hace(a.ocurrida_en) }}</span>
+                    <time class="suave" [attr.datetime]="a.ocurrida_en">{{ fechaHora(a.ocurrida_en) }}</time>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-estado-vacio titulo="Sin alertas con estos filtros" texto="Cambia o limpia los filtros para ver más." />
+        }
+        <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" (cambiar)="ir($event)" />
+      }
+    }
+  </section>
+</div>
+
+@if (detalle(); as a) {
+  <app-panel-lateral titulo="Detalle de la alerta" (cerrar)="detalle.set(null)">
+    <div><app-chip-severidad [severidad]="a.severidad" /></div>
+    <p class="mensaje">{{ a.mensaje }}</p>
+    <div>
+      <h3 class="sobretitulo">Por qué se generó</h3>
+      <p>{{ motivo() }}</p>
+    </div>
+    <dl>
+      <dt>Tipo</dt>
+      <dd>{{ nombreRegla[a.regla] }}</dd>
+      <dt>Zona</dt>
+      <dd>{{ zona(a.zona_id) }}</dd>
+      @if (a.huevos !== undefined) {
+        <dt>Huevos</dt>
+        <dd>{{ a.huevos }}</dd>
+      }
+      @if (a.ovitrampas !== undefined) {
+        <dt>Ovitrampas</dt>
+        <dd>{{ a.ovitrampas }} ({{ a.semana }})</dd>
+      }
+      @if (lugar(); as l) {
+        <dt>Lugar</dt>
+        <dd>{{ l.etiqueta }}</dd>
+      }
+      <dt>Inspección</dt>
+      <dd>{{ fechaHora(a.ocurrida_en) }}</dd>
+      <dt>Alerta creada</dt>
+      <dd>{{ fechaHora(a.creada_en) }}</dd>
+    </dl>
+    <button type="button" class="principal" [disabled]="!lugar()" (click)="verEnMapa()">Ver en el mapa</button>
+    @if (sinTrampas()) {
+      <p class="suave">No se pudo consultar la ubicación.</p>
+    }
+  </app-panel-lateral>
+}
