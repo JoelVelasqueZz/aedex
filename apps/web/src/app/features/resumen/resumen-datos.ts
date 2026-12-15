@@ -1,6 +1,6 @@
 /** Agregados para los gráficos del Resumen. */
-import { semanaEpi } from '../core/semana';
-import { Densidad } from './mapa/tipos';
+import { semanaEpi } from '../../core/semana';
+import { Densidad } from '../mapa/tipos';
 
 const SEMANA_MS = 7 * 86_400_000;
 /** dd/mm en hora de Ecuador (UTC-5); es-EC no rellena el día con cero. */

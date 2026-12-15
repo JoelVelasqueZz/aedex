@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 import { conSesion, soloAdmin } from './core/guards';
-import { Ajustes } from './features/ajustes';
-import { Login } from './features/login';
-import { Resumen } from './features/resumen';
-import { SinAcceso } from './features/sin-acceso';
-import { Usuarios } from './features/usuarios';
+import { Ajustes } from './features/ajustes/ajustes';
+import { Login } from './features/login/login';
+import { Resumen } from './features/resumen/resumen';
+import { SinAcceso } from './features/sin-acceso/sin-acceso';
+import { Usuarios } from './features/usuarios/usuarios';
 import { Shell } from './shell/shell';
 
 export const rutas: Routes = [

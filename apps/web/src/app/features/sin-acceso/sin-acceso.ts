@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Logo } from '../ui/logo';
+import { Logo } from '../../ui/logo';
 
 @Component({
   selector: 'app-sin-acceso',

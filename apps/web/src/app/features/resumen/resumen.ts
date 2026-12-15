@@ -1,17 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { AlertasApi } from '../core/alertas-api';
-import { SeveridadAlerta, SEVERIDADES } from '../core/preferencias';
-import { Canton } from '../core/canton';
-import { semanaEpi } from '../core/semana';
-import { EncabezadoPagina } from '../ui/encabezado-pagina';
-import { EstadoVacio } from '../ui/estado-vacio';
-import { Barras } from '../ui/graficos/barras';
-import { Icono } from '../ui/icono';
-import { SerieSemanal } from '../ui/graficos/serie-semanal';
-import { TarjetaGrafico } from '../ui/tarjeta-grafico';
-import { EstadoDatos, TarjetaIndicador } from '../ui/tarjeta-indicador';
-import { GeolabApi } from './mapa/geolab-api';
-import { Densidad } from './mapa/tipos';
+import { AlertasApi } from '../../core/alertas-api';
+import { SeveridadAlerta, SEVERIDADES } from '../../core/preferencias';
+import { Canton } from '../../core/canton';
+import { semanaEpi } from '../../core/semana';
+import { EncabezadoPagina } from '../../ui/encabezado-pagina';
+import { EstadoVacio } from '../../ui/estado-vacio';
+import { Barras } from '../../ui/graficos/barras';
+import { Icono } from '../../ui/icono';
+import { SerieSemanal } from '../../ui/graficos/serie-semanal';
+import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
+import { EstadoDatos, TarjetaIndicador } from '../../ui/tarjeta-indicador';
+import { GeolabApi } from '../mapa/geolab-api';
+import { Densidad } from '../mapa/tipos';
 import { agruparSemanas, topBarrios } from './resumen-datos';
 
 interface Registro {

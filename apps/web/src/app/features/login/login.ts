@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { BARRIOS_PORTADA } from '../config/geobase-portada';
-import { Sesion } from '../core/sesion';
-import { EtiquetaSimulado } from '../ui/etiqueta-simulado';
-import { Logo } from '../ui/logo';
+import { BARRIOS_PORTADA } from '../../config/geobase-portada';
+import { Sesion } from '../../core/sesion';
+import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
+import { Logo } from '../../ui/logo';
 
 // Contornos de los barrios a escala, con el norte arriba
 const ESCALA = 10_000;

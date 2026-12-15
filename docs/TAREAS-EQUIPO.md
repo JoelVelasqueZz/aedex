@@ -31,7 +31,7 @@ Primero las del nivel A: se hacen **sin Docker, sin bases de datos y sin ejecuta
 
 Requieren Docker Desktop y `docker compose up -d --build` (**un solo comando levanta todo**; los puertos ya están definidos en `docker-compose.yml`). La primera vez tarda en construir, y hace falta copiar `.env.example` como `.env`. Conviene hacerlas después de las del nivel A.
 
-- [ ] **B1. Línea de tiempo semanal con histograma en el mapa (panel web, prioridad alta).** Un control bajo el mapa que muestra los focos por semana y filtra el mapa al elegir un rango. Usa `GET /api/geolab/geojson?capas=focos` y las fechas de los focos; la agrupación por semana ya existe en `features/resumen-datos.ts` y `core/semana.ts`. Detalle del mapa en [MAPA.md](MAPA.md).
+- [ ] **B1. Línea de tiempo semanal con histograma en el mapa (panel web, prioridad alta).** Un control bajo el mapa que muestra los focos por semana y filtra el mapa al elegir un rango. Usa `GET /api/geolab/geojson?capas=focos` y las fechas de los focos; la agrupación por semana ya existe en `features/resumen/resumen-datos.ts` y `core/semana.ts`. Detalle del mapa en [MAPA.md](MAPA.md).
 - [ ] **B2. Cambiar contraseña (backend y panel).** Endpoint en `auth-service` (Java; compilar y probar en contenedores, ver `CLAUDE.md`) y formulario en Ajustes del panel. Es la primera tarea de la fase 4c; se acuerda antes de empezar porque toca dos servicios.
 
 ## Cristian3007: diseño de la app móvil y del panel web

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { token } from '../core/pruebas';
+import { token } from '../../core/pruebas';
 import { Login } from './login';
 
 describe('Login', () => {

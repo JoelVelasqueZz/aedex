@@ -1,8 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Config } from '../core/config';
-import { EncabezadoPagina } from '../ui/encabezado-pagina';
+import { Config } from '../../core/config';
+import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 
 export const ROLES_ALTA = [
   { valor: 'TECNICO', nombre: 'Técnico de campo' },

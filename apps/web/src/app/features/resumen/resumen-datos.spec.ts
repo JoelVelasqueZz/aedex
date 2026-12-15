@@ -1,5 +1,5 @@
 import { agruparSemanas, topBarrios } from './resumen-datos';
-import { Densidad } from './mapa/tipos';
+import { Densidad } from '../mapa/tipos';
 
 const foco = (fecha: string, huevos: number) => ({ fecha: new Date(fecha), huevos });
 const barrio = (nombre: string, focos: number) => ({ barrio_id: nombre, nombre: `${nombre} (simulado)`, focos }) as Densidad;

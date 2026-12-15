@@ -32,5 +32,5 @@ test('unas preferencias ilegibles no rompen el arranque', () => {
 
 test('la versión de Ajustes coincide con package.json', () => {
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.ok(readFileSync(new URL('../src/app/features/ajustes.ts', import.meta.url), 'utf8').includes(`const VERSION = '${version}';`));
+  assert.ok(readFileSync(new URL('../src/app/features/ajustes/ajustes.ts', import.meta.url), 'utf8').includes(`const VERSION = '${version}';`));
 });

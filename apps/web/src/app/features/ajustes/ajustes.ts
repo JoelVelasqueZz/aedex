@@ -1,13 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CANTONES } from '../config/cantones';
-import { ContadorAlertas } from '../core/alertas';
-import { descargar } from '../core/csv';
-import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../core/preferencias';
-import { Sesion } from '../core/sesion';
-import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
-import { EncabezadoPagina } from '../ui/encabezado-pagina';
-import { CAPAS, Capa } from './mapa/tipos';
-import { ROLES_ALTA } from './usuarios';
+import { CANTONES } from '../../config/cantones';
+import { ContadorAlertas } from '../../core/alertas';
+import { descargar } from '../../core/csv';
+import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';
+import { Sesion } from '../../core/sesion';
+import { APARIENCIAS, Apariencia, Tema } from '../../core/tema';
+import { EncabezadoPagina } from '../../ui/encabezado-pagina';
+import { CAPAS, Capa } from '../mapa/tipos';
+import { ROLES_ALTA } from '../usuarios/usuarios';
 
 /** La comprueba test/tema-inicial.test.mjs contra package.json. */
 const VERSION = '0.1.0';

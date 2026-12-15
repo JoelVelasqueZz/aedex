@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Canton } from '../core/canton';
+import { Canton } from '../../core/canton';
 import { Resumen } from './resumen';
 
 const API = 'http://127.0.0.1:8080/api';
