@@ -6,12 +6,15 @@ import { DataSource } from 'typeorm';
 import { JwtRolesGuard } from './auth/jwt-roles.guard';
 import { Publico } from './auth/roles';
 import { CONFIG, cargarConfig } from './config';
-import { EtiquetasController, EtiquetasService } from './etiquetas/etiquetas';
+import { EtiquetasController } from './etiquetas/etiquetas.controller';
+import { EtiquetasService } from './etiquetas/etiquetas.service';
 import { FirmaService } from './etiquetas/firma.service';
 import { EventosService } from './eventos/eventos.service';
 import { Inicial1765600000000 } from './migraciones/1765600000000-Inicial';
-import { ObjetosController, ObjetosService } from './objetos/objetos';
-import { ZonasController, ZonasService } from './zonas/zonas';
+import { ObjetosController } from './objetos/objetos.controller';
+import { ObjetosService } from './objetos/objetos.service';
+import { ZonasController } from './zonas/zonas.controller';
+import { ZonasService } from './zonas/zonas.service';
 
 @Controller('health')
 @Publico()

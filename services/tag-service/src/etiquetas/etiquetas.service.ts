@@ -1,50 +1,11 @@
-import {
-  Body,
-  ConflictException,
-  Controller,
-  Get,
-  Header,
-  HttpCode,
-  Injectable,
-  NotFoundException,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  StreamableFile,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import * as QRCode from 'qrcode';
 import { DataSource } from 'typeorm';
-import { ESCRITURA, LECTURA, Roles } from '../auth/roles';
 import { enTransaccion, esDuplicado, filas } from '../db';
-import { COLUMNAS_OBJETO } from '../objetos/objetos';
+import { COLUMNAS_OBJETO } from '../objetos/objetos.service';
 import { FirmaService } from './firma.service';
-
-export class CrearEtiquetaDto {
-  @IsIn(['NFC', 'QR'])
-  canal: string;
-}
-
-export class ActualizarEtiquetaDto {
-  @IsOptional() @IsString() @Length(1, 64)
-  uid_fisico?: string;
-
-  @IsOptional() @IsBoolean()
-  bloqueada?: boolean;
-
-  @IsOptional() @IsBoolean()
-  activa?: boolean;
-}
-
-export class VerificarDto {
-  @IsUUID()
-  objeto_id: string;
-
-  @IsString() @Length(1, 64)
-  firma: string;
-}
+import { ActualizarEtiquetaDto, VerificarDto } from './etiquetas.dto';
 
 const COLUMNAS = 'id, objeto_id, canal, uid_fisico, firma, bloqueada, activa, creado_en';
 
@@ -145,36 +106,5 @@ export class EtiquetasService {
 
   private png(url: string): Promise<Buffer> {
     return QRCode.toBuffer(url, { type: 'png', errorCorrectionLevel: 'M', margin: 2, width: 320 });
-  }
-}
-
-@Controller('api')
-@Roles(...LECTURA)
-export class EtiquetasController {
-  constructor(private readonly etiquetas: EtiquetasService) {}
-
-  @Post('objetos/:id/etiquetas')
-  @Roles(...ESCRITURA)
-  crear(@Param('id', ParseUUIDPipe) objetoId: string, @Body() dto: CrearEtiquetaDto) {
-    return this.etiquetas.crear(objetoId, dto.canal);
-  }
-
-  @Get('etiquetas/:id/qr.png')
-  @Header('Content-Type', 'image/png')
-  async qr(@Param('id', ParseUUIDPipe) id: string) {
-    return new StreamableFile(await this.etiquetas.qr(id));
-  }
-
-  @Patch('etiquetas/:id')
-  @Roles(...ESCRITURA)
-  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarEtiquetaDto) {
-    return this.etiquetas.actualizar(id, dto);
-  }
-
-  /** Lo usará inspection-service para validar un escaneo. */
-  @Post('etiquetas/verificar')
-  @HttpCode(200)
-  verificar(@Body() dto: VerificarDto) {
-    return this.etiquetas.verificar(dto);
   }
 }

@@ -1,47 +1,10 @@
-import {
-  BadRequestException,
-  Body,
-  ConflictException,
-  Controller,
-  Get,
-  Injectable,
-  NotFoundException,
-  Param,
-  Patch,
-  Post,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { DataSource, QueryRunner } from 'typeorm';
-import { ESCRITURA, LECTURA, Roles } from '../auth/roles';
 import { enTransaccion, esDuplicado, filas } from '../db';
 import { EventosService } from '../eventos/eventos.service';
-import { EsPoligono, Poligono, aTexto } from '../geo';
-
-export class CrearZonaDto {
-  @Matches(/^[a-z0-9-]{1,64}$/, { message: 'id solo admite minúsculas, números y guiones (máx. 64)' })
-  id: string;
-
-  @IsString() @Length(1, 120)
-  nombre: string;
-
-  @IsString() @Length(1, 120)
-  parroquia: string;
-
-  @EsPoligono()
-  geom: Poligono;
-}
-
-export class ActualizarZonaDto {
-  @IsOptional() @IsString() @Length(1, 120)
-  nombre?: string;
-
-  @IsOptional() @IsString() @Length(1, 120)
-  parroquia?: string;
-
-  @IsOptional() @EsPoligono()
-  geom?: Poligono;
-}
+import { Poligono, aTexto } from '../geo';
+import { CrearZonaDto, ActualizarZonaDto } from './zonas.dto';
 
 const COLUMNAS = `id, nombre, parroquia, ST_AsGeoJSON(geom)::json AS geom, creado_en, actualizado_en`;
 const GEOM = `ST_SetSRID(ST_GeomFromGeoJSON($1), 4326)`;
@@ -109,33 +72,5 @@ export class ZonasService {
     );
     if (!r.valido) throw new BadRequestException(`Polígono inválido: ${r.motivo}`);
     return geom;
-  }
-}
-
-@Controller('api/zonas')
-@Roles(...LECTURA)
-export class ZonasController {
-  constructor(private readonly zonas: ZonasService) {}
-
-  @Get()
-  listar() {
-    return this.zonas.listar();
-  }
-
-  @Get(':id')
-  obtener(@Param('id') id: string) {
-    return this.zonas.obtener(id);
-  }
-
-  @Post()
-  @Roles(...ESCRITURA)
-  crear(@Body() dto: CrearZonaDto) {
-    return this.zonas.crear(dto);
-  }
-
-  @Patch(':id')
-  @Roles(...ESCRITURA)
-  actualizar(@Param('id') id: string, @Body() dto: ActualizarZonaDto) {
-    return this.zonas.actualizar(id, dto);
   }
 }

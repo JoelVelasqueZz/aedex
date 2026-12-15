@@ -1,70 +1,10 @@
-import {
-  BadRequestException,
-  Body,
-  ConflictException,
-  Controller,
-  Get,
-  Injectable,
-  NotFoundException,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { DataSource, QueryRunner } from 'typeorm';
-import { ESCRITURA, LECTURA, Roles } from '../auth/roles';
 import { enTransaccion, filas } from '../db';
 import { EventosService } from '../eventos/eventos.service';
-import { EsPunto, Punto, aTexto } from '../geo';
-
-export const TIPOS = ['OVITRAMPA', 'PUNTO_CRITICO', 'VIVIENDA'];
-export const ESTADOS = ['ACTIVO', 'INACTIVO', 'RETIRADO'];
-
-export class CrearObjetoDto {
-  @IsIn(TIPOS)
-  tipo: string;
-
-  @IsString() @Length(1, 120)
-  nombre: string;
-
-  @EsPunto()
-  ubicacion: Punto;
-
-  /** Si falta, se toma la zona que contiene la ubicación. */
-  @IsOptional() @IsString()
-  zona_id?: string;
-
-  @IsOptional() @IsIn(ESTADOS)
-  estado?: string;
-}
-
-export class ActualizarObjetoDto {
-  @IsOptional() @IsString() @Length(1, 120)
-  nombre?: string;
-
-  @IsOptional() @EsPunto()
-  ubicacion?: Punto;
-
-  @IsOptional() @IsString()
-  zona_id?: string;
-
-  @IsOptional() @IsIn(ESTADOS)
-  estado?: string;
-}
-
-export class FiltrosObjetoDto {
-  @IsOptional() @IsString()
-  zona_id?: string;
-
-  @IsOptional() @IsIn(TIPOS)
-  tipo?: string;
-
-  @IsOptional() @IsIn(ESTADOS)
-  estado?: string;
-}
+import { aTexto } from '../geo';
+import { CrearObjetoDto, ActualizarObjetoDto, FiltrosObjetoDto } from './objetos.dto';
 
 export const COLUMNAS_OBJETO =
   'id, tipo, nombre, zona_id, estado, ST_AsGeoJSON(ubicacion)::json AS ubicacion, creado_en, actualizado_en';
@@ -158,34 +98,5 @@ export class ObjetosService {
     );
     if (!r) throw new BadRequestException('La ubicación no cae en ninguna zona registrada');
     return r.id;
-  }
-}
-
-@Controller('api/objetos')
-@Roles(...LECTURA)
-export class ObjetosController {
-  constructor(private readonly objetos: ObjetosService) {}
-
-  @Get()
-  listar(@Query() filtros: FiltrosObjetoDto) {
-    return this.objetos.listar(filtros);
-  }
-
-  @Get(':id')
-  obtener(@Param('id', ParseUUIDPipe) id: string) {
-    return this.objetos.obtener(id);
-  }
-
-  @Post()
-  @Roles(...ESCRITURA)
-  crear(@Body() dto: CrearObjetoDto) {
-    return this.objetos.crear(dto);
-  }
-
-  /** Para "borrar" un objeto se pasa a estado RETIRADO. */
-  @Patch(':id')
-  @Roles(...ESCRITURA)
-  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarObjetoDto) {
-    return this.objetos.actualizar(id, dto);
   }
 }
