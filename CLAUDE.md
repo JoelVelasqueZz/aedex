@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `services/auth-service` (Fase 1), `services/tag-service` (Fase 2, paso 1), `services/inspection-service`, `services/notification-service`, el gateway `services/api-gateway`, el panel web `apps/web` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+
+[docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
@@ -18,21 +20,21 @@ PowerShell, desde la raíz. El host no tiene JDK 21 ni Maven: compilar y probar 
 docker compose up -d --build            # levantar todo (requiere .env)
 docker compose logs -f auth-service
 # pruebas de auth-service; una sola: añadir -Dtest=Clase o -Dtest=Clase#metodo
-docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
+docker run --rm -v "${PWD}/servicios/ms1-auth:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
 # pruebas de tag-service; una sola: cambiar npm test por npx jest <archivo> o npx jest -t "nombre"
-docker run --rm -v "${PWD}/services/tag-service:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+docker run --rm -v "${PWD}/servicios/ms2-etiquetas:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # pruebas de inspection-service (igual que tag-service, con su propio volumen de node_modules)
-docker run --rm -v "${PWD}/services/inspection-service:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+docker run --rm -v "${PWD}/servicios/ms3-inspecciones:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # app móvil: pruebas (Vitest y node:test del proxy) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
-docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
 # app móvil en el navegador (http://localhost:8100), con el Node del equipo
-cd apps/mobile; npm install; npx ionic serve
+cd movil; npm install; npx ionic serve
 # copiar la web al proyecto Android (desde la raíz; antes, ng build)
-docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
 # panel web: desarrollo (http://127.0.0.1:4200, con el Node del equipo; requiere el stack levantado)
-cd apps/web; npm install; npm start
+cd web; npm install; npm start
 # panel web: pruebas (node:test de diseño y proxy, y Angular) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
-cd apps/web; npm test; npx ng build
+cd web; npm test; npx ng build
 # panel web en nginx (http://127.0.0.1:8088)
 docker compose up -d --build panel-web
 # sembrar la geobase simulada (base vectortrack_geolab; idempotente)
@@ -74,7 +76,7 @@ Reglas que atraviesan todos los servicios:
 
 ## App móvil
 
-`apps/mobile` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](apps/mobile/README.md).
+`movil` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](movil/README.md).
 
 - En el navegador las rutas `/api/*` son relativas y las resuelve `proxy.conf.js` (auth-service no tiene CORS); en Android van a URL absolutas con `CapacitorHttp`. El proxy **no reenvía cookies**: `localhost` las comparte entre puertos y Tomcat rechaza con 400 las cabeceras de más de 8 KB.
 - El marco de teléfono del final de `src/global.scss` es solo para navegadores de escritorio (`html.plt-desktop`). Con él, los desplegables van como `action-sheet`: un `popover` sale descolocado.
@@ -82,7 +84,7 @@ Reglas que atraviesan todos los servicios:
 
 ## Panel web
 
-`apps/web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](apps/web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
+`web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
 
 - Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.

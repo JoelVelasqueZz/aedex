@@ -1,0 +1,179 @@
+# App de campo (Ionic + Angular + Capacitor)
+
+El técnico inicia sesión, ve las trampas de su ruta, lee la etiqueta (QR, o a mano como último recurso), registra la inspección con foto y GPS, y la app la envía a inspection-service. Sin señal queda en el teléfono y se envía al volver la conexión.
+
+No va en docker-compose. Necesita el backend arriba (`docker compose up -d --build` en la raíz) y un usuario `TECNICO`, `SUPERVISOR` o `ADMIN`. Para datos de demostración: `powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1` (el usuario de prueba está en ese script).
+
+## Correr en el navegador
+
+El servidor de desarrollo queda en `http://localhost:8100` y reenvía `/api/*` a los servicios (`proxy.conf.js`).
+
+### Con el Node del equipo
+
+Requiere Node 22.22.3 o superior (o 24.15+); la CLI de Capacitor (`npx cap …`) exige además Node 24. Desde `movil`:
+
+```powershell
+npm install
+```
+
+```powershell
+npx ionic serve
+```
+
+`npm start` hace lo mismo sin la CLI de Ionic.
+
+### Con Docker
+
+Desde la raíz:
+
+```powershell
+docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -e API_HOST=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npx ng serve --host 0.0.0.0 --poll 2000"
+```
+
+### Probarlo en el navegador
+
+1. Entrar con el técnico.
+2. «Escanear» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
+3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
+4. Guardar. Para probar sin señal: **Red → Sin conexión**, guardar, y volver a conectar.
+
+### Modo demostración (para presentar)
+
+1. «Perfil» → «Ajustes» → activar **Datos de demostración** y **Simular sin señal**.
+2. En «Hoy», inspeccionar `OV-D01` y `OV-D04`: quedan en la cola.
+3. En «Ajustes», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Pendientes».
+
+Las trampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
+
+En un navegador de escritorio la app se muestra dentro de un marco de teléfono (al final de `src/global.scss`); en el teléfono ocupa toda la pantalla.
+
+### Cookies de `localhost`
+
+El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
+
+### Usar el API gateway (opcional)
+
+Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../servicios/ms0-gateway/README.md):
+
+```powershell
+$env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
+```
+
+Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
+
+## Ajustes
+
+Se abre desde «Perfil» → «Ajustes». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
+
+| Ajuste | Qué hace |
+|---|---|
+| Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
+| Tamaño de texto | Normal o Grande; escala los tokens de tipografía de `theme/variables.scss` |
+| Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
+| Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
+| Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
+| Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
+| Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
+| Modo demostración | Datos simulados y «sin señal» simulado |
+| Acerca de | Versión (de `package.json`), licencias y política de privacidad provisional (`/privacidad`) |
+
+**Barra de estado en Android.** La barra superior de la app es verde azulado en los dos temas, así que los iconos van siempre claros. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
+
+El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
+
+## Pruebas
+
+Unitarias (Vitest + jsdom). Desde la raíz:
+
+```powershell
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+```
+
+## Compilar el APK con Android Studio
+
+La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sync`). Usa `minSdk 26` (Android 8), `compileSdk 37`, Android Gradle Plugin 9.4 y Java 21.
+
+1. **Instalar o actualizar Android Studio** a la última versión estable (<https://developer.android.com/studio>), que trae el JDK. En el primer arranque, completar el asistente para que descargue el SDK y aceptar sus licencias.
+2. **SDK Manager** (*Tools → SDK Manager*): instalar *Android 37* (SDK Platform), *Android SDK Build-Tools* y *Android SDK Platform-Tools*.
+3. **Preparar la web y sincronizar.** Gradle lee los plugins de `node_modules`, así que `npm install` en el equipo es obligatorio. Desde `movil`:
+
+   ```powershell
+   npm install
+   ```
+
+   ```powershell
+   npm run build
+   ```
+
+   Luego `cap sync`, que copia la web al proyecto Android. Con Node 24 o superior:
+
+   ```powershell
+   npx cap sync android
+   ```
+
+   Con Node 22 ese comando falla (`The Capacitor CLI requires NodeJS >=24.0.0`); hacerlo con Docker, desde `movil`:
+
+   ```powershell
+   docker run --rm -v "${PWD}:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx cap sync android"
+   ```
+
+4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `movil/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
+5. **Compilar**: menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
+6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### Instalarlo y conectarlo con el backend
+
+Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona) y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+
+En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+```
+
+```powershell
+& $adb install -r android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+```powershell
+& $adb reverse tcp:8081 tcp:8081
+```
+
+```powershell
+& $adb reverse tcp:8082 tcp:8082
+```
+
+```powershell
+& $adb reverse tcp:8083 tcp:8083
+```
+
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Pendientes → Sincronizar ahora».
+
+Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, modo demostración, ajustes, tema, permisos y borrado de datos |
+| `src/app/etiquetas` | `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
+| `src/app/inspeccion` | Validación del formulario, cámara, GPS y vibración |
+| `src/app/cola` | Cola en IndexedDB, sincronizador y estado que se muestra |
+| `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
+| `src/app/ruta` | Estado de cada trampa, progreso y filtros de «Hoy» |
+| `src/app/paginas` | Login, pestañas (Hoy, Escanear, Pendientes, Perfil), formulario, Ajustes y privacidad |
+
+Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
+
+## Limitaciones
+
+- En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
+- Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
+- Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
+- El token de sesión y la cola se guardan sin cifrar en el almacenamiento de la app.
+- La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
+- En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
+- La sincronización solo ocurre con la app abierta.
+- En el navegador no se distingue Wi-Fi de datos móviles: «Solo Wi-Fi» no tiene efecto.
+- La pantalla de arranque nativa de Android no sigue la apariencia elegida en Ajustes.
+- La política de privacidad es un borrador, no un texto legal revisado.

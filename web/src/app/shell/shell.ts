@@ -1,0 +1,120 @@
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
+import { CANTONES } from '../core/cantones';
+import { ContadorAlertas } from '../core/alertas';
+import { Alerta } from '../core/alertas-api';
+import { Canton } from '../core/canton';
+import { FlujoAlertas } from '../core/flujo-alertas';
+import { Sesion } from '../core/sesion';
+import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
+import { AvisoFlotante } from '../ui/aviso';
+import { ChipSeveridad } from '../ui/chip-severidad';
+import { Icono, NombreIcono } from '../ui/icono';
+import { Logo } from '../ui/logo';
+
+const TEMAS: Record<Apariencia, { nombre: string; icono: NombreIcono }> = {
+  sistema: { nombre: 'Sistema', icono: 'sistema' },
+  claro: { nombre: 'Claro', icono: 'sol' },
+  oscuro: { nombre: 'Oscuro', icono: 'luna' },
+};
+const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
+  { ruta: '/', texto: 'Resumen', icono: 'resumen' },
+  { ruta: '/mapa', texto: 'Mapa', icono: 'mapa' },
+  { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
+  { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },
+];
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoFlotante, ChipSeveridad, Icono, Logo],
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+  host: { '(document:click)': 'clicFuera($event)' },
+})
+export class Shell {
+  protected readonly sesion = inject(Sesion);
+  protected readonly tema = inject(Tema);
+  protected readonly canton = inject(Canton);
+  protected readonly alertas = inject(ContadorAlertas);
+  private readonly router = inject(Router);
+  private readonly zonaUsuario = viewChild.required<ElementRef<HTMLElement>>('zonaUsuario');
+  private readonly botonUsuario = viewChild.required<ElementRef<HTMLButtonElement>>('botonUsuario');
+  private readonly zonaCanton = viewChild.required<ElementRef<HTMLElement>>('zonaCanton');
+  private readonly botonCanton = viewChild.required<ElementRef<HTMLButtonElement>>('botonCanton');
+
+  protected readonly plegado = signal(false);
+  protected readonly menu = signal(false);
+  protected readonly menuCanton = signal(false);
+  protected readonly pestanas = PESTANAS;
+  protected readonly cantones = CANTONES;
+  protected readonly temaActual = computed(() => TEMAS[this.tema.apariencia()]);
+  private readonly siguiente = computed(() => APARIENCIAS[(APARIENCIAS.indexOf(this.tema.apariencia()) + 1) % APARIENCIAS.length]);
+  protected readonly avisoTema = computed(() => `Tema: ${this.temaActual().nombre}. Cambiar a ${TEMAS[this.siguiente()].nombre}`);
+
+  protected readonly admin = computed(() => this.sesion.usuario()?.rol === 'ADMIN');
+  protected readonly rol = computed(() => (this.admin() ? 'Administración' : 'Supervisión'));
+  protected readonly inicial = computed(() => this.sesion.usuario()?.email.charAt(0).toUpperCase() || '?');
+
+  constructor() {
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => {
+        this.plegado.set(false);
+        this.menu.set(false);
+        this.menuCanton.set(false);
+        void this.alertas.actualizar();
+      });
+    void this.alertas.actualizar();
+    const flujo = inject(FlujoAlertas);
+    flujo.conectar();
+    inject(DestroyRef).onDestroy(() => {
+      flujo.cerrar();
+      this.alertas.olvidar();
+    });
+  }
+
+  protected verAlerta(a: Alerta): void {
+    this.alertas.porAbrir.set(a);
+    this.alertas.descartarAviso();
+    void this.router.navigateByUrl('/alertas');
+  }
+
+  protected rotarTema(): void {
+    this.tema.elegir(this.siguiente());
+  }
+
+  protected elegirCanton(id: string): void {
+    this.canton.elegir(id);
+    this.cerrarCanton();
+  }
+
+  protected cerrarCanton(): void {
+    if (!this.menuCanton()) return;
+    this.menuCanton.set(false);
+    this.botonCanton().nativeElement.focus();
+  }
+
+  protected saltar(e: Event, destino: HTMLElement): void {
+    e.preventDefault(); // con <base href="/"> el ancla llevaría a la raíz
+    destino.focus();
+  }
+
+  protected cerrarMenu(): void {
+    if (!this.menu()) return;
+    this.menu.set(false);
+    this.botonUsuario().nativeElement.focus();
+  }
+
+  protected clicFuera(e: Event): void {
+    const fuera = (zona: ElementRef<HTMLElement>) => !zona.nativeElement.contains(e.target as Node);
+    if (this.menu() && fuera(this.zonaUsuario())) this.menu.set(false);
+    if (this.menuCanton() && fuera(this.zonaCanton())) this.menuCanton.set(false);
+  }
+
+  protected salir(): void {
+    this.sesion.usar(null);
+    void this.router.navigateByUrl('/login');
+  }
+}
