@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `services/auth-service` (Fase 1), `services/tag-service` (Fase 2, paso 1), `services/inspection-service`, `services/notification-service`, el gateway `services/api-gateway`, el panel web `apps/web` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
+[docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
+
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) es la fuente de las decisiones (parte del PDF que está en `docs/`; donde difieran, manda el Markdown). No cambiar decisiones de diseño sin que el usuario lo pida. Allí están los esquemas, índices, pipelines, claves de Redis y el orden de construcción por fases; consultarlo antes de implementar algo.
 
 En la materia de bases de datos no estructuradas, MongoDB y Redis son el núcleo de los datos y cada característica NoSQL debe dejar una evidencia entregable (sección 7).
