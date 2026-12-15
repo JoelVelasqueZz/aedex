@@ -4,6 +4,42 @@ Estado: **APLICADO en la rama `ordenar-estructura`** (2026-12-15): niveles 0 y 1
 
 Objetivo: que el repositorio sea más fácil de leer **sin cambiar la funcionalidad** ni las decisiones de [ARQUITECTURA.md](ARQUITECTURA.md). Cada cambio se hace con `git mv` (conserva el historial) y se verifica con las pruebas y la compilación de su proyecto.
 
+## 0. Convención de nombres vigente (2026-12-15)
+
+Esta sección **reemplaza** lo que más abajo se decía sobre no renombrar carpetas (sección 3, punto 1, y nivel 3 de la sección 4): el dueño del proyecto decidió aplicar una convención de nombres única. El resto del documento conserva el texto de la auditoría original, por eso menciona `apps/` y `services/`.
+
+**Carpetas de primer nivel (después de los tres commits de renombrado):**
+
+| Carpeta | Contenido |
+|---|---|
+| `servicios/` | Un microservicio por carpeta, con el patrón `ms{N}-{tema}` |
+| `web/` | Panel web (Angular + Leaflet) |
+| `movil/` | App de campo (Ionic + Capacitor) |
+| `infra/`, `scripts/`, `docs/` | Sin cambios |
+
+**Microservicios** (la carpeta cambia; el nombre del servicio en Compose, el host de la red, la imagen, el artefacto Maven/npm y las variables de entorno **no cambian**):
+
+| Carpeta | Servicio (Compose / host) | Estado |
+|---|---|---|
+| `servicios/ms0-gateway` | `api-gateway` | hecho |
+| `servicios/ms1-auth` | `auth-service` | hecho |
+| `servicios/ms2-etiquetas` | `tag-service` | hecho |
+| `servicios/ms3-inspecciones` | `inspection-service` | hecho |
+| `servicios/ms4-notificaciones` | `notification-service` | hecho |
+| `servicios/ms5-epi` | `epi-service` | reservado, no existe todavía |
+| `servicios/ms6-datos` | (sin definir) | reservado, no existe todavía |
+| `servicios/ms7-ml` | `ml-service` | reservado, no existe todavía |
+
+**Regla de nombres:**
+
+1. Español para los conceptos del dominio y para las carpetas propias del proyecto (`servicios`, `web`, `movil`, `inspecciones`, `etiquetas`, `notificaciones`...).
+2. Se mantienen los nombres que exigen las herramientas: `docker-compose.yml`, `README.md`, `CLAUDE.md`, `.env`, `Dockerfile`, `package.json`, `pom.xml`, `src/`.
+3. Se mantienen los términos técnicos estándar: `core`, `ui`, `shell`, `dto`, `service`, `controller`, `testing`.
+4. Un servicio nuevo toma el siguiente número libre o uno de los reservados.
+5. Un renombrado de carpeta no cambia nombres de servicio de Compose, imágenes, redes, variables de entorno, paquetes Java ni nombres de paquetes npm.
+
+**Aviso a los colaboradores:** renombrar carpetas es el cambio que más conflictos produce. Git detecta los renombrados, pero una rama que ya edite archivos de `services/`, `apps/web` o `apps/mobile` tendrá conflictos al fusionar. Conviene fusionar `ordenar-estructura` primero y crear las ramas nuevas desde el `main` resultante. Además, `.claude/launch.json` no se versiona (está ignorado): cada quien debe cambiar `apps/mobile` por `movil` y `apps/web` por `web` en el suyo.
+
 ## 1. Cómo se organizan estos proyectos (investigación)
 
 Resumen de lo que dicen las fuentes y qué se concluye para este repositorio.
@@ -43,7 +79,7 @@ Nota sobre las fuentes: casi todo salvo la referencia de Spring Boot y la guía 
 
 ## 3. Convención elegida
 
-1. **Se conservan** `apps/`, `services/{nombre}-service`, `infra/`, `scripts/`, `docs/`. No se añaden prefijos numerados.
+1. *(Reemplazado por la sección 0.)* **Se conservaban** `apps/`, `services/{nombre}-service`, `infra/`, `scripts/`, `docs/`. No se añaden prefijos numerados.
    *Por qué:* ninguna fuente los usa; el sufijo `-service` ya cumple lo que piden las fuentes (nombre estable y predecible). Un prefijo `ms1-` obligaría a tocar compose, Dockerfiles, comandos de prueba, documentación y todas las ramas de los colaboradores, a cambio de un beneficio solo estético. Si se quiere orden en el explorador de archivos, ya queda alfabético y por tipo (`api-gateway`, `auth-service`, ...).
 2. **Java (auth-service):** paquete raíz con la clase `AuthServiceApplication`, y subpaquetes **por funcionalidad** con las capas implícitas por nombre de clase (híbrido ligero; son pocas clases, no hace falta `controller/service/repository`).
 3. **NestJS:** carpeta por funcionalidad con archivos `*.controller.ts`, `*.service.ts`, `*.dto.ts` (y `*.module.ts` si hay varios). Lo transversal queda en `src/` sin carpeta extra mientras sean pocos archivos.
@@ -91,8 +127,8 @@ Se recomiendan, pero se pueden aprobar uno por uno.
 
 | Cambio | Por qué no |
 |---|---|
-| Renombrar servicios con prefijo numérico (`ms1-auth`, `ms2-tag`...) o quitar `-service` | Toca `docker-compose.yml` (6 `build:`), los comandos de prueba de `CLAUDE.md`, `.claude/launch.json`, README, `docs/`, `scripts/demo-inspeccion.ps1` y rompe cualquier rama de los colaboradores. Beneficio: solo orden visual. |
-| Mover `apps/` y `services/` a otra jerarquía (`backend/`, `frontend/`) | Mismo coste que arriba, sin que las fuentes lo exijan. |
+| *(Reemplazado por la sección 0.)* Renombrar servicios con prefijo numérico (`ms1-auth`, `ms2-tag`...) o quitar `-service` | Toca `docker-compose.yml` (6 `build:`), los comandos de prueba de `CLAUDE.md`, `.claude/launch.json`, README, `docs/`, `scripts/demo-inspeccion.ps1` y rompe cualquier rama de los colaboradores. Beneficio: solo orden visual. |
+| *(Reemplazado por la sección 0.)* Mover `apps/` y `services/` a otra jerarquía (`backend/`, `frontend/`) | Mismo coste que arriba, sin que las fuentes lo exijan. |
 | Compartir la carpeta `auth/` de los tres servicios Nest en una librería común (`libs/`) | Cambia una decisión de diseño (cada servicio es dueño de su código) y los Dockerfiles (el contexto de build sería la raíz). |
 | Reubicar los archivos sueltos de la raíz de `src/` en cada servicio Nest (`db.ts`, `geo.ts`, `redis.ts`...) | Muchos imports en cada servicio para un beneficio pequeño: son 1-3 archivos por servicio. |
 | Mover las pruebas de ejemplo de `android/` de `com.getcapacitor.myapp` a `ec.vectortrack.campo` | No se puede compilar ni probar aquí (no hay JDK ni APK compilado); riesgo de dejar el proyecto Android sin compilar. Se anota como pendiente para cuando se compile el APK. |
@@ -104,7 +140,7 @@ Se recomiendan, pero se pueden aprobar uno por uno.
 - Recomendación: hacer esto **ahora, antes de que los colaboradores abran sus ramas**, fusionar la rama `ordenar-estructura` en `main` en una sola vez y avisarles de que creen sus ramas desde el `main` resultante. Así el riesgo de conflictos es mínimo. Si ya hay ramas abiertas, conviene dejar fuera 2.1-2.3 (los que tocan más archivos).
 - El nivel 3 es justo lo que más conflictos causaría; por eso no se propone.
 
-## 6. Mapa del repositorio (después de aplicar los niveles 0 y 1)
+## 6. Mapa del repositorio (después de aplicar los niveles 0 y 1; con los nombres anteriores, ver sección 0 para los vigentes)
 
 ```
 VectorTrack El Oro/
@@ -146,4 +182,4 @@ Orden: 0.1 → 1.1 → 1.2 → 1.3 → 1.4 → (2.1 → 2.2 → 2.3 si se aprueb
 
 1. ¿Apruebas los niveles 0 y 1? (recomendado)
 2. ¿Qué cambios del nivel 2 quieres: 2.1, 2.2, 2.3, todos o ninguno?
-3. ¿Confirmas que no se renombran las carpetas de servicio (nivel 3)?
+3. ¿Confirmas que no se renombran las carpetas de servicio (nivel 3)? *(Respuesta inicial: sí. Reemplazada después por la sección 0.)*

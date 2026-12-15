@@ -1,4 +1,4 @@
-// Copia fija de la geobase SIMULADA (services/inspection-service/src/geolab/datos.ts) para la
+// Copia fija de la geobase SIMULADA (servicios/ms3-inspecciones/src/geolab/datos.ts) para la
 // portada del login, donde todavía no hay sesión. test/portada.test.mjs comprueba que coincida.
 export const BARRIOS_PORTADA: { nombre: string; ovitrampas: number; focos: number; anillo: [number, number][] }[] = [
   { nombre: 'Centro', ovitrampas: 7, focos: 5,

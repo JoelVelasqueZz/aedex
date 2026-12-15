@@ -108,7 +108,7 @@ services:
       postgres: { condition: service_healthy }
 
   auth-service:
-    build: ./services/auth-service
+    build: ./servicios/ms1-auth
     container_name: auth-service
     restart: unless-stopped
     environment:
@@ -132,7 +132,7 @@ services:
       start_period: 30s
 
   tag-service:
-    build: ./services/tag-service
+    build: ./servicios/ms2-etiquetas
     container_name: tag-service
     restart: unless-stopped
     environment:
@@ -161,7 +161,7 @@ services:
 
   # La base inspection_db es solo de este servicio (rs0 no tiene autenticación)
   inspection-service:
-    build: ./services/inspection-service
+    build: ./servicios/ms3-inspecciones
     container_name: inspection-service
     restart: unless-stopped
     environment:
@@ -190,7 +190,7 @@ services:
 
   # La base notification_db es solo de este servicio
   notification-service:
-    build: ./services/notification-service
+    build: ./servicios/ms4-notificaciones
     container_name: notification-service
     restart: unless-stopped
     environment:
@@ -217,7 +217,7 @@ services:
 
   # Puerta de entrada. No depende de que los servicios estén sanos: si uno cae, responde 503.
   api-gateway:
-    build: ./services/api-gateway
+    build: ./servicios/ms0-gateway
     container_name: api-gateway
     restart: unless-stopped
     environment:

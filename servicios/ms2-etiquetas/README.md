@@ -43,7 +43,7 @@ Ver [.env.example](../../.env.example): `TAG_DB_*`, `JWT_SECRET`, `REDIS_PASSWOR
 Desde la raíz del repositorio, en PowerShell. Usa Postgres y Redis reales con Testcontainers; no necesita Node instalado:
 
 ```powershell
-docker run --rm -v "${PWD}/services/tag-service:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+docker run --rm -v "${PWD}/servicios/ms2-etiquetas:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 ```
 
 Una sola prueba: cambiar `npm test` por `npx jest src/etiquetas/firma.service.spec.ts` o `npx jest -t "flujo completo"`.

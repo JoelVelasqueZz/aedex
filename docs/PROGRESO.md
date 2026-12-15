@@ -39,7 +39,7 @@ Hechos H1 (tema Sistema/Claro/Oscuro aplicado antes del primer pintado), H2 (pan
 
 ## Fase 3b: geobase con MongoDB (datos simulados)
 
-Se hizo después de la 3d. Base aparte `vectortrack_geolab`; detalle en el [README de inspection-service](../services/inspection-service/README.md#geobase-datos-simulados) y evidencia en [evidencias/geobase.md](evidencias/geobase.md).
+Se hizo después de la 3d. Base aparte `vectortrack_geolab`; detalle en el [README de inspection-service](../servicios/ms3-inspecciones/README.md#geobase-datos-simulados) y evidencia en [evidencias/geobase.md](evidencias/geobase.md).
 
 Hechos H1 (colecciones con `$jsonSchema` y siembra reproducible), H2 (índices 2dsphere y consultas), H3 (`explain` sin y con índice), H4 (`/api/geolab/…` y GeoJSON) y H5 (pruebas). inspection-service: 62 pruebas (38 anteriores y 24 nuevas).
 

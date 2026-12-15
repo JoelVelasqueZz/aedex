@@ -20,7 +20,7 @@ Ver [.env.example](../../.env.example): `AUTH_DB_*`, `JWT_SECRET` (mínimo 32 by
 Desde la raíz del repositorio, en PowerShell. No necesita JDK ni Maven instalados:
 
 ```powershell
-docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
+docker run --rm -v "${PWD}/servicios/ms1-auth:/app" -v vectortrack-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app maven:3.9-eclipse-temurin-21 mvn -B test
 ```
 
 Para una sola prueba, añadir al final `-Dtest=JwtServiceTest` o `-Dtest=AuthFlowTest#registroLoginYPerfil`.

@@ -91,7 +91,7 @@ Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evide
 Desde la raíz, en PowerShell (usa Testcontainers, no toca los datos reales):
 
 ```powershell
-docker run --rm -v "${PWD}/services/inspection-service:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+docker run --rm -v "${PWD}/servicios/ms3-inspecciones:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 ```
 
 Recorrido completo contra el stack levantado (crea datos de demostración):

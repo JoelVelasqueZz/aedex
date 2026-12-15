@@ -53,7 +53,7 @@ El navegador comparte las cookies de `localhost` entre todos los puertos, así q
 
 ### Usar el API gateway (opcional)
 
-Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../../services/api-gateway/README.md):
+Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../../servicios/ms0-gateway/README.md):
 
 ```powershell
 $env:API_GATEWAY = "http://localhost:8080"; npx ionic serve

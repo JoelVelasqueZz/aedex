@@ -62,7 +62,7 @@ docker compose start redis
 ## Probar
 
 ```powershell
-docker run --rm -v "${PWD}/services/api-gateway:/app" -v vectortrack-gateway-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+docker run --rm -v "${PWD}/servicios/ms0-gateway:/app" -v vectortrack-gateway-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 ```
 
 ```powershell
