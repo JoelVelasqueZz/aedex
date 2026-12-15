@@ -1,5 +1,8 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.seguridad.SecurityConfig;
+import ec.vectortrack.auth.usuario.Rol;
+import ec.vectortrack.auth.usuario.Usuario;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import javax.crypto.SecretKey;

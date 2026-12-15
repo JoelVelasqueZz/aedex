@@ -1,5 +1,6 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.usuario.Usuario;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.beans.factory.annotation.Value;

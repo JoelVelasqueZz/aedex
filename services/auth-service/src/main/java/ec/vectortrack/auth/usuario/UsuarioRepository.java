@@ -1,4 +1,4 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.usuario;
 
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

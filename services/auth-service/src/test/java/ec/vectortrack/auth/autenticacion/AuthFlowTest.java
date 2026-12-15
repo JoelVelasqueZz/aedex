@@ -1,4 +1,4 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;

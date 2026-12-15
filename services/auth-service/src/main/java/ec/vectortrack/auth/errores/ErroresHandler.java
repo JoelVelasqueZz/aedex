@@ -1,4 +1,4 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.errores;
 
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;

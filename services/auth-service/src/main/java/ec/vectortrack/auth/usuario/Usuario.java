@@ -1,4 +1,4 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.usuario;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

@@ -1,5 +1,7 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.usuario.Rol;
+import ec.vectortrack.auth.usuario.Usuario;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

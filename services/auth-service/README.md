@@ -25,4 +25,8 @@ docker run --rm -v "${PWD}/services/auth-service:/app" -v vectortrack-m2:/root/.
 
 Para una sola prueba, añadir al final `-Dtest=JwtServiceTest` o `-Dtest=AuthFlowTest#registroLoginYPerfil`.
 
+## Paquetes
+
+Bajo `ec.vectortrack.auth`: `AuthServiceApplication` (raíz), `usuario` (entidad, rol y repositorio), `autenticacion` (controlador, servicio, JWT, DTO y creación del administrador inicial), `seguridad` (configuración de Spring Security y claves JWT) y `errores` (manejo de errores). Las pruebas siguen el mismo paquete.
+
 Pendiente para fases siguientes: refresh tokens y sesiones en Redis.

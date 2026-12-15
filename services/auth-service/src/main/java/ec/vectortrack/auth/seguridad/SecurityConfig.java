@@ -1,4 +1,4 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.seguridad;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
@@ -47,7 +47,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecretKey jwtKey(@Value("${app.jwt.secret}") String secret) {
+    public SecretKey jwtKey(@Value("${app.jwt.secret}") String secret) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
             throw new IllegalStateException("JWT_SECRET debe tener al menos 32 bytes");
@@ -56,12 +56,12 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtEncoder jwtEncoder(SecretKey jwtKey) {
+    public JwtEncoder jwtEncoder(SecretKey jwtKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtKey));
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey) {
+    public JwtDecoder jwtDecoder(SecretKey jwtKey) {
         return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
     }
 

@@ -1,5 +1,8 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.usuario.Rol;
+import ec.vectortrack.auth.usuario.Usuario;
+import ec.vectortrack.auth.usuario.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -61,7 +64,7 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
     }
 
-    static String normalizar(String email) {
+    public static String normalizar(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 

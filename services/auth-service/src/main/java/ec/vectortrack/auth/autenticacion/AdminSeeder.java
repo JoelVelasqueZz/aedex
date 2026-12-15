@@ -1,5 +1,7 @@
-package ec.vectortrack.auth;
+package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.usuario.Rol;
+import ec.vectortrack.auth.usuario.UsuarioRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
