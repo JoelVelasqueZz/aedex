@@ -4,7 +4,11 @@ Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y
 
 ## Estado
 
-Bases de datos en docker-compose, [auth-service](services/auth-service/README.md) (Fase 1) y [tag-service](services/tag-service/README.md) (Fase 2, paso 1).
+Hechos: bases de datos en docker-compose, [auth-service](services/auth-service/README.md), [tag-service](services/tag-service/README.md), [inspection-service](services/inspection-service/README.md), [notification-service](services/notification-service/README.md), [api-gateway](services/api-gateway/README.md), el [panel web](apps/web/README.md) y la [app de campo](apps/mobile/README.md). Faltan `epi-service` y `ml-service`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
+
+## Estructura
+
+`apps/` (clientes), `services/` (un microservicio por carpeta, con el patrón `{nombre}-service`), `infra/`, `scripts/` y `docs/`. El mapa de carpetas y los criterios de orden están en [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md).
 
 ## Cómo levantarlo
 
@@ -16,8 +20,13 @@ docker compose up -d --build
 
 | Servicio | Desde Windows |
 |---|---|
+| api-gateway (entrada única) | `http://localhost:8080` |
 | auth-service | `http://localhost:8081` |
 | tag-service | `http://localhost:8082` |
+| inspection-service | `http://localhost:8083` |
+| notification-service | `http://localhost:8084` |
+| Panel web (nginx) | `http://localhost:8088` (en desarrollo, 4200) |
+| App móvil (en desarrollo) | `http://localhost:8100` |
 | PostgreSQL + PostGIS | `localhost:5433` |
 | Redis | `localhost:6380` |
 | MongoDB (replica set `rs0`) | `localhost:27018`, `27019`, `27020` |
@@ -43,6 +52,8 @@ git config core.hooksPath .githooks
 ## Documentación
 
 - [Arquitectura](docs/ARQUITECTURA.md)
+- [Estructura del repositorio](docs/ESTRUCTURA.md)
+- [Progreso](docs/PROGRESO.md)
 - [Documento original (PDF)](<docs/Arquitectura VectorTrack con NoSQL.pdf>)
 
 ## Configuración
