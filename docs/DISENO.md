@@ -1,6 +1,6 @@
 # Diseño del panel web
 
-Criterios de `apps/web`. Los valores viven en un solo archivo, [tokens.css](../apps/web/src/tokens.css), y `apps/web/test/diseno.test.mjs` comprueba las reglas que se pueden automatizar.
+Criterios de `web`. Los valores viven en un solo archivo, [tokens.css](../web/src/tokens.css), y `web/test/diseno.test.mjs` comprueba las reglas que se pueden automatizar.
 
 ## Escala de letra
 

@@ -4,14 +4,14 @@ Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administraci�
 
 Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Ajustes y alta de usuarios (solo ADMIN).
 
-Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../../docs/DISENO.md).
+Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../docs/DISENO.md).
 
 ## Ejecutar
 
 Requiere el stack levantado (`docker compose up -d --build`).
 
 ```powershell
-cd apps/web; npm install; npm start          # desarrollo: http://127.0.0.1:4200
+cd web; npm install; npm start          # desarrollo: http://127.0.0.1:4200
 docker compose up -d --build panel-web       # nginx: http://127.0.0.1:8088
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1   # cuentas y datos de demostración
 docker compose exec inspection-service node dist/geolab/sembrar.js     # geobase simulada
@@ -32,7 +32,7 @@ El proxy no reenvía cookies. `ng serve` escucha solo en este equipo, no en la r
 ## Pruebas
 
 ```powershell
-cd apps/web; npm test; npx ng build
+cd web; npm test; npx ng build
 ```
 
 `npm test` corre primero las pruebas de `node:test` (reglas de diseño, proxy, portada del login y arranque de la apariencia) y luego las de Angular.
@@ -66,7 +66,7 @@ Trabaja sobre la geobase simulada de Machala; los demás cantones salen «sin da
 
 **«Con focos» no es «positiva».** En las alertas, una ovitrampa positiva es una inspección con huevos; en el mapa, «ovitrampas con focos» cuenta las de la geobase simulada con al menos un foco en el periodo.
 
-Mapa base, privacidad y exportación: [docs/MAPA.md](../../docs/MAPA.md).
+Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 
 ## Sesión y roles
 

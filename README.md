@@ -4,7 +4,7 @@ Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y
 
 ## Estado
 
-Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), el [panel web](apps/web/README.md) y la [app de campo](apps/mobile/README.md). Faltan `epi-service` y `ml-service`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
+Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), el [panel web](web/README.md) y la [app de campo](apps/mobile/README.md). Faltan `epi-service` y `ml-service`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
 
 ## Estructura
 

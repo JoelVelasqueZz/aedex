@@ -50,11 +50,11 @@ Hechos H1 (colecciones con `$jsonSchema` y siembra reproducible), H2 (índices 2
 
 ## Fase 4c (H4c): identidad visual del panel
 
-Solo `apps/web`. Un archivo de tokens con dos temas y escalas de letra y espacios ([DISENO.md](DISENO.md)), barra superior, mapa a pantalla completa con riel y un panel a la vez ([MAPA.md](MAPA.md)), Resumen semanal, login, Ajustes y componentes comunes. En desarrollo el panel llama a `/api` en su origen y `ng serve` lo reenvía al gateway.
+Solo `web`. Un archivo de tokens con dos temas y escalas de letra y espacios ([DISENO.md](DISENO.md)), barra superior, mapa a pantalla completa con riel y un panel a la vez ([MAPA.md](MAPA.md)), Resumen semanal, login, Ajustes y componentes comunes. En desarrollo el panel llama a `/api` en su origen y `ng serve` lo reenvía al gateway.
 
 ## Fase 4, H5: Alertas, Inspecciones, gráficos y Ajustes del panel
 
-Solo `apps/web`, sin cambios en los servicios ni dependencias nuevas. Alertas paginadas y en vivo por SSE (sustituye el sondeo de 60 s), Inspecciones con CSV, tres gráficos en el Resumen y perfil e importar/exportar preferencias en Ajustes. Detalle en el [README del panel](../apps/web/README.md). 221 pruebas de Angular y 19 de `node:test`.
+Solo `web`, sin cambios en los servicios ni dependencias nuevas. Alertas paginadas y en vivo por SSE (sustituye el sondeo de 60 s), Inspecciones con CSV, tres gráficos en el Resumen y perfil e importar/exportar preferencias en Ajustes. Detalle en el [README del panel](../web/README.md). 221 pruebas de Angular y 19 de `node:test`.
 
 Comprobado en el navegador contra el stack real: alerta en vivo en el contenedor nginx (8088), reconexión tras detener `notification-service` sin repetidas, `Authorization` y `Last-Event-ID` sin token en la URL, cierre del flujo al cerrar sesión, tabla a 800 px sin desbordar la página e importación de preferencias.
 

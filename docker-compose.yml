@@ -251,7 +251,7 @@ services:
 
   # Panel web en nginx; reenvía /api al gateway
   panel-web:
-    build: ./apps/web
+    build: ./web
     container_name: panel-web
     restart: unless-stopped
     environment:

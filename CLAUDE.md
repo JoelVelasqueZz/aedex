@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `apps/web` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
@@ -32,9 +32,9 @@ cd apps/mobile; npm install; npx ionic serve
 # copiar la web al proyecto Android (desde la raíz; antes, ng build)
 docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
 # panel web: desarrollo (http://127.0.0.1:4200, con el Node del equipo; requiere el stack levantado)
-cd apps/web; npm install; npm start
+cd web; npm install; npm start
 # panel web: pruebas (node:test de diseño y proxy, y Angular) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
-cd apps/web; npm test; npx ng build
+cd web; npm test; npx ng build
 # panel web en nginx (http://127.0.0.1:8088)
 docker compose up -d --build panel-web
 # sembrar la geobase simulada (base vectortrack_geolab; idempotente)
@@ -84,7 +84,7 @@ Reglas que atraviesan todos los servicios:
 
 ## Panel web
 
-`apps/web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](apps/web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
+`web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
 
 - Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.

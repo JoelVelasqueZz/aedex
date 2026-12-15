@@ -4,7 +4,7 @@ Lista de trabajo para quienes colaboran en el repositorio. Cada tarea es indepen
 
 ## Dónde va el proyecto
 
-- **Hecho:** docker-compose (MongoDB, Redis, PostgreSQL), `auth-service`, `tag-service`, `inspection-service`, `notification-service`, `api-gateway`, el panel web (`apps/web`) y la app de campo (`apps/mobile`).
+- **Hecho:** docker-compose (MongoDB, Redis, PostgreSQL), `auth-service`, `tag-service`, `inspection-service`, `notification-service`, `api-gateway`, el panel web (`web`) y la app de campo (`apps/mobile`).
 - **Falta:** `epi-service` (Java) y `ml-service` (Python), y que el APK use NFC de verdad (hoy solo existe la interfaz). También la fase 6 de la arquitectura: mediciones, observabilidad y CI.
 
 ## Cómo trabajar
@@ -18,14 +18,14 @@ Lista de trabajo para quienes colaboran en el repositorio. Cada tarea es indepen
 
 ## IamCris0: desarrollo de funciones
 
-Primero las del nivel A: se hacen **sin Docker, sin bases de datos y sin ejecutar ningún servicio**, solo con Node y pruebas automáticas. El panel se prueba con `cd apps/web; npm ci; npm test`.
+Primero las del nivel A: se hacen **sin Docker, sin bases de datos y sin ejecutar ningún servicio**, solo con Node y pruebas automáticas. El panel se prueba con `cd web; npm ci; npm test`.
 
 ### Nivel A: solo en local
 
-- [ ] **A1. Cerrar sesión por inactividad (panel web).** Tras N minutos sin actividad, avisar y cerrar la sesión; un diálogo permite seguir. Está en el [BACKLOG](BACKLOG.md) (extra 7). Archivos: `apps/web/src/app/core/sesion.ts` y el aviso de la barra (`shell/`). Pruebas con reloj simulado (`vi.useFakeTimers`), como las del aviso de vencimiento que ya existe. Hecho cuando: pruebas en verde y el tiempo es una constante fácil de cambiar.
-- [ ] **A2. Paleta de comandos Ctrl K (panel web).** Abre un buscador para ir a una pantalla (Resumen, Mapa, Inspecciones, Alertas, Ajustes), cambiar el tema o cerrar sesión; respeta el rol (Usuarios solo ADMIN). Está en el [BACKLOG](BACKLOG.md). Componente nuevo en `apps/web/src/app/ui/`, conectado en `shell/`. Debe usarse con teclado y con lector de pantalla (`role="dialog"`, foco atrapado, Escape cierra). Hecho cuando: pruebas en verde y se respetan las reglas de [DISENO.md](DISENO.md) (escala de espacios y letra, un solo acento).
+- [ ] **A1. Cerrar sesión por inactividad (panel web).** Tras N minutos sin actividad, avisar y cerrar la sesión; un diálogo permite seguir. Está en el [BACKLOG](BACKLOG.md) (extra 7). Archivos: `web/src/app/core/sesion.ts` y el aviso de la barra (`shell/`). Pruebas con reloj simulado (`vi.useFakeTimers`), como las del aviso de vencimiento que ya existe. Hecho cuando: pruebas en verde y el tiempo es una constante fácil de cambiar.
+- [ ] **A2. Paleta de comandos Ctrl K (panel web).** Abre un buscador para ir a una pantalla (Resumen, Mapa, Inspecciones, Alertas, Ajustes), cambiar el tema o cerrar sesión; respeta el rol (Usuarios solo ADMIN). Está en el [BACKLOG](BACKLOG.md). Componente nuevo en `web/src/app/ui/`, conectado en `shell/`. Debe usarse con teclado y con lector de pantalla (`role="dialog"`, foco atrapado, Escape cierra). Hecho cuando: pruebas en verde y se respetan las reglas de [DISENO.md](DISENO.md) (escala de espacios y letra, un solo acento).
 - [ ] **A3. Bloqueo con PIN (app móvil).** PIN de 4 a 6 dígitos que se pide al volver a abrir la app; guardar solo un hash (no el PIN) y bloquear tras varios intentos fallidos. Está en el [BACKLOG](BACKLOG.md) (extra 6; la huella queda para después). Archivos nuevos en `apps/mobile/src/app/core/` y una opción en la pantalla de Ajustes. Pruebas con Vitest. Hecho cuando: el PIN nunca aparece en el almacenamiento ni en registros, y hay pruebas de los intentos fallidos.
-- [ ] **A4. Pruebas faltantes.** Ver qué archivos de `apps/web` y `apps/mobile` tienen poca cobertura (por ejemplo, las páginas de la app móvil, que casi no tienen specs) y añadir pruebas sin cambiar el comportamiento. Es buena tarea para conocer el código.
+- [ ] **A4. Pruebas faltantes.** Ver qué archivos de `web` y `apps/mobile` tienen poca cobertura (por ejemplo, las páginas de la app móvil, que casi no tienen specs) y añadir pruebas sin cambiar el comportamiento. Es buena tarea para conocer el código.
 
 ### Nivel B: con el sistema completo en su equipo
 
