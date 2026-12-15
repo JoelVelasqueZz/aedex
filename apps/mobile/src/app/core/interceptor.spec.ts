@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { tokenDePrueba } from '../testing';
+import { tokenDePrueba } from '../testing/testing';
 import { sesionInterceptor } from './interceptor';
 import { Sesion } from './sesion';
 

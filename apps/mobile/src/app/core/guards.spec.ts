@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
-import { tokenDePrueba } from '../testing';
+import { tokenDePrueba } from '../testing/testing';
 import { rolGuard } from './guards';
 import { Sesion } from './sesion';
 

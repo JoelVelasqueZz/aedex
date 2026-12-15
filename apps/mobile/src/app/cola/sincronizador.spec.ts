@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
-import { tokenDePrueba } from '../testing';
+import { tokenDePrueba } from '../testing/testing';
 import { ApiInspecciones } from './api-inspecciones';
 import { ColaInspecciones, Pendiente } from './cola';
 import { Sincronizador } from './sincronizador';

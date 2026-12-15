@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { tokenDePrueba } from '../testing';
+import { tokenDePrueba } from '../testing/testing';
 import { Sesion, decodificarToken } from './sesion';
 
 describe('decodificarToken', () => {
