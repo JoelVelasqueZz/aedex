@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `apps/mobile` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
@@ -26,11 +26,11 @@ docker run --rm -v "${PWD}/servicios/ms2-etiquetas:/app" -v vectortrack-tag-node
 # pruebas de inspection-service (igual que tag-service, con su propio volumen de node_modules)
 docker run --rm -v "${PWD}/servicios/ms3-inspecciones:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # app móvil: pruebas (Vitest y node:test del proxy) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
-docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
 # app móvil en el navegador (http://localhost:8100), con el Node del equipo
-cd apps/mobile; npm install; npx ionic serve
+cd movil; npm install; npx ionic serve
 # copiar la web al proyecto Android (desde la raíz; antes, ng build)
-docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
 # panel web: desarrollo (http://127.0.0.1:4200, con el Node del equipo; requiere el stack levantado)
 cd web; npm install; npm start
 # panel web: pruebas (node:test de diseño y proxy, y Angular) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
@@ -76,7 +76,7 @@ Reglas que atraviesan todos los servicios:
 
 ## App móvil
 
-`apps/mobile` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](apps/mobile/README.md).
+`movil` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](movil/README.md).
 
 - En el navegador las rutas `/api/*` son relativas y las resuelve `proxy.conf.js` (auth-service no tiene CORS); en Android van a URL absolutas con `CapacitorHttp`. El proxy **no reenvía cookies**: `localhost` las comparte entre puertos y Tomcat rechaza con 400 las cabeceras de más de 8 KB.
 - El marco de teléfono del final de `src/global.scss` es solo para navegadores de escritorio (`html.plt-desktop`). Con él, los desplegables van como `action-sheet`: un `popover` sale descolocado.

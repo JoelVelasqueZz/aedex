@@ -1,6 +1,6 @@
 # Propuesta de orden de la estructura del repositorio
 
-Estado: **APLICADO en la rama `ordenar-estructura`** (2026-12-15): niveles 0 y 1, 2.1 y 2.2 (con la salvedad de más abajo). El 2.3 queda pospuesto a la fase 4b móvil y el nivel 3 descartado. Las secciones 1 a 5 conservan el texto de la propuesta original.
+Estado: **APLICADO en la rama `ordenar-estructura`** (2026-12-15): niveles 0 y 1, 2.1 y 2.2 (con la salvedad de más abajo). El 2.3 queda pospuesto a la fase 4b móvil. El nivel 3 se descartó al principio y después se reemplazó por la convención de nombres de la sección 0. Las secciones 1 a 5 conservan el texto de la propuesta original.
 
 Objetivo: que el repositorio sea más fácil de leer **sin cambiar la funcionalidad** ni las decisiones de [ARQUITECTURA.md](ARQUITECTURA.md). Cada cambio se hace con `git mv` (conserva el historial) y se verifica con las pruebas y la compilación de su proyecto.
 
@@ -171,6 +171,7 @@ VectorTrack El Oro/
 | 2.1 | `tag-service`: `zonas`, `objetos` y `etiquetas` partidos en `.dto.ts`, `.service.ts` y `.controller.ts` (el servicio conserva el historial del archivo original). Sin cambios de lógica ni de rutas. |
 | 2.2 | **Ajuste respecto a la propuesta:** `core/alertas*.ts` y `core/flujo-alertas.ts` **no se movieron**, porque al revisar los imports no son exclusivos de la pantalla Alertas: los usan el shell (contador), Resumen, Inspecciones y Ajustes. Sí se movió `config/` (cantones, portada) a `core/`, junto a `core/canton.ts`. |
 | 2.3 | Pospuesto a la fase 4b móvil. |
+| Renombrado (sección 0) | Tres commits con `git mv`: `services/` → `servicios/` con `ms0-gateway`…`ms4-notificaciones`; `apps/web` → `web/`; `apps/mobile` → `movil/` (desaparece `apps/`). Solo cambian carpetas y las rutas que las citan. |
 
 ## 8. Plan original de aplicación
 

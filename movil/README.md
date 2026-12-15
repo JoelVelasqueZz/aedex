@@ -10,7 +10,7 @@ El servidor de desarrollo queda en `http://localhost:8100` y reenvía `/api/*` a
 
 ### Con el Node del equipo
 
-Requiere Node 22.22.3 o superior (o 24.15+); la CLI de Capacitor (`npx cap …`) exige además Node 24. Desde `apps/mobile`:
+Requiere Node 22.22.3 o superior (o 24.15+); la CLI de Capacitor (`npx cap …`) exige además Node 24. Desde `movil`:
 
 ```powershell
 npm install
@@ -27,7 +27,7 @@ npx ionic serve
 Desde la raíz:
 
 ```powershell
-docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -e API_HOST=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npx ng serve --host 0.0.0.0 --poll 2000"
+docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -e API_HOST=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npx ng serve --host 0.0.0.0 --poll 2000"
 ```
 
 ### Probarlo en el navegador
@@ -53,7 +53,7 @@ El navegador comparte las cookies de `localhost` entre todos los puertos, así q
 
 ### Usar el API gateway (opcional)
 
-Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../../servicios/ms0-gateway/README.md):
+Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../servicios/ms0-gateway/README.md):
 
 ```powershell
 $env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
@@ -86,7 +86,7 @@ El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/m
 Unitarias (Vitest + jsdom). Desde la raíz:
 
 ```powershell
-docker run --rm -v "${PWD}/apps/mobile:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
 ```
 
 ## Compilar el APK con Android Studio
@@ -95,7 +95,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 1. **Instalar o actualizar Android Studio** a la última versión estable (<https://developer.android.com/studio>), que trae el JDK. En el primer arranque, completar el asistente para que descargue el SDK y aceptar sus licencias.
 2. **SDK Manager** (*Tools → SDK Manager*): instalar *Android 37* (SDK Platform), *Android SDK Build-Tools* y *Android SDK Platform-Tools*.
-3. **Preparar la web y sincronizar.** Gradle lee los plugins de `node_modules`, así que `npm install` en el equipo es obligatorio. Desde `apps/mobile`:
+3. **Preparar la web y sincronizar.** Gradle lee los plugins de `node_modules`, así que `npm install` en el equipo es obligatorio. Desde `movil`:
 
    ```powershell
    npm install
@@ -111,15 +111,15 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
    npx cap sync android
    ```
 
-   Con Node 22 ese comando falla (`The Capacitor CLI requires NodeJS >=24.0.0`); hacerlo con Docker, desde `apps/mobile`:
+   Con Node 22 ese comando falla (`The Capacitor CLI requires NodeJS >=24.0.0`); hacerlo con Docker, desde `movil`:
 
    ```powershell
    docker run --rm -v "${PWD}:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx cap sync android"
    ```
 
-4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `apps/mobile/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
+4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `movil/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
 5. **Compilar**: menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
-6. El APK queda en `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Instalarlo y conectarlo con el backend
 

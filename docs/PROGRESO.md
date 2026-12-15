@@ -26,7 +26,7 @@ Hechos H1 (tokens, Inter local, login), H2 (pestañas y Perfil), H3 (Hoy), H4 (l
 
 ## Fase 3d: Ajustes y detalles de la app móvil
 
-Hechos H1 (tema Sistema/Claro/Oscuro aplicado antes del primer pintado), H2 (pantalla Ajustes desde Perfil), H3 (pulidos de la 3c) y H4 (pruebas, mediciones y capturas). Sin cambios en los servicios, los contratos de API ni las dependencias. Detalle en el [README de la app](../apps/mobile/README.md#ajustes).
+Hechos H1 (tema Sistema/Claro/Oscuro aplicado antes del primer pintado), H2 (pantalla Ajustes desde Perfil), H3 (pulidos de la 3c) y H4 (pruebas, mediciones y capturas). Sin cambios en los servicios, los contratos de API ni las dependencias. Detalle en el [README de la app](../movil/README.md#ajustes).
 
 - El **modo demostración** pasó de Perfil a Perfil → Ajustes.
 - La tarjeta de error del formulario se actualiza al corregir los campos; los mensajes van en lenguaje claro y de «tú».
@@ -99,7 +99,7 @@ powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 ```
 
 ```powershell
-cd apps/mobile; npm install; npx ionic serve
+cd movil; npm install; npx ionic serve
 ```
 
 Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiqueta», pegar la URL que imprimió, poner la ubicación `-3.2581, -79.9554` en las herramientas del navegador, añadir foto y guardar.
@@ -107,7 +107,7 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 ## Limitaciones conocidas
 
 - El token de sesión (y la cola de inspecciones) se guardan sin cifrar en el dispositivo.
-- La CLI de Capacitor 9 requiere Node 24; con Node 22 `cap sync` se hace con Docker (ver `apps/mobile/README.md`).
+- La CLI de Capacitor 9 requiere Node 24; con Node 22 `cap sync` se hace con Docker (ver `movil/README.md`).
 - En Android el mensaje de permiso de ubicación denegado puede llegar en inglés.
 - NFC solo tiene la interfaz; no hay plugin conectado.
 - La ruta del día son todas las trampas activas, filtradas por zona: no hay asignación por técnico (`ruta:{tecnicoId}:{fecha}` de Redis no está implementada).
