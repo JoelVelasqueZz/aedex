@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { CANTONES } from '../config/cantones';
+import { CANTONES } from './cantones';
 import { Preferencias } from './preferencias';
 
 const buscar = (id: string) => CANTONES.find((c) => c.id === id) ?? CANTONES[0];

@@ -1,6 +1,6 @@
 /** Todo lo que toca Leaflet: paneles, teselas y capas del mapa. */
 import L from 'leaflet';
-import { LIMITES_EL_ORO } from '../../config/cantones';
+import { LIMITES_EL_ORO } from '../../core/cantones';
 import { Proveedor, Teselas } from '../../core/config';
 import { Clase, claseDe, formatear } from './coropleta';
 import { Umbrales, simbolo } from './simbologia';

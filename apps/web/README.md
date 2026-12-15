@@ -75,7 +75,7 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../../docs/MAPA.md).
 
 ## Configuración
 
-`public/config.json` (desarrollo; `tiles` es opcional y por defecto usa Stadia) o variables del contenedor (`TILES_URL_CLARO`, `TILES_URL_OSCURO`, `TILES_ORIGIN`, `TILES_ATRIBUCION`, `GATEWAY_HOST`). Sin claves en estos archivos. Los cantones del mapa están en `src/app/config/cantones.ts`.
+`public/config.json` (desarrollo; `tiles` es opcional y por defecto usa Stadia) o variables del contenedor (`TILES_URL_CLARO`, `TILES_URL_OSCURO`, `TILES_ORIGIN`, `TILES_ATRIBUCION`, `GATEWAY_HOST`). Sin claves en estos archivos. Los cantones del mapa están en `src/app/core/cantones.ts`.
 
 ## Límites conocidos
 
@@ -85,5 +85,5 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../../docs/MAPA.md).
 - Sin red, el flujo puede tardar hasta un minuto en darse por caído; el rótulo de Alertas usa además el aviso del navegador.
 - El filtro por tipo y fechas de Alertas no ve más allá de las 1.000 más recientes.
 - La API entrega 100 alertas por consulta: el Resumen no contaría las anteriores a las 100 más recientes de cada severidad.
-- Las cifras del login son una copia fija de la geobase simulada (`src/app/config/geobase-portada.ts`).
+- Las cifras del login son una copia fija de la geobase simulada (`src/app/core/geobase-portada.ts`).
 - En pantallas estrechas los nombres de barrio aparecen al acercar (zoom 13); antes solo se ven el color y la leyenda, o la ficha al tocar.

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CANTONES } from '../../config/cantones';
+import { CANTONES } from '../../core/cantones';
 import { ContadorAlertas } from '../../core/alertas';
 import { descargar } from '../../core/csv';
 import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';

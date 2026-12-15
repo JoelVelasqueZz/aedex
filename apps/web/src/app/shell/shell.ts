@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild 
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { CANTONES } from '../config/cantones';
+import { CANTONES } from '../core/cantones';
 import { ContadorAlertas } from '../core/alertas';
 import { Alerta } from '../core/alertas-api';
 import { Canton } from '../core/canton';

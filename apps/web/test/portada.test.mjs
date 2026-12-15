@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ruta = (r) => fileURLToPath(new URL(r, import.meta.url));
 const SIEMBRA = ruta('../../../services/inspection-service/src/geolab/datos.ts');
-const COPIA = ruta('../src/app/config/geobase-portada.ts');
+const COPIA = ruta('../src/app/core/geobase-portada.ts');
 
 /** Nombre, ovitrampas, focos y puntos del contorno de cada barrio, en el orden del archivo. */
 function barrios(archivo) {
