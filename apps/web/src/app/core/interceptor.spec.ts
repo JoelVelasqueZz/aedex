@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { sesionInterceptor } from './interceptor';
-import { token } from './pruebas';
+import { token } from '../testing/pruebas';
 import { Sesion } from './sesion';
 
 describe('sesionInterceptor', () => {

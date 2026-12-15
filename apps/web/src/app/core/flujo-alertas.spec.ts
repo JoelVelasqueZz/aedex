@@ -3,9 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Alerta } from './alertas-api';
 import { FlujoAlertas, lectorSSE } from './flujo-alertas';
-import { token } from './pruebas';
+import { token } from '../testing/pruebas';
 import { Sesion } from './sesion';
-import { servidorSSE } from './pruebas-sse';
+import { servidorSSE } from '../testing/pruebas-sse';
 
 describe('Lector SSE', () => {
   it('junta los trozos, une varias líneas de datos e ignora comentarios', () => {

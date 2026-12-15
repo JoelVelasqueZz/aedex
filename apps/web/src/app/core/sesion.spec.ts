@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { token } from './pruebas';
+import { token } from '../testing/pruebas';
 import { Sesion, decodificarToken } from './sesion';
 
 const ahora = () => Math.floor(Date.now() / 1000);

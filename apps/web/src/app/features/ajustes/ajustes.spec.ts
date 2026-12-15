@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { descargas } from '../../core/csv';
 import { POR_DEFECTO, Preferencias } from '../../core/preferencias';
-import { token } from '../../core/pruebas';
+import { token } from '../../testing/pruebas';
 import { Sesion } from '../../core/sesion';
 import { Tema } from '../../core/tema';
 import { Ajustes, iniciales } from './ajustes';

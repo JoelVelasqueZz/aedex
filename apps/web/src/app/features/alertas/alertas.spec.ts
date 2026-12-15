@@ -5,8 +5,8 @@ import { Router, provideRouter } from '@angular/router';
 import { ContadorAlertas } from '../../core/alertas';
 import { Alerta } from '../../core/alertas-api';
 import { FlujoAlertas } from '../../core/flujo-alertas';
-import { servidorSSE } from '../../core/pruebas-sse';
-import { token } from '../../core/pruebas';
+import { servidorSSE } from '../../testing/pruebas-sse';
+import { token } from '../../testing/pruebas';
 import { Sesion } from '../../core/sesion';
 import { Alertas } from './alertas';
 

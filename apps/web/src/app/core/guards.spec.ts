@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
 import { conSesion, soloAdmin } from './guards';
-import { token } from './pruebas';
+import { token } from '../testing/pruebas';
 import { Sesion } from './sesion';
 
 describe('guardas', () => {
