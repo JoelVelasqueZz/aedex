@@ -37,7 +37,7 @@ export async function canalesDisponibles(canales: CanalLectura[]): Promise<Canal
 
 function lecturaQr(texto: string): Lectura {
   const etiqueta = parsearUrlEtiqueta(texto);
-  if (!etiqueta) throw new Error('Ese código QR no es una etiqueta de VectorTrack');
+  if (!etiqueta) throw new Error('Ese código QR no es una etiqueta de AEDEX');
   return { ...etiqueta, canal: 'QR' };
 }
 

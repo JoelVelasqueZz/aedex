@@ -17,11 +17,11 @@ import { Sesion } from '../core/sesion';
   `,
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar class="vt-barra"><ion-title>VectorTrack El Oro</ion-title></ion-toolbar>
+      <ion-toolbar class="vt-barra"><ion-title>AEDEX</ion-title></ion-toolbar>
     </ion-header>
     <ion-content>
       <div class="vt-cresta">
-        <h1 class="lema">Vigilancia<br />con pulso</h1>
+        <h1 class="lema">Vigilancia del dengue en El Oro</h1>
         <p>Inspecciones de campo contra el dengue</p>
       </div>
       <div class="vt-pagina vt-sobre-cresta">

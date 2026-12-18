@@ -120,7 +120,7 @@ describe('Ajustes', () => {
     await pulsar('texto-grande');
     el().querySelector<HTMLButtonElement>('#exportar')!.click();
     const [nombre, contenido, tipo] = guardar.mock.calls[0];
-    expect(nombre).toBe('vectortrack-preferencias.json');
+    expect(nombre).toBe('aedex-preferencias.json');
     expect(tipo).toBe('application/json');
     expect(JSON.parse(contenido)).toEqual({ version: '0.1.0', apariencia: 'oscuro', preferencias: { ...POR_DEFECTO, texto: 'grande' } });
     expect(contenido).not.toContain(TestBed.inject(Sesion).token!);

@@ -24,7 +24,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
         <p class="borrador"><span class="vt-chip vt-chip--medio">Versión provisional</span></p>
         <section class="vt-tarjeta">
           <p>
-            VectorTrack El Oro es un proyecto académico de vigilancia del dengue. Esta política es un borrador y se
+            AEDEX es un proyecto académico de vigilancia del dengue. Esta política es un borrador y se
             revisará antes de usar la app fuera del curso.
           </p>
           <h2>Qué se guarda</h2>

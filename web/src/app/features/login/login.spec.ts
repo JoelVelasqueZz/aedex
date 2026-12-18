@@ -76,7 +76,7 @@ describe('Login', () => {
   it('la marca muestra la geobase rotulada como simulada, sin pedir nada antes de entrar', async () => {
     await crear();
     const marca = el('.marca').textContent!.replace(/\s+/g, ' ');
-    expect(marca).toContain('Vigilancia entomológica · El Oro');
+    expect(marca).toContain('Vigilancia del dengue en El Oro');
     expect(marca).toContain('SIMULADO');
     expect(marca).toMatch(/barrios ?5/);
     expect(marca).toMatch(/ovitrampas ?25/);

@@ -1,4 +1,4 @@
-# VectorTrack El Oro
+# AEDEX (antes VectorTrack El Oro)
 
 Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
 

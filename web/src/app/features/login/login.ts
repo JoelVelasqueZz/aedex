@@ -52,9 +52,9 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
         <header>
           <div class="rotulo">
             <app-logo />
-            <p class="sobretitulo">Vigilancia entomológica · El Oro</p>
+            <p class="sobretitulo">Vigilancia del dengue en El Oro</p>
           </div>
-          <h1 id="titulo-marca">VectorTrack El Oro</h1>
+          <h1 id="titulo-marca">AEDEX</h1>
         </header>
         <div class="mapa" [style.aspect-ratio]="proporcion">
           <svg class="barrios" [attr.viewBox]="vista" role="img" aria-label="Contorno de los cinco barrios simulados de Machala">
