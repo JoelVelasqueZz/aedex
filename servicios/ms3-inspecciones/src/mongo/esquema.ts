@@ -1,5 +1,5 @@
 import { CreateIndexesOptions, Db, Document, IndexSpecification } from 'mongodb';
-import { CANALES, ESTADOS, ESTADOS_AGUA, TIPOS } from '../dominio';
+import { CANALES, ESTADOS, ESTADOS_AGUA, TIPOS, TIPOS_CRIADERO } from '../dominio';
 
 const texto = { bsonType: 'string' };
 const fecha = { bsonType: 'date' };
@@ -62,6 +62,20 @@ const VALIDADORES: Record<string, Document> = {
       recibido_en: fecha,
     },
   },
+  reportes_ciudadanos: {
+    bsonType: 'object',
+    required: ['_id', 'usuario_id', 'tipo_criadero', 'ubicacion', 'simulado', 'creado_en'],
+    additionalProperties: false,
+    properties: {
+      _id: texto,
+      usuario_id: texto,
+      tipo_criadero: { enum: [...TIPOS_CRIADERO] },
+      ubicacion: punto,
+      foto: { bsonType: 'objectId' },
+      simulado: booleano,
+      creado_en: fecha,
+    },
+  },
   auditoria: {
     bsonType: 'object',
     required: ['creado_en', 'accion'],
@@ -77,6 +91,7 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
     [{ zona_id: 1, timestamp: -1 }],
     [{ timestamp: -1 }, { partialFilterExpression: { sincronizado: false } }],
   ],
+  reportes_ciudadanos: [[{ ubicacion: '2dsphere' }], [{ usuario_id: 1, creado_en: -1 }]],
   auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
 };
 

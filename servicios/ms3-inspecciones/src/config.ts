@@ -9,6 +9,10 @@ export interface Config {
   /** URL de tag-service, para verificar la firma de las etiquetas. */
   tagServiceUrl: string;
   geocercaMetros: number;
+  /** Proxies delante del servicio cuyo X-Forwarded-For se cree. */
+  saltosProxy: number;
+  /** Reportes ciudadanos admitidos al día. */
+  reportes: { porUsuario: number; porIp: number };
   maxDiasOffline: number;
   /** Cada cuánto se reintentan los eventos pendientes de eventos:tags. */
   reintentoMs: number;
@@ -27,6 +31,10 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (!Number.isFinite(n) || n <= 0) throw new Error(`${k} debe ser un número mayor que 0`);
     return n;
   };
+  const saltosProxy = Number(env.TRUST_PROXY_HOPS || 1);
+  if (!Number.isInteger(saltosProxy) || saltosProxy < 0) {
+    throw new Error('TRUST_PROXY_HOPS debe ser un entero desde 0');
+  }
   const jwtSecret = requerida('JWT_SECRET');
   if (Buffer.byteLength(jwtSecret, 'utf8') < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
 
@@ -45,6 +53,11 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwtSecret,
     tagServiceUrl: (env.TAG_SERVICE_URL || 'http://localhost:8082').replace(/\/+$/, ''),
     geocercaMetros: numero('GEOCERCA_METROS', 30),
+    saltosProxy,
+    reportes: {
+      porUsuario: numero('REPORTES_LIMITE_USUARIO_DIA', 10),
+      porIp: numero('REPORTES_LIMITE_IP_DIA', 30),
+    },
     maxDiasOffline: numero('MAX_DIAS_OFFLINE', 7),
     reintentoMs: numero('REINTENTO_MS', 30_000),
     outboxMs: numero('OUTBOX_MS', 30_000),

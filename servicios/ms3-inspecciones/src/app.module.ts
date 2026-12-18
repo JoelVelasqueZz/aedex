@@ -12,6 +12,8 @@ import { InspeccionesController } from './inspecciones/inspecciones.controller';
 import { InspeccionesService } from './inspecciones/inspecciones.service';
 import { VerificadorEtiquetas } from './inspecciones/verificador';
 import { BaseDatos } from './mongo/base-datos';
+import { ReportesController } from './reportes/reportes.controller';
+import { ReportesService } from './reportes/reportes.service';
 import { ConsumidorTags } from './trampas/consumidor';
 import { TrampasController, TrampasService } from './trampas/trampas';
 
@@ -24,7 +26,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
       }),
     }),
   ],
-  controllers: [HealthController, TrampasController, InspeccionesController, GeolabController],
+  controllers: [HealthController, TrampasController, InspeccionesController, ReportesController, GeolabController],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
     { provide: BaseDatos, useFactory: (c: Config) => BaseDatos.conectar(c), inject: [CONFIG] },
@@ -36,11 +38,15 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     InspeccionesService,
     PublicadorInspecciones,
     GeolabService,
+    ReportesService,
   ],
 })
 export class AppModule {}
 
 export function configurarApp(app: INestApplication): void {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  // req.ip sale de X-Forwarded-For contando desde el final tantos saltos como proxies
+  // haya de verdad (gateway = 1; Caddy y gateway = 2). Lo anterior lo escribe el cliente.
+  app.getHttpAdapter().getInstance().set('trust proxy', app.get<Config>(CONFIG).saltosProxy);
   app.enableShutdownHooks();
 }

@@ -133,3 +133,13 @@ Borrador guardado solo, «Listo para enviar», envío con una confirmación, has
 - «Corregir» una inspección rechazada, en el navegador (la cola sí tiene prueba; la confirmación al reemplazar un borrador no).
 - Envío automático apagado, en el navegador (sí con pruebas).
 - Envío de 4 fotos desde la app (en el navegador se enviaron 2; las 4 se prueban en `ms3`).
+
+## Fase 4b, Hito 5: reporte ciudadano (inspection-service)
+
+Rutas `/api/inspecciones/reportes`, solo CIUDADANO, con fotos sin metadatos y límites por usuario e IP. Probado con Testcontainers.
+
+El gateway añade la IP del cliente (`xfwd`) y `TRUST_PROXY_HOPS` dice cuántos proxies creer. Recorrido real por el gateway: registro de un CIUDADANO de prueba y reporte con foto con GPS, guardada sin metadatos y contada por IP.
+
+**Pendiente:** el límite de peticiones del propio gateway usará la IP de Caddy en producción.
+
+**No probado:** la app del ciudadano (Hito 6) ni el camino de producción con Caddy (los 2 saltos solo con pruebas).

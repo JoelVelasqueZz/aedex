@@ -53,6 +53,20 @@ Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
 | ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
 | notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y WebSocket) y notificaciones push. | Redis |
 
+### La IP del cliente: Caddy → gateway → ms3
+
+El límite de reportes por IP (inspection-service, `ms3`) necesita la IP real. Cada intermediario añade **al final** de `X-Forwarded-For` la IP que él ve, y `ms3` cuenta desde el final tantos saltos como diga `TRUST_PROXY_HOPS`. Lo que quede por delante lo escribió el cliente y se ignora.
+
+| Entorno | Camino | `X-Forwarded-For` que llega a ms3 | `TRUST_PROXY_HOPS` |
+|---|---|---|---|
+| Desarrollo | cliente → gateway → ms3 | cliente | 1 (por defecto) |
+| Producción | cliente → Caddy (HTTPS) → gateway → ms3 | cliente, Caddy | **2** |
+
+- El número debe ser exactamente el de proxies que hay. De más, el cliente puede inventar su IP; de menos, todos comparten la IP de un proxy.
+- En producción solo Caddy queda expuesto: quien alcance el gateway o `ms3` directamente puede falsificar la cabecera.
+- En producción, además, `REPORTES_LIMITE_IP_DIA=30`.
+- **Pendiente:** el límite de peticiones del propio gateway todavía usa la IP de la conexión, así que detrás de Caddy sería común a todos.
+
 ### Cómo se comunican
 
 | Tipo | Mecanismo | Cuándo se usa |
@@ -101,7 +115,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 | Servicio | Colecciones de MongoDB |
 |---|---|
-| inspection-service | `inspecciones`, `trampas`, `auditoria`, `fs.files` / `fs.chunks` |
+| inspection-service | `inspecciones`, `trampas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
 | epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones` |
 
@@ -123,6 +137,8 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
 | auditoria | Normal + TTL | Acciones relevantes; se borran solas a los 90 días. |
 | fs.files / fs.chunks | GridFS | Fotos de inspección. |
+| reportes_ciudadanos | Normal (2dsphere) | Avisos de criaderos hechos por ciudadanos: `tipo_criadero` (lista cerrada), punto **redondeado a ~100 m**, `usuario_id` sin nombre ni correo, `simulado: true` mientras haya datos de prueba. No son inspecciones y no entran en los indicadores. |
+| fotos_reportes.files / .chunks | GridFS | Foto opcional del reporte, re-codificada sin metadatos (sin EXIF ni GPS). |
 
 ### Documento de inspección
 
@@ -231,6 +247,7 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
 | `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
+| `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | String + expiración (script Lua) | Reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
 | `cumplimiento:{fecha}` | Bitmap | Qué técnicos completaron su ruta (un bit por técnico). |
 | `activos:{semana}` | HyperLogLog | Conteo aproximado de técnicos activos únicos. |
 
@@ -275,7 +292,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Estructuras de Redis (hash, lista, sorted set, geo) | Sesiones, ruta, ranking, cercanía | Comandos con resultados. |
 | Caché con TTL | Indicadores del panel | Tiempos con y sin caché. |
 | Streams, consumer groups, Pub/Sub | Eventos y alertas | Mensaje enviado, confirmado y reprocesado. |
-| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway | Resultados de cada comando. |
+| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway, reportes ciudadanos (Lua atómico) | Resultados de cada comando. |
 | Persistencia AOF y RDB | Contenedor Redis | Reinicio sin pérdida de datos. |
 
 Medición recomendada: una tabla comparativa con tiempos de la misma consulta con y sin índice, con y sin caché, y tiempo de recuperación tras la caída del primario.
