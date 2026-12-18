@@ -62,6 +62,11 @@
 
     <h2 id="t-envio">Sincronización</h2>
     <section class="vt-tarjeta">
+      <ion-toggle justify="space-between" [checked]="ajustes.envioAutomatico()"
+        (ionChange)="cambiarEnvioAutomatico($event.detail.checked)">
+        Envío automático
+        <span class="nota vt-suave">Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en Enviar.</span>
+      </ion-toggle>
       <div class="vt-segmentos" role="group" aria-labelledby="t-envio">
         @for (o of envios; track o.valor) {
           <button type="button" [attr.aria-pressed]="ajustes.envio() === o.valor"

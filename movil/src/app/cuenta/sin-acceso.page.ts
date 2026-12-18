@@ -6,13 +6,20 @@ import { Sesion } from '../core/sesion';
 @Component({
   selector: 'app-sin-acceso',
   imports: [IonButton, IonContent, IonHeader, IonTitle, IonToolbar],
+  styles: `p { margin: 0 0 var(--espacio-4); line-height: 1.5; }`,
   template: `
-    <ion-header>
-      <ion-toolbar color="primary"><ion-title>Sin acceso</ion-title></ion-toolbar>
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="vt-barra"><ion-title>Sin acceso</ion-title></ion-toolbar>
     </ion-header>
-    <ion-content class="ion-padding">
-      <p>Esta aplicación es para el personal de campo. Su cuenta no tiene el rol de técnico, supervisor o administrador.</p>
-      <ion-button expand="block" (click)="salir()">Cerrar sesión</ion-button>
+    <ion-content>
+      <div class="vt-pagina">
+        <section class="vt-tarjeta">
+          <p>
+            Esta aplicación es para el personal de campo. Tu cuenta no tiene el rol de técnico, supervisión o administración.
+          </p>
+          <ion-button class="vt-principal" expand="block" (click)="salir()">Cerrar sesión</ion-button>
+        </section>
+      </div>
     </ion-content>
   `,
 })

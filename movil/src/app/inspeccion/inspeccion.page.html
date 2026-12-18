@@ -9,10 +9,15 @@
   <div class="vt-pagina">
     <app-rotulo-demo />
     <div class="chips">
-      @if (canal() === 'MANUAL') {
+      @if (origen().canal === 'MANUAL') {
         <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />Manual, sin etiqueta</span>
       } @else {
-        <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ canal() }}</span>
+        <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ origen().canal }}</span>
+      }
+      @if (completo()) {
+        <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
+      } @else if (conContenido()) {
+        <span class="vt-chip" role="status"><ion-icon name="create-outline" aria-hidden="true" />Borrador guardado</span>
       }
     </div>
     <div class="ubicacion">
@@ -25,6 +30,9 @@
         {{ gps() ? 'Actualizar' : 'Reintentar' }}
       </ion-button>
     </div>
+    @if (errorGps()) {
+      <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
+    }
 
     <h2 id="titulo-estado">Estado de la trampa</h2>
     <div class="estados" role="group" aria-labelledby="titulo-estado">
@@ -44,28 +52,29 @@
       <button type="button" (click)="ajustar(1)" aria-label="Sumar un huevo"><ion-icon name="add" aria-hidden="true" /></button>
     </div>
 
-    <h2>Foto</h2>
-    @if (vistaFoto()) {
-      <figure class="foto">
-        <img [src]="vistaFoto()" alt="Foto de la inspección" />
-        <ion-button expand="block" fill="outline" (click)="fotografiar()">Cambiar foto</ion-button>
-      </figure>
-    } @else {
-      <button type="button" class="sin-foto" (click)="fotografiar()">
-        <ion-icon name="camera-outline" aria-hidden="true" />
-        Tomar foto
-      </button>
-    }
+    <h2>Fotos ({{ fotos().length }} de {{ maximoFotos }})</h2>
+    <ul class="fotos">
+      @for (f of fotos(); track f.url; let i = $index) {
+        <li>
+          <img [src]="f.url" [alt]="'Foto ' + (i + 1) + ' de la inspección'" />
+          <ion-button expand="block" fill="outline" (click)="quitarFoto(f)">Quitar</ion-button>
+        </li>
+      }
+      @if (fotos().length < maximoFotos) {
+        <li [class.sola]="!fotos().length">
+          <button type="button" class="sin-foto" (click)="fotografiar()">
+            <ion-icon name="camera-outline" aria-hidden="true" />
+            {{ fotos().length ? 'Otra foto' : 'Tomar foto' }}
+          </button>
+        </li>
+      }
+    </ul>
 
     <ion-textarea class="notas" fill="outline" label="Observaciones (opcional)" labelPlacement="stacked" [autoGrow]="true"
       [rows]="3" [maxlength]="1000" [(ngModel)]="observaciones" />
   </div>
 
   <div slot="fixed" class="vt-flotantes">
-    @if (errorGps()) {
-      <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" accion="Reintentar" [cerrable]="true"
-        (actuar)="ubicar()" (cerrar)="errorGps.set('')" />
-    }
     <!-- Se recalcula con cada cambio: desaparece en cuanto los campos están bien -->
     @if (errores().length) {
       <app-aviso [texto]="errores().join(' ')" [cerrable]="true" (cerrar)="intentado.set(false)" />
@@ -76,11 +85,9 @@
   </div>
 </ion-content>
 
-<ion-footer class="ion-no-border pie">
+<ion-footer class="ion-no-border vt-pie">
   <app-franja-sync />
   <ion-button class="vt-principal" expand="block" (click)="guardar()" [disabled]="guardando()">
-    @if (guardando()) { <ion-spinner name="dots" /> } @else { Guardar inspección }
+    @if (guardando()) { <ion-spinner name="dots" /> } @else { {{ envioAutomatico() ? 'Enviar inspección' : 'Guardar para enviar' }} }
   </ion-button>
 </ion-footer>
-
-@if (exito()) { <app-exito [texto]="exito()" /> }

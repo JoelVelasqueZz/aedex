@@ -1,20 +1,21 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTextarea, IonTitle,
+  AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTextarea, IonTitle,
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  add, alertCircle, cameraOutline, checkmarkCircle, ellipseOutline, locateOutline, refresh, remove, sunny, warning, water,
+  add, alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, remove, sunny,
+  warning, water,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
-import { Exito } from '../componentes/exito';
 import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
-import { ColaInspecciones, DatosInspeccion } from '../cola/cola';
+import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
+import { Ajustes } from '../core/ajustes';
 import { Demo } from '../core/demo/demo';
 import { esDemo } from '../core/demo/demo-datos';
 import { distanciaMetros } from '../core/geo';
@@ -23,18 +24,18 @@ import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
-import { obtenerGps, tomarFoto } from './dispositivo';
+import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
 import { vibrarExito } from './tacto';
 import { Borrador, Gps, ajustarHuevos, chipUbicacion, validarBorrador } from './formulario';
 
-/** Cuánto se espera al envío antes de dejarlo en segundo plano. */
-const ESPERA_ENVIO_MS = 10_000;
-const DURACION_EXITO_MS = 1_800;
+interface FotoVista extends FotoGuardada {
+  url: string;
+}
 
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, Exito, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner,
+    Aviso, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner,
     IonTextarea, IonTitle, IonToolbar,
   ],
   templateUrl: 'inspeccion.page.html',
@@ -49,6 +50,8 @@ export class InspeccionPage {
   private readonly red = inject(Red);
   private readonly demo = inject(Demo);
   private readonly visitas = inject(Visitas);
+  private readonly ajustes = inject(Ajustes);
+  private readonly alertas = inject(AlertController);
 
   // Del enlace: /inspeccion/:objetoId?canal=&firma=
   readonly objetoId = input.required<string>();
@@ -68,15 +71,18 @@ export class InspeccionPage {
     return Math.round(distanciaMetros(g, { lat, lng }));
   });
   readonly estado = signal<Borrador['estado']>(undefined);
-  readonly vistaFoto = signal('');
+  readonly fotos = signal<FotoVista[]>([]);
+  readonly maximoFotos = MAXIMO_FOTOS;
+  readonly envioAutomatico = inject(Ajustes).envioAutomatico;
+  /** Cómo se llegó a la trampa: el enlace o, si se retoma un borrador, lo que se leyó entonces. */
+  readonly origen = signal<{ canal: DatosInspeccion['canal']; firma?: string }>({ canal: 'MANUAL' });
+  /** Solo entonces se autoguarda: antes, el formulario vacío pisaría el borrador. */
+  private readonly listo = signal(false);
   /** Tras el primer «Guardar» los errores de los campos se recalculan al corregirlos. */
   readonly intentado = signal(false);
   /** Errores que no son de un campo: la foto o el servidor. */
   readonly errorGuardado = signal('');
   readonly guardando = signal(false);
-  /** Mensaje de la confirmación; vacío mientras no se haya guardado. */
-  readonly exito = signal('');
-  private salida?: ReturnType<typeof setTimeout>;
   readonly chip = computed(() => chipUbicacion(this.buscandoGps(), this.gps(), this.distancia()));
   readonly opciones = [
     { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water' },
@@ -94,11 +100,28 @@ export class InspeccionPage {
     };
   });
   readonly errores = computed(() => (this.intentado() ? validarBorrador(this.borrador()) : []));
-  private foto?: Blob;
+  /** Sin errores ya se puede enviar; si no, es un borrador. */
+  readonly completo = computed(() => !validarBorrador(this.borrador()).length);
+  /** Lo que se guarda solo mientras se escribe. La ubicación no: se vuelve a medir. */
+  private readonly contenido = computed(() => {
+    const { estado, huevos, observaciones } = this.borrador();
+    return { estado, huevos, observaciones, fotos: this.fotos().map(({ bytes, tipo }) => ({ bytes, tipo })) };
+  });
+  readonly conContenido = computed(() => {
+    const c = this.contenido();
+    return !!c.estado || c.huevos !== null || !!c.observaciones || c.fotos.length > 0;
+  });
   private id = crypto.randomUUID();
 
   constructor() {
-    addIcons({ add, alertCircle, cameraOutline, checkmarkCircle, ellipseOutline, locateOutline, refresh, remove, sunny, warning, water });
+    addIcons({
+      add, alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, remove, sunny,
+      warning, water,
+    });
+    effect(() => {
+      const contenido = this.contenido();
+      if (this.listo()) untracked(() => void this.autoguardar(contenido));
+    });
   }
 
   ajustar(paso: number): void {
@@ -108,11 +131,13 @@ export class InspeccionPage {
   async ionViewWillEnter(): Promise<void> {
     this.limpiar();
     this.trampa.set(await this.trampas.buscar(this.objetoId()));
+    await this.recuperar();
+    this.listo.set(true);
     await this.ubicar();
   }
 
   ionViewWillLeave(): void {
-    clearTimeout(this.salida);
+    this.listo.set(false);
   }
 
   elegirEstado(valor: Borrador['estado']): void {
@@ -135,37 +160,93 @@ export class InspeccionPage {
   }
 
   async fotografiar(): Promise<void> {
+    if (this.fotos().length >= MAXIMO_FOTOS) return;
     try {
-      this.ponerFoto(await tomarFoto());
+      const foto = await tomarFoto();
+      const nueva = { bytes: await foto.arrayBuffer(), tipo: foto.type, url: URL.createObjectURL(foto) };
+      this.fotos.update((f) => [...f, nueva]);
     } catch (e) {
       const mensaje = mensajeError(e);
       if (!/cancel/i.test(mensaje)) this.errorGuardado.set(`No se pudo usar la foto. ${mensaje}`);
     }
   }
 
+  quitarFoto(foto: FotoVista): void {
+    URL.revokeObjectURL(foto.url);
+    this.fotos.update((f) => f.filter((otra) => otra !== foto));
+  }
+
+  /** Una sola confirmación; después se sale sin esperar al envío. */
   async guardar(): Promise<void> {
     this.intentado.set(true);
     this.errorGuardado.set('');
     const borrador = this.borrador();
     const usuario = this.sesion.usuario();
-    if (this.errores().length || !usuario) return;
+    if (this.errores().length || !usuario || this.guardando()) return;
 
     this.guardando.set(true);
     try {
+      if (!(await this.confirmar(borrador))) return;
+      this.listo.set(false); // que un autoguardado tardío no resucite el borrador
       await this.encolar(borrador, usuario.id);
-      await Promise.race([this.sincronizador.sincronizar(), new Promise((r) => setTimeout(r, ESPERA_ENVIO_MS))]);
-      await this.informar(usuario.id);
+      await this.cola.quitarBorrador(usuario.id, this.objetoId());
+      await this.visitas.registrar(usuario.id, this.id, this.objetoId());
+      // Sin esperar: la franja de estado cuenta cómo va
+      void this.sincronizador.sincronizar();
+      void vibrarExito();
+      await this.router.navigateByUrl('/ruta', { replaceUrl: true });
     } catch (e) {
+      this.listo.set(true);
       this.errorGuardado.set(`No se pudo guardar. ${mensajeError(e)}`);
     } finally {
-      // Con la confirmación en pantalla el botón sigue bloqueado
-      if (!this.exito()) this.guardando.set(false);
+      this.guardando.set(false);
+    }
+  }
+
+  private async confirmar(b: Borrador): Promise<boolean> {
+    const enviar = this.ajustes.envioAutomatico();
+    const fotos = this.fotos().length;
+    const alerta = await this.alertas.create({
+      header: enviar ? 'Enviar inspección' : 'Guardar para enviar',
+      message: `${this.titulo()}: ${b.estado === 'SECA' ? 'seca' : 'con agua'}, ${b.huevos} ${b.huevos === 1 ? 'huevo' : 'huevos'}, ${fotos} ${fotos === 1 ? 'foto' : 'fotos'}.`,
+      buttons: [{ text: 'Seguir editando', role: 'cancel' }, { text: enviar ? 'Enviar' : 'Guardar', role: 'confirm' }],
+    });
+    await alerta.present();
+    return (await alerta.onDidDismiss()).role === 'confirm';
+  }
+
+  private async recuperar(): Promise<void> {
+    const usuario = this.sesion.usuario();
+    const guardado = usuario && (await this.cola.buscarBorrador(usuario.id, this.objetoId()));
+    const leido = this.canal() !== 'MANUAL';
+    this.origen.set(
+      leido || !guardado ? { canal: this.canal(), firma: this.firma() } : { canal: guardado.canal, firma: guardado.firma },
+    );
+    if (!guardado) return;
+    this.estado.set(guardado.estado);
+    this.huevos.set(guardado.huevos);
+    this.observaciones.set(guardado.observaciones);
+    this.fotos.set(guardado.fotos.map((f) => ({ ...f, url: URL.createObjectURL(new Blob([f.bytes], { type: f.tipo })) })));
+  }
+
+  private async autoguardar(c: Pick<BorradorGuardado, 'estado' | 'huevos' | 'observaciones' | 'fotos'>): Promise<void> {
+    const usuario = this.sesion.usuario();
+    if (!usuario) return;
+    try {
+      if (!this.conContenido()) return await this.cola.quitarBorrador(usuario.id, this.objetoId());
+      const { canal, firma } = this.origen();
+      await this.cola.guardarBorrador({
+        usuario: usuario.id, objetoId: this.objetoId(), nombre: this.titulo(), actualizado: Date.now(), canal, firma, ...c,
+      });
+    } catch (e) {
+      this.errorGuardado.set(`No se pudo guardar el borrador. ${mensajeError(e)}`);
     }
   }
 
   /** Todo pasa por la cola: con o sin señal, primero queda en el teléfono. */
   private async encolar(b: Borrador, usuario: string): Promise<void> {
     const connected = await this.red.comprobar();
+    const { canal, firma } = this.origen();
     await this.cola.agregar({
       id: this.id,
       usuario,
@@ -174,39 +255,19 @@ export class InspeccionPage {
       datos: {
         id: this.id,
         objeto_id: this.objetoId(),
-        ...(this.canal() !== 'MANUAL' && { firma: this.firma() }),
-        canal: this.canal(),
+        ...(canal !== 'MANUAL' && { firma }),
+        canal,
         timestamp: new Date().toISOString(),
         gps: b.gps!,
         formulario: { estado: b.estado!, huevos: b.huevos!, ...(b.observaciones && { observaciones: b.observaciones }) },
         capturada_offline: !connected,
       },
-      ...(this.foto && { foto: { bytes: await this.foto.arrayBuffer(), tipo: this.foto.type } }),
+      fotos: this.contenido().fotos,
     });
   }
 
-  private async informar(usuario: string): Promise<void> {
-    const enCola = await this.cola.buscar(this.id);
-    if (enCola?.estado === 'rechazada') {
-      // Rechazo inmediato: se corrige aquí mismo, sin dejarla en la cola
-      await this.sincronizador.descartar(this.id);
-      this.errorGuardado.set(enCola.motivo ?? 'El servidor rechazó la inspección');
-      return;
-    }
-    await this.visitas.registrar(usuario, this.id, this.objetoId());
-    const espera = this.red.enEsperaDeWifi() ? 'al conectarte a una Wi-Fi' : 'cuando haya señal';
-    this.exito.set(enCola ? `Guardada. Se enviará ${espera}` : 'Inspección enviada');
-    void vibrarExito();
-    this.salida = setTimeout(() => void this.router.navigateByUrl('/ruta', { replaceUrl: true }), DURACION_EXITO_MS);
-  }
-
-  private ponerFoto(foto?: Blob): void {
-    if (this.vistaFoto()) URL.revokeObjectURL(this.vistaFoto());
-    this.foto = foto;
-    this.vistaFoto.set(foto ? URL.createObjectURL(foto) : '');
-  }
-
   private limpiar(): void {
+    this.listo.set(false);
     this.id = crypto.randomUUID();
     this.huevos.set(null);
     this.observaciones.set('');
@@ -214,8 +275,8 @@ export class InspeccionPage {
     this.gps.set(undefined);
     this.intentado.set(false);
     this.errorGuardado.set('');
-    this.exito.set('');
     this.guardando.set(false);
-    this.ponerFoto(undefined);
+    for (const f of this.fotos()) URL.revokeObjectURL(f.url);
+    this.fotos.set([]);
   }
 }

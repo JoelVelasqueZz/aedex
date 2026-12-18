@@ -45,14 +45,14 @@ export class InspeccionesService {
   }
 
   /** `nueva: false` cuando es el reenvío de una inspección ya guardada. */
-  async registrar(crudo: unknown, foto: Foto | undefined, usuario: Usuario, autorizacion: string) {
+  async registrar(crudo: unknown, fotos: Foto[], usuario: Usuario, autorizacion: string) {
     const tecnico = Number(usuario.sub);
     let dto: NuevaInspeccionDto | undefined;
     try {
       dto = await this.leer(crudo);
       const previa = await this.inspecciones.findOne({ _id: dto.id });
       if (previa) return this.repetida(previa, tecnico);
-      return await this.guardar(dto, foto, tecnico, autorizacion);
+      return await this.guardar(dto, fotos, tecnico, autorizacion);
     } catch (e) {
       if (e instanceof HttpException) {
         await this.auditoria.registrar({
@@ -89,8 +89,8 @@ export class InspeccionesService {
     return { nueva: false, inspeccion: salida(previa) };
   }
 
-  private async guardar(dto: NuevaInspeccionDto, foto: Foto | undefined, tecnico: number, autorizacion: string) {
-    const tipoFoto = foto && this.comprobarFoto(foto);
+  private async guardar(dto: NuevaInspeccionDto, fotos: Foto[], tecnico: number, autorizacion: string) {
+    const tipos = fotos.map((foto) => this.comprobarFoto(foto)); // todas antes de subir ninguna
     const timestamp = this.comprobarHora(dto.timestamp);
 
     const manual = dto.canal === 'MANUAL';
@@ -112,7 +112,8 @@ export class InspeccionesService {
       );
     }
 
-    const fotoId = foto && (await this.subir(foto.buffer, dto.id, tipoFoto!));
+    const fotoIds: ObjectId[] = [];
+    const borrarFotos = () => Promise.all(fotoIds.map((id) => this.fotos.delete(id)));
     const { estado, huevos, observaciones } = dto.formulario;
     const doc: Inspeccion = {
       _id: dto.id,
@@ -131,16 +132,17 @@ export class InspeccionesService {
         ...(precision !== undefined && { precision_gps_m: precision }),
       },
       formulario: { estado, huevos, ...(observaciones && { observaciones }) },
-      fotos: fotoId ? [fotoId] : [],
+      fotos: fotoIds, // se llena abajo, antes de insertar
       sincronizado: false,
       capturada_offline: dto.capturada_offline ?? false,
       recibido_en: new Date(),
     };
 
     try {
+      for (const [i, foto] of fotos.entries()) fotoIds.push(await this.subir(foto.buffer, dto.id, tipos[i]));
       await this.inspecciones.insertOne(doc);
     } catch (e) {
-      if (fotoId) await this.fotos.delete(fotoId);
+      await borrarFotos();
       // Otro envío del mismo id ganó la carrera
       if ((e as { code?: number }).code !== 11000) throw e;
       return this.repetida((await this.inspecciones.findOne({ _id: dto.id }))!, tecnico);

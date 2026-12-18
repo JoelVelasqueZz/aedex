@@ -8,7 +8,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y `foto` opcional. |
+| `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y hasta 4 fotos en `fotos` (se admite también `foto`). |
 | `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. |
 | `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. |
 | `GET /api/trampas?zona_id=&tipo=&estado=` | Trampas de la copia de lectura (por defecto `ACTIVO`). |
@@ -31,7 +31,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 }
 ```
 
-La foto es JPEG, PNG o WebP de hasta 5 MB; se comprueban sus primeros bytes y deben coincidir con el tipo declarado.
+Cada foto (4 como máximo) es JPEG, PNG o WebP de hasta 5 MB; se comprueban sus primeros bytes y deben coincidir con el tipo declarado.
 
 | Respuesta | Motivo |
 |---|---|

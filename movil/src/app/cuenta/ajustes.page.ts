@@ -88,6 +88,11 @@ export class AjustesPage {
     { nombre: 'Ubicación', icono: 'location-outline', estado: TEXTO_PERMISO[this.permisos.ubicacion()] },
   ]);
 
+  async cambiarEnvioAutomatico(activo: boolean): Promise<void> {
+    await this.ajustes.poner('envioAutomatico', activo);
+    if (activo) await this.sincronizador.sincronizar();
+  }
+
   async salir(): Promise<void> {
     await this.sesion.salir();
     await this.router.navigateByUrl('/login', { replaceUrl: true });

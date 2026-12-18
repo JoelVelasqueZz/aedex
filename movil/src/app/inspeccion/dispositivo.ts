@@ -13,11 +13,35 @@ async function tipoReal(foto: Blob): Promise<string> {
   throw new Error('La foto debe ser JPEG, PNG o WebP');
 }
 
+export const MAXIMO_FOTOS = 4;
+const LADO_MAXIMO = 1280;
+
+export function reducir(ancho: number, alto: number, maximo: number): { ancho: number; alto: number } {
+  const factor = Math.min(1, maximo / Math.max(ancho, alto));
+  return { ancho: Math.round(ancho * factor), alto: Math.round(alto * factor) };
+}
+
+/** En el navegador la cámara ignora el tamaño pedido: se reduce aquí. Si no se puede, va la original. */
+async function comprimir(original: Blob): Promise<Blob> {
+  try {
+    const imagen = await createImageBitmap(original, { imageOrientation: 'from-image' });
+    const { ancho, alto } = reducir(imagen.width, imagen.height, LADO_MAXIMO);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    lienzo.getContext('2d')!.drawImage(imagen, 0, 0, ancho, alto);
+    const menor = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.7));
+    return menor && menor.size < original.size ? menor : original;
+  } catch {
+    return original;
+  }
+}
+
 export async function tomarFoto(): Promise<Blob> {
-  const { webPath } = await Camera.takePhoto({ quality: 70, targetWidth: 1280, targetHeight: 1280, correctOrientation: true });
-  const original = await (await fetch(webPath!)).blob();
-  if (original.size > MAXIMO_FOTO) throw new Error('La foto pesa más de 5 MB; elija una más pequeña');
-  return new Blob([original], { type: await tipoReal(original) });
+  const { webPath } = await Camera.takePhoto({ quality: 70, targetWidth: LADO_MAXIMO, targetHeight: LADO_MAXIMO, correctOrientation: true });
+  const foto = await comprimir(await (await fetch(webPath!)).blob());
+  if (foto.size > MAXIMO_FOTO) throw new Error('La foto pesa más de 5 MB; elija una más pequeña');
+  return new Blob([foto], { type: await tipoReal(foto) });
 }
 
 export async function obtenerGps(): Promise<Gps> {

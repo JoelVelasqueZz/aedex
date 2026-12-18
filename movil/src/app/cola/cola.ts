@@ -14,6 +14,12 @@ export interface DatosInspeccion {
   capturada_offline: boolean;
 }
 
+/** Bytes y no Blob: se guardan igual en todos los WebView. */
+export interface FotoGuardada {
+  bytes: ArrayBuffer;
+  tipo: string;
+}
+
 export interface Pendiente {
   id: string;
   /** Quién la capturó: solo se envía con su sesión. */
@@ -21,23 +27,56 @@ export interface Pendiente {
   nombre: string;
   creado: number;
   datos: DatosInspeccion;
-  /** Bytes y no Blob: se guardan igual en todos los WebView. */
-  foto?: { bytes: ArrayBuffer; tipo: string };
+  fotos?: FotoGuardada[];
+  /** Colas guardadas por versiones anteriores, con una sola foto. */
+  foto?: FotoGuardada;
   estado: 'pendiente' | 'rechazada';
   motivo?: string;
   intentos: number;
 }
 
-const ALMACEN = 'pendientes';
+export const fotosDe = (p: Pick<Pendiente, 'fotos' | 'foto'>): FotoGuardada[] => p.fotos ?? (p.foto ? [p.foto] : []);
 
-/** Inspecciones capturadas y aún no aceptadas por el servidor (IndexedDB). */
+/** Formulario a medias. Hay uno por usuario y trampa; la ubicación no se guarda: se vuelve a medir. */
+export interface BorradorGuardado {
+  usuario: string;
+  objetoId: string;
+  nombre: string;
+  actualizado: number;
+  canal: DatosInspeccion['canal'];
+  firma?: string;
+  estado?: DatosInspeccion['formulario']['estado'];
+  huevos: number | null;
+  observaciones: string;
+  fotos: FotoGuardada[];
+}
+
+/** Constancia de lo que el servidor ya aceptó, sin las fotos ni los datos. */
+export interface Enviada {
+  id: string;
+  usuario: string;
+  nombre: string;
+  enviado: number;
+}
+
+const ALMACEN = 'pendientes';
+const BORRADORES = 'borradores';
+const ENVIADAS = 'enviadas';
+const MAXIMO_ENVIADAS = 50;
+
+/** Borradores, inspecciones por enviar y constancia de las enviadas (IndexedDB). */
 @Injectable({ providedIn: 'root' })
 export class ColaInspecciones {
   private conexion?: Promise<IDBPDatabase>;
 
   private bd(): Promise<IDBPDatabase> {
-    return (this.conexion ??= openDB('vectortrack', 1, {
-      upgrade: (db) => void db.createObjectStore(ALMACEN, { keyPath: 'id' }),
+    return (this.conexion ??= openDB('vectortrack', 2, {
+      // La versión 1 solo tenía la cola: lo que haya en ella se conserva
+      upgrade: (db) => {
+        for (const [nombre, keyPath] of [[ALMACEN, 'id'], [BORRADORES, ['usuario', 'objetoId']], [ENVIADAS, 'id']] as const) {
+          if (!db.objectStoreNames.contains(nombre)) db.createObjectStore(nombre, { keyPath: keyPath as string | string[] });
+        }
+      },
     }));
   }
 
@@ -60,5 +99,39 @@ export class ColaInspecciones {
 
   async quitar(id: string): Promise<void> {
     await (await this.bd()).delete(ALMACEN, id);
+  }
+
+  async guardarBorrador(b: BorradorGuardado): Promise<void> {
+    await (await this.bd()).put(BORRADORES, b);
+  }
+
+  async buscarBorrador(usuario: string, objetoId: string): Promise<BorradorGuardado | undefined> {
+    return (await this.bd()).get(BORRADORES, [usuario, objetoId]);
+  }
+
+  async borradores(usuario: string): Promise<BorradorGuardado[]> {
+    const todos: BorradorGuardado[] = await (await this.bd()).getAll(BORRADORES);
+    return todos.filter((b) => b.usuario === usuario).sort((a, b) => b.actualizado - a.actualizado);
+  }
+
+  async quitarBorrador(usuario: string, objetoId: string): Promise<void> {
+    await (await this.bd()).delete(BORRADORES, [usuario, objetoId]);
+  }
+
+  async registrarEnviada(e: Enviada): Promise<void> {
+    const bd = await this.bd();
+    await bd.put(ENVIADAS, e);
+    const todas: Enviada[] = await bd.getAll(ENVIADAS);
+    const sobran = todas.sort((a, b) => b.enviado - a.enviado).slice(MAXIMO_ENVIADAS);
+    await Promise.all(sobran.map((s) => bd.delete(ENVIADAS, s.id)));
+  }
+
+  async enviadas(usuario: string): Promise<Enviada[]> {
+    const todas: Enviada[] = await (await this.bd()).getAll(ENVIADAS);
+    return todas.filter((e) => e.usuario === usuario).sort((a, b) => b.enviado - a.enviado);
+  }
+
+  async borrarEnviadas(): Promise<void> {
+    await (await this.bd()).clear(ENVIADAS);
   }
 }

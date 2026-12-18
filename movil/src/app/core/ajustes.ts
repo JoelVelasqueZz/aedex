@@ -14,6 +14,8 @@ export interface ValoresAjustes {
   reducirMovimiento: boolean | null;
   vibracion: boolean;
   envio: RedEnvio;
+  /** Apagado: nada sale hasta que se toque «Sincronizar ahora». */
+  envioAutomatico: boolean;
 }
 
 export const PREDETERMINADOS: ValoresAjustes = {
@@ -22,6 +24,7 @@ export const PREDETERMINADOS: ValoresAjustes = {
   reducirMovimiento: null,
   vibracion: true,
   envio: 'todas',
+  envioAutomatico: true,
 };
 
 const CLAVE = 'ajustes';
@@ -44,6 +47,7 @@ export function normalizar(guardado: unknown): ValoresAjustes {
     reducirMovimiento: uno(g['reducirMovimiento'], [true, false, null], p.reducirMovimiento),
     vibracion: uno(g['vibracion'], [true, false], p.vibracion),
     envio: uno(g['envio'], ['todas', 'wifi'] as const, p.envio),
+    envioAutomatico: uno(g['envioAutomatico'], [true, false], p.envioAutomatico),
   };
 }
 
@@ -66,6 +70,7 @@ export class Ajustes {
   readonly reducirMovimiento = computed(() => this.valores().reducirMovimiento);
   readonly vibracion = computed(() => this.valores().vibracion);
   readonly envio = computed(() => this.valores().envio);
+  readonly envioAutomatico = computed(() => this.valores().envioAutomatico);
 
   constructor() {
     activarTacto(this.valores().vibracion);

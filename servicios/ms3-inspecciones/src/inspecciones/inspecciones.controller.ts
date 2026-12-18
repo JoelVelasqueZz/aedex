@@ -1,28 +1,37 @@
 import {
-  Body, Controller, Get, Param, Post, Query, Req, Res, StreamableFile, UploadedFile, UseInterceptors,
+  Body, Controller, Get, Param, Post, Query, Req, Res, StreamableFile, UploadedFiles, UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { LECTURA, Roles } from '../auth/roles';
 import { FiltrosInspeccionDto } from './dto';
 import { Foto, InspeccionesService } from './inspecciones.service';
 
 export const MAXIMO_FOTO = 5 * 1024 * 1024;
+export const MAXIMO_FOTOS = 4;
 
 @Controller('api/inspecciones')
 @Roles(...LECTURA)
 export class InspeccionesController {
   constructor(private readonly inspecciones: InspeccionesService) {}
 
-  /** Multipart: `datos` (JSON) y `foto` opcional. 201 si es nueva, 200 si ya existía. */
+  /**
+   * Multipart: `datos` (JSON) y hasta 4 fotos en `fotos`. `foto` sigue valiendo para las
+   * colas de versiones anteriores de la app. 201 si es nueva, 200 si ya existía.
+   */
   @Post()
-  @UseInterceptors(FileInterceptor('foto', { limits: { fileSize: MAXIMO_FOTO, files: 1, fields: 1 } }))
+  @UseInterceptors(
+    FileFieldsInterceptor([{ name: 'fotos', maxCount: MAXIMO_FOTOS }, { name: 'foto', maxCount: 1 }], {
+      limits: { fileSize: MAXIMO_FOTO, files: MAXIMO_FOTOS, fields: 1 },
+    }),
+  )
   async registrar(
     @Body('datos') datos: string,
-    @UploadedFile() foto: Foto | undefined,
+    @UploadedFiles() partes: { fotos?: Foto[]; foto?: Foto[] } | undefined,
     @Req() req: any,
     @Res({ passthrough: true }) res: any,
   ) {
-    const r = await this.inspecciones.registrar(datos, foto, req.usuario, req.headers.authorization);
+    const fotos = [...(partes?.foto ?? []), ...(partes?.fotos ?? [])];
+    const r = await this.inspecciones.registrar(datos, fotos, req.usuario, req.headers.authorization);
     res.status(r.nueva ? 201 : 200);
     return r.inspeccion;
   }

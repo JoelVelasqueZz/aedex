@@ -28,5 +28,6 @@ export class DatosLocales {
     const { keys } = await Preferences.keys();
     const borrar = keys.filter((k) => CACHE.includes(k) || k.startsWith(VISITAS));
     await Promise.all(borrar.map((key) => Preferences.remove({ key })));
+    await this.cola.borrarEnviadas();
   }
 }

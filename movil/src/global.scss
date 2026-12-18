@@ -132,6 +132,10 @@ ion-toolbar.vt-barra ion-back-button {
   padding: var(--espacio-5) var(--espacio-4) 0;
 }
 
+.vt-cresta h1 {
+  text-wrap: balance;
+}
+
 .vt-cresta p {
   margin: 0;
   color: var(--suave);
@@ -386,7 +390,13 @@ ion-button.vt-principal {
 }
 
 /* En el formulario la franja va a todo el ancho y el botón, con margen */
-.pie ion-button.vt-principal {
+.vt-pie {
+  background: var(--superficie);
+  border-top: 1px solid var(--borde);
+  padding: 0 0 calc(var(--espacio-2) + var(--ion-safe-area-bottom, 0px));
+}
+
+.vt-pie ion-button.vt-principal {
   margin: var(--espacio-2) var(--espacio-4) 0;
 }
 

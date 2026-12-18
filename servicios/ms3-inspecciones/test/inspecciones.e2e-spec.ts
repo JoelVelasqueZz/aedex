@@ -171,6 +171,43 @@ describe('inspecciones (e2e)', () => {
     expect(await fotos()).toBe(antes);
   });
 
+  const conFotos = (d: unknown, partes: [campo: string, bytes: Buffer][]) =>
+    partes.reduce(
+      (r, [campo, bytes]) => r.attach(campo, bytes, { filename: 'foto.jpg', contentType: 'image/jpeg' }),
+      enviar(d),
+    );
+
+  it('guarda hasta 4 fotos en el campo fotos, cada una descargable', async () => {
+    const antes = await fotos();
+    const d = datos();
+    const res = await conFotos(d, [1, 2, 3, 4].map(() => ['fotos', JPEG])).expect(201);
+    expect(res.body.fotos).toHaveLength(4);
+    expect(await fotos()).toBe(antes + 4);
+    for (const fotoId of res.body.fotos) {
+      await request(app.getHttpServer())
+        .get(`/api/inspecciones/${d.id}/fotos/${fotoId}`)
+        .set('Authorization', bearer('SUPERVISOR'))
+        .expect(200);
+    }
+  });
+
+  it('con más de 4 fotos o una que no es imagen no guarda ninguna', async () => {
+    const antes = await fotos();
+    await conFotos(datos(), [1, 2, 3, 4, 5].map(() => ['fotos', JPEG])).expect(400);
+    await conFotos(datos(), [['foto', JPEG], ...[1, 2, 3, 4].map(() => ['fotos', JPEG] as [string, Buffer])]).expect(400);
+    await conFotos(datos(), [['fotos', JPEG], ['fotos', Buffer.from('no soy una imagen')]]).expect(400);
+    expect(await fotos()).toBe(antes);
+  });
+
+  it.each([0, 1, 2, 3])('con tipo o tamaño inválido en la foto %i no guarda ninguna', async (i) => {
+    const antes = await fotos();
+    const cuatroCon = (mala: Buffer) => [0, 1, 2, 3].map((j) => ['fotos', j === i ? mala : JPEG] as [string, Buffer]);
+    const enorme = Buffer.concat([JPEG, Buffer.alloc(5 * 1024 * 1024)]);
+    await conFotos(datos(), cuatroCon(Buffer.from('no soy una imagen'))).expect(400);
+    await conFotos(datos(), cuatroCon(enorme)).expect(413);
+    expect(await fotos()).toBe(antes);
+  });
+
   it('rechaza un JSON roto y exige token y rol de campo', async () => {
     await enviar('{no es json').expect(400);
     await request(app.getHttpServer()).post('/api/inspecciones').expect(401);

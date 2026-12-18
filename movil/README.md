@@ -35,7 +35,9 @@ docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/movil:/app" -v vect
 1. Entrar con el técnico.
 2. «Hoy» → «Leer etiqueta» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
 3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
-4. Guardar. Para probar sin señal: **Red → Sin conexión**, guardar, y volver a conectar.
+4. «Enviar inspección» y confirmar. Para probar sin señal: **Red → Sin conexión**, confirmar, y volver a conectar.
+
+Lo que se escribe en el formulario se guarda solo como **borrador** (uno por trampa y usuario, sin la ubicación, que se vuelve a medir). Con todos los campos pasa a **listo para enviar**; al confirmar entra en la cola y, aceptado por el servidor, figura en «Enviar» como **enviada**. Admite hasta 4 fotos, reducidas a 1280 px. Una rechazada se puede «Corregir», que la devuelve a borrador. Con «Envío automático» apagado en Ajustes, la cola espera a «Sincronizar ahora».
 
 ### Modo demostración (para presentar)
 

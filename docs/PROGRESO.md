@@ -118,7 +118,18 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 
 - Compilar el APK (no hay SDK de Android instalado) ni nada en emulador o teléfono: `CapacitorHttp` con `FormData`, permisos, lector nativo, cámara y GPS reales.
 - Escaneo de un QR con cámara (el navegador de pruebas la bloquea).
-- En pantalla: cierre de sesión por 401, pantalla «sin acceso» y reintentar o descartar en «Pendientes» (la lógica sí tiene pruebas).
+- En pantalla: cierre de sesión por 401, reintentar o descartar en «Pendientes» (la lógica sí tiene pruebas).
 - Arranque desde cero con volúmenes vacíos; el recorrido usó el stack con datos.
 - Caída del primario del replica set, caída de Redis durante un registro y caída de tag-service en el stack real (sí con el simulado).
 - Pruebas de auth-service: no se tocó.
+
+## Fase 4b, Hito 3: inspección del técnico
+
+Borrador guardado solo, «Listo para enviar», envío con una confirmación, hasta 4 fotos, margen del GPS y envío automático activable. Recorrido en el navegador con GPS simulado e imágenes generadas (inspección marcada SIMULADO en la base local).
+
+**No probado:**
+
+- Cámara y compresión de fotos en un teléfono real.
+- «Corregir» una inspección rechazada, en el navegador (la cola sí tiene prueba; la confirmación al reemplazar un borrador no).
+- Envío automático apagado, en el navegador (sí con pruebas).
+- Envío de 4 fotos desde la app (en el navegador se enviaron 2; las 4 se prueban en `ms3`).

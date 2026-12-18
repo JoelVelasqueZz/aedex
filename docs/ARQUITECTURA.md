@@ -148,10 +148,10 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | Respuesta | Motivo |
 |---|---|
 | 201 / 200 | Inspección nueva / reenvío del mismo `id`. |
-| 400 | Datos o foto inválidos. La foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
+| 400 | Datos o fotos inválidos, o más de 4 fotos. Cada foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
 | 403 | Firma de etiqueta inválida, o rol sin permiso. |
 | 409 | Trampa desconocida o no `ACTIVO`; `id` de otro técnico. |
-| 413 | Foto de más de 5 MB. |
+| 413 | Alguna foto de más de 5 MB. |
 | 422 | Fuera de la geocerca (`GEOCERCA_METROS`, 30), hora futura (más de 5 min) o más vieja que `MAX_DIAS_OFFLINE` (7 días). |
 | 503 | tag-service no responde: la app reintenta. |
 
@@ -293,8 +293,8 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 1. Login contra auth-service; solo entran `TECNICO`, `SUPERVISOR` y `ADMIN`.
 2. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
 3. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
-4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), foto y GPS. Al guardar, la inspección pasa por una cola en IndexedDB con su UUID.
-5. Se envía al guardar, al volver la red o a mano. Un rechazo (400, 403, 409, 413 o 422) queda en «Pendientes» con su motivo; los errores de red y 5xx se reintentan con espera creciente.
+4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), hasta 4 fotos y GPS; el formulario a medias se guarda solo como borrador. Al confirmar el envío, la inspección pasa por una cola en IndexedDB con su UUID.
+5. Se envía al confirmar, al volver la red o a mano (solo a mano con «Envío automático» apagado). Un rechazo (400, 403, 409, 413 o 422) queda en «Enviar» con su motivo y se puede corregir; los errores de red y 5xx se reintentan con espera creciente.
 
 En el navegador la app llega a las API por el proxy del servidor de desarrollo, que no reenvía cookies; en Android usa `CapacitorHttp`. En un navegador de escritorio se dibuja dentro de un marco de teléfono (solo apariencia).
 

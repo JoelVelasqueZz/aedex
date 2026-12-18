@@ -30,7 +30,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
           <h2>Qué se guarda</h2>
           <ul>
             <li>Tu correo y tu rol, para iniciar sesión.</li>
-            <li>Cada inspección: la trampa, su estado, los huevos contados, tus observaciones, la foto, la hora y la ubicación GPS del momento.</li>
+            <li>Cada inspección: la trampa, su estado, los huevos contados, tus observaciones, hasta 4 fotos, la hora y la ubicación GPS del momento.</li>
           </ul>
           <h2>Para qué</h2>
           <p>Solo para la vigilancia entomológica: mapas de riesgo, indicadores y pronósticos por zona. No se vende ni se comparte con terceros.</p>
@@ -41,11 +41,12 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
           </p>
           <h2>En este teléfono</h2>
           <p>
-            La ruta descargada, la sesión y las inspecciones sin enviar se guardan en el teléfono, sin cifrar, hasta que
-            se envían. Puedes borrar la ruta y lo ya enviado en Ajustes, Datos guardados.
+            La ruta descargada, la sesión, los borradores y las inspecciones sin enviar se guardan en el teléfono, sin
+            cifrar, hasta que se envían o los descartas. De lo enviado queda solo la trampa y la hora. Puedes borrar la ruta
+            y lo ya enviado en Ajustes, Datos guardados.
           </p>
           <h2>Permisos</h2>
-          <p>La cámara se usa para leer etiquetas y tomar la foto; la ubicación, solo al registrar una inspección.</p>
+          <p>La cámara se usa para leer etiquetas y tomar las fotos; la ubicación, solo al registrar una inspección.</p>
         </section>
       </div>
     </ion-content>

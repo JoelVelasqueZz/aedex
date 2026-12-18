@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { IDBFactory } from 'fake-indexeddb';
+import { openDB } from 'idb';
+import { Ajustes } from '../core/ajustes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
@@ -35,6 +37,7 @@ describe('cola y sincronizador', () => {
 
   beforeEach(async () => {
     globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
     enviar = vi.fn(async () => undefined);
     TestBed.configureTestingModule({ providers: [{ provide: ApiInspecciones, useValue: { enviar } }] });
     TestBed.inject(Sesion).usar(tokenDePrueba('TECNICO', '7'));
@@ -58,6 +61,49 @@ describe('cola y sincronizador', () => {
     await sincronizador.sincronizar();
     expect(await ids()).toEqual([]);
     expect(enviar).toHaveBeenCalledTimes(2);
+  });
+
+  it('con el envío automático apagado solo envía si se pide a mano', async () => {
+    await TestBed.inject(Ajustes).poner('envioAutomatico', false);
+    await cola.agregar(nueva('a'));
+    await sincronizador.sincronizar();
+    expect(enviar).not.toHaveBeenCalled();
+    expect(await ids()).toEqual(['a']);
+
+    await sincronizador.sincronizar({ forzar: true });
+    expect(await ids()).toEqual([]);
+    await TestBed.inject(Ajustes).poner('envioAutomatico', true);
+  });
+
+  it('deja constancia de lo enviado, solo para quien lo envió', async () => {
+    await cola.agregar(nueva('a'));
+    await sincronizador.sincronizar();
+    expect(await cola.enviadas('7')).toMatchObject([{ id: 'a', nombre: 'OV-01' }]);
+    expect(await cola.enviadas('8')).toEqual([]);
+  });
+
+  it('corregir una rechazada la devuelve a borrador con sus fotos', async () => {
+    await cola.agregar(nueva('mala'));
+    enviar.mockRejectedValueOnce(error(422, 'Fuera de la geocerca'));
+    await sincronizador.sincronizar();
+
+    await sincronizador.corregir('mala');
+
+    expect(await ids()).toEqual([]);
+    expect(await cola.buscarBorrador('7', 'o1')).toMatchObject({ canal: 'QR', firma: 'f', estado: 'SECA', huevos: 0 });
+    // La cola de antes guardaba una sola foto en `foto`
+    expect((await cola.buscarBorrador('7', 'o1'))!.fotos).toHaveLength(1);
+  });
+
+  it('al actualizar la base de la versión 1 la cola se conserva', async () => {
+    globalThis.indexedDB = new IDBFactory();
+    const vieja = await openDB('vectortrack', 1, { upgrade: (db) => void db.createObjectStore('pendientes', { keyPath: 'id' }) });
+    await vieja.put('pendientes', { ...nueva('antigua'), estado: 'pendiente', intentos: 0 });
+    vieja.close();
+
+    const actual = new ColaInspecciones();
+    expect((await actual.listar()).map((p) => p.id)).toEqual(['antigua']);
+    expect(await actual.borradores('7')).toEqual([]);
   });
 
   it('dos disparos a la vez no envían dos veces', async () => {

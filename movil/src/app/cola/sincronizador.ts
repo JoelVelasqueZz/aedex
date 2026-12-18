@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Network } from '@capacitor/network';
+import { Ajustes } from '../core/ajustes';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { ApiInspecciones } from './api-inspecciones';
-import { ColaInspecciones, Pendiente } from './cola';
+import { ColaInspecciones, Pendiente, fotosDe } from './cola';
 
 /** El servidor la rechazó por su contenido: repetirla tal cual no sirve. */
 const RECHAZOS = [400, 403, 409, 413, 422];
@@ -22,6 +23,7 @@ export class Sincronizador {
   private readonly api = inject(ApiInspecciones);
   private readonly sesion = inject(Sesion);
   private readonly red = inject(Red);
+  private readonly ajustes = inject(Ajustes);
 
   readonly pendientes = signal(0);
   readonly rechazadas = signal(0);
@@ -51,8 +53,8 @@ export class Sincronizador {
   }
 
   /**
-   * Con «Solo con Wi-Fi» y datos móviles no envía, salvo que el técnico lo pida a
-   * mano (forzar): la cola espera y se vacía al conectarse a una Wi-Fi.
+   * Con el envío automático apagado, o con «Solo Wi-Fi» y datos móviles, no envía
+   * salvo que el técnico lo pida a mano (forzar): la cola espera.
    */
   sincronizar(opciones: { forzar?: boolean } = {}): Promise<void> {
     if (this.enCurso) {
@@ -78,6 +80,26 @@ export class Sincronizador {
     await this.sincronizar({ forzar: true });
   }
 
+  /** Una rechazada vuelve a ser borrador para corregirla en el formulario. */
+  async corregir(id: string): Promise<void> {
+    const p = await this.cola.buscar(id);
+    if (!p) return;
+    const { objeto_id, canal, firma, formulario } = p.datos;
+    await this.cola.guardarBorrador({
+      usuario: p.usuario,
+      objetoId: objeto_id,
+      nombre: p.nombre,
+      actualizado: Date.now(),
+      canal,
+      firma,
+      estado: formulario.estado,
+      huevos: formulario.huevos,
+      observaciones: formulario.observaciones ?? '',
+      fotos: fotosDe(p),
+    });
+    await this.descartar(id);
+  }
+
   async descartar(id: string): Promise<void> {
     await this.cola.quitar(id);
     await this.contar();
@@ -100,7 +122,7 @@ export class Sincronizador {
     this.fallo.set(null);
     this.enviadas = 0;
     await this.contar();
-    if (!forzar && (await this.red.retieneEnvio())) return;
+    if (!forzar && (!this.ajustes.envioAutomatico() || (await this.red.retieneEnvio()))) return;
     this.enviando.set(true);
     try {
       do {
@@ -122,6 +144,7 @@ export class Sincronizador {
     try {
       await this.api.enviar(p);
       await this.cola.quitar(p.id);
+      await this.cola.registrarEnviada({ id: p.id, usuario: p.usuario, nombre: p.nombre, enviado: Date.now() });
       this.espera = 0;
       this.enviadas++;
       return true;
