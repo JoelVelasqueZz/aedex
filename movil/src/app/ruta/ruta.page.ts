@@ -14,15 +14,15 @@ import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { distanciaMetros, Posicion } from '../core/geo';
-import { Demo } from '../core/demo';
-import { CENTRO_DEMO } from '../core/demo-datos';
+import { Demo } from '../core/demo/demo';
+import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { NombresZona, Zonas, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
-import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from '../ruta/progreso';
+import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
 
 const ESTADOS = {
   PENDIENTE: { texto: 'Pendiente', icono: 'time-outline', clase: '' },

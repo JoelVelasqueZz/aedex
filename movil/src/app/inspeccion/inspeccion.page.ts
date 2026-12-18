@@ -15,17 +15,17 @@ import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { ColaInspecciones, DatosInspeccion } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
-import { Demo } from '../core/demo';
-import { esDemo } from '../core/demo-datos';
+import { Demo } from '../core/demo/demo';
+import { esDemo } from '../core/demo/demo-datos';
 import { distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
-import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
-import { vibrarExito } from '../inspeccion/tacto';
-import { Borrador, Gps, ajustarHuevos, chipUbicacion, validarBorrador } from '../inspeccion/formulario';
+import { obtenerGps, tomarFoto } from './dispositivo';
+import { vibrarExito } from './tacto';
+import { Borrador, Gps, ajustarHuevos, chipUbicacion, validarBorrador } from './formulario';
 
 /** Cuánto se espera al envío antes de dejarlo en segundo plano. */
 const ESPERA_ENVIO_MS = 10_000;

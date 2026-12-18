@@ -4,7 +4,7 @@ import { IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from 
 import { addIcons } from 'ionicons';
 import { chevronForward, logOutOutline, settingsOutline } from 'ionicons/icons';
 import { FranjaSync } from '../componentes/franja-sync';
-import { Demo } from '../core/demo';
+import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 
 const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración' };

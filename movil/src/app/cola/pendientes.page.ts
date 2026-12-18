@@ -5,8 +5,8 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkDoneCircleOutline, timeOutline } from 'ionicons/icons';
-import { Pendiente } from '../cola/cola';
-import { Sincronizador } from '../cola/sincronizador';
+import { Pendiente } from './cola';
+import { Sincronizador } from './sincronizador';
 import { FranjaSync } from '../componentes/franja-sync';
 import { Visitas } from '../core/visitas';
 

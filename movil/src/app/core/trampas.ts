@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from './api';
-import { Demo } from './demo';
+import { Demo } from './demo/demo';
 
 export interface Trampa {
   objeto_id: string;

@@ -17,7 +17,7 @@ import { FranjaSync } from '../componentes/franja-sync';
 import { LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes, Apariencia, RedEnvio, TamanoTexto } from '../core/ajustes';
 import { DatosLocales } from '../core/datos-locales';
-import { Demo, OpcionDemo } from '../core/demo';
+import { Demo, OpcionDemo } from '../core/demo/demo';
 import { mensajeError } from '../core/mensajes';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
 import { Tema } from '../core/tema';

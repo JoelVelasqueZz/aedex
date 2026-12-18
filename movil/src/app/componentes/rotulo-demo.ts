@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Demo } from '../core/demo';
+import { Demo } from '../core/demo/demo';
 
 /** Deja claro que lo que se ve es simulado. */
 @Component({

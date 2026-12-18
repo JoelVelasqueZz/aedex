@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { ConnectionType, Network } from '@capacitor/network';
 import { Ajustes, RedEnvio } from './ajustes';
-import { Demo } from './demo';
+import { Demo } from './demo/demo';
 
 /**
  * Si el ajuste «Solo con Wi-Fi» detiene el envío. En el navegador no se sabe

@@ -155,13 +155,14 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 
 | Carpeta | Contenido |
 |---|---|
-| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, modo demostración, ajustes, tema, permisos y borrado de datos |
-| `src/app/etiquetas` | `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
-| `src/app/inspeccion` | Validación del formulario, cámara, GPS y vibración |
-| `src/app/cola` | Cola en IndexedDB, sincronizador y estado que se muestra |
+| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, ajustes, tema, permisos y borrado de datos. `core/demo/`: modo demostración |
+| `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
+| `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
+| `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
 | `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
-| `src/app/ruta` | Estado de cada trampa, progreso y filtros de «Hoy» |
-| `src/app/paginas` | Login, pestañas (Hoy, Escanear, Pendientes, Perfil), formulario, Ajustes y privacidad |
+| `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
+| `src/app/cuenta` | Login, perfil, Ajustes, privacidad y «sin acceso» |
+| `src/app/paginas` | Armazón de las pestañas |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 

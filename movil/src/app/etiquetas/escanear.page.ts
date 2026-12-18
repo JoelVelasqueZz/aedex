@@ -9,8 +9,8 @@ import { Aviso } from '../componentes/aviso';
 import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
-import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from '../etiquetas/canales';
-import { parsearUrlEtiqueta } from '../etiquetas/url';
+import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from './canales';
+import { parsearUrlEtiqueta } from './url';
 import { vibrarLectura } from '../inspeccion/tacto';
 
 @Component({

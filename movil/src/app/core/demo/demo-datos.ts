@@ -1,5 +1,5 @@
 /** Datos simulados del modo demostración. No existen en ningún servidor. */
-import { Trampa } from './trampas';
+import { Trampa } from '../trampas';
 
 /** Con este prefijo se reconoce una trampa simulada: sus inspecciones no salen del teléfono. */
 export const PREFIJO_DEMO = 'de300000-0000-4000-8000-';

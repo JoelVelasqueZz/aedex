@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { delay, of, throwError, timer, switchMap } from 'rxjs';
-import { esApiPropia, urlApi } from './api';
+import { esApiPropia, urlApi } from '../api';
 import { Demo } from './demo';
 import { TRAMPAS_DEMO, TRAMPA_QUE_RECHAZA, ZONAS_DEMO, esDemo } from './demo-datos';
 
