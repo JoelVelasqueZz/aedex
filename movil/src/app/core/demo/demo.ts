@@ -4,7 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 const CLAVE = 'demo';
 export type OpcionDemo = 'datos' | 'sinSenal';
 
-/** Interruptores del modo demostración (Perfil). Se recuerdan entre recargas. */
+/** Interruptores del modo demostración (Ajustes). Se recuerdan entre recargas. */
 @Injectable({ providedIn: 'root' })
 export class Demo {
   readonly datos = signal(false);

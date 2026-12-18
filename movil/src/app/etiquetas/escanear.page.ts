@@ -2,11 +2,10 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { IonButton, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronDown, qrCodeOutline, radioOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
-import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from './canales';
@@ -15,7 +14,7 @@ import { vibrarLectura } from '../inspeccion/tacto';
 
 @Component({
   selector: 'app-escanear',
-  imports: [Aviso, FranjaSync, RotuloDemo, FormsModule, IonButton, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
+  imports: [Aviso, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
   templateUrl: 'escanear.page.html',
   styleUrl: 'escanear.page.scss',
 })

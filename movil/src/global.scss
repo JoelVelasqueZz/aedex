@@ -9,8 +9,9 @@
  * https://ionicframework.com/docs/layout/global-stylesheets
  */
 
-/* Inter empaquetada con la app (sin CDN) */
+/* Inter y Space Grotesk empaquetadas con la app (sin CDN), como en el panel */
 @import "@fontsource-variable/inter/index.css";
+@import "@fontsource-variable/space-grotesk/index.css";
 
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
@@ -39,32 +40,36 @@
 /* Oscuro por clase (.ion-palette-dark en <html>): lo decide el servicio Tema */
 @import "@ionic/angular/css/palettes/dark.class.css";
 
-/* ---- Identidad «vigilancia con pulso» ---------------------------------- */
+/* ---- Identidad AEDEX: tokens en theme/tokens.css ------------------------ */
 
 body {
   font-variant-numeric: tabular-nums;
-  font-size: var(--vt-cuerpo);
+  font-size: var(--letra-subtitulo);
 }
 
-/* Curvas de nivel: relieve de la zona vigilada */
-:root {
-  --vt-curvas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='340' viewBox='0 0 390 340' fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M262 86c16-13 45-10 53 9 9 22-11 38-34 36-28-2-40-29-19-45Z'/%3E%3Cpath d='M238 66c33-27 95-22 111 19 18 44-24 79-72 74-58-6-80-61-39-93Z'/%3E%3Cpath d='M213 44c49-41 147-36 173 29 28 68-33 122-109 117-88-5-123-92-64-146Z'/%3E%3Cpath d='M186 20c65-55 199-50 237 39 37 92-44 167-145 162-109-5-169-118-92-201Z'/%3E%3Cpath d='M157-6c81-69 252-65 302 49 47 116-55 212-181 207-134-5-217-146-121-256Z'/%3E%3Cpath d='M-20 150c38-22 62 3 90 6 33 3 52-20 88-8'/%3E%3Cpath d='M-20 182c41-19 66 8 98 11 33 3 58-13 92 3'/%3E%3Cpath d='M-20 214c46-16 72 9 110 11 40 2 72-16 116 4s92 14 204-22'/%3E%3Cpath d='M-20 246c52-12 80 11 124 12 48 1 80-14 130 3s98 6 176-20'/%3E%3C/svg%3E");
+h1,
+h2,
+ion-title {
+  font-family: var(--fuente-titulo);
+  color: var(--titulo);
 }
 
 ion-toolbar.vt-barra {
-  --background: var(--ion-color-primary) var(--vt-curvas) no-repeat right top / 390px 340px;
-  --color: #fff;
-  --border-width: 0;
+  --background: var(--superficie);
+  --color: var(--titulo);
+  --border-width: 0 0 1px;
+  --border-style: solid;
+  --border-color: var(--borde);
   --min-height: 60px;
   --padding-start: 0;
   --padding-end: 0;
 }
 
 ion-toolbar.vt-barra ion-title {
-  font-size: var(--vt-titulo);
+  font-size: var(--letra-cifra-s);
   font-weight: 700;
   letter-spacing: -0.01em;
-  padding-inline: var(--vt-margen-lateral);
+  padding-inline: var(--espacio-4);
 }
 
 /* Los botones de la barra: 48 px de toque y el dibujo del icono justo en el margen */
@@ -73,11 +78,11 @@ ion-toolbar.vt-barra ion-buttons {
 }
 
 ion-toolbar.vt-barra ion-buttons[slot='end'] {
-  margin-inline-end: var(--vt-margen-lateral);
+  margin-inline-end: var(--espacio-4);
 }
 
 ion-toolbar.vt-barra ion-buttons[slot='start'] {
-  margin-inline-start: var(--vt-margen-lateral);
+  margin-inline-start: var(--espacio-4);
 }
 
 /* El título que sigue a «volver» no repite el margen */
@@ -87,7 +92,7 @@ ion-toolbar.vt-barra ion-buttons[slot='start'] ~ ion-title {
 
 ion-toolbar.vt-barra ion-buttons ion-button,
 ion-toolbar.vt-barra ion-back-button {
-  width: var(--vt-tactil);
+  width: var(--tactil);
   margin: 0;
   --padding-start: 0;
   --padding-end: 0;
@@ -99,13 +104,13 @@ ion-toolbar.vt-barra ion-back-button {
 /* El icono va centrado en sus 48 px y el dibujo deja hueco en su caja: se desplaza
    solo lo que se ve (medido sobre el dibujo del icono a 28 px) */
 ion-toolbar.vt-barra ion-buttons[slot='end'] ion-button ion-icon {
-  font-size: 28px;
+  font-size: var(--icono);
   margin: 0;
   transform: translateX(15px);
 }
 
 ion-toolbar.vt-barra ion-back-button::part(icon) {
-  font-size: 28px;
+  font-size: var(--icono);
   margin: 0;
   transform: translateX(-13.6px);
 }
@@ -116,118 +121,100 @@ ion-button.button-block {
 
 ion-toolbar.vt-barra ion-button,
 ion-toolbar.vt-barra ion-back-button {
-  --color: #fff;
-  color: #fff;
-  min-width: var(--vt-tactil);
-  min-height: var(--vt-tactil);
+  --color: var(--acento-texto);
+  color: var(--acento-texto);
+  min-width: var(--tactil);
+  min-height: var(--tactil);
 }
 
-/* Franja teal que prolonga la barra; la primera tarjeta se monta sobre ella */
+/* Cabecera de marca bajo la barra (entrada) */
 .vt-cresta {
-  /* mismo dibujo que la barra, desplazado su altura para que no haya costura */
-  position: relative;
-  isolation: isolate;
-  color: #fff;
-  padding: 0 var(--vt-margen-lateral) 64px;
-}
-
-/* El fondo va aparte y termina en curva, como una línea de nivel: sin corte recto */
-.vt-cresta::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--ion-color-primary) var(--vt-curvas) no-repeat right 0 top calc(-60px - var(--ion-safe-area-top, 0px)) / 390px 340px;
-  border-radius: 0 0 50% 50% / 0 0 40px 40px;
+  padding: var(--espacio-5) var(--espacio-4) 0;
 }
 
 .vt-cresta p {
   margin: 0;
-}
-
-.vt-sobre-cresta {
-  position: relative;
-  margin-top: -48px;
+  color: var(--suave);
 }
 
 .vt-pagina {
-  padding: var(--vt-e2) var(--vt-margen-lateral) 96px; /* deja sitio a los avisos flotantes */
+  padding: var(--espacio-4) var(--espacio-4) calc(var(--espacio-7) * 2); /* deja sitio a los avisos flotantes */
 }
 
 .vt-tarjeta {
-  background: var(--vt-tarjeta);
-  border: 1px solid var(--vt-borde);
-  border-radius: var(--vt-radio-tarjeta);
-  box-shadow: var(--vt-sombra);
-  padding: var(--vt-e2);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  box-shadow: var(--sombra);
+  padding: var(--espacio-4);
 }
 
 .vt-suave {
-  color: var(--vt-texto-suave);
+  color: var(--suave);
 }
 
 /* Chips de estado: siempre icono + texto */
 .vt-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--vt-e1);
-  border-radius: 999px;
-  padding: var(--vt-e1) var(--vt-e2) var(--vt-e1) var(--vt-e1);
-  font-size: var(--vt-control);
+  gap: var(--espacio-2);
+  border-radius: var(--radio-l);
+  padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-2);
+  font-size: var(--letra-texto);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
-  background: var(--vt-neutro-fondo);
+  background: var(--neutro-fondo);
   color: var(--ion-text-color);
 }
 
 .vt-chip ion-icon {
-  font-size: 16px;
+  font-size: var(--icono-s);
 }
 
 .vt-chip--bajo {
-  background: var(--vt-riesgo-bajo-fondo);
-  color: var(--vt-riesgo-bajo-texto);
+  background: var(--ok-fondo);
+  color: var(--ok-texto);
 }
 
 .vt-chip--medio {
-  background: var(--vt-riesgo-medio-fondo);
-  color: var(--vt-riesgo-medio-texto);
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
 }
 
 .vt-chip--alto {
-  background: var(--vt-riesgo-alto-fondo);
-  color: var(--vt-riesgo-alto-texto);
+  background: var(--sev-alta-fondo);
+  color: var(--sev-alta-texto);
 }
 
 .vt-chip--critico {
-  background: var(--vt-riesgo-critico-fondo);
-  color: var(--vt-riesgo-critico-texto);
+  background: var(--sev-critica-fondo);
+  color: var(--sev-critica-texto);
 }
 
 .vt-aviso {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--vt-e1);
-  padding: var(--vt-e1) var(--vt-e1) var(--vt-e1) var(--vt-e2);
-  border: 1px solid var(--vt-borde);
-  border-radius: var(--vt-radio-control);
-  background: var(--vt-tarjeta);
-  box-shadow: var(--vt-sombra);
-  font-size: var(--vt-aux);
+  column-gap: var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  font-size: var(--letra-texto);
   line-height: 1.4;
   min-height: 48px;
 }
 
 .vt-aviso > ion-icon {
   flex: none;
-  font-size: 24px;
+  font-size: var(--icono);
 }
 
 .vt-aviso .texto {
-  flex: 1 1 160px;
-  padding: var(--vt-e1) 0;
+  flex: 1 1 120px;
+  padding: var(--espacio-2) 0;
 }
 
 .vt-aviso ion-button {
@@ -240,13 +227,13 @@ ion-toolbar.vt-barra ion-back-button {
 }
 
 .vt-aviso--neutro > ion-icon {
-  color: var(--vt-texto-suave);
+  color: var(--suave);
 }
 
 .vt-aviso--error {
-  background: var(--vt-riesgo-critico-fondo);
-  border-color: var(--vt-riesgo-critico-texto);
-  color: var(--vt-riesgo-critico-texto);
+  background: var(--sev-critica-fondo);
+  border-color: var(--sev-critica-texto);
+  color: var(--sev-critica-texto);
 }
 
 .vt-aviso--error ion-button {
@@ -254,29 +241,24 @@ ion-toolbar.vt-barra ion-back-button {
 }
 
 .vt-aviso--alerta {
-  background: var(--vt-riesgo-medio-fondo);
-  border-color: var(--vt-riesgo-medio-texto);
-  color: var(--vt-riesgo-medio-texto);
+  background: var(--aviso-fondo);
+  border-color: var(--aviso-texto);
+  color: var(--aviso-texto);
 }
 
 .vt-aviso--ok {
-  background: var(--vt-riesgo-bajo-fondo);
-  border-color: var(--vt-riesgo-bajo-texto);
-  color: var(--vt-riesgo-bajo-texto);
+  background: var(--ok-fondo);
+  border-color: var(--ok-texto);
+  color: var(--ok-texto);
 }
 
 /* Capa de avisos pegada abajo: no empuja el contenido */
 .vt-flotantes {
   position: absolute;
-  inset: auto var(--vt-margen-lateral) var(--vt-e1);
+  inset: auto var(--espacio-4) var(--espacio-2);
   z-index: 20;
   display: grid;
-  gap: var(--vt-e1);
-}
-
-/* Con pestañas, por encima del botón central que sobresale */
-ion-tabs .vt-flotantes {
-  bottom: 40px;
+  gap: var(--espacio-2);
 }
 
 /* ---- Hojas: nunca más anchas que el teléfono --------------------------- */
@@ -285,8 +267,8 @@ ion-modal.vt-hoja {
   --width: 100%;
   --max-width: 100%;
   --height: auto;
-  --border-radius: var(--vt-radio-tarjeta) var(--vt-radio-tarjeta) 0 0;
-  --background: var(--vt-tarjeta);
+  --border-radius: var(--radio-l) var(--radio-l) 0 0;
+  --background: var(--superficie);
   align-items: flex-end;
 }
 
@@ -298,69 +280,69 @@ ion-modal.vt-hoja {
 
 .vt-hoja__caja h2 {
   margin: 0;
-  padding: var(--vt-e3) var(--vt-e2) var(--vt-e1);
-  font-size: 20px;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-2);
+  font-size: var(--letra-seccion);
   font-weight: 700;
 }
 
 .vt-hoja__cuerpo {
   overflow-y: auto;
-  padding: 0 var(--vt-e2);
+  padding: 0 var(--espacio-4);
   line-height: 1.5;
 }
 
 .vt-hoja__pie {
-  padding: var(--vt-e1) var(--vt-e2) calc(var(--vt-e2) + var(--ion-safe-area-bottom, 0px));
-  border-top: 1px solid var(--vt-borde);
+  padding: var(--espacio-2) var(--espacio-4) calc(var(--espacio-4) + var(--ion-safe-area-bottom, 0px));
+  border-top: 1px solid var(--borde);
 }
 
 ion-action-sheet {
-  --background: var(--vt-tarjeta);
-  --button-background-selected: var(--vt-acento-fondo);
+  --background: var(--superficie);
+  --button-background-selected: var(--acento-fondo);
 }
 
 ion-action-sheet .action-sheet-wrapper .action-sheet-group:first-child {
-  border-radius: var(--vt-radio-tarjeta) var(--vt-radio-tarjeta) 0 0;
+  border-radius: var(--radio-l) var(--radio-l) 0 0;
 }
 
 ion-action-sheet .action-sheet-group .action-sheet-title {
-  padding: var(--vt-e3) var(--vt-e2) var(--vt-e1);
-  font-size: 20px;
+  padding: var(--espacio-5) var(--espacio-4) var(--espacio-2);
+  font-size: var(--letra-seccion);
   font-weight: 700;
   color: var(--ion-text-color);
 }
 
 ion-action-sheet .action-sheet-group .action-sheet-button {
   min-height: 56px;
-  font-size: var(--vt-cuerpo);
+  font-size: var(--letra-subtitulo);
 }
 
 /* Filtros en una sola fila: se deslizan y el borde derecho se desvanece */
 .vt-filtros {
   display: flex;
-  gap: var(--vt-e1);
+  gap: var(--espacio-2);
   overflow-x: auto;
   scrollbar-width: none;
-  margin: var(--vt-e3) calc(-1 * var(--vt-margen-lateral)) var(--vt-e1);
-  padding: var(--vt-e1) 40px var(--vt-e1) var(--vt-margen-lateral);
-  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  margin: var(--espacio-5) calc(-1 * var(--espacio-4)) var(--espacio-2);
+  padding: var(--espacio-2) var(--espacio-7) var(--espacio-2) var(--espacio-4);
+  mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
 }
 
 .vt-filtro {
   flex: none;
-  min-height: var(--vt-tactil);
-  padding: 0 var(--vt-e2);
-  border: 1px solid var(--vt-borde);
-  border-radius: 999px;
-  background: var(--vt-tarjeta);
+  min-height: var(--tactil);
+  padding: 0 var(--espacio-4);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--vt-control) var(--ion-font-family);
+  font: 600 var(--letra-texto) var(--fuente-texto);
 }
 
 .vt-filtro[aria-pressed='true'] {
   background: var(--ion-color-primary);
   border-color: var(--ion-color-primary);
-  color: #fff;
+  color: var(--sobre-acento);
 }
 
 /* .md/.ios: sin ellas, las reglas de Ionic ganan por especificidad */
@@ -368,12 +350,12 @@ ion-alert.md,
 ion-alert.ios {
   --width: calc(100% - 48px);
   --max-width: 320px;
-  --background: var(--vt-tarjeta);
+  --background: var(--superficie);
 }
 
 ion-alert.md .alert-wrapper.alert-wrapper,
 ion-alert.ios .alert-wrapper.alert-wrapper {
-  border-radius: var(--vt-radio-tarjeta);
+  border-radius: var(--radio-l);
   outline: none;
 }
 
@@ -383,18 +365,29 @@ ion-alert.ios .alert-wrapper.alert-wrapper {
 
 /* Objetivos táctiles de 48 px como mínimo */
 ion-button {
-  min-height: var(--vt-tactil);
-  font-size: var(--vt-cuerpo);
+  min-height: var(--tactil);
+  font-size: var(--letra-subtitulo);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
-  --border-radius: var(--vt-radio-control);
+  --border-radius: var(--radio-s);
 }
 
 ion-button[fill="clear"],
 ion-button[fill="outline"] {
-  --color: var(--vt-acento-texto);
-  --border-color: var(--vt-acento-texto);
+  --color: var(--acento-texto);
+  --border-color: var(--acento-texto);
+}
+
+/* Acción principal: abajo, a todo el ancho */
+ion-button.vt-principal {
+  margin: 0;
+  min-height: var(--tactil-principal);
+}
+
+/* En el formulario la franja va a todo el ancho y el botón, con margen */
+.pie ion-button.vt-principal {
+  margin: var(--espacio-2) var(--espacio-4) 0;
 }
 
 ion-item {
@@ -404,27 +397,23 @@ ion-item {
 /* El borde del campo necesita 3:1 para que se vea dónde escribir */
 ion-input.input-fill-outline.input-fill-outline,
 ion-textarea.textarea-fill-outline.textarea-fill-outline {
-  --border-color: var(--vt-texto-suave);
-  --border-radius: var(--vt-radio-control);
+  --border-color: var(--suave);
+  --border-radius: var(--radio-s);
 }
 
 /* El rojo y el verde sólidos no se leen como texto sobre el fondo oscuro */
 ion-text.ion-color-danger,
 ion-button.button-clear.ion-color-danger {
-  --ion-color-base: var(--vt-riesgo-critico-texto) !important;
+  --ion-color-base: var(--sev-critica-texto) !important;
 }
 
 ion-text.ion-color-success {
-  --ion-color-base: var(--vt-riesgo-bajo-texto) !important;
+  --ion-color-base: var(--ok-texto) !important;
 }
 
 :focus-visible {
-  outline: 3px solid var(--vt-acento-texto);
+  outline: 3px solid var(--acento-texto);
   outline-offset: 2px;
-}
-
-ion-toolbar.vt-barra :focus-visible {
-  outline-color: #fff;
 }
 
 /* Reducir animaciones (Ajustes; por defecto, lo que diga el sistema) */
@@ -439,18 +428,16 @@ html.vt-sin-movimiento *::after {
 /* ---- Barra inferior ---------------------------------------------------- */
 
 ion-tab-bar.vt-tabs {
-  --border: 1px solid var(--vt-borde);
+  --border: 1px solid var(--borde);
   height: calc(68px + var(--ion-safe-area-bottom, 0px));
-  overflow: visible;
-  contain: none;
 }
 
 .vt-tabs ion-tab-button {
-  --color: var(--vt-texto-suave);
-  --color-selected: var(--vt-acento-texto);
+  --color: var(--suave);
+  --color-selected: var(--acento-texto);
   --padding-start: 0;
   --padding-end: 0;
-  min-width: var(--vt-tactil);
+  min-width: var(--tactil);
   overflow: visible;
   contain: none;
   font-weight: 600;
@@ -461,9 +448,9 @@ ion-tab-bar.vt-tabs {
 }
 
 .vt-tabs ion-tab-button ion-label {
-  font-size: var(--vt-control);
+  font-size: var(--letra-texto);
   line-height: 20px;
-  margin: 4px 0 0;
+  margin: var(--espacio-1) 0 0;
 }
 
 /* Píldora de la pestaña activa */
@@ -471,63 +458,68 @@ ion-tab-bar.vt-tabs {
   box-sizing: content-box;
   width: 24px;
   height: 24px;
-  font-size: 24px;
+  font-size: var(--icono);
   margin: 0;
-  padding: 4px 16px;
-  border-radius: 999px;
+  padding: var(--espacio-1) var(--espacio-4);
+  border-radius: var(--radio-l);
 }
 
 .vt-tabs ion-tab-button.tab-selected > ion-icon {
-  background: var(--vt-acento-fondo);
+  background: var(--acento-fondo);
 }
 
 .vt-tabs ion-badge {
   top: 6px;
   left: calc(50% + 10px);
-  font-size: var(--vt-control);
+  font-size: var(--letra-texto);
   font-weight: 700;
   min-width: 24px;
 }
 
-/* Botón central de escanear, con el anillo de pulso */
-.vt-pulso {
-  position: relative;
-  display: grid;
-  place-items: center;
+/* Estado de envío: siempre visible. Forma, texto y color */
+.vt-franja {
+  display: flex;
   flex: none;
-  width: 60px;
-  height: 60px;
-  margin: -28px 0 0; /* 60 - 28 = 32 px, como el icono con su píldora */
-  border-radius: 50%;
-  background: var(--ion-color-primary);
-  color: #fff;
-  box-shadow: 0 0 0 5px var(--vt-tarjeta), 0 8px 18px rgba(15, 118, 110, 0.4);
+  align-items: center;
+  gap: var(--espacio-2);
+  min-height: var(--tactil);
+  padding: 0 var(--espacio-4);
+  border-top: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: var(--letra-texto);
+  line-height: 1.3;
 }
 
-.vt-pulso ion-icon {
-  font-size: 28px;
+.vt-franja > ion-icon {
+  flex: none;
+  font-size: var(--icono);
 }
 
-.vt-pulso::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--vt-acento-texto);
-  border-radius: 50%;
-  animation: vt-pulso 2.4s ease-out infinite;
-  pointer-events: none;
+.vt-franja span {
+  flex: 1;
 }
 
-@keyframes vt-pulso {
-  0% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  70%,
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
+.vt-franja ion-button {
+  margin: 0;
+}
+
+.vt-franja--error {
+  background: var(--peligro-fondo);
+  color: var(--peligro-texto);
+}
+
+.vt-franja--pendiente {
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+}
+
+.vt-franja--ok {
+  color: var(--ok-texto);
+}
+
+.vt-franja ion-button.button-clear {
+  --color: currentColor;
 }
 
 /* ---- Vista de escritorio: la app se muestra dentro de un marco de teléfono ----
@@ -538,7 +530,7 @@ ion-tab-bar.vt-tabs {
     display: flex !important;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 25% 20%, #12544e, #12302d 45%, #0a1413);
+    background: var(--marco-fondo);
   }
 
   html.plt-desktop app-root { display: contents; }
@@ -581,9 +573,9 @@ ion-tab-bar.vt-tabs {
     height: min(844px, calc(100% - 48px));
     overflow: hidden;
     transform: translateZ(0); /* mantiene dentro del marco los elementos fixed */
-    background: var(--ion-background-color, #fff);
-    border-radius: 48px;
-    box-shadow: 0 0 0 9px #16201f, 0 0 0 11px #3a4a48, 0 30px 70px rgba(0, 0, 0, 0.55);
+    background: var(--fondo);
+    border-radius: var(--radio-l);
+    box-shadow: 0 0 0 9px var(--marco-borde), 0 0 0 11px var(--marco-canto);
   }
 
   /* Barra de estado: hora y señal (decorativas) */
@@ -597,9 +589,9 @@ ion-tab-bar.vt-tabs {
     align-items: center;
     height: 44px;
     white-space: pre;
-    font-size: 12px;
+    font-size: var(--letra-etiqueta);
     font-weight: 600;
-    color: #fff; /* la barra de la app es siempre verde azulado */
+    color: var(--texto);
     pointer-events: none;
   }
 
@@ -612,10 +604,10 @@ ion-tab-bar.vt-tabs {
     z-index: 100001;
     width: 96px;
     height: 26px;
-    border-radius: 20px;
-    background: #000;
+    border-radius: var(--radio-s);
+    background: var(--marco-isla);
     transform: translateX(-50%);
-    box-shadow: 0 0 0 1px #222;
+    box-shadow: 0 0 0 1px var(--marco-borde);
     pointer-events: none;
   }
 
@@ -628,8 +620,8 @@ ion-tab-bar.vt-tabs {
     z-index: 100001;
     width: 130px;
     height: 5px;
-    border-radius: 3px;
-    background: var(--ion-text-color, #000);
+    border-radius: var(--radio-s);
+    background: var(--texto);
     opacity: 0.35;
     transform: translateX(-50%);
     pointer-events: none;
@@ -641,7 +633,7 @@ ion-tab-bar.vt-tabs {
 .vt-segmentos {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--vt-e1);
+  gap: var(--espacio-2);
 }
 
 .vt-segmentos button {
@@ -652,37 +644,37 @@ ion-tab-bar.vt-tabs {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: var(--vt-e1);
-  border: 1px solid var(--vt-borde);
-  border-radius: var(--vt-radio-control);
-  background: var(--vt-tarjeta);
+  gap: var(--espacio-1);
+  padding: var(--espacio-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--vt-control) var(--ion-font-family);
+  font: 600 var(--letra-texto) var(--fuente-texto);
 }
 
 .vt-segmentos button ion-icon {
-  font-size: 22px;
+  font-size: var(--icono);
 }
 
 .vt-segmentos button[aria-pressed='true'] {
-  background: var(--vt-acento-fondo);
-  border-color: var(--vt-acento-texto);
-  box-shadow: inset 0 0 0 1px var(--vt-acento-texto); /* borde de 2 px sin mover nada */
+  background: var(--acento-fondo);
+  border-color: var(--acento-texto);
+  box-shadow: inset 0 0 0 1px var(--acento-texto); /* borde de 2 px sin mover nada */
 }
 
 /* El texto elegido conserva el color normal: en verde azulado sobre su fondo daba 4,65:1 */
 .vt-segmentos button[aria-pressed='true'] ion-icon {
-  color: var(--vt-acento-texto);
+  color: var(--acento-texto);
 }
 
 /* Texto y botones de los diálogos: el verde primario no llega a AA sobre la tarjeta oscura */
 ion-alert.md .alert-message.alert-message,
 ion-alert.ios .alert-message.alert-message {
-  color: var(--vt-texto-suave);
+  color: var(--suave);
 }
 
 ion-alert.md .alert-button.alert-button,
 ion-alert.ios .alert-button.alert-button {
-  color: var(--vt-acento-texto);
+  color: var(--acento-texto);
 }

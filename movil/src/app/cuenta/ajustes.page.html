@@ -1,12 +1,22 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="vt-barra">
-    <ion-buttons slot="start"><ion-back-button defaultHref="/perfil" text="" aria-label="Volver" /></ion-buttons>
     <ion-title>Ajustes</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
   <div class="vt-pagina">
+    <h2>Cuenta</h2>
+    <section class="vt-tarjeta">
+      <p class="correo">{{ sesion.usuario()?.email }}</p>
+      <p class="nota vt-suave">{{ rol() }}</p>
+      <ion-button expand="block" fill="outline" class="salir" (click)="salir()">
+        <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+        Cerrar sesión
+      </ion-button>
+      <p class="nota vt-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
+    </section>
+
     <h2 id="t-apariencia">Apariencia</h2>
     <section class="vt-tarjeta">
       <div class="vt-segmentos" role="group" aria-labelledby="t-apariencia">
@@ -63,7 +73,7 @@
       <p class="nota vt-suave">
         @if (nativo) {
           Con «Solo Wi-Fi», lo que guardes espera en el teléfono hasta que te conectes a una Wi-Fi.
-          «Sincronizar ahora», en Pendientes, envía igual con datos móviles.
+          «Sincronizar ahora», en Enviar, envía igual con datos móviles.
         } @else {
           En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
         }
@@ -131,7 +141,6 @@
     @if (aviso()) {
       <app-aviso [tipo]="aviso()!.tipo" [icono]="aviso()!.icono" [texto]="aviso()!.texto" [cerrable]="true" (cerrar)="aviso.set(null)" />
     }
-    <app-franja-sync />
   </div>
 
   <ion-modal class="vt-hoja" [isOpen]="licencias()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="licencias.set(false)">

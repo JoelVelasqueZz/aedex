@@ -53,3 +53,22 @@ export function estadoSync(d: DatosSync): EstadoSync | null {
   }
   return null;
 }
+
+export interface EstadoFranja {
+  tipo: 'neutro' | 'pendiente' | 'error' | 'ok';
+  icono: string;
+  texto: string;
+  accion: '' | 'Reintentar' | 'Revisar' | 'Enviar';
+}
+
+/** Lo que muestra la franja fija: a diferencia de estadoSync, siempre hay algo que decir. */
+export function estadoPermanente(d: DatosSync): EstadoFranja {
+  const e = estadoSync(d);
+  if (e && e.tipo !== 'ok') return e;
+  if (d.rechazadas) {
+    const texto = `${inspecciones(d.rechazadas)} ${d.rechazadas === 1 ? 'rechazada' : 'rechazadas'}`;
+    return { tipo: 'error', icono: 'alert-circle', texto, accion: 'Revisar' };
+  }
+  if (d.pendientes) return { tipo: 'pendiente', icono: 'time-outline', texto: `${inspecciones(d.pendientes)} por enviar`, accion: 'Enviar' };
+  return e ?? { tipo: 'ok', icono: 'checkmark-circle', texto: 'Todo enviado', accion: '' };
+}

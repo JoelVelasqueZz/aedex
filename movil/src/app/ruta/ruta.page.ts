@@ -1,15 +1,15 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
+  IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
   IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, timeOutline,
+  alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan,
+  timeOutline,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
-import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -42,9 +42,9 @@ const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
   selector: 'app-ruta',
   imports: [
     Aviso,
-    FranjaSync,
+    RouterLink,
     RotuloDemo,
-    IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
+    IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
     IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
   ],
   templateUrl: 'ruta.page.html',
@@ -99,7 +99,7 @@ export class RutaPage {
   );
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, timeOutline });
+    addIcons({ alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, timeOutline });
     // El envío en segundo plano puede cambiar una trampa a rechazada
     effect(() => {
       this.sincronizador.pendientes();

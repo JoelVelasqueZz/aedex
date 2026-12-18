@@ -1,0 +1,124 @@
+/* Único sitio con colores, radios, sombras, espaciado y letra de la app. Los valores son los
+   del panel web (web/src/tokens.css), con más contraste en el tema claro para leer al sol.
+   diseno.test.mjs comprueba estas reglas. */
+
+:root {
+  --fondo: #f3f7f6;
+  --superficie: #ffffff;
+  --borde: #c9d6d3;
+  --borde-control: #5b6b68;
+  --texto: #12201e;
+  --titulo: #0b3b36;
+  --suave: #3f4f4c;
+  --neutro-fondo: #e6eeec;
+
+  --acento: #0f766e;
+  --sobre-acento: #ffffff;
+  --acento-texto: #0b5f58;
+  --acento-fondo: #dff0ee;
+
+  --peligro: #c62828;
+  --sobre-peligro: #ffffff;
+  --peligro-texto: #991b1b;
+  --peligro-fondo: #fdecec;
+  --ok: #2e7d32;
+  --ok-texto: #1b5e20;
+  --ok-fondo: #e4f1e5;
+  --aviso: #f59e0b;
+  --sobre-aviso: #1f1300;
+  --aviso-texto: #7c350c; /* también la etiqueta SIMULADO */
+  --aviso-fondo: #fef3c7;
+
+  --sev-critica-texto: #991b1b;
+  --sev-critica-fondo: #fdecec;
+  --sev-alta-texto: #9a3412;
+  --sev-alta-fondo: #ffedd5;
+  --sev-media-texto: #713f12;
+  --sev-media-fondo: #fef9c3;
+  --sev-baja-texto: #115e59;
+  --sev-baja-fondo: #dff0ee;
+
+  /* Visor de la cámara: igual en los dos temas */
+  --visor-fondo: #0f1514;
+  --visor-marca: #8fa6a3;
+  --visor-esquina: #5eead4;
+  /* Marco de teléfono de escritorio */
+  --marco-fondo: #12302d;
+  --marco-borde: #16201f;
+  --marco-canto: #3a4a48;
+  --marco-isla: #000000;
+
+  --radio-s: 12px;
+  --radio-l: 16px;
+  --sombra: 0 1px 2px rgb(11 59 54 / 0.07);
+
+  /* Escala de 4 px */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+  /* Escala de letra: 12, 14, 16, 20, 28 y 40 px (en rem, para «texto grande») */
+  --letra-etiqueta: 0.75rem;
+  --letra-texto: 0.875rem;
+  --letra-subtitulo: 1rem;
+  --letra-seccion: 1.25rem;
+  --letra-cifra-s: 1.75rem;
+  --letra-cifra: 2.5rem;
+  --icono-s: 16px;
+  --icono: 24px;
+  --icono-l: 32px;
+  --icono-xl: 96px;
+
+  /* Toques: 48 px como mínimo y 56 px en la acción principal; 8 px entre controles */
+  --tactil: 48px;
+  --tactil-principal: 56px;
+
+  --fuente-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
+  --fuente-texto: 'Inter Variable', system-ui, sans-serif;
+}
+
+/* «Texto grande» de Ajustes: la escala está en rem */
+:root.vt-texto-grande {
+  font-size: 118.75%;
+}
+
+:root.ion-palette-dark {
+  --fondo: #0b1214;
+  --superficie: #121c1f;
+  --borde: rgb(255 255 255 / 0.12);
+  --borde-control: #7b918d;
+  --texto: #e6f0ee;
+  --titulo: #e6f0ee;
+  --suave: #a3b8b5;
+  --neutro-fondo: #1f2c2f;
+
+  --acento: #2dd4bf;
+  --sobre-acento: #04201c;
+  --acento-texto: #2dd4bf;
+  --acento-fondo: #103530;
+
+  --peligro: #f43f5e;
+  --sobre-peligro: #1f0309;
+  --peligro-texto: #ff8a9b;
+  --peligro-fondo: #3a1620;
+  --ok: #93d897;
+  --ok-texto: #93d897;
+  --ok-fondo: #18321b;
+  --aviso: #fbbf24;
+  --aviso-texto: #fbbf24;
+  --aviso-fondo: #33270a;
+
+  --sev-critica-texto: #ffb3bf;
+  --sev-critica-fondo: #3a1620;
+  --sev-alta-texto: #fdba74;
+  --sev-alta-fondo: #39210f;
+  --sev-media-texto: #fde047;
+  --sev-media-fondo: #332a0a;
+  --sev-baja-texto: #5eead4;
+  --sev-baja-fondo: #103530;
+
+  --sombra: none;
+}

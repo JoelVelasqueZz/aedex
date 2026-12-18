@@ -10,11 +10,6 @@ export const routes: Routes = [
     canActivate: [rolGuard],
     loadComponent: () => import('./inspeccion/inspeccion.page').then((m) => m.InspeccionPage),
   },
-  {
-    path: 'ajustes',
-    canActivate: [rolGuard],
-    loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage),
-  },
   // Pública: se puede leer antes de iniciar sesión
   { path: 'privacidad', loadComponent: () => import('./cuenta/privacidad.page').then((m) => m.PrivacidadPage) },
   {
@@ -25,7 +20,9 @@ export const routes: Routes = [
       { path: 'ruta', loadComponent: () => import('./ruta/ruta.page').then((m) => m.RutaPage) },
       { path: 'escanear', loadComponent: () => import('./etiquetas/escanear.page').then((m) => m.EscanearPage) },
       { path: 'pendientes', loadComponent: () => import('./cola/pendientes.page').then((m) => m.PendientesPage) },
-      { path: 'perfil', loadComponent: () => import('./cuenta/perfil.page').then((m) => m.PerfilPage) },
+      { path: 'mapa', loadComponent: () => import('./ruta/mapa.page').then((m) => m.MapaPage) },
+      { path: 'ajustes', loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage) },
+      { path: 'perfil', redirectTo: 'ajustes', pathMatch: 'full' },
       { path: '', redirectTo: 'ruta', pathMatch: 'full' },
     ],
   },

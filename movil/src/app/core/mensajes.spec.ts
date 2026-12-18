@@ -6,7 +6,7 @@ const errorGps = (code: number) => ({ code, message: 'User denied Geolocation' }
 
 describe('mensajeError', () => {
   it('explica que el permiso de ubicación está denegado', () => {
-    expect(mensajeError(errorGps(1))).toBe('el permiso está denegado; revísalo en Perfil, Ajustes, Permisos');
+    expect(mensajeError(errorGps(1))).toBe('el permiso está denegado; revísalo en Ajustes, Permisos');
   });
 
   it('explica que no hay señal de ubicación', () => {

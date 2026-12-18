@@ -33,15 +33,15 @@ docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/movil:/app" -v vect
 ### Probarlo en el navegador
 
 1. Entrar con el técnico.
-2. «Escanear» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
+2. «Hoy» → «Leer etiqueta» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
 3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
 4. Guardar. Para probar sin señal: **Red → Sin conexión**, guardar, y volver a conectar.
 
 ### Modo demostración (para presentar)
 
-1. «Perfil» → «Ajustes» → activar **Datos de demostración** y **Simular sin señal**.
+1. «Ajustes» → activar **Datos de demostración** y **Simular sin señal**.
 2. En «Hoy», inspeccionar `OV-D01` y `OV-D04`: quedan en la cola.
-3. En «Ajustes», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Pendientes».
+3. En «Ajustes», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Enviar».
 
 Las trampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
 
@@ -63,12 +63,12 @@ Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no
 
 ## Ajustes
 
-Se abre desde «Perfil» → «Ajustes». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
+Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
 
 | Ajuste | Qué hace |
 |---|---|
 | Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
-| Tamaño de texto | Normal o Grande; escala los tokens de tipografía de `theme/variables.scss` |
+| Tamaño de texto | Normal o Grande; sube la letra base; la escala de `theme/tokens.css` va en rem |
 | Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
 | Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
 | Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
@@ -77,7 +77,7 @@ Se abre desde «Perfil» → «Ajustes». Lo elegido se guarda en el teléfono (
 | Modo demostración | Datos simulados y «sin señal» simulado |
 | Acerca de | Versión (de `package.json`), licencias y política de privacidad provisional (`/privacidad`) |
 
-**Barra de estado en Android.** La barra superior de la app es verde azulado en los dos temas, así que los iconos van siempre claros. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
+**Barra de estado en Android.** La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
 
 El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
 
@@ -147,7 +147,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb reverse tcp:8083 tcp:8083
 ```
 
-`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Pendientes → Sincronizar ahora».
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Enviar → Sincronizar ahora».
 
 Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
 
@@ -161,8 +161,9 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 | `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
 | `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
-| `src/app/cuenta` | Login, perfil, Ajustes, privacidad y «sin acceso» |
-| `src/app/paginas` | Armazón de las pestañas |
+| `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
+| `src/app/paginas` | Armazón de las pestañas (Hoy, Mapa, Enviar, Ajustes) y franja de envío |
+| `src/theme` | `tokens.css` (colores, espacios y letra, los del panel con un tema claro más contrastado) y `variables.scss` (variables de Ionic). `diseno.test.mjs` comprueba contraste, toques y que no haya valores sueltos |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 

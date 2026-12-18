@@ -1,171 +1,57 @@
-// Tokens de «vigilancia con pulso». Se carga después de global.scss para
-// pisar las paletas de Ionic. Contrastes comprobados para AA.
+// Variables de Ionic apuntando a los tokens (theme/tokens.css). Se carga después de
+// global.scss para pisar las paletas de Ionic. Los selectores .ios/.md repiten su
+// especificidad. Los colores viven solo en tokens.css; aquí, sus alias y ternas RGB.
 // https://ionicframework.com/docs/theming/
 
-:root {
-  color-scheme: light; // sin esto, «Claro» con el sistema en oscuro dejaría controles oscuros
-  --ion-font-family: 'Inter Variable', system-ui, sans-serif;
-
-  --ion-color-primary: #0f766e;
-  --ion-color-primary-rgb: 15, 118, 110;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #0d685f;
-  --ion-color-primary-tint: #27837d;
-
-  // Ámbar: nunca con texto blanco (no llega a AA)
-  --ion-color-tertiary: #f59e0b;
-  --ion-color-tertiary-rgb: 245, 158, 11;
-  --ion-color-tertiary-contrast: #1f1300;
-  --ion-color-tertiary-contrast-rgb: 31, 19, 0;
-  --ion-color-tertiary-shade: #d88b0a;
-  --ion-color-tertiary-tint: #f6a823;
-
-  --ion-color-warning: #f59e0b;
-  --ion-color-warning-rgb: 245, 158, 11;
-  --ion-color-warning-contrast: #1f1300;
-  --ion-color-warning-contrast-rgb: 31, 19, 0;
-  --ion-color-warning-shade: #d88b0a;
-  --ion-color-warning-tint: #f6a823;
-
-  --ion-color-success: #2e7d32;
-  --ion-color-success-rgb: 46, 125, 50;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #286e2c;
-  --ion-color-success-tint: #438a47;
-
-  --ion-color-danger: #c62828;
-  --ion-color-danger-rgb: 198, 40, 40;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #ae2323;
-  --ion-color-danger-tint: #cc3e3e;
-
-  --ion-color-medium: #53605e;
-  --ion-color-medium-rgb: 83, 96, 94;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #495453;
-  --ion-color-medium-tint: #64706e;
-
-  // Riesgo: color sólido, y par texto/fondo para chips (siempre con icono y texto)
-  --vt-riesgo-bajo: #2e7d32;
-  --vt-riesgo-bajo-texto: #1b5e20;
-  --vt-riesgo-bajo-fondo: #e4f1e5;
-  --vt-riesgo-medio: #f9a825;
-  --vt-riesgo-medio-texto: #704800;
-  --vt-riesgo-medio-fondo: #fef0cf;
-  --vt-riesgo-alto: #ef6c00;
-  --vt-riesgo-alto-texto: #963f00;
-  --vt-riesgo-alto-fondo: #fde8d6;
-  --vt-riesgo-critico: #c62828;
-  --vt-riesgo-critico-texto: #a11b1b;
-  --vt-riesgo-critico-fondo: #fbe4e4;
-
-  --vt-radio-tarjeta: 24px;
-  --vt-radio-control: 16px;
-  --vt-tactil: 48px;
-
-  // Escala tipográfica
-  --vt-titulo: 28px;
-  --vt-cifra: 32px;
-  --vt-cuerpo: 16px;
-  --vt-aux: 14px;
-  --vt-control: 14px; // chips, pestañas y botones: nunca menos, en seminegrita
-
-  // Espaciado en múltiplos de 8
-  --vt-e1: 8px;
-  --vt-e2: 16px; // entre tarjetas
-  --vt-e3: 24px; // entre secciones
-  --vt-margen-lateral: 16px; // el mismo borde para la barra y el contenido
+@mixin color($nombre, $token, $sobre) {
+  --ion-color-#{$nombre}: var(--#{$token});
+  --ion-color-#{$nombre}-contrast: var(--#{$sobre});
+  --ion-color-#{$nombre}-shade: var(--#{$token});
+  --ion-color-#{$nombre}-tint: var(--#{$token});
 }
 
-// Los selectores .ios/.md repiten la especificidad de las paletas de Ionic
 :root,
 :root.ios,
 :root.md {
-  --ion-background-color: #f6f8f7;
-  --ion-background-color-rgb: 246, 248, 247;
-  --ion-text-color: #12201e;
-  --ion-text-color-rgb: 18, 32, 30;
-  --ion-item-background: var(--vt-tarjeta);
-  --ion-card-background: var(--vt-tarjeta);
-  --ion-toolbar-background: var(--vt-tarjeta);
-  --ion-tab-bar-background: var(--vt-tarjeta);
-  --ion-border-color: var(--vt-borde);
+  color-scheme: light; // sin esto, «Claro» con el sistema en oscuro dejaría controles oscuros
+  --ion-font-family: var(--fuente-texto);
 
-  --vt-tarjeta: #ffffff;
-  --vt-borde: #dbe4e2;
-  --vt-texto-suave: #4c5a58;
-  // Verde azulado legible como texto sobre el fondo
-  --vt-acento-texto: #0f766e;
-  --vt-acento-fondo: #dff0ee;
-  --vt-neutro-fondo: #e9efee;
-  --vt-sombra: 0 1px 2px rgba(15, 60, 55, 0.06), 0 8px 24px rgba(15, 60, 55, 0.08);
+  @include color(primary, acento, sobre-acento);
+  @include color(success, ok, superficie);
+  @include color(warning, aviso, sobre-aviso);
+  @include color(tertiary, aviso, sobre-aviso);
+  @include color(danger, peligro, sobre-peligro);
+  @include color(medium, suave, superficie);
+  --ion-color-primary-rgb: 15, 118, 110;
+
+  --ion-background-color: var(--fondo);
+  --ion-background-color-rgb: 243, 247, 246;
+  --ion-text-color: var(--texto);
+  --ion-text-color-rgb: 18, 32, 30;
+  --ion-item-background: var(--superficie);
+  --ion-card-background: var(--superficie);
+  --ion-toolbar-background: var(--superficie);
+  --ion-tab-bar-background: var(--superficie);
+  --ion-border-color: var(--borde);
 }
 
 // Oscuro: la clase la pone el script de index.html antes del primer pintado y
 // luego el servicio Tema (Sistema, Claro u Oscuro)
-:root.ion-palette-dark {
+:root.ion-palette-dark,
+:root.ion-palette-dark.ios,
+:root.ion-palette-dark.md {
   color-scheme: dark;
 
-  &,
-  &.ios,
-  &.md {
-    --ion-color-primary: #0f766e;
-    --ion-color-primary-rgb: 15, 118, 110;
-    --ion-color-primary-contrast: #ffffff;
-    --ion-color-primary-contrast-rgb: 255, 255, 255;
-    --ion-color-primary-shade: #0d685f;
-    --ion-color-primary-tint: #27837d;
+  @include color(primary, acento, sobre-acento);
+  @include color(success, ok, fondo);
+  @include color(warning, aviso, sobre-aviso);
+  @include color(tertiary, aviso, sobre-aviso);
+  @include color(danger, peligro, sobre-peligro);
+  @include color(medium, suave, fondo);
+  --ion-color-primary-rgb: 45, 212, 191;
 
-    --ion-color-tertiary: #f59e0b;
-    --ion-color-tertiary-rgb: 245, 158, 11;
-    --ion-color-tertiary-contrast: #1f1300;
-    --ion-color-warning: #f59e0b;
-    --ion-color-warning-rgb: 245, 158, 11;
-    --ion-color-warning-contrast: #1f1300;
-    --ion-color-success: #2e7d32;
-    --ion-color-success-rgb: 46, 125, 50;
-    --ion-color-success-contrast: #ffffff;
-    --ion-color-danger: #c62828;
-    --ion-color-danger-rgb: 198, 40, 40;
-    --ion-color-danger-contrast: #ffffff;
-    --ion-color-medium: #a3b3b0;
-    --ion-color-medium-rgb: 163, 179, 176;
-    --ion-color-medium-contrast: #0f1514;
-
-    --ion-background-color: #0f1514;
-    --ion-background-color-rgb: 15, 21, 20;
-    --ion-text-color: #e8f0ee;
-    --ion-text-color-rgb: 232, 240, 238;
-
-    --vt-tarjeta: #17211f;
-    --vt-borde: #2b3936;
-    --vt-texto-suave: #a3b3b0;
-    --vt-acento-texto: #5fcabe;
-    --vt-acento-fondo: #143733;
-    --vt-neutro-fondo: #222f2c;
-    --vt-sombra: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.3);
-
-    --vt-riesgo-bajo-texto: #93d897;
-    --vt-riesgo-bajo-fondo: #18321b;
-    --vt-riesgo-medio-texto: #ffd166;
-    --vt-riesgo-medio-fondo: #36290a;
-    --vt-riesgo-alto-texto: #ffae70;
-    --vt-riesgo-alto-fondo: #38210e;
-    --vt-riesgo-critico-texto: #ffa29d;
-    --vt-riesgo-critico-fondo: #3d1919;
-  }
-}
-
-// Texto grande (Ajustes): la escala de la app y, por el tamaño raíz, la de Ionic
-:root.vt-texto-grande {
-  font-size: 118.75%; // 19 px: los componentes de Ionic miden en rem
-  --vt-titulo: 30px;
-  --vt-cifra: 36px;
-  --vt-cuerpo: 19px;
-  --vt-aux: 17px;
-  --vt-control: 16px;
+  --ion-background-color: var(--fondo);
+  --ion-background-color-rgb: 11, 18, 20;
+  --ion-text-color: var(--texto);
+  --ion-text-color-rgb: 230, 240, 238;
 }

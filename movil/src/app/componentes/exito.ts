@@ -5,15 +5,14 @@ import { Component, input } from '@angular/core';
   selector: 'app-exito',
   styles: `
     :host { position: absolute; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center;
-      gap: var(--vt-e3); padding: var(--vt-e3); text-align: center;
-      /* Franja verde azulado bajo la barra de estado: sus iconos son siempre claros */
-      background: linear-gradient(var(--ion-color-primary) 0 var(--ion-safe-area-top, 0px), var(--ion-background-color) 0);
+      gap: var(--espacio-5); padding: var(--espacio-5); text-align: center;
+      background: var(--fondo);
       animation: aparecer 0.2s ease-out; }
-    svg { width: 120px; height: 120px; fill: none; stroke: var(--vt-acento-texto); stroke-linecap: round;
+    svg { width: 120px; height: 120px; fill: none; stroke: var(--acento-texto); stroke-linecap: round;
       stroke-linejoin: round; }
     circle, path { stroke-width: 6; stroke-dasharray: 100; animation: trazo 0.6s ease-out both; }
     path { animation-delay: 0.35s; animation-duration: 0.4s; }
-    p { margin: 0; font-size: 20px; font-weight: 700; text-wrap: balance; }
+    p { margin: 0; font-size: var(--letra-seccion); font-weight: 700; text-wrap: balance; }
     @keyframes trazo { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
     @keyframes aparecer { from { opacity: 0; } }
   `,

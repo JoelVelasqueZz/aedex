@@ -111,7 +111,6 @@
   </div>
 
   <div slot="fixed" class="vt-flotantes">
-    <app-franja-sync />
     @if (error()) {
       <app-aviso [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
     } @else if (sinConexion() && lista().length) {
@@ -124,13 +123,13 @@
       <div class="vt-hoja__caja">
         <h2>Cómo funciona tu ruta</h2>
         <div class="vt-hoja__cuerpo">
-          <p>Lo normal es usar <strong>Escanear</strong> y leer la etiqueta de la trampa.</p>
+          <p>Lo normal es usar <strong>Leer etiqueta</strong> y leer la etiqueta de la trampa.</p>
           <p>
             Si la etiqueta está dañada, toca la trampa en la lista. Queda registrada como lectura manual, sin validar la
             etiqueta.
           </p>
           <p><strong>Visitada</strong> significa que la inspeccionaste hoy desde este teléfono.</p>
-          <p><strong>Rechazada</strong> significa que el servidor no la aceptó. El motivo está en Pendientes.</p>
+          <p><strong>Rechazada</strong> significa que el servidor no la aceptó. El motivo está en Enviar.</p>
           <p>La distancia es orientativa. El servidor comprueba que estés a unos 30 m.</p>
         </div>
         <div class="vt-hoja__pie">
@@ -140,3 +139,10 @@
     </ng-template>
   </ion-modal>
 </ion-content>
+
+<ion-footer class="ion-no-border pie-accion">
+  <ion-button class="vt-principal" expand="block" routerLink="/escanear">
+    <ion-icon slot="start" name="scan" aria-hidden="true" />
+    Leer etiqueta
+  </ion-button>
+</ion-footer>

@@ -1,5 +1,8 @@
 <ion-header class="ion-no-border">
-  <ion-toolbar class="vt-barra"><ion-title>Leer etiqueta</ion-title></ion-toolbar>
+  <ion-toolbar class="vt-barra">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" text="" aria-label="Volver" /></ion-buttons>
+    <ion-title>Leer etiqueta</ion-title>
+  </ion-toolbar>
 </ion-header>
 
 <ion-content>
@@ -10,7 +13,7 @@
       @if (!leyendo()) {
         <ion-icon class="marca" name="qr-code-outline" aria-hidden="true" />
       }
-      <span class="esquinas" aria-hidden="true"></span>
+      <span class="esquinas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       @if (leyendo()) { <span class="barrido" aria-hidden="true"></span> }
     </div>
     <p class="guia" role="status">
@@ -46,7 +49,6 @@
   </div>
 
   <div slot="fixed" class="vt-flotantes">
-    <app-franja-sync />
     @if (error()) {
       <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" [cerrable]="true" (actuar)="reintentar()" (cerrar)="error.set('')" />
     }

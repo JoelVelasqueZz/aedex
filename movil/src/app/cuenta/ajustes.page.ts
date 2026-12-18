@@ -1,34 +1,36 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { App } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
 import {
-  AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToggle,
+  AlertController, IonButton, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToggle,
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, moonOutline, openOutline,
-  phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
+  alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, logOutOutline, moonOutline,
+  openOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
 } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
-import { FranjaSync } from '../componentes/franja-sync';
 import { LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes, Apariencia, RedEnvio, TamanoTexto } from '../core/ajustes';
 import { DatosLocales } from '../core/datos-locales';
 import { Demo, OpcionDemo } from '../core/demo/demo';
 import { mensajeError } from '../core/mensajes';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
+import { Sesion } from '../core/sesion';
 import { Tema } from '../core/tema';
 
 const inspecciones = (n: number) => `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
 
-/** Preferencias del teléfono. Se llega desde Perfil. */
+const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración' };
+
+/** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
   imports: [
-    Aviso, FranjaSync, RouterLink, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonTitle,
+    Aviso, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonModal, IonTitle,
     IonToggle, IonToolbar,
   ],
   templateUrl: 'ajustes.page.html',
@@ -42,6 +44,9 @@ export class AjustesPage {
   private readonly datos = inject(DatosLocales);
   private readonly sincronizador = inject(Sincronizador);
   private readonly alertas = inject(AlertController);
+  readonly sesion = inject(Sesion);
+  private readonly router = inject(Router);
+  readonly rol = computed(() => ROLES[this.sesion.usuario()?.rol ?? ''] ?? '');
   private alVolver?: PluginListenerHandle;
 
   readonly nativo = this.permisos.nativo;
@@ -68,12 +73,12 @@ export class AjustesPage {
   readonly notaApariencia = computed(() =>
     this.ajustes.apariencia() === 'sistema'
       ? `Sigue al teléfono: ahora ${this.tema.actual().oscuro ? 'oscuro' : 'claro'}.`
-      : 'La barra superior es siempre verde azulado, con iconos claros.',
+      : 'Queda fijo aunque el teléfono cambie.',
   );
   readonly notaMovimiento = computed(() =>
     this.ajustes.reducirMovimiento() === null
       ? `Sigue al sistema (${this.tema.sistemaQuieto() ? 'reducidas' : 'normales'}).`
-      : 'Sin el pulso del botón Escanear ni transiciones.',
+      : 'Sin transiciones ni animaciones.',
   );
   readonly conservadas = computed(() =>
     this.sinEnviar() === 1 ? 'La inspección sin enviar se conserva.' : `Las ${inspecciones(this.sinEnviar())} sin enviar se conservan.`,
@@ -83,10 +88,15 @@ export class AjustesPage {
     { nombre: 'Ubicación', icono: 'location-outline', estado: TEXTO_PERMISO[this.permisos.ubicacion()] },
   ]);
 
+  async salir(): Promise<void> {
+    await this.sesion.salir();
+    await this.router.navigateByUrl('/login', { replaceUrl: true });
+  }
+
   constructor() {
     addIcons({
-      alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, moonOutline, openOutline,
-      phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
+      alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, logOutOutline,
+      moonOutline, openOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
     });
   }
 

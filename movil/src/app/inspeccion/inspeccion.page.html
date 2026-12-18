@@ -30,7 +30,7 @@
     <div class="estados" role="group" aria-labelledby="titulo-estado">
       @for (o of opciones; track o.valor) {
         <button type="button" class="opcion" [attr.aria-pressed]="estado() === o.valor" (click)="elegirEstado(o.valor)">
-          <ion-icon class="principal" [name]="o.icono" aria-hidden="true" />
+          <ion-icon class="vt-principal" [name]="o.icono" aria-hidden="true" />
           {{ o.texto }}
           <ion-icon class="marca" [name]="estado() === o.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
         </button>
@@ -73,12 +73,12 @@
     @if (errorGuardado()) {
       <app-aviso [texto]="errorGuardado()" [cerrable]="true" (cerrar)="errorGuardado.set('')" />
     }
-    <app-franja-sync />
   </div>
 </ion-content>
 
 <ion-footer class="ion-no-border pie">
-  <ion-button expand="block" (click)="guardar()" [disabled]="guardando()">
+  <app-franja-sync />
+  <ion-button class="vt-principal" expand="block" (click)="guardar()" [disabled]="guardando()">
     @if (guardando()) { <ion-spinner name="dots" /> } @else { Guardar inspección }
   </ion-button>
 </ion-footer>

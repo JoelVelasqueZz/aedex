@@ -12,7 +12,7 @@ import { Aviso } from './aviso';
   selector: 'app-confirmacion-envio',
   imports: [Aviso],
   styles: `
-    :host { position: absolute; inset: calc(var(--ion-safe-area-top, 0px) + 1px) var(--vt-margen-lateral) auto;
+    :host { position: absolute; inset: calc(var(--ion-safe-area-top, 0px) + 1px) var(--espacio-4) auto;
       z-index: 30000; pointer-events: none; }
     app-aviso { display: block; animation: bajar 0.2s ease-out; }
     @keyframes bajar { from { opacity: 0; transform: translateY(-8px); } }

@@ -11,9 +11,9 @@ import { Sesion } from '../core/sesion';
   selector: 'app-login',
   imports: [Aviso, FormsModule, IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar],
   styles: `
-    .vt-cresta { padding-bottom: 72px; }
-    .lema { font-size: var(--vt-cifra); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 8px; }
-    form { display: grid; gap: 16px; }
+    .vt-cresta { padding-bottom: calc(var(--espacio-7) + var(--espacio-5)); }
+    .lema { font-size: var(--letra-cifra-s); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 var(--espacio-2); }
+    form { display: grid; gap: var(--espacio-4); }
   `,
   template: `
     <ion-header class="ion-no-border">

@@ -6,11 +6,11 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
   selector: 'app-privacidad',
   imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
   styles: `
-    h2 { margin: var(--vt-e3) 0 var(--vt-e1); font-size: var(--vt-cuerpo); font-weight: 700; }
+    h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
     p, li { line-height: 1.5; }
-    p { margin: 0 0 var(--vt-e1); }
-    ul { margin: 0; padding-inline-start: 20px; }
-    .borrador { margin-bottom: var(--vt-e2); }
+    p { margin: 0 0 var(--espacio-2); }
+    ul { margin: 0; padding-inline-start: var(--espacio-5); }
+    .borrador { margin-bottom: var(--espacio-4); }
   `,
   template: `
     <ion-header class="ion-no-border">

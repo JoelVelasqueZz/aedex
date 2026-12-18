@@ -7,30 +7,29 @@ import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkDoneCircleOutline, timeOutline } from 'ionicons/icons';
 import { Pendiente } from './cola';
 import { Sincronizador } from './sincronizador';
-import { FranjaSync } from '../componentes/franja-sync';
 import { Visitas } from '../core/visitas';
 
 @Component({
   selector: 'app-pendientes',
   imports: [
-    DatePipe, FranjaSync, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
+    DatePipe, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
   ],
   styles: `
-    ul { display: grid; gap: var(--vt-e2); margin: var(--vt-e2) 0 0; padding: 0; list-style: none; }
-    h2 { margin: 0; font-size: var(--vt-cuerpo); font-weight: 700; overflow-wrap: anywhere; }
-    p { margin: var(--vt-e1) 0 0; font-size: var(--vt-aux); }
-    .motivo { font-size: var(--vt-cuerpo); }
-    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vt-e1); margin-top: var(--vt-e2); }
+    ul { display: grid; gap: var(--espacio-4); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
+    h2 { margin: 0; font-size: var(--letra-subtitulo); font-weight: 700; overflow-wrap: anywhere; }
+    p { margin: var(--espacio-2) 0 0; font-size: var(--letra-texto); }
+    .motivo { font-size: var(--letra-subtitulo); }
+    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); margin-top: var(--espacio-4); }
     .acciones ion-button { margin: 0; }
-    .descartar { --color: var(--vt-riesgo-critico-texto); }
-    .vacio { padding: var(--vt-e3) var(--vt-e1); text-align: center; }
-    .vacio ion-icon { font-size: 64px; color: var(--vt-acento-texto); }
-    ion-skeleton-text { height: 16px; border-radius: 8px; }
+    .descartar { --color: var(--sev-critica-texto); }
+    .vacio { padding: var(--espacio-5) var(--espacio-2); text-align: center; }
+    .vacio ion-icon { font-size: var(--icono-l); color: var(--acento-texto); }
+    ion-skeleton-text { height: 16px; border-radius: var(--radio-s); }
   `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
-        <ion-title>Pendientes</ion-title>
+        <ion-title>Enviar</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content>
@@ -72,7 +71,6 @@ import { Visitas } from '../core/visitas';
           </div>
         }
       </div>
-      <div slot="fixed" class="vt-flotantes"><app-franja-sync /></div>
     </ion-content>
   `,
 })

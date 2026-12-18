@@ -34,6 +34,7 @@
               }
             ],
             "styles": [
+              "src/theme/tokens.css",
               "src/global.scss",
               "src/theme/variables.scss"
             ],
