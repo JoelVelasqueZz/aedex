@@ -127,14 +127,14 @@ interface Grupo {
             <p class="aviso ok" role="status">Preferencias importadas. Ya están aplicadas.</p>
           }
           @if (errorImportar()) {
-            <p class="aviso error" role="alert">Ese archivo no es un archivo de preferencias de VectorTrack. No se cambió nada.</p>
+            <p class="aviso error" role="alert">Ese archivo no es un archivo de preferencias de AEDEX. No se cambió nada.</p>
           }
         </section>
 
         <section class="panel ancho" aria-labelledby="s-privacidad">
           <h2 id="s-privacidad">Privacidad y acerca de</h2>
           <p>El mapa base lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
-          <p>VectorTrack El Oro, panel web, versión {{ version }}.</p>
+          <p>AEDEX, panel web, versión {{ version }}.</p>
           <ul>
             @for (l of licencias; track l) {
               <li>{{ l }}</li>
@@ -189,7 +189,7 @@ export class Ajustes {
 
   protected exportar(): void {
     const datos = { version: VERSION, apariencia: this.tema.apariencia(), preferencias: this.valor() };
-    descargar('vectortrack-preferencias.json', JSON.stringify(datos, null, 2), 'application/json');
+    descargar('aedex-preferencias.json', JSON.stringify(datos, null, 2), 'application/json');
   }
 
   protected async importar(entrada: HTMLInputElement): Promise<void> {

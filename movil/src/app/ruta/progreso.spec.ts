@@ -73,3 +73,19 @@ describe('textos', () => {
     expect(tipoLegible('OTRO_TIPO')).toBe('Punto de control');
   });
 });
+
+describe('búsqueda por código de trampa', () => {
+  const item = (objeto_id: string, nombre: string) => ({
+    trampa: { objeto_id, nombre, zona_id: 'z' },
+    estado: 'PENDIENTE' as const,
+  });
+  const items = [item('a1b2c3d4-0000', 'OV-D01'), item('ffff0000-1111', 'OV-D02')];
+  const buscar = (codigo: string) => filtrar(items, { zona: '', estado: '', codigo }).map((i) => i.trampa.nombre);
+
+  it('encuentra por el nombre o el identificador, sin distinguir mayúsculas ni espacios', () => {
+    expect(buscar(' ov-d02 ')).toEqual(['OV-D02']);
+    expect(buscar('A1B2')).toEqual(['OV-D01']);
+    expect(buscar('')).toHaveLength(2);
+    expect(buscar('zz')).toEqual([]);
+  });
+});

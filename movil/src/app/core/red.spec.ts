@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Ajustes } from './ajustes';
-import { Demo } from './demo';
+import { Demo } from './demo/demo';
 import { Red, esperaWifi } from './red';
 
 describe('Red', () => {

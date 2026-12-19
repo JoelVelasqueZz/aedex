@@ -80,6 +80,14 @@ describe('token y cabeceras', () => {
     expect(llego.cookie).toBeUndefined();
   });
 
+  it('añade su IP observada al final de X-Forwarded-For, detrás de lo que mande el cliente', async () => {
+    const llego = () => falsos.inspection.recibidas.at(-1)!.headers['x-forwarded-for'];
+    await pedir('/api/inspecciones');
+    expect(llego()).toBe('127.0.0.1');
+    await pedir('/api/inspecciones', { headers: { 'x-forwarded-for': '1.2.3.4' } });
+    expect(String(llego()).split(',')).toEqual(['1.2.3.4', '127.0.0.1']);
+  });
+
   it.each([
     ['sin token', ''],
     ['con un token inventado', 'Bearer abc.def.ghi'],

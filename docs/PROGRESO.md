@@ -118,7 +118,103 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 
 - Compilar el APK (no hay SDK de Android instalado) ni nada en emulador o teléfono: `CapacitorHttp` con `FormData`, permisos, lector nativo, cámara y GPS reales.
 - Escaneo de un QR con cámara (el navegador de pruebas la bloquea).
-- En pantalla: cierre de sesión por 401, pantalla «sin acceso» y reintentar o descartar en «Pendientes» (la lógica sí tiene pruebas).
+- En pantalla: cierre de sesión por 401, reintentar o descartar en «Pendientes» (la lógica sí tiene pruebas).
 - Arranque desde cero con volúmenes vacíos; el recorrido usó el stack con datos.
 - Caída del primario del replica set, caída de Redis durante un registro y caída de tag-service en el stack real (sí con el simulado).
 - Pruebas de auth-service: no se tocó.
+
+## Fase 4b, Hito 3: inspección del técnico
+
+Borrador guardado solo, «Listo para enviar», envío con una confirmación, hasta 4 fotos, margen del GPS y envío automático activable. Recorrido en el navegador con GPS simulado e imágenes generadas (inspección marcada SIMULADO en la base local).
+
+**No probado:**
+
+- Cámara y compresión de fotos en un teléfono real.
+- «Corregir» una inspección rechazada, en el navegador (la cola sí tiene prueba; la confirmación al reemplazar un borrador no).
+- Envío automático apagado, en el navegador (sí con pruebas).
+- Envío de 4 fotos desde la app (en el navegador se enviaron 2; las 4 se prueban en `ms3`).
+
+## Fase 4b, Hito 5: reporte ciudadano (inspection-service)
+
+Rutas `/api/inspecciones/reportes`, solo CIUDADANO, con fotos sin metadatos y límites por usuario e IP. Probado con Testcontainers.
+
+El gateway añade la IP del cliente (`xfwd`) y `TRUST_PROXY_HOPS` dice cuántos proxies creer. Recorrido real por el gateway: registro de un CIUDADANO de prueba y reporte con foto con GPS, guardada sin metadatos y contada por IP.
+
+**Pendiente:** el límite de peticiones del propio gateway usará la IP de Caddy en producción.
+
+**No probado:** el camino de producción con Caddy (los 2 saltos solo con pruebas).
+
+## Fase 4b, Hito 6: app del ciudadano
+
+Con rol `CIUDADANO` la app abre sus propias pestañas: **Reportar** (tipo de criadero, ubicación redondeada a unos 100 m, una foto opcional, borrador y cola sin señal), **Mis reportes** (por enviar, borrador y enviados, con borrado de uno o de todos), **Prevención** (consejos generales, sin diagnóstico) y **Ajustes**. El aviso de privacidad muestra a cada rol lo que le toca. De un reporte enviado no se guarda copia en el teléfono.
+
+Capturas en `docs/capturas/fase4b/h6/`.
+
+**No probado:** cámara y GPS reales (en el navegador se simularon) ni un teléfono; envío sin señal, reporte rechazado, «Corregir» y el límite diario (429) en el navegador (sí en pruebas unitarias).
+
+## Fase 4b, Hito 6b: registro y privacidad del ciudadano
+
+- Pantalla **Crear cuenta** (`/registro`): nombre, correo, contraseña de 8 a 72 caracteres y enlace al aviso de privacidad. Usa `POST /api/auth/register`, que siempre crea un `CIUDADANO`, y entra directo.
+- La ubicación del reporte se redondea a unos 100 m en el teléfono al capturarla: ni el borrador ni la cola guardan la exacta (prueba `ubicacion.spec.ts`). El servidor redondea otra vez y no la escribe en sus logs (prueba en `reportes.e2e-spec.ts`).
+- Límite probado en el navegador: 10 reportes entran y el 11 queda en el teléfono con «Llegaste al límite de reportes de hoy. Se enviará mañana.»
+
+Capturas en `docs/capturas/fase4b/h6b/`.
+
+**No probado:** un teléfono real; que el reporte retenido salga solo al día siguiente.
+
+## Fase 4b, Hito 7: ajustes y cierre
+
+- **Diagnóstico** en Ajustes: versión, plataforma, conexión, cola y último envío. Sin correos, tokens ni ubicaciones.
+- Tras el límite diario de reportes la cola ya no reintenta en bucle: prueba una vez al abrir la app, luego cada hora, o cuando se toca «Sincronizar ahora». El día del límite cambia a medianoche de Ecuador (UTC-5).
+- `loggingBehavior: 'none'` en Capacitor: las respuestas de los plugins, incluido el GPS, no van a logcat.
+- Arranque de la compilación de producción: primera pintura en unos 0,2 s en el navegador de este equipo (370 KB con gzip). No es una medida en un teléfono.
+
+Capturas en `docs/capturas/fase4b/h7/`.
+
+**Pendiente:** PIN o biometría (no se implementó: no se puede probar sin teléfono ni APK). **No probado:** el APK, logcat en un teléfono y el arranque en un teléfono.
+
+## Fase 4b, Hito 4: mapa, historial y números
+
+- **Mapa del técnico** con Leaflet y teselas de OpenStreetMap: atribución visible, marcadores con forma y signo, sin precarga. Las teselas vistas quedan en Cache Storage (30 días, máximo 400). Sin conexión queda la lista por distancia.
+- **Historial propio**, **«Mis números»** y **búsqueda por código de trampa**. En ms3: `GET /api/inspecciones?mias=true` y `GET /api/inspecciones/mias/resumen` (conteos del propio técnico), con índice `{ tecnico_id, timestamp }` y pruebas.
+- Dependencia nueva: `leaflet` (BSD 2-Clause).
+
+Capturas en `docs/capturas/fase4b/h4/`.
+
+## Cierre de la Fase 4b (18/12/2026)
+
+Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 114 de 114. `docker compose up -d --build` con todos los servicios sanos.
+
+**La rama `fase-4b-movil` no está unida a `main`:** falta la revisión visual completa (técnico y ciudadano).
+
+**No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. 
+
+## Fase 4b, Hito 4b: pulido visual
+
+- Mapa a media pantalla o más, lista en un panel plegable, grupos de marcadores que se abren al acercar.
+- «Hoy»: margen al final de la lista; buscador con lupa y «Ej. OV-01»; flecha cuando hay más filtros.
+- Con «Datos de demostración» activo, el historial y las enviadas llevan «SIMULADO» y el rótulo lo dice. Las 5 inspecciones antiguas sin marca se trataron después (ver abajo).
+- El historial vuelve a poner nombre a las trampas reales con la demostración activa.
+- Prueba en ms3: `?mias=true` usa solo el usuario del token; un parámetro de técnico se rechaza con 400 (en el resumen se ignora).
+
+Capturas en `docs/capturas/fase4b/h4b/`.
+
+
+## Fase 4b: quién ve qué (18/12/2026)
+
+En `GET /api/inspecciones` y en las fotos manda el rol del token: TECNICO solo recibe lo suyo (un parámetro de técnico se ignora; una foto ajena da 404) y SUPERVISOR y ADMIN ven todo. Con pruebas en ms3.
+
+## Fase 4b: datos antiguos marcados y cierre (18/12/2026)
+
+Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la base local, todas del técnico 4 y sin observaciones. Fue una edición directa en MongoDB (no pasa por la API ni deja registro en `auditoria`); el resto de sus campos no cambió y no se borró nada.
+
+| id | fecha (UTC) |
+|---|---|
+| `8456ffde-6b21-4c55-a733-f8351c6f7bb9` | 2026-12-13 03:30 |
+| `787bb215-c2ed-42dc-a123-f205f3a9fe13` | 2026-12-13 14:15 |
+| `4c62cdc9-51ff-4f84-acfa-cd7ed6ed05db` | 2026-12-13 15:39 |
+| `e146b715-e641-4fe4-97ad-5ccfb78aeb40` | 2026-12-13 15:49 |
+| `2b5cf3f2-c42f-4017-90f5-6c9e9d2b48ff` | 2026-12-13 15:49 |
+
+Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
+

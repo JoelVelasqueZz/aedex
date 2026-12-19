@@ -176,6 +176,9 @@ services:
       TAG_SERVICE_URL: ${TAG_SERVICE_URL:-http://tag-service:3000}
       GEOCERCA_METROS: ${GEOCERCA_METROS:-30}
       MAX_DIAS_OFFLINE: ${MAX_DIAS_OFFLINE:-7}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      REPORTES_LIMITE_USUARIO_DIA: ${REPORTES_LIMITE_USUARIO_DIA:-10}
+      REPORTES_LIMITE_IP_DIA: ${REPORTES_LIMITE_IP_DIA:-30}
     ports: ["127.0.0.1:8083:3000"]
     depends_on:
       mongo-init: { condition: service_completed_successfully }

@@ -171,6 +171,43 @@ describe('inspecciones (e2e)', () => {
     expect(await fotos()).toBe(antes);
   });
 
+  const conFotos = (d: unknown, partes: [campo: string, bytes: Buffer][]) =>
+    partes.reduce(
+      (r, [campo, bytes]) => r.attach(campo, bytes, { filename: 'foto.jpg', contentType: 'image/jpeg' }),
+      enviar(d),
+    );
+
+  it('guarda hasta 4 fotos en el campo fotos, cada una descargable', async () => {
+    const antes = await fotos();
+    const d = datos();
+    const res = await conFotos(d, [1, 2, 3, 4].map(() => ['fotos', JPEG])).expect(201);
+    expect(res.body.fotos).toHaveLength(4);
+    expect(await fotos()).toBe(antes + 4);
+    for (const fotoId of res.body.fotos) {
+      await request(app.getHttpServer())
+        .get(`/api/inspecciones/${d.id}/fotos/${fotoId}`)
+        .set('Authorization', bearer('SUPERVISOR'))
+        .expect(200);
+    }
+  });
+
+  it('con más de 4 fotos o una que no es imagen no guarda ninguna', async () => {
+    const antes = await fotos();
+    await conFotos(datos(), [1, 2, 3, 4, 5].map(() => ['fotos', JPEG])).expect(400);
+    await conFotos(datos(), [['foto', JPEG], ...[1, 2, 3, 4].map(() => ['fotos', JPEG] as [string, Buffer])]).expect(400);
+    await conFotos(datos(), [['fotos', JPEG], ['fotos', Buffer.from('no soy una imagen')]]).expect(400);
+    expect(await fotos()).toBe(antes);
+  });
+
+  it.each([0, 1, 2, 3])('con tipo o tamaño inválido en la foto %i no guarda ninguna', async (i) => {
+    const antes = await fotos();
+    const cuatroCon = (mala: Buffer) => [0, 1, 2, 3].map((j) => ['fotos', j === i ? mala : JPEG] as [string, Buffer]);
+    const enorme = Buffer.concat([JPEG, Buffer.alloc(5 * 1024 * 1024)]);
+    await conFotos(datos(), cuatroCon(Buffer.from('no soy una imagen'))).expect(400);
+    await conFotos(datos(), cuatroCon(enorme)).expect(413);
+    expect(await fotos()).toBe(antes);
+  });
+
   it('rechaza un JSON roto y exige token y rol de campo', async () => {
     await enviar('{no es json').expect(400);
     await request(app.getHttpServer()).post('/api/inspecciones').expect(401);
@@ -218,6 +255,72 @@ describe('inspecciones (e2e)', () => {
     for (const mala of ['&tamano=0', '&tamano=101', '&pagina=0', '&pagina=x', '&desde=ayer', '&tipo=OTRO']) {
       await listar(mala).expect(400);
     }
+  });
+
+  it('«mias» y el resumen solo cuentan lo del técnico que pregunta', async () => {
+    const base = (await inspecciones().findOne({}))!;
+    const de = (tecnico_id: number, huevos: number, hace = 0) => ({
+      ...base,
+      _id: randomUUID(),
+      tecnico_id,
+      fotos: [],
+      sincronizado: true,
+      formulario: { estado: huevos ? ('CON_AGUA' as const) : ('SECA' as const), huevos },
+      timestamp: new Date(Date.now() - hace * 86_400_000),
+    });
+    const mias = [de(501, 10), de(501, 0), de(501, 5, 40)];
+    await inspecciones().insertMany([...mias, de(502, 99)]);
+    const pedir = (ruta: string, sub = '501', rol = 'TECNICO') =>
+      request(app.getHttpServer()).get(`/api/inspecciones${ruta}`).set('Authorization', bearer(rol, sub));
+
+    const lista = await pedir('?mias=true').expect(200).expect('X-Total-Count', '3');
+    expect(lista.body.map((i: { id: string }) => i.id).sort()).toEqual(mias.map((i) => i._id).sort());
+    await pedir('?mias=si').expect(400);
+
+    const resumen = await pedir('/mias/resumen').expect(200);
+    expect(resumen.body).toEqual({ hoy: 2, semana: 2, total: 3, positivas: 2, huevos: 15 });
+    const vacio = await pedir('/mias/resumen', '999').expect(200);
+    expect(vacio.body).toEqual({ hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 });
+    await pedir('/mias/resumen', '501', 'CIUDADANO').expect(403);
+  });
+
+  it('el rol decide qué se ve: el técnico solo lo suyo, supervisor y admin todo', async () => {
+    const base = (await inspecciones().findOne({}))!;
+    const foto = await request(app.getHttpServer())
+      .post('/api/inspecciones')
+      .set('Authorization', bearer('TECNICO', '602'))
+      .field('datos', JSON.stringify(datos()))
+      .attach('foto', JPEG, { filename: 'foto.jpg', contentType: 'image/jpeg' })
+      .expect(201);
+    const mia = { ...base, _id: randomUUID(), tecnico_id: 601, zona_id: 'z-rol', fotos: [], sincronizado: true };
+    const ajena = { ...mia, _id: randomUUID(), tecnico_id: 602 };
+    await inspecciones().insertMany([mia, ajena]);
+    const ver = (rol: string, sub: string, consulta = '') =>
+      request(app.getHttpServer())
+        .get(`/api/inspecciones?zona_id=z-rol${consulta}`)
+        .set('Authorization', bearer(rol, sub))
+        .expect(200);
+    const ids = (r: { body: { id: string }[] }) => r.body.map((i) => i.id).sort();
+
+    const delTecnico = await ver('TECNICO', '601');
+    expect(ids(delTecnico)).toEqual([mia._id]);
+    expect(delTecnico.headers['x-total-count']).toBe('1');
+    for (const falso of ['tecnico_id=602', 'tecnico=602', 'usuario_id=602', 'sub=602', 'mias=true&tecnico_id=602']) {
+      expect(ids(await ver('TECNICO', '601', `&${falso}`))).toEqual([mia._id]);
+    }
+
+    for (const rol of ['SUPERVISOR', 'ADMIN']) {
+      expect(ids(await ver(rol, '1'))).toEqual([mia._id, ajena._id].sort());
+      expect(ids(await ver(rol, '1', '&tecnico_id=602'))).toEqual([mia._id, ajena._id].sort());
+    }
+
+    // Las fotos siguen la misma regla que la inspección
+    const ruta = `/api/inspecciones/${foto.body.id}/fotos/${foto.body.fotos[0]}`;
+    const pedirFoto = (rol: string, sub: string) =>
+      request(app.getHttpServer()).get(ruta).set('Authorization', bearer(rol, sub));
+    await pedirFoto('TECNICO', '601').expect(404);
+    await pedirFoto('TECNICO', '602').expect(200);
+    await pedirFoto('SUPERVISOR', '1').expect(200);
   });
 
   it('al arrancar publica las inspecciones que quedaron sin evento', async () => {

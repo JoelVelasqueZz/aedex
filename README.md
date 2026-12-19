@@ -1,4 +1,6 @@
-# VectorTrack El Oro
+# AEDEX
+
+**Vigilancia del dengue en El Oro.** Antes se llamaba VectorTrack El Oro; los nombres técnicos (carpetas, servicios, contenedores, bases de datos, paquetes e identificador de la app) siguen usando `vectortrack`.
 
 Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y Redis como núcleo de los datos, PostgreSQL para los maestros relacionales). Proyecto académico.
 

@@ -1,4 +1,4 @@
-# VectorTrack El Oro
+# AEDEX (antes VectorTrack El Oro)
 
 Vigilancia del dengue con NFC, IA y microservicios: arquitectura con enfoque NoSQL
 
@@ -53,6 +53,20 @@ Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
 | ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
 | notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y WebSocket) y notificaciones push. | Redis |
 
+### La IP del cliente: Caddy → gateway → ms3
+
+El límite de reportes por IP (inspection-service, `ms3`) necesita la IP real. Cada intermediario añade **al final** de `X-Forwarded-For` la IP que él ve, y `ms3` cuenta desde el final tantos saltos como diga `TRUST_PROXY_HOPS`. Lo que quede por delante lo escribió el cliente y se ignora.
+
+| Entorno | Camino | `X-Forwarded-For` que llega a ms3 | `TRUST_PROXY_HOPS` |
+|---|---|---|---|
+| Desarrollo | cliente → gateway → ms3 | cliente | 1 (por defecto) |
+| Producción | cliente → Caddy (HTTPS) → gateway → ms3 | cliente, Caddy | **2** |
+
+- El número debe ser exactamente el de proxies que hay. De más, el cliente puede inventar su IP; de menos, todos comparten la IP de un proxy.
+- En producción solo Caddy queda expuesto: quien alcance el gateway o `ms3` directamente puede falsificar la cabecera.
+- En producción, además, `REPORTES_LIMITE_IP_DIA=30`.
+- **Pendiente:** el límite de peticiones del propio gateway todavía usa la IP de la conexión, así que detrás de Caddy sería común a todos.
+
 ### Cómo se comunican
 
 | Tipo | Mecanismo | Cuándo se usa |
@@ -101,7 +115,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 | Servicio | Colecciones de MongoDB |
 |---|---|
-| inspection-service | `inspecciones`, `trampas`, `auditoria`, `fs.files` / `fs.chunks` |
+| inspection-service | `inspecciones`, `trampas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
 | epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones` |
 
@@ -123,6 +137,8 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
 | auditoria | Normal + TTL | Acciones relevantes; se borran solas a los 90 días. |
 | fs.files / fs.chunks | GridFS | Fotos de inspección. |
+| reportes_ciudadanos | Normal (2dsphere) | Avisos de criaderos hechos por ciudadanos: `tipo_criadero` (lista cerrada), punto **redondeado a ~100 m**, `usuario_id` sin nombre ni correo, `simulado: true` mientras haya datos de prueba. No son inspecciones y no entran en los indicadores. |
+| fotos_reportes.files / .chunks | GridFS | Foto opcional del reporte, re-codificada sin metadatos (sin EXIF ni GPS). |
 
 ### Documento de inspección
 
@@ -148,10 +164,10 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | Respuesta | Motivo |
 |---|---|
 | 201 / 200 | Inspección nueva / reenvío del mismo `id`. |
-| 400 | Datos o foto inválidos. La foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
+| 400 | Datos o fotos inválidos, o más de 4 fotos. Cada foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
 | 403 | Firma de etiqueta inválida, o rol sin permiso. |
 | 409 | Trampa desconocida o no `ACTIVO`; `id` de otro técnico. |
-| 413 | Foto de más de 5 MB. |
+| 413 | Alguna foto de más de 5 MB. |
 | 422 | Fuera de la geocerca (`GEOCERCA_METROS`, 30), hora futura (más de 5 min) o más vieja que `MAX_DIAS_OFFLINE` (7 días). |
 | 503 | tag-service no responde: la app reintenta. |
 
@@ -163,6 +179,7 @@ Las altas y los rechazos se anotan en `auditoria`, salvo los 401/403 del token o
 db.inspecciones.createIndex({ gps: "2dsphere" })                      // geocerca y cercanía
 db.inspecciones.createIndex({ objeto_id: 1, timestamp: -1 })          // historial de una trampa
 db.inspecciones.createIndex({ zona_id: 1, timestamp: -1 })            // indicadores por zona
+db.inspecciones.createIndex({ tecnico_id: 1, timestamp: -1 })         // historial propio y «Mis números»
 db.inspecciones.createIndex({ timestamp: -1 },
   { partialFilterExpression: { sincronizado: false } })               // pendientes de sincronizar
 db.trampas.createIndex({ ubicacion: "2dsphere" })                     // para $near en trampas cercanas
@@ -231,6 +248,7 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
 | `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
+| `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | String + expiración (script Lua) | Reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
 | `cumplimiento:{fecha}` | Bitmap | Qué técnicos completaron su ruta (un bit por técnico). |
 | `activos:{semana}` | HyperLogLog | Conteo aproximado de técnicos activos únicos. |
 
@@ -275,7 +293,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Estructuras de Redis (hash, lista, sorted set, geo) | Sesiones, ruta, ranking, cercanía | Comandos con resultados. |
 | Caché con TTL | Indicadores del panel | Tiempos con y sin caché. |
 | Streams, consumer groups, Pub/Sub | Eventos y alertas | Mensaje enviado, confirmado y reprocesado. |
-| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway | Resultados de cada comando. |
+| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway, reportes ciudadanos (Lua atómico) | Resultados de cada comando. |
 | Persistencia AOF y RDB | Contenedor Redis | Reinicio sin pérdida de datos. |
 
 Medición recomendada: una tabla comparativa con tiempos de la misma consulta con y sin índice, con y sin caché, y tiempo de recuperación tras la caída del primario.
@@ -293,8 +311,8 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 1. Login contra auth-service; solo entran `TECNICO`, `SUPERVISOR` y `ADMIN`.
 2. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
 3. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
-4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), foto y GPS. Al guardar, la inspección pasa por una cola en IndexedDB con su UUID.
-5. Se envía al guardar, al volver la red o a mano. Un rechazo (400, 403, 409, 413 o 422) queda en «Pendientes» con su motivo; los errores de red y 5xx se reintentan con espera creciente.
+4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), hasta 4 fotos y GPS; el formulario a medias se guarda solo como borrador. Al confirmar el envío, la inspección pasa por una cola en IndexedDB con su UUID.
+5. Se envía al confirmar, al volver la red o a mano (solo a mano con «Envío automático» apagado). Un rechazo (400, 403, 409, 413 o 422) queda en «Enviar» con su motivo y se puede corregir; los errores de red y 5xx se reintentan con espera creciente.
 
 En el navegador la app llega a las API por el proxy del servidor de desarrollo, que no reenvía cookies; en Android usa `CapacitorHttp`. En un navegador de escritorio se dibuja dentro de un marco de teléfono (solo apariencia).
 

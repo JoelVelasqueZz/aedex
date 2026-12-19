@@ -40,8 +40,12 @@ export function ajustarHuevos(valor: number | string | null, paso: number): numb
 export function chipUbicacion(buscando: boolean, gps: Gps | undefined, metros: number | null) {
   if (buscando) return { clase: '', icono: 'locate-outline', texto: 'Buscando ubicación' };
   if (!gps) return { clase: 'vt-chip--medio', icono: 'warning', texto: 'Sin ubicación' };
-  if (metros === null) return { clase: 'vt-chip--bajo', icono: 'checkmark-circle', texto: 'Ubicación lista' };
-  return metros <= GEOCERCA_M
-    ? { clase: 'vt-chip--bajo', icono: 'checkmark-circle', texto: `A ${metros} m de la trampa` }
-    : { clase: 'vt-chip--critico', icono: 'alert-circle', texto: `A ${metros} m: fuera del rango` };
+  const margen = gps.precision === undefined ? '' : ` (±${Math.round(gps.precision)} m)`;
+  if (metros !== null && metros > GEOCERCA_M) {
+    return { clase: 'vt-chip--critico', icono: 'alert-circle', texto: `A ${metros} m: fuera del rango${margen}` };
+  }
+  // Con un error mayor que la geocerca la distancia no dice nada fiable
+  if ((gps.precision ?? 0) > GEOCERCA_M) return { clase: 'vt-chip--medio', icono: 'warning', texto: `GPS poco preciso${margen}` };
+  const texto = metros === null ? 'Ubicación lista' : `A ${metros} m de la trampa`;
+  return { clase: 'vt-chip--bajo', icono: 'checkmark-circle', texto: texto + margen };
 }

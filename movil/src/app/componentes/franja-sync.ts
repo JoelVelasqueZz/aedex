@@ -1,46 +1,58 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { estadoSync } from '../cola/estado-sync';
+import { IonButton, IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { alertCircle, checkmarkCircle, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline } from 'ionicons/icons';
+import { EstadoFranja, estadoPermanente } from '../cola/estado-sync';
 import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
-import { Aviso } from './aviso';
+import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 
-/**
- * Estado de sincronización. Solo ocupa sitio cuando hay algo que decir.
- * La confirmación «Todo enviado» no va aquí: la muestra ConfirmacionEnvio arriba,
- * sobre la barra, para no tapar la lista.
- */
+/** Franja fija con el estado de envío: sin señal, enviando, por enviar, falló o enviado. */
 @Component({
   selector: 'app-franja-sync',
-  imports: [Aviso],
+  imports: [IonButton, IonIcon],
+  styles: `:host { display: block; }`,
   template: `
     @if (estado(); as e) {
-      <app-aviso [tipo]="e.tipo" [icono]="e.icono" [texto]="e.texto" [accion]="e.accion" (actuar)="actuar(e.accion)" />
+      <div class="vt-franja vt-franja--{{ e.tipo }}" role="status">
+        <ion-icon [name]="e.icono" aria-hidden="true" />
+        <span>{{ e.texto }}</span>
+        @if (e.accion) {
+          <ion-button fill="clear" (click)="actuar(e.accion)">{{ e.accion }}</ion-button>
+        }
+      </div>
     }
   `,
 })
 export class FranjaSync {
   private readonly cola = inject(Sincronizador);
   private readonly red = inject(Red);
+  private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
 
-  readonly estado = computed(() => {
-    const e = estadoSync({
+  readonly estado = computed(() =>
+    estadoPermanente({
       conectado: this.red.conectado(),
       esperaWifi: this.red.enEsperaDeWifi(),
       enviando: this.cola.enviando(),
       pendientes: this.cola.pendientes(),
       rechazadas: this.cola.rechazadas(),
       fallo: this.cola.fallo(),
-      // Sin último envío nunca sale la confirmación
+      ciudadano: this.sesion.usuario()?.rol === ROL_CIUDADANO,
+      // La hora del último envío la dice ConfirmacionEnvio
       ultimoEnvio: null,
       ahora: 0,
-    });
-    return e?.tipo === 'ok' ? null : e;
-  });
+    }),
+  );
 
-  actuar(accion: string): void {
-    if (accion === 'Revisar') void this.router.navigateByUrl('/pendientes');
+  constructor() {
+    addIcons({ alertCircle, checkmarkCircle, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline });
+  }
+
+  actuar(accion: EstadoFranja['accion']): void {
+    const ciudadano = this.sesion.usuario()?.rol === ROL_CIUDADANO;
+    if (accion === 'Revisar') void this.router.navigateByUrl(ciudadano ? '/ciudadano/mis-reportes' : '/pendientes');
     else void this.cola.sincronizar({ forzar: true });
   }
 }

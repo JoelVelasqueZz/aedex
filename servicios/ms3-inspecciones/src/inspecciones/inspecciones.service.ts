@@ -14,6 +14,7 @@ import { BaseDatos } from '../mongo/base-datos';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
 import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
+import { inicios } from './periodos';
 import { TipoImagen, tipoImagen } from './tipo-imagen';
 import { VerificadorEtiquetas } from './verificador';
 
@@ -45,14 +46,14 @@ export class InspeccionesService {
   }
 
   /** `nueva: false` cuando es el reenvío de una inspección ya guardada. */
-  async registrar(crudo: unknown, foto: Foto | undefined, usuario: Usuario, autorizacion: string) {
+  async registrar(crudo: unknown, fotos: Foto[], usuario: Usuario, autorizacion: string) {
     const tecnico = Number(usuario.sub);
     let dto: NuevaInspeccionDto | undefined;
     try {
       dto = await this.leer(crudo);
       const previa = await this.inspecciones.findOne({ _id: dto.id });
       if (previa) return this.repetida(previa, tecnico);
-      return await this.guardar(dto, foto, tecnico, autorizacion);
+      return await this.guardar(dto, fotos, tecnico, autorizacion);
     } catch (e) {
       if (e instanceof HttpException) {
         await this.auditoria.registrar({
@@ -89,8 +90,8 @@ export class InspeccionesService {
     return { nueva: false, inspeccion: salida(previa) };
   }
 
-  private async guardar(dto: NuevaInspeccionDto, foto: Foto | undefined, tecnico: number, autorizacion: string) {
-    const tipoFoto = foto && this.comprobarFoto(foto);
+  private async guardar(dto: NuevaInspeccionDto, fotos: Foto[], tecnico: number, autorizacion: string) {
+    const tipos = fotos.map((foto) => this.comprobarFoto(foto)); // todas antes de subir ninguna
     const timestamp = this.comprobarHora(dto.timestamp);
 
     const manual = dto.canal === 'MANUAL';
@@ -112,7 +113,8 @@ export class InspeccionesService {
       );
     }
 
-    const fotoId = foto && (await this.subir(foto.buffer, dto.id, tipoFoto!));
+    const fotoIds: ObjectId[] = [];
+    const borrarFotos = () => Promise.all(fotoIds.map((id) => this.fotos.delete(id)));
     const { estado, huevos, observaciones } = dto.formulario;
     const doc: Inspeccion = {
       _id: dto.id,
@@ -131,16 +133,17 @@ export class InspeccionesService {
         ...(precision !== undefined && { precision_gps_m: precision }),
       },
       formulario: { estado, huevos, ...(observaciones && { observaciones }) },
-      fotos: fotoId ? [fotoId] : [],
+      fotos: fotoIds, // se llena abajo, antes de insertar
       sincronizado: false,
       capturada_offline: dto.capturada_offline ?? false,
       recibido_en: new Date(),
     };
 
     try {
+      for (const [i, foto] of fotos.entries()) fotoIds.push(await this.subir(foto.buffer, dto.id, tipos[i]));
       await this.inspecciones.insertOne(doc);
     } catch (e) {
-      if (fotoId) await this.fotos.delete(fotoId);
+      await borrarFotos();
       // Otro envío del mismo id ganó la carrera
       if ((e as { code?: number }).code !== 11000) throw e;
       return this.repetida((await this.inspecciones.findOne({ _id: dto.id }))!, tecnico);
@@ -178,8 +181,9 @@ export class InspeccionesService {
   }
 
   /** `total` cuenta todo lo que cumple el filtro, no solo la página devuelta. */
-  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto) {
+  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
     const filtro = {
+      ...(tecnico !== undefined && { tecnico_id: tecnico }),
       ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }),
       ...(zona_id && { zona_id }),
       ...(tipo && { tipo }),
@@ -199,11 +203,37 @@ export class InspeccionesService {
     return { lista: lista.map(salida), total };
   }
 
-  async foto(inspeccionId: string, fotoId: string) {
+  async resumen(tecnico: number) {
+    const { hoy, semana } = inicios();
+    const desde = (fecha: Date) => ({ $sum: { $cond: [{ $gte: ['$timestamp', fecha] }, 1, 0] } });
+    const [r] = await this.inspecciones
+      .aggregate([
+        { $match: { tecnico_id: tecnico } },
+        {
+          $group: {
+            _id: null,
+            hoy: desde(hoy),
+            semana: desde(semana),
+            total: { $sum: 1 },
+            positivas: { $sum: { $cond: [{ $gt: ['$formulario.huevos', 0] }, 1, 0] } },
+            huevos: { $sum: '$formulario.huevos' },
+          },
+        },
+        { $project: { _id: 0 } },
+      ])
+      .toArray();
+    return r ?? { hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 };
+  }
+
+  async foto(inspeccionId: string, fotoId: string, tecnico?: number) {
     const noExiste = new NotFoundException('La foto no existe');
     if (!UUID.test(inspeccionId) || !ObjectId.isValid(fotoId)) throw noExiste;
     const _id = new ObjectId(fotoId);
-    const inspeccion = await this.inspecciones.findOne({ _id: inspeccionId.toLowerCase(), fotos: _id });
+    const inspeccion = await this.inspecciones.findOne({
+      _id: inspeccionId.toLowerCase(),
+      fotos: _id,
+      ...(tecnico !== undefined && { tecnico_id: tecnico }),
+    });
     const [archivo] = inspeccion ? await this.fotos.find({ _id }).toArray() : [];
     if (!archivo) throw noExiste;
     return { tipo: String(archivo.metadata?.contentType), contenido: this.fotos.openDownloadStream(_id) };

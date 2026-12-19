@@ -10,7 +10,7 @@ export { descargar } from '../../core/csv';
 export function csvViviendas(viviendas: Cercano[], barrios: Map<string, string>, foco: string, radio: number): string {
   return csv([
     ['DATOS SIMULADOS'],
-    [`VectorTrack El Oro. Viviendas a ${radio} m del foco ${foco}`],
+    [`AEDEX. Viviendas a ${radio} m del foco ${foco}`],
     ['vivienda', 'barrio', 'latitud', 'longitud', 'distancia_m'],
     ...viviendas.map((v) => [
       v.id,

@@ -1,4 +1,4 @@
-import { Pendiente } from '../cola/cola';
+import { Pendiente, esReporte } from '../cola/cola';
 
 export type EstadoTrampa = 'PENDIENTE' | 'VISITADA' | 'RECHAZADA';
 
@@ -13,7 +13,7 @@ export function estadoTrampa(
   ahora = new Date(),
 ): EstadoTrampa {
   const id = objetoId.toLowerCase();
-  const suyas = cola.filter((p) => p.datos.objeto_id.toLowerCase() === id);
+  const suyas = cola.filter((p) => !esReporte(p.datos) && p.datos.objeto_id.toLowerCase() === id);
   if (suyas.some((p) => p.estado === 'rechazada')) return 'RECHAZADA';
   const deHoy = suyas.some((p) => new Date(p.creado).toDateString() === ahora.toDateString());
   return deHoy || visitadas.has(id) ? 'VISITADA' : 'PENDIENTE';
@@ -24,11 +24,19 @@ export function progreso(estados: readonly EstadoTrampa[]): { hechas: number; to
   return { hechas, total: estados.length, fraccion: estados.length ? hechas / estados.length : 0 };
 }
 
-export function filtrar<T extends { trampa: { zona_id: string }; estado: EstadoTrampa }>(
+/** El «código» de una trampa es lo que se lee en ella: su nombre o su identificador. */
+export function coincideCodigo(t: { objeto_id?: string; nombre?: string }, codigo: string): boolean {
+  const buscado = codigo.trim().toLowerCase();
+  return !buscado || `${t.nombre ?? ''} ${t.objeto_id ?? ''}`.toLowerCase().includes(buscado);
+}
+
+export function filtrar<T extends { trampa: { objeto_id?: string; nombre?: string; zona_id: string }; estado: EstadoTrampa }>(
   items: readonly T[],
-  { zona, estado }: { zona: string; estado: EstadoTrampa | '' },
+  { zona, estado, codigo = '' }: { zona: string; estado: EstadoTrampa | ''; codigo?: string },
 ): T[] {
-  return items.filter((i) => (!zona || i.trampa.zona_id === zona) && (!estado || i.estado === estado));
+  return items.filter(
+    (i) => (!zona || i.trampa.zona_id === zona) && (!estado || i.estado === estado) && coincideCodigo(i.trampa, codigo),
+  );
 }
 
 export function distanciaLegible(metros: number | null): string {

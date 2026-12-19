@@ -1,0 +1,90 @@
+import { Component, inject } from '@angular/core';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
+
+/** Borrador para la presentación: no es un texto legal revisado. */
+@Component({
+  selector: 'app-privacidad',
+  imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
+  styles: `
+    h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
+    p, li { line-height: 1.5; }
+    p { margin: 0 0 var(--espacio-2); }
+    ul { margin: 0; padding-inline-start: var(--espacio-5); }
+    .borrador { margin-bottom: var(--espacio-4); }
+  `,
+  template: `
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="vt-barra">
+        <ion-buttons slot="start"><ion-back-button [defaultHref]="volver" text="" aria-label="Volver" /></ion-buttons>
+        <ion-title>Privacidad</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="vt-pagina">
+        <p class="borrador"><span class="vt-chip vt-chip--medio">Versión provisional</span></p>
+        <section class="vt-tarjeta">
+          <p>
+            AEDEX es un proyecto académico de vigilancia del dengue. Esta política es un borrador y se
+            revisará antes de usar la app fuera del curso.
+          </p>
+          @if (ciudadano) {
+            <h2>Tu cuenta</h2>
+            <p>Tu nombre, tu correo y tu contraseña (guardada como un resumen que no permite leerla), para iniciar sesión.</p>
+            <h2>Si reportas un criadero</h2>
+            <ul>
+              <li>El tipo de criadero y la fecha.</li>
+              <li>La foto, si la pones, sin metadatos (tampoco el GPS de la cámara).</li>
+              <li>La ubicación redondeada a unos 100 m. El punto exacto no se guarda.</li>
+              <li>Un identificador de tu usuario, sin nombre ni correo, solo para mostrar «Mis reportes».</li>
+              <li>Para frenar abusos, cuántos reportes llegan desde tu conexión (dirección IP), durante 2 días.</li>
+            </ul>
+            <p>Puedes borrar un reporte, o todos, en «Mis reportes»: se borran también sus fotos.</p>
+          }
+          @if (campo) {
+          <h2>Qué se guarda</h2>
+          <ul>
+            <li>Tu correo y tu rol, para iniciar sesión.</li>
+            <li>Cada inspección: la trampa, su estado, los huevos contados, tus observaciones, hasta 4 fotos, la hora y la ubicación GPS del momento.</li>
+          </ul>
+          <h2>Para qué</h2>
+          <p>Solo para la vigilancia entomológica: mapas de riesgo, indicadores y pronósticos por zona. No se vende ni se comparte con terceros.</p>
+          }
+          @if (ciudadano) {
+            <h2>Lo que queda en tu teléfono</h2>
+            <p>La sesión, el borrador y los reportes sin enviar, sin cifrar, hasta que se envían o los descartas.</p>
+            <h2>Permisos</h2>
+            <p>La cámara se usa solo para la foto del reporte; la ubicación, solo al hacer un reporte.</p>
+          }
+          @if (campo) {
+          <h2>Mapas del panel web</h2>
+          <p>
+            Para dibujar el mapa, el navegador pide las imágenes (teselas) directamente a Stadia Maps o a
+            OpenStreetMap. Ese proveedor ve tu dirección IP y la zona que miras; no recibe tus inspecciones.
+          </p>
+          <h2>Mapa de la app</h2>
+          <p>
+            El teléfono pide las imágenes del mapa directamente a OpenStreetMap, que ve tu dirección IP y la zona que
+            miras. Las ya vistas se guardan en el teléfono para no pedirlas otra vez.
+          </p>
+          <h2>En este teléfono</h2>
+          <p>
+            La ruta descargada, la sesión, los borradores y las inspecciones sin enviar se guardan en el teléfono, sin
+            cifrar, hasta que se envían o los descartas. De lo enviado queda solo la trampa y la hora. Puedes borrar la ruta
+            y lo ya enviado en Ajustes, Datos guardados.
+          </p>
+          <h2>Permisos</h2>
+          <p>La cámara se usa para leer etiquetas y tomar las fotos; la ubicación, solo al registrar una inspección.</p>
+          }
+        </section>
+      </div>
+    </ion-content>
+  `,
+})
+export class PrivacidadPage {
+  private readonly rol = inject(Sesion).usuario()?.rol;
+  /** Sin sesión se muestra todo. */
+  readonly ciudadano = !this.rol || this.rol === ROL_CIUDADANO;
+  readonly campo = !this.rol || ROLES_CAMPO.includes(this.rol);
+  readonly volver = !this.rol ? '/login' : this.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
+}

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from './api';
-import { Demo } from './demo';
+import { Demo } from './demo/demo';
 
 export interface Trampa {
   objeto_id: string;
@@ -40,6 +40,12 @@ export class Trampas {
 
   async guardadas(): Promise<Trampa[]> {
     return JSON.parse((await Preferences.get({ key: this.clave() })).value ?? '[]');
+  }
+
+  /** Todas las que el teléfono ha guardado, reales y de demostración, para poner nombre a lo del servidor. */
+  async conocidas(): Promise<Trampa[]> {
+    const listas = await Promise.all(['ruta', 'ruta-demo'].map((key) => Preferences.get({ key })));
+    return listas.flatMap(({ value }) => JSON.parse(value ?? '[]') as Trampa[]);
   }
 
   async buscar(objetoId: string): Promise<Trampa | undefined> {

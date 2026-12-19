@@ -1,0 +1,56 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="vt-barra">
+    <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" text="" aria-label="Volver" /></ion-buttons>
+    <ion-title>Leer etiqueta</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="vt-pagina">
+    <app-rotulo-demo />
+    <div class="visor" [class.leyendo]="leyendo()">
+      <video #video playsinline muted [hidden]="!leyendo() || nativo"></video>
+      @if (!leyendo()) {
+        <ion-icon class="marca" name="qr-code-outline" aria-hidden="true" />
+      }
+      <span class="esquinas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      @if (leyendo()) { <span class="barrido" aria-hidden="true"></span> }
+    </div>
+    <p class="guia" role="status">
+      {{ leyendo() ? 'Buscando el código. Mantén el teléfono quieto.' : 'Apunta al código QR de la trampa' }}
+    </p>
+
+    @for (c of canales(); track c.canal) {
+      @if (leyendo()) {
+        <ion-button expand="block" fill="outline" (click)="cancelar()">Cancelar</ion-button>
+      } @else {
+        <ion-button expand="block" (click)="leer(c)">{{ c.titulo }}</ion-button>
+      }
+    }
+
+    @if (sinNfc()) {
+      <div class="vt-tarjeta nfc">
+        <ion-icon name="radio-outline" aria-hidden="true" />
+        <p><strong>Etiqueta NFC</strong><span class="vt-suave">No disponible en este teléfono</span></p>
+      </div>
+    }
+
+    <button type="button" class="plegar" [attr.aria-expanded]="manual()" aria-controls="manual" (click)="manual.set(!manual())">
+      ¿No puedes escanear?
+      <ion-icon name="chevron-down" aria-hidden="true" />
+    </button>
+    @if (manual()) {
+      <form id="manual" class="vt-tarjeta" (ngSubmit)="usarUrl()">
+        <ion-input fill="outline" label="Dirección impresa bajo el QR" labelPlacement="stacked" name="url" type="url"
+          placeholder="https://vt.ec/t/…?s=…" [(ngModel)]="url" />
+        <ion-button type="submit" expand="block" fill="outline">Usar esta dirección</ion-button>
+      </form>
+    }
+  </div>
+
+  <div slot="fixed" class="vt-flotantes">
+    @if (error()) {
+      <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" [cerrable]="true" (actuar)="reintentar()" (cerrar)="error.set('')" />
+    }
+  </div>
+</ion-content>

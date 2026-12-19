@@ -63,19 +63,20 @@ export class Tema {
     oscuro?.addEventListener?.('change', leer);
     quieto?.addEventListener?.('change', leer);
     effect(() => this.aplicar(this.actual()));
-    this.pintarBarraDeEstado();
   }
 
   /**
-   * La barra superior de la app es verde azulado en los dos temas: iconos claros.
+   * La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro.
    * El color de fondo solo lo admite Android hasta el 14; desde el 15 el sistema lo
    * ignora y se ve la barra de la app por detrás.
    */
-  private pintarBarraDeEstado(): void {
+  private pintarBarraDeEstado(oscuro: boolean): void {
     if (!Capacitor.isNativePlatform()) return;
     const ignorar = () => undefined;
-    void StatusBar.setStyle({ style: Style.Dark }).catch(ignorar);
-    if (Capacitor.getPlatform() === 'android') void StatusBar.setBackgroundColor({ color: '#0f766e' }).catch(ignorar);
+    void StatusBar.setStyle({ style: oscuro ? Style.Dark : Style.Light }).catch(ignorar);
+    if (Capacitor.getPlatform() !== 'android') return;
+    const color = getComputedStyle(this.documento.documentElement).getPropertyValue('--superficie').trim();
+    if (color) void StatusBar.setBackgroundColor({ color }).catch(ignorar);
   }
 
   private aplicar(v: Visual): void {
@@ -83,5 +84,6 @@ export class Tema {
     for (const clave of Object.keys(CLASES) as (keyof Visual)[]) raiz.classList.toggle(CLASES[clave], v[clave]);
     const ionic = (this.documento.defaultView as unknown as { Ionic?: { config?: ConfigIonic } } | null)?.Ionic;
     ionic?.config?.set?.('animated', !v.sinMovimiento);
+    this.pintarBarraDeEstado(v.oscuro);
   }
 }

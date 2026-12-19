@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del repositorio
 
+AEDEX (antes «VectorTrack El Oro»; los nombres técnicos conservan `vectortrack`). Lema: «Vigilancia del dengue en El Oro».
+
 Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.

@@ -23,6 +23,8 @@ describe('DatosLocales', () => {
         formulario: { estado: 'SECA', huevos: 0 }, capturada_offline: true,
       },
     });
+    await cola.registrarEnviada({ id: 'e', usuario: '7', nombre: 'OV-01', enviado: 1 });
+    await cola.guardarBorrador({ usuario: '7', objetoId: 'o', nombre: 'OV-01', actualizado: 1, canal: 'MANUAL', huevos: 2, observaciones: '', fotos: [] });
     const datos = TestBed.inject(DatosLocales);
     expect(await datos.resumen()).toEqual({ sinEnviar: 1 });
 
@@ -30,5 +32,8 @@ describe('DatosLocales', () => {
 
     expect((await Preferences.keys()).keys.sort()).toEqual(['ajustes', 'demo', 'token']);
     expect(await datos.resumen()).toEqual({ sinEnviar: 1 });
+    // Lo enviado se borra; el borrador es trabajo sin terminar y se queda
+    expect(await cola.enviadas('7')).toEqual([]);
+    expect(await cola.borradores('7')).toHaveLength(1);
   });
 });

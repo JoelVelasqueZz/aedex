@@ -12,6 +12,8 @@ export function proxy(config: Config) {
     createProxyMiddleware<Peticion, Response>({
       target: destino,
       changeOrigin: true,
+      // Añade la IP que ve el gateway al final de X-Forwarded-For
+      xfwd: true,
       on: {
         proxyReq(proxyReq, req, res) {
           req.proxyReq = proxyReq;

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from './api';
 
 export const ROLES_CAMPO = ['TECNICO', 'SUPERVISOR', 'ADMIN'];
+export const ROL_CIUDADANO = 'CIUDADANO';
 const CLAVE = 'token';
 
 export interface Usuario {
@@ -44,6 +45,11 @@ export class Sesion {
     );
     await Preferences.set({ key: CLAVE, value: r.accessToken });
     this.usar(r.accessToken);
+  }
+
+  /** Alta pública. El rol no se envía: el servidor pone CIUDADANO. */
+  async registrar(nombre: string, email: string, password: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${urlApi('auth')}/api/auth/register`, { nombre, email, password }));
   }
 
   /** Cierra la sesión. La cola de inspecciones pendientes no se toca. */

@@ -57,6 +57,23 @@ export class NuevaInspeccionDto {
 }
 
 export class FiltrosInspeccionDto {
+  /** Solo las de quien pregunta. */
+  @IsOptional() @IsIn(['true'])
+  mias?: 'true';
+
+  /** Se aceptan para ignorarlos: de quién son las inspecciones lo decide el token. */
+  @IsOptional()
+  tecnico_id?: unknown;
+
+  @IsOptional()
+  tecnico?: unknown;
+
+  @IsOptional()
+  usuario_id?: unknown;
+
+  @IsOptional()
+  sub?: unknown;
+
   @IsOptional() @IsUUID()
   objeto_id?: string;
 

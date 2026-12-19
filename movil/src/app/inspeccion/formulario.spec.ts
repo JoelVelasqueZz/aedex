@@ -1,4 +1,5 @@
 import { distanciaMetros } from '../core/geo';
+import { reducir } from './dispositivo';
 import { Borrador, ajustarHuevos, chipUbicacion, validarBorrador } from './formulario';
 
 const bueno: Borrador = { estado: 'CON_AGUA', huevos: 3, observaciones: '', gps: { lat: -3.2581, lng: -79.9554, precision: 5 } };
@@ -48,6 +49,13 @@ describe('ajustarHuevos', () => {
   ])('de %s con %i queda en %i', (valor, paso, esperado) => expect(ajustarHuevos(valor, paso)).toBe(esperado));
 });
 
+describe('reducir', () => {
+  it('encoge el lado mayor hasta el máximo y no agranda las pequeñas', () => {
+    expect(reducir(4000, 3000, 1280)).toEqual({ ancho: 1280, alto: 960 });
+    expect(reducir(600, 800, 1280)).toEqual({ ancho: 600, alto: 800 });
+  });
+});
+
 describe('chipUbicacion', () => {
   const gps = { lat: 0, lng: 0, precision: 5 };
 
@@ -60,14 +68,20 @@ describe('chipUbicacion', () => {
   });
 
   it('dentro de la geocerca va en verde con la distancia', () => {
-    expect(chipUbicacion(false, gps, 30)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'A 30 m de la trampa' });
+    expect(chipUbicacion(false, gps, 30)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'A 30 m de la trampa (±5 m)' });
   });
 
   it('fuera de la geocerca lo dice con palabras, no solo con color', () => {
-    expect(chipUbicacion(false, gps, 31)).toMatchObject({ clase: 'vt-chip--critico', texto: 'A 31 m: fuera del rango' });
+    expect(chipUbicacion(false, gps, 31)).toMatchObject({ clase: 'vt-chip--critico', texto: 'A 31 m: fuera del rango (±5 m)' });
+  });
+
+  it('un margen mayor que la geocerca se avisa con forma y texto', () => {
+    expect(chipUbicacion(false, { ...gps, precision: 45 }, 3)).toMatchObject({
+      clase: 'vt-chip--medio', icono: 'warning', texto: 'GPS poco preciso (±45 m)',
+    });
   });
 
   it('sin coordenadas de la trampa solo confirma que hay ubicación', () => {
-    expect(chipUbicacion(false, gps, null)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'Ubicación lista' });
+    expect(chipUbicacion(false, gps, null)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'Ubicación lista (±5 m)' });
   });
 });

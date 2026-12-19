@@ -51,3 +51,19 @@ export interface Auditoria {
   inspeccion_id?: string;
   detalle?: Record<string, unknown>;
 }
+
+export const TIPOS_CRIADERO = [
+  'LLANTA', 'TANQUE', 'RECIPIENTE', 'MACETA_O_FLORERO', 'BOTELLA_O_LATA', 'CANALETA', 'OTRO',
+] as const;
+export type TipoCriadero = (typeof TIPOS_CRIADERO)[number];
+
+/** Aviso de un ciudadano. Sin nombre ni correo; la ubicación ya llega redondeada. */
+export interface Reporte {
+  _id: string;
+  usuario_id: string;
+  tipo_criadero: TipoCriadero;
+  ubicacion: { type: 'Point'; coordinates: [number, number] };
+  foto?: import('mongodb').ObjectId;
+  simulado: boolean;
+  creado_en: Date;
+}

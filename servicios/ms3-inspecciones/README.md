@@ -8,9 +8,14 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y `foto` opcional. |
-| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. |
-| `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. |
+| `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y hasta 4 fotos en `fotos` (se admite también `foto`). |
+| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=&mias=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. **TECNICO recibe solo las suyas** (los parámetros de técnico se ignoran); SUPERVISOR y ADMIN, todas, o las propias con `mias=true`. |
+| `GET /api/inspecciones/mias/resumen` | Conteos del propio técnico: `{hoy, semana, total, positivas, huevos}`. Día y semana (desde el lunes) en hora de Ecuador. |
+| `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. TECNICO solo las de sus inspecciones (404 en las demás). |
+| `POST /api/inspecciones/reportes` | Solo CIUDADANO. Reporte de un criadero. Multipart: `datos` (`{id, tipo_criadero, ubicacion:{lat,lng}}`) y `foto` opcional. 201 nuevo, 200 reenvío, 409 id ajeno, 413 foto de más de 5 MB, 415 no es imagen, 429 límite del día, 503 sin Redis. |
+| `GET /api/inspecciones/reportes/mios` | Solo CIUDADANO. Sus 100 reportes más recientes. |
+| `DELETE /api/inspecciones/reportes/:id` | Solo CIUDADANO. Borra uno propio y su foto (204; 404 si es ajeno o no existe). |
+| `DELETE /api/inspecciones/reportes/mios` | Solo CIUDADANO. Borra todos los suyos (`{borrados}`). |
 | `GET /api/trampas?zona_id=&tipo=&estado=` | Trampas de la copia de lectura (por defecto `ACTIVO`). |
 | `GET /api/trampas/zonas` | Zonas que tienen trampas activas. |
 | `GET /api/trampas/cercanas?lng=&lat=&radio=` | Trampas cercanas (`$near`, radio en metros, 200 por defecto). |
@@ -31,7 +36,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 }
 ```
 
-La foto es JPEG, PNG o WebP de hasta 5 MB; se comprueban sus primeros bytes y deben coincidir con el tipo declarado.
+Cada foto (4 como máximo) es JPEG, PNG o WebP de hasta 5 MB; se comprueban sus primeros bytes y deben coincidir con el tipo declarado.
 
 | Respuesta | Motivo |
 |---|---|
@@ -78,13 +83,16 @@ Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evide
 
 ## Variables de entorno
 
-`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7). Ver `.env.example`.
+`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7), `REPORTES_LIMITE_USUARIO_DIA` (10) `REPORTES_LIMITE_IP_DIA` (30; en desarrollo, 1000) y `TRUST_PROXY_HOPS` (1; 2 en producción, detrás de Caddy). Ver `.env.example`.
+
+`tipo_criadero`: `LLANTA`, `TANQUE`, `RECIPIENTE`, `MACETA_O_FLORERO`, `BOTELLA_O_LATA`, `CANALETA` u `OTRO`. Las fotos se guardan re-codificadas a JPEG, sin EXIF (GPS incluido), y la ubicación con 3 decimales.
 
 ## Limitaciones
 
 - MongoDB corre sin autenticación: "base propia" es una convención, no un permiso. Activarla exige un keyfile para el replica set.
 - Los rechazos del guard (401/403 por token o rol) y los de tamaño de archivo (413) no quedan en `auditoria`.
 - La geocerca no descuenta la precisión que reporta el GPS.
+- El límite por IP sale de `X-Forwarded-For` (ver «La IP del cliente» en ARQUITECTURA.md). El puerto 8083 expuesto es solo de desarrollo: quien llega directo puede inventar la IP.
 
 ## Probar
 
