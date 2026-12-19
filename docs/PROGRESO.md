@@ -219,6 +219,46 @@ Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la bas
 Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
 
 
+## Fase 5, Hito 1: datos reales (ms6-datos, 19/12/2026)
+
+`servicios/ms6-datos` (`datos-service`, Go, puerto 8086, base `vectortrack_datos`) ingiere casos
+semanales reales por provincia (OpenDengue, OBSALUD, gacetas del MSP), clima (Open-Meteo) e índice
+ONI (NOAA), con fuente, licencia y checksum, y publica `datos.updated`. Fuentes y límites:
+[fase5/FUENTES.md](fase5/FUENTES.md). Evidencias: [evidencias/fase5-datos.md](evidencias/fase5-datos.md).
+
+Comprobado: pruebas de Go (con MongoDB y Redis en contenedores) y del extractor; ingesta real;
+repetirla no cambia nada; modo sin conexión (`DATOS_MODO_OFFLINE=true`, desde la caché).
+
+No probado: ingesta con la red del equipo cortada; `POST /api/datos/ingestas` contra el stack real
+(sí en las pruebas). Pendiente: capturas de Compass e ingesta programada (opcional).
+
+## Fase 5, Hito 2: pronóstico (ms7-ml, 19/12/2026)
+
+`servicios/ms7-ml` (`ml-service`, puerto 8087) entrena con las series de `datos-service` y sirve
+pronóstico, riesgo y ficha. Resultados y límites: [FICHA_MODELO.md](../servicios/ms7-ml/FICHA_MODELO.md).
+En el Hito 1 se cambió además la población a la del INEC (revisión 2024, año 2026) y se excluyó
+2021 del entrenamiento.
+
+Comprobado: pytest (sin fuga de futuro, partición temporal, líneas base, suficiencia, contrato
+con ms6, activación, roles); entrenamiento con datos reales; `datos.updated` real dispara el
+reentrenamiento; 401 y 403 en el stack.
+
+No probado: `POST /api/ml/entrenar` en el stack real (sí el control de rol).
+
+## Fase 5, Hito 4: gateway, panel y tarjeta ciudadana (19/12/2026)
+
+Rutas `/api/datos` y `/api/ml` con roles en el gateway; página «Pronóstico» del panel (línea de
+tiempo, riesgo y tendencia, error por horizonte, «Situación actual»); tarjeta en Prevención de la
+app. Nivel de riesgo nuevo, descrito en la [ficha](../servicios/ms7-ml/FICHA_MODELO.md). Vista
+pública y mapa de zonas quedan como [propuestas](fase5/PROPUESTAS.md).
+
+Comprobado: pruebas de gateway, ml, panel y app, y sus compilaciones; 403 del ciudadano por el
+gateway real; las pantallas con respuestas reales guardadas, en un servidor de prueba local con
+acceso ficticio. Capturas en `docs/capturas/fase5/`.
+
+No probado: el panel y la app entrando con una cuenta real contra el stack; la tarjeta en Android
+(necesita `adb reverse tcp:8086`); un mapa de provincias (no está hecho).
+
 ## Ajustes del ciudadano (18/12/2026)
 
 «Enviar reporte» espera al tipo de criadero y a la ubicación y dice qué falta; «Mis reportes» vacío ofrece «Hacer mi primer reporte»; los fallos de ubicación al reportar se muestran en tono neutro. Capturas en `docs/capturas/ajustes-ciudadano/`.

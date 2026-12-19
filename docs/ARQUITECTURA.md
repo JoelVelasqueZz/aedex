@@ -42,14 +42,15 @@ Postgres    Postgres    MongoDB     MongoDB      MongoDB          Redis
 
 ## 3. Microservicios y lenguajes
 
-Tres lenguajes a propósito: cada uno se usa donde encaja mejor.
+Varios lenguajes a propósito: cada uno se usa donde encaja mejor.
 
 | Servicio | Lenguaje y framework | Responsabilidad | Datos |
 |---|---|---|---|
 | auth-service | **Java** + Spring Boot, Spring Security | Login, JWT, refresh tokens, roles (técnico, supervisor, admin, ciudadano). | PostgreSQL, sesiones en Redis |
 | tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered y zona.updated. | PostgreSQL + PostGIS |
 | inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
-| epi-service | **Java** + Spring Boot, Spring Data MongoDB | Casos semanales (MSP), indicadores por zona con aggregation pipelines, canal endémico. | MongoDB |
+| datos-service | **Go** (`net/http`) | Ingesta de fuentes públicas: casos semanales de dengue por provincia, clima e índice de El Niño. | MongoDB (`vectortrack_datos`) |
+| epi-service | **Java** + Spring Boot, Spring Data MongoDB | Indicadores agregados de las inspecciones por zona con aggregation pipelines. | MongoDB |
 | ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
 | notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y WebSocket) y notificaciones push. | Redis |
 
@@ -72,7 +73,7 @@ El límite de reportes por IP (inspection-service, `ms3`) necesita la IP real. C
 | Tipo | Mecanismo | Cuándo se usa |
 |---|---|---|
 | Síncrona | HTTP/REST (OpenAPI) | Cuando se necesita respuesta inmediata, por ejemplo validar una etiqueta. |
-| Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, zona.updated, forecast.updated, alert.raised. |
+| Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, zona.updated, datos.updated, forecast.updated, alert.raised. |
 | Tiempo real | Redis Pub/Sub + WebSocket | Alertas y cambios de estado hacia el panel web. |
 
 ### Por qué cada lenguaje
@@ -80,6 +81,7 @@ El límite de reportes por IP (inspection-service, `ms3`) necesita la IP real. C
 - **Java + Spring Boot** en autenticación y epidemiología: seguridad madura y lógica de negocio estricta.
 - **Node.js + NestJS** en captura y tiempo real: muchas peticiones pequeñas, WebSockets y el mismo TypeScript de las apps Angular.
 - **Python + FastAPI** en IA: todo el ecosistema de datos y ML vive ahí.
+- **Go** en la ingesta de datos: un binario pequeño para descargar, convertir y servir archivos grandes.
 
 ## 4. Reparto de datos entre bases
 
@@ -116,8 +118,11 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 | Servicio | Colecciones de MongoDB |
 |---|---|
 | inspection-service | `inspecciones`, `trampas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
-| epi-service | `conteos_huevos`, `casos_semanales`, `clima_semanal`, `zonas` (su copia de lectura) |
-| ml-service | `predicciones` |
+| datos-service (base `vectortrack_datos`) | `casos_semanales`, `clima_semanal`, `enos_mensual`, `provincias`, `fuentes`, `ingestas` |
+| epi-service | `conteos_huevos`, `zonas` (su copia de lectura) |
+| ml-service | `predicciones`, `modelos`, `backtests` (base `vectortrack_ml`) |
+
+Las series epidemiológicas y de clima son de datos-service: ml-service las lee **solo por su API** y se entera de los cambios por `datos.updated`. Las fuentes, licencias y límites están en [fase5/FUENTES.md](fase5/FUENTES.md). Solo se guardan agregados por provincia o cantón, ningún dato personal.
 
 Aparte, inspection-service es dueño de la base `vectortrack_geolab` (`barrios`, `viviendas`, `ovitrampas`, `focos`): un laboratorio geográfico con datos **simulados** para las evidencias de índices y consultas 2dsphere. No alimenta la operación ni se comparte con otros servicios.
 
@@ -133,7 +138,8 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
 | conteos_huevos | Time-series | Un punto por inspección de ovitrampa: huevos, trampa y zona como metadatos. |
-| casos_semanales, clima_semanal | Time-series | Datos del MSP y del clima para entrenar y mostrar la curva epidémica. |
+| casos_semanales, clima_semanal | Normal, índice único compuesto | En datos-service. No son time-series porque la ingesta repite las mismas semanas y necesita upsert por (provincia, año, semana, fuente). |
+| enos_mensual, fuentes, ingestas | Normal | Índice ONI de NOAA; licencia y cita de cada fuente; bitácora de cada ingesta con su checksum. |
 | predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
 | auditoria | Normal + TTL | Acciones relevantes; se borran solas a los 90 días. |
 | fs.files / fs.chunks | GridFS | Fotos de inspección. |
@@ -246,6 +252,8 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `eventos:tags` | Stream + consumer groups | `tag.registered`, publicado por tag-service y consumido por inspection-service. |
 | `eventos:tags:dlq` | Stream | Eventos de `eventos:tags` que inspection-service no pudo procesar tras 5 entregas (antes se reclaman con `XAUTOCLAIM`). |
 | `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
+| `eventos:datos` | Stream + consumer groups | `datos.updated` (fuente, provincias, periodo), publicado por datos-service al terminar una ingesta con cambios; lo consume ml-service para reentrenar. |
+| `eventos:pronosticos` | Stream | `forecast.updated` (versión del modelo, periodo), publicado por ml-service al activar un modelo. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
 | `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
 | `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | String + expiración (script Lua) | Reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
@@ -287,7 +295,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Índice 2dsphere y consultas geográficas | Geocerca, trampas cercanas | Consulta con resultado y mapa. |
 | Aggregation pipeline | Indicadores por zona, ranking | Pipeline comentado etapa por etapa. |
 | Validación de esquema | inspecciones | Intento de inserción inválida rechazada. |
-| Time-series | conteos_huevos, casos, clima | Consultas por rango de fechas. |
+| Time-series | conteos_huevos | Consultas por rango de fechas. |
 | GridFS y change streams | Fotos y publicación de eventos | Subida de foto y evento disparado. |
 | Replica set | docker-compose de 3 nodos | Prueba de caída del primario. |
 | Estructuras de Redis (hash, lista, sorted set, geo) | Sesiones, ruta, ranking, cercanía | Comandos con resultados. |
@@ -304,6 +312,7 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 - **Plan de 5 etiquetas:** 2 ovitrampas, 1 punto crítico, 1 vivienda y 1 de pruebas (sin bloquear hasta el final).
 - **IA:** pronóstico semanal a 1 a 4 semanas (Gradient Boosting o Random Forest con rezagos de casos, lluvia y temperatura) y detección de anomalías, entrenados con datos reales del MSP, OpenDengue e INAMHI/CHIRPS. Validación temporal y MAE/RMSE frente a una línea base. Los datos de inspección simulados se declaran como tales.
 - **Móvil:** Ionic + Angular + Capacitor, con ruta del día, escaneo NFC/QR, formularios, fotos y modo offline.
+- **Riesgo y roles:** el nivel por provincia sale de la tasa por 100 000 frenada por el canal endémico, y la tendencia va aparte ([FICHA_MODELO.md](../servicios/ms7-ml/FICHA_MODELO.md)). El gateway reserva `/api/datos` y `/api/ml` a SUPERVISOR y ADMIN; el ciudadano solo llega a `/api/datos/situacion/ciudadano`.
 - **Web:** Angular + Leaflet, con mapa de trampas, curva epidémica con pronóstico, alertas y gestión de etiquetas. El mapa base es de Stadia Maps; condiciones, privacidad y lo que falta para publicar con dominio propio (fase 6) están en [MAPA.md](MAPA.md).
 
 ### App de campo
@@ -335,7 +344,7 @@ En el navegador la app llega a las API por el proxy del servidor de desarrollo, 
 |---|---|
 | 1 | Repositorio y docker-compose con MongoDB (replica set), Redis (persistente) y PostgreSQL. auth-service (Java). Login de punta a punta. |
 | 2 | tag-service e inspection-service (Node) con QR. Colecciones, validación de esquema e índices. Formulario móvil y modo offline. |
-| 3 | Datos reales en colecciones time-series, notebook y ml-service (Python). Pronóstico con línea base. |
+| 3 | Datos reales (datos-service, Go) y ml-service (Python). Pronóstico con línea base. |
 | 4 | epi-service (Java) con aggregation pipelines, eventos con Redis Streams y panel web con mapa y pronóstico. |
 | 5 | NFC real, firma HMAC, geocerca, GridFS, change streams y notificaciones en tiempo real. |
 | 6 | Mediciones NoSQL (explain, caché, replica set), observabilidad, CI y documentación. |
