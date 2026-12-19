@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { AlertController, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, createOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
+import { alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -22,6 +22,9 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
     .acciones { display: flex; gap: var(--espacio-2); margin-top: var(--espacio-4); }
     .acciones ion-button { flex: 1; }
     .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    .vacio { padding: var(--espacio-7) var(--espacio-2); text-align: center; }
+    .vacio > ion-icon { font-size: var(--icono-l); color: var(--acento-texto); }
+    .vacio p { margin: var(--espacio-2) 0 var(--espacio-4); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -93,7 +96,11 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
         }
 
         @if (vacio()) {
-          <p class="vt-suave">Todavía no has hecho ningún reporte.</p>
+          <div class="vacio">
+            <ion-icon name="camera-outline" aria-hidden="true" />
+            <p class="vt-suave">Todavía no has hecho ningún reporte.</p>
+            <ion-button expand="block" (click)="continuar()">Hacer mi primer reporte</ion-button>
+          </div>
         }
       </div>
     </ion-content>
@@ -117,7 +124,7 @@ export class MisReportesPage {
   );
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, createOutline, timeOutline, trashOutline, warning });
+    addIcons({ alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline, trashOutline, warning });
     // Cuando algo sale o se rechaza mientras se mira la lista
     effect(() => {
       this.sincronizador.pendientes();

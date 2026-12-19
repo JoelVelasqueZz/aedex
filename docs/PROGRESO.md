@@ -218,3 +218,7 @@ Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la bas
 
 Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
 
+
+## Ajustes del ciudadano (18/12/2026)
+
+«Enviar reporte» espera al tipo de criadero y a la ubicación y dice qué falta; «Mis reportes» vacío ofrece «Hacer mi primer reporte»; los fallos de ubicación al reportar se muestran en tono neutro. Capturas en `docs/capturas/ajustes-ciudadano/`.

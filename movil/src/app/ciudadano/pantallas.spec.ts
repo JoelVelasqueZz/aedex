@@ -1,0 +1,84 @@
+import 'fake-indexeddb/auto';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AlertController } from '@ionic/angular';
+import { IDBFactory } from 'fake-indexeddb';
+import { Sincronizador } from '../cola/sincronizador';
+import { Sesion } from '../core/sesion';
+import { tokenDePrueba } from '../testing/testing';
+import { ApiReportes } from './api-reportes';
+import { MisReportesPage } from './mis-reportes.page';
+import { ReportarPage } from './reportar.page';
+
+describe('pantallas del ciudadano', () => {
+  const navegar = vi.fn(async () => true);
+  const nada = () => 0;
+
+  beforeEach(() => {
+    globalThis.indexedDB = new IDBFactory();
+    localStorage.clear();
+    navegar.mockClear();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: {
+        getCurrentPosition: (_: PositionCallback, mal: PositionErrorCallback) => mal({ code: 1 } as GeolocationPositionError),
+      },
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { navigateByUrl: navegar } },
+        { provide: AlertController, useValue: {} },
+        { provide: ApiReportes, useValue: { mios: async () => [] } },
+        {
+          provide: Sincronizador,
+          useValue: { pendientes: nada, rechazadas: nada, ultimoEnvio: nada, enviando: nada, propias: async () => [] },
+        },
+      ],
+    });
+    TestBed.inject(Sesion).usar(tokenDePrueba('CIUDADANO', '9'));
+  });
+
+  it('«Enviar reporte» espera al tipo y a la ubicación, y dice qué falta', async () => {
+    const f = TestBed.createComponent(ReportarPage);
+    const raiz: HTMLElement = f.nativeElement;
+    const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer ion-button')!;
+    const falta = () => raiz.querySelector('ion-footer .falta')?.textContent?.trim();
+    const ver = async (tipo: boolean, ubicacion: boolean) => {
+      f.componentInstance.tipo.set(tipo ? 'TANQUE' : undefined);
+      f.componentInstance.ubicacion.set(ubicacion ? { lat: -3.258, lng: -79.955 } : undefined);
+      await f.whenStable();
+      return [boton().disabled, falta()];
+    };
+
+    expect(await ver(false, false)).toEqual([true, 'Falta elegir dónde hay agua acumulada y tu ubicación.']);
+    expect(await ver(true, false)).toEqual([true, 'Falta tu ubicación.']);
+    expect(await ver(false, true)).toEqual([true, 'Falta elegir dónde hay agua acumulada.']);
+    expect(await ver(true, true)).toEqual([false, undefined]);
+  });
+
+  it('la ubicación denegada se avisa en tono neutro, sin ámbar de advertencia', async () => {
+    const f = TestBed.createComponent(ReportarPage);
+    const raiz: HTMLElement = f.nativeElement;
+    await f.componentInstance.ubicar();
+    await f.whenStable();
+
+    const aviso = raiz.querySelector('.vt-aviso')!;
+    expect(aviso.textContent).toContain('el permiso está denegado');
+    expect(aviso.classList).toContain('vt-aviso--neutro');
+    expect(raiz.querySelector('.ubicacion .vt-chip')!.classList).not.toContain('vt-chip--medio');
+  });
+
+  it('«Mis reportes» vacío invita a hacer el primero', async () => {
+    const f = TestBed.createComponent(MisReportesPage);
+    const raiz: HTMLElement = f.nativeElement;
+    await f.componentInstance.ionViewWillEnter();
+    await f.whenStable();
+
+    const vacio = raiz.querySelector('.vacio')!;
+    expect(vacio.querySelector('ion-icon')).toBeTruthy();
+    const boton = vacio.querySelector<HTMLElement>('ion-button')!;
+    expect(boton.textContent?.trim()).toBe('Hacer mi primer reporte');
+    boton.click();
+    expect(navegar).toHaveBeenCalledWith('/ciudadano/reportar');
+  });
+});
