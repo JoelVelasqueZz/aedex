@@ -193,7 +193,7 @@ Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221
 
 - Mapa a media pantalla o más, lista en un panel plegable, grupos de marcadores que se abren al acercar.
 - «Hoy»: margen al final de la lista; buscador con lupa y «Ej. OV-01»; flecha cuando hay más filtros.
-- Con «Datos de demostración» activo, el historial y las enviadas llevan «SIMULADO» y el rótulo lo dice. Quedan 5 inspecciones antiguas de la base local (13/12/2026) sin marca en sus observaciones; no se modificaron.
+- Con «Datos de demostración» activo, el historial y las enviadas llevan «SIMULADO» y el rótulo lo dice. Las 5 inspecciones antiguas sin marca se trataron después (ver abajo).
 - El historial vuelve a poner nombre a las trampas reales con la demostración activa.
 - Prueba en ms3: `?mias=true` usa solo el usuario del token; un parámetro de técnico se rechaza con 400 (en el resumen se ignora).
 
@@ -203,3 +203,18 @@ Capturas en `docs/capturas/fase4b/h4b/`.
 ## Fase 4b: quién ve qué (18/12/2026)
 
 En `GET /api/inspecciones` y en las fotos manda el rol del token: TECNICO solo recibe lo suyo (un parámetro de técnico se ignora; una foto ajena da 404) y SUPERVISOR y ADMIN ven todo. Con pruebas en ms3.
+
+## Fase 4b: datos antiguos marcados y cierre (18/12/2026)
+
+Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la base local, todas del técnico 4 y sin observaciones. Fue una edición directa en MongoDB (no pasa por la API ni deja registro en `auditoria`); el resto de sus campos no cambió y no se borró nada.
+
+| id | fecha (UTC) |
+|---|---|
+| `8456ffde-6b21-4c55-a733-f8351c6f7bb9` | 2026-12-13 03:30 |
+| `787bb215-c2ed-42dc-a123-f205f3a9fe13` | 2026-12-13 14:15 |
+| `4c62cdc9-51ff-4f84-acfa-cd7ed6ed05db` | 2026-12-13 15:39 |
+| `e146b715-e641-4fe4-97ad-5ccfb78aeb40` | 2026-12-13 15:49 |
+| `2b5cf3f2-c42f-4017-90f5-6c9e9d2b48ff` | 2026-12-13 15:49 |
+
+Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
+
