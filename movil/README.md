@@ -83,6 +83,10 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 
 El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
 
+## Ciudadanía
+
+Una cuenta `CIUDADANO` (se crea con `POST /api/auth/register`; la app aún no tiene pantalla de registro) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
+
 ## Pruebas
 
 Unitarias (Vitest + jsdom). Desde la raíz:
@@ -164,6 +168,7 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 | `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
 | `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
+| `src/app/ciudadano` | Reportar, Mis reportes, Prevención y la barra del ciudadano |
 | `src/app/paginas` | Armazón de las pestañas (Hoy, Mapa, Enviar, Ajustes) y franja de envío |
 | `src/theme` | `tokens.css` (colores, espacios y letra, los del panel con un tema claro más contrastado) y `variables.scss` (variables de Ionic). `diseno.test.mjs` comprueba contraste, toques y que no haya valores sueltos |
 

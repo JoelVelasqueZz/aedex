@@ -22,7 +22,7 @@ import { Sesion } from '../core/sesion';
     <ion-content>
       <div class="vt-cresta">
         <h1 class="lema">Vigilancia del dengue en El Oro</h1>
-        <p>Inspecciones de campo contra el dengue</p>
+        <p>Inspecciones de campo y reportes ciudadanos</p>
       </div>
       <div class="vt-pagina vt-sobre-cresta">
         <form class="vt-tarjeta" (ngSubmit)="entrar()">

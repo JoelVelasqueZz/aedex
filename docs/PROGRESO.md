@@ -142,4 +142,12 @@ El gateway añade la IP del cliente (`xfwd`) y `TRUST_PROXY_HOPS` dice cuántos 
 
 **Pendiente:** el límite de peticiones del propio gateway usará la IP de Caddy en producción.
 
-**No probado:** la app del ciudadano (Hito 6) ni el camino de producción con Caddy (los 2 saltos solo con pruebas).
+**No probado:** el camino de producción con Caddy (los 2 saltos solo con pruebas).
+
+## Fase 4b, Hito 6: app del ciudadano
+
+Con rol `CIUDADANO` la app abre sus propias pestañas: **Reportar** (tipo de criadero, ubicación redondeada a unos 100 m, una foto opcional, borrador y cola sin señal), **Mis reportes** (por enviar, borrador y enviados, con borrado de uno o de todos), **Prevención** (consejos generales, sin diagnóstico) y **Ajustes**. El aviso de privacidad muestra a cada rol lo que le toca. De un reporte enviado no se guarda copia en el teléfono.
+
+Capturas en `docs/capturas/fase4b/h6/`.
+
+**No probado:** cámara y GPS reales (en el navegador se simularon) ni un teléfono; envío sin señal, reporte rechazado, «Corregir» y el límite diario (429) en el navegador (sí en pruebas unitarias). No hay pantalla de registro: la cuenta de ciudadano se crea con `POST /api/auth/register`.

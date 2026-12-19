@@ -1,0 +1,262 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  AlertController, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
+} from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { cameraOutline, checkmarkCircle, createOutline, ellipseOutline, refresh, warning } from 'ionicons/icons';
+import { ColaInspecciones, FotoGuardada } from '../cola/cola';
+import { Sincronizador } from '../cola/sincronizador';
+import { Aviso } from '../componentes/aviso';
+import { Ajustes } from '../core/ajustes';
+import { Posicion } from '../core/geo';
+import { mensajeError } from '../core/mensajes';
+import { Sesion } from '../core/sesion';
+import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
+import { vibrarExito } from '../inspeccion/tacto';
+import { OBJETO_REPORTE, TIPOS_CRIADERO, TipoCriadero, aproximar, datosReporte, nombreTipo } from './reporte';
+
+interface FotoVista extends FotoGuardada {
+  url: string;
+}
+
+@Component({
+  selector: 'app-reportar',
+  imports: [Aviso, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar],
+  styleUrl: '../inspeccion/inspeccion.page.scss',
+  styles: `
+    .zona { display: flex; align-items: center; gap: var(--espacio-4); }
+    .zona svg { flex: none; width: 72px; height: 72px; }
+    .zona .area { fill: var(--acento-fondo); stroke: var(--acento-texto); stroke-width: 2; stroke-dasharray: 6 4; }
+    .zona .centro { fill: var(--acento-texto); }
+    .zona p { margin: 0; line-height: 1.4; }
+  `,
+  template: `
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="vt-barra"><ion-title>Reportar criadero</ion-title></ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <div class="vt-pagina">
+        <div class="chips">
+          <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />SIMULADO</span>
+          @if (completo()) {
+            <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
+          } @else if (conContenido()) {
+            <span class="vt-chip" role="status"><ion-icon name="create-outline" aria-hidden="true" />Borrador guardado</span>
+          }
+        </div>
+
+        <h2 id="titulo-tipo">¿Dónde hay agua acumulada?</h2>
+        <div class="estados" role="group" aria-labelledby="titulo-tipo">
+          @for (t of tipos; track t.valor) {
+            <button type="button" class="opcion" [attr.aria-pressed]="tipo() === t.valor" (click)="tipo.set(t.valor)">
+              {{ t.texto }}
+              <ion-icon class="marca" [name]="tipo() === t.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+            </button>
+          }
+        </div>
+
+        <h2>Ubicación aproximada</h2>
+        <div class="zona vt-tarjeta">
+          <svg viewBox="0 0 72 72" aria-hidden="true">
+            <circle class="area" cx="36" cy="36" r="33" />
+            <circle class="centro" cx="36" cy="36" r="4" />
+          </svg>
+          <p>Se guarda una zona de unos 100 m alrededor de donde estás, no el punto exacto.</p>
+        </div>
+        <div class="ubicacion">
+          <span class="vt-chip {{ ubicacion() ? 'vt-chip--bajo' : 'vt-chip--medio' }}" role="status">
+            @if (buscando()) {
+              <ion-spinner name="dots" /> Buscando ubicación
+            } @else {
+              <ion-icon [name]="ubicacion() ? 'checkmark-circle' : 'warning'" aria-hidden="true" />
+              {{ ubicacion() ? 'Zona lista' : 'Sin ubicación' }}
+            }
+          </span>
+          <ion-button fill="clear" (click)="ubicar()" [disabled]="buscando()">
+            <ion-icon slot="start" name="refresh" aria-hidden="true" />{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}
+          </ion-button>
+        </div>
+        @if (errorGps()) {
+          <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
+        }
+
+        <h2>Foto (opcional)</h2>
+        @if (foto(); as f) {
+          <ul class="fotos">
+            <li class="sola">
+              <img [src]="f.url" alt="Foto del criadero" />
+              <ion-button expand="block" fill="outline" (click)="quitarFoto()">Quitar</ion-button>
+            </li>
+          </ul>
+        } @else {
+          <button type="button" class="sin-foto" (click)="fotografiar()">
+            <ion-icon name="camera-outline" aria-hidden="true" />Tomar foto
+          </button>
+        }
+        <p class="vt-suave">Que no salgan personas, rostros ni placas.</p>
+      </div>
+      <div slot="fixed" class="vt-flotantes">
+        @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }
+      </div>
+    </ion-content>
+    <ion-footer class="ion-no-border vt-pie">
+      <ion-button class="vt-principal" expand="block" (click)="enviar()" [disabled]="guardando()">
+        @if (guardando()) { <ion-spinner name="dots" /> } @else { {{ envioAutomatico() ? 'Enviar reporte' : 'Guardar para enviar' }} }
+      </ion-button>
+    </ion-footer>
+  `,
+})
+export class ReportarPage {
+  private readonly cola = inject(ColaInspecciones);
+  private readonly sincronizador = inject(Sincronizador);
+  private readonly sesion = inject(Sesion);
+  private readonly router = inject(Router);
+  private readonly alertas = inject(AlertController);
+
+  readonly tipos = TIPOS_CRIADERO;
+  readonly envioAutomatico = inject(Ajustes).envioAutomatico;
+  readonly tipo = signal<TipoCriadero | undefined>(undefined);
+  readonly foto = signal<FotoVista | undefined>(undefined);
+  /** Ya redondeada: la exacta no se conserva. */
+  readonly ubicacion = signal<Posicion | undefined>(undefined);
+  readonly buscando = signal(false);
+  readonly errorGps = signal('');
+  readonly error = signal('');
+  readonly guardando = signal(false);
+  /** Solo entonces se autoguarda: antes, el formulario vacío pisaría el borrador. */
+  private readonly listo = signal(false);
+  readonly conContenido = computed(() => !!this.tipo() || !!this.foto());
+  readonly completo = computed(() => !!this.tipo() && !!this.ubicacion());
+
+  constructor() {
+    addIcons({ cameraOutline, checkmarkCircle, createOutline, ellipseOutline, refresh, warning });
+    effect(() => {
+      const tipo = this.tipo();
+      const foto = this.foto();
+      if (this.listo()) untracked(() => void this.autoguardar(tipo, foto));
+    });
+  }
+
+  async ionViewWillEnter(): Promise<void> {
+    this.limpiar();
+    const usuario = this.sesion.usuario();
+    const borrador = usuario && (await this.cola.buscarBorrador(usuario.id, OBJETO_REPORTE));
+    if (borrador) {
+      this.tipo.set(borrador.tipoCriadero);
+      const [f] = borrador.fotos;
+      if (f) this.foto.set({ ...f, url: URL.createObjectURL(new Blob([f.bytes], { type: f.tipo })) });
+    }
+    this.listo.set(true);
+    await this.ubicar();
+  }
+
+  ionViewWillLeave(): void {
+    this.listo.set(false);
+  }
+
+  async ubicar(): Promise<void> {
+    this.buscando.set(true);
+    this.errorGps.set('');
+    try {
+      this.ubicacion.set(aproximar(await obtenerGps()));
+    } catch (e) {
+      this.ubicacion.set(undefined);
+      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
+    } finally {
+      this.buscando.set(false);
+    }
+  }
+
+  async fotografiar(): Promise<void> {
+    try {
+      const foto = await tomarFoto();
+      this.foto.set({ bytes: await foto.arrayBuffer(), tipo: foto.type, url: URL.createObjectURL(foto) });
+    } catch (e) {
+      const mensaje = mensajeError(e);
+      if (!/cancel/i.test(mensaje)) this.error.set(`No se pudo usar la foto. ${mensaje}`);
+    }
+  }
+
+  quitarFoto(): void {
+    const f = this.foto();
+    if (f) URL.revokeObjectURL(f.url);
+    this.foto.set(undefined);
+  }
+
+  /** Una sola confirmación; después se sale sin esperar al envío. */
+  async enviar(): Promise<void> {
+    this.error.set('');
+    const tipo = this.tipo();
+    const ubicacion = this.ubicacion();
+    const usuario = this.sesion.usuario();
+    if (!tipo || !ubicacion) {
+      return this.error.set(!tipo ? 'Elige dónde hay agua acumulada.' : 'Falta la ubicación: toca «Reintentar».');
+    }
+    if (!usuario || this.guardando()) return;
+
+    this.guardando.set(true);
+    try {
+      if (!(await this.confirmar(tipo))) return;
+      this.listo.set(false); // que un autoguardado tardío no resucite el borrador
+      const id = crypto.randomUUID();
+      await this.cola.agregar({
+        id,
+        usuario: usuario.id,
+        nombre: nombreTipo(tipo),
+        creado: Date.now(),
+        datos: datosReporte(id, tipo, ubicacion),
+        fotos: this.fotosGuardadas(this.foto()),
+      });
+      await this.cola.quitarBorrador(usuario.id, OBJETO_REPORTE);
+      // Sin esperar: la franja de estado cuenta cómo va
+      void this.sincronizador.sincronizar();
+      void vibrarExito();
+      this.limpiar();
+      await this.router.navigateByUrl('/ciudadano/mis-reportes');
+    } catch (e) {
+      this.listo.set(true);
+      this.error.set(`No se pudo guardar. ${mensajeError(e)}`);
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  private async confirmar(tipo: TipoCriadero): Promise<boolean> {
+    const enviar = this.envioAutomatico();
+    const alerta = await this.alertas.create({
+      header: enviar ? 'Enviar reporte' : 'Guardar para enviar',
+      message: `${nombreTipo(tipo)}, ${this.foto() ? 'con foto' : 'sin foto'}, en una zona de unos 100 m.`,
+      buttons: [{ text: 'Seguir editando', role: 'cancel' }, { text: enviar ? 'Enviar' : 'Guardar', role: 'confirm' }],
+    });
+    await alerta.present();
+    return (await alerta.onDidDismiss()).role === 'confirm';
+  }
+
+  private fotosGuardadas(f: FotoVista | undefined): FotoGuardada[] {
+    return f ? [{ bytes: f.bytes, tipo: f.tipo }] : [];
+  }
+
+  private async autoguardar(tipo: TipoCriadero | undefined, foto: FotoVista | undefined): Promise<void> {
+    const usuario = this.sesion.usuario();
+    if (!usuario) return;
+    try {
+      if (!tipo && !foto) return await this.cola.quitarBorrador(usuario.id, OBJETO_REPORTE);
+      await this.cola.guardarBorrador({
+        usuario: usuario.id, objetoId: OBJETO_REPORTE, nombre: tipo ? nombreTipo(tipo) : 'Reporte', actualizado: Date.now(),
+        canal: 'MANUAL', huevos: null, observaciones: '', tipoCriadero: tipo, fotos: this.fotosGuardadas(foto),
+      });
+    } catch (e) {
+      this.error.set(`No se pudo guardar el borrador. ${mensajeError(e)}`);
+    }
+  }
+
+  private limpiar(): void {
+    this.listo.set(false);
+    this.tipo.set(undefined);
+    this.quitarFoto();
+    this.ubicacion.set(undefined);
+    this.error.set('');
+    this.guardando.set(false);
+  }
+}

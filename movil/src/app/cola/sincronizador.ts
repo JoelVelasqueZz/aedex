@@ -6,10 +6,11 @@ import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { ApiInspecciones } from './api-inspecciones';
-import { ColaInspecciones, Pendiente, fotosDe } from './cola';
+import { OBJETO_REPORTE } from '../ciudadano/reporte';
+import { ColaInspecciones, Pendiente, esReporte, fotosDe } from './cola';
 
 /** El servidor la rechazó por su contenido: repetirla tal cual no sirve. */
-const RECHAZOS = [400, 403, 409, 413, 422];
+const RECHAZOS = [400, 403, 409, 413, 415, 422];
 const ESPERA_INICIAL = 5_000;
 const ESPERA_MAXIMA = 5 * 60_000;
 
@@ -30,7 +31,7 @@ export class Sincronizador {
   // Solo informan a la interfaz; no cambian qué se envía ni cuándo
   readonly enviando = signal(false);
   readonly ultimoEnvio = signal<number | null>(null);
-  readonly fallo = signal<'envio' | 'rechazo' | null>(null);
+  readonly fallo = signal<'envio' | 'rechazo' | 'limite' | null>(null);
   private enviadas = 0;
   private enCurso?: Promise<void>;
   private otraVez = false;
@@ -84,6 +85,13 @@ export class Sincronizador {
   async corregir(id: string): Promise<void> {
     const p = await this.cola.buscar(id);
     if (!p) return;
+    if (esReporte(p.datos)) {
+      await this.cola.guardarBorrador({
+        usuario: p.usuario, objetoId: OBJETO_REPORTE, nombre: p.nombre, actualizado: Date.now(), canal: 'MANUAL',
+        huevos: null, observaciones: '', tipoCriadero: p.datos.tipo_criadero, fotos: fotosDe(p),
+      });
+      return this.descartar(id);
+    }
     const { objeto_id, canal, firma, formulario } = p.datos;
     await this.cola.guardarBorrador({
       usuario: p.usuario,
@@ -144,7 +152,10 @@ export class Sincronizador {
     try {
       await this.api.enviar(p);
       await this.cola.quitar(p.id);
-      await this.cola.registrarEnviada({ id: p.id, usuario: p.usuario, nombre: p.nombre, enviado: Date.now() });
+      // Los reportes ya se ven en «Mis reportes», desde el servidor: aquí no se guarda copia
+      if (!esReporte(p.datos)) {
+        await this.cola.registrarEnviada({ id: p.id, usuario: p.usuario, nombre: p.nombre, enviado: Date.now() });
+      }
       this.espera = 0;
       this.enviadas++;
       return true;
@@ -157,7 +168,7 @@ export class Sincronizador {
         return true;
       }
       // Sin red o fallo del servidor: se reintenta más tarde
-      this.fallo.set('envio');
+      this.fallo.set(status === 429 && esReporte(p.datos) ? 'limite' : 'envio');
       await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
       this.espera = this.espera ? Math.min(this.espera * 2, ESPERA_MAXIMA) : ESPERA_INICIAL;
       this.temporizador = setTimeout(() => void this.sincronizar(), this.espera);

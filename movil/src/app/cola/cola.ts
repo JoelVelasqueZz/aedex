@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { IDBPDatabase, openDB } from 'idb';
+import { DatosReporte, TipoCriadero } from '../ciudadano/reporte';
 import { Gps } from '../inspeccion/formulario';
 
 /** Lo que espera inspection-service en el campo `datos`. */
@@ -26,7 +27,7 @@ export interface Pendiente {
   usuario: string;
   nombre: string;
   creado: number;
-  datos: DatosInspeccion;
+  datos: DatosInspeccion | DatosReporte;
   fotos?: FotoGuardada[];
   /** Colas guardadas por versiones anteriores, con una sola foto. */
   foto?: FotoGuardada;
@@ -34,6 +35,8 @@ export interface Pendiente {
   motivo?: string;
   intentos: number;
 }
+
+export const esReporte = (d: Pendiente['datos']): d is DatosReporte => 'tipo_criadero' in d;
 
 export const fotosDe = (p: Pick<Pendiente, 'fotos' | 'foto'>): FotoGuardada[] => p.fotos ?? (p.foto ? [p.foto] : []);
 
@@ -49,6 +52,8 @@ export interface BorradorGuardado {
   huevos: number | null;
   observaciones: string;
   fotos: FotoGuardada[];
+  /** Solo en el borrador de un reporte ciudadano. */
+  tipoCriadero?: TipoCriadero;
 }
 
 /** Constancia de lo que el servidor ya aceptó, sin las fotos ni los datos. */

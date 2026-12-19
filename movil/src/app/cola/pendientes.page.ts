@@ -7,7 +7,7 @@ import {
 import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline } from 'ionicons/icons';
 import { Sesion } from '../core/sesion';
-import { BorradorGuardado, ColaInspecciones, Enviada, Pendiente, fotosDe } from './cola';
+import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
 import { Visitas } from '../core/visitas';
 
@@ -159,6 +159,7 @@ export class PendientesPage {
 
   async corregir(p: Pendiente): Promise<void> {
     // Solo cabe un borrador por trampa: antes de pisar uno, se pregunta
+    if (esReporte(p.datos)) return; // los reportes ciudadanos tienen su propia pantalla
     const previo = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
     if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${p.nombre} que se reemplazará por la rechazada.`))) return;
     await this.visitas.quitar(p.usuario, p.id);

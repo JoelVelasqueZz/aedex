@@ -49,6 +49,44 @@ describe('cola y sincronizador', () => {
   });
   afterEach(() => sincronizador.detener());
 
+  const reporte = (id: string): Omit<Pendiente, 'estado' | 'intentos'> => ({
+    id, usuario: '7', nombre: 'Llanta', creado: Date.now(),
+    datos: { id, tipo_criadero: 'LLANTA', ubicacion: { lat: -3.258, lng: -79.955 } },
+  });
+
+  it('de un reporte enviado no queda nada en el teléfono', async () => {
+    enviar.mockResolvedValue(undefined);
+    await cola.agregar(reporte('r1'));
+    await sincronizador.sincronizar();
+    expect(await cola.listar()).toEqual([]);
+    expect(await cola.enviadas('7')).toEqual([]);
+  });
+
+  it('un reporte que no es imagen (415) queda rechazado', async () => {
+    enviar.mockRejectedValue(error(415));
+    await cola.agregar(reporte('r1'));
+    await sincronizador.sincronizar();
+    expect((await cola.buscar('r1'))?.estado).toBe('rechazada');
+  });
+
+  it('con el límite del día (429) el reporte espera y se dice por qué', async () => {
+    enviar.mockRejectedValue(error(429));
+    await cola.agregar(reporte('r1'));
+    await sincronizador.sincronizar();
+    expect((await cola.buscar('r1'))?.estado).toBe('pendiente');
+    expect(sincronizador.fallo()).toBe('limite');
+  });
+
+  it('corregir un reporte rechazado lo devuelve al borrador con su tipo y su foto', async () => {
+    const foto = { bytes: new Uint8Array([1]).buffer, tipo: 'image/jpeg' };
+    await cola.agregar({ ...reporte('r1'), fotos: [foto] });
+    await sincronizador.corregir('r1');
+    expect(await cola.buscar('r1')).toBeUndefined();
+    const b = await cola.buscarBorrador('7', 'reporte');
+    expect(b?.tipoCriadero).toBe('LLANTA');
+    expect(b?.fotos).toHaveLength(1);
+  });
+
   const ids = async () => (await cola.listar()).map((p) => p.id);
 
   it('sin red queda pendiente con su foto y al volver se envía', async () => {

@@ -70,3 +70,14 @@ describe('estadoPermanente: la franja siempre dice algo', () => {
     expect(estadoPermanente({ ...base, conectado: false, rechazadas: 1 }).icono).toBe('cloud-offline-outline');
   });
 });
+
+describe('estadoSync del ciudadano', () => {
+  it('habla de reportes y explica el límite del día', () => {
+    expect(de({ ciudadano: true, conectado: false, pendientes: 2 })?.texto).toBe('Sin señal. 2 reportes guardados en el teléfono.');
+    expect(de({ ciudadano: true, fallo: 'rechazo', rechazadas: 1 })?.texto).toBe('1 reporte rechazado');
+    expect(de({ ciudadano: true, fallo: 'limite', pendientes: 1 })).toMatchObject({
+      tipo: 'error', texto: 'Límite de reportes por hoy. Se enviará más tarde.', accion: '',
+    });
+    expect(estadoPermanente({ ...base, ciudadano: true, pendientes: 1 }).texto).toBe('1 reporte por enviar');
+  });
+});

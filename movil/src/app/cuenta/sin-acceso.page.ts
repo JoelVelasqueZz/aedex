@@ -15,7 +15,7 @@ import { Sesion } from '../core/sesion';
       <div class="vt-pagina">
         <section class="vt-tarjeta">
           <p>
-            Esta aplicación es para el personal de campo. Tu cuenta no tiene el rol de técnico, supervisión o administración.
+            Tu cuenta no tiene un rol que pueda usar esta aplicación.
           </p>
           <ion-button class="vt-principal" expand="block" (click)="salir()">Cerrar sesión</ion-button>
         </section>

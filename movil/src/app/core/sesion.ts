@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from './api';
 
 export const ROLES_CAMPO = ['TECNICO', 'SUPERVISOR', 'ADMIN'];
+export const ROL_CIUDADANO = 'CIUDADANO';
 const CLAVE = 'token';
 
 export interface Usuario {

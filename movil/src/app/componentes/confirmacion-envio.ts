@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { DURACION_LISTO, estadoSync } from '../cola/estado-sync';
 import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
+import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { Aviso } from './aviso';
 
 /**
@@ -26,6 +27,7 @@ import { Aviso } from './aviso';
 export class ConfirmacionEnvio {
   private readonly cola = inject(Sincronizador);
   private readonly red = inject(Red);
+  private readonly sesion = inject(Sesion);
   private readonly ahora = signal(Date.now());
 
   readonly estado = computed(() => {
@@ -36,6 +38,7 @@ export class ConfirmacionEnvio {
       pendientes: this.cola.pendientes(),
       rechazadas: this.cola.rechazadas(),
       fallo: this.cola.fallo(),
+      ciudadano: this.sesion.usuario()?.rol === ROL_CIUDADANO,
       ultimoEnvio: this.cola.ultimoEnvio(),
       ahora: this.ahora(),
     });

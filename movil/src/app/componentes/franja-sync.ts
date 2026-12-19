@@ -6,6 +6,7 @@ import { alertCircle, checkmarkCircle, cloudOfflineOutline, syncOutline, timeOut
 import { EstadoFranja, estadoPermanente } from '../cola/estado-sync';
 import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
+import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 
 /** Franja fija con el estado de envío: sin señal, enviando, por enviar, falló o enviado. */
 @Component({
@@ -27,6 +28,7 @@ import { Red } from '../core/red';
 export class FranjaSync {
   private readonly cola = inject(Sincronizador);
   private readonly red = inject(Red);
+  private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
 
   readonly estado = computed(() =>
@@ -37,6 +39,7 @@ export class FranjaSync {
       pendientes: this.cola.pendientes(),
       rechazadas: this.cola.rechazadas(),
       fallo: this.cola.fallo(),
+      ciudadano: this.sesion.usuario()?.rol === ROL_CIUDADANO,
       // La hora del último envío la dice ConfirmacionEnvio
       ultimoEnvio: null,
       ahora: 0,
@@ -48,7 +51,8 @@ export class FranjaSync {
   }
 
   actuar(accion: EstadoFranja['accion']): void {
-    if (accion === 'Revisar') void this.router.navigateByUrl('/pendientes');
+    const ciudadano = this.sesion.usuario()?.rol === ROL_CIUDADANO;
+    if (accion === 'Revisar') void this.router.navigateByUrl(ciudadano ? '/ciudadano/mis-reportes' : '/pendientes');
     else void this.cola.sincronizar({ forzar: true });
   }
 }

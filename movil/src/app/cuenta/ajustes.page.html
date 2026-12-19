@@ -56,7 +56,7 @@
       }
       <ion-toggle [checked]="ajustes.vibracion()" (ionChange)="ajustes.poner('vibracion', $event.detail.checked)">
         Vibración
-        <span class="vt-suave">Al leer una etiqueta y al guardar una inspección. La app no emite sonidos.</span>
+        <span class="vt-suave">{{ esCiudadano() ? 'Al guardar un reporte.' : 'Al leer una etiqueta y al guardar una inspección.' }} La app no emite sonidos.</span>
       </ion-toggle>
     </section>
 
@@ -65,7 +65,7 @@
       <ion-toggle justify="space-between" [checked]="ajustes.envioAutomatico()"
         (ionChange)="cambiarEnvioAutomatico($event.detail.checked)">
         Envío automático
-        <span class="nota vt-suave">Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en Enviar.</span>
+        <span class="nota vt-suave">Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en {{ esCiudadano() ? 'Mis reportes' : 'Enviar' }}.</span>
       </ion-toggle>
       <div class="vt-segmentos" role="group" aria-labelledby="t-envio">
         @for (o of envios; track o.valor) {
@@ -78,7 +78,7 @@
       <p class="nota vt-suave">
         @if (nativo) {
           Con «Solo Wi-Fi», lo que guardes espera en el teléfono hasta que te conectes a una Wi-Fi.
-          «Sincronizar ahora», en Enviar, envía igual con datos móviles.
+          «Sincronizar ahora», en {{ esCiudadano() ? 'Mis reportes' : 'Enviar' }}, envía igual con datos móviles.
         } @else {
           En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
         }
@@ -106,6 +106,7 @@
       }
     </section>
 
+    @if (!esCiudadano()) {
     <h2>Datos guardados</h2>
     <section class="vt-tarjeta">
       <p class="cuerpo">
@@ -129,6 +130,8 @@
         <span class="vt-suave">Lo que guardes se queda en la cola.</span>
       </ion-toggle>
     </section>
+
+    }
 
     <h2>Acerca de</h2>
     <section class="vt-tarjeta acerca">

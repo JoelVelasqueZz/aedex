@@ -19,12 +19,12 @@ import { DatosLocales } from '../core/datos-locales';
 import { Demo, OpcionDemo } from '../core/demo/demo';
 import { mensajeError } from '../core/mensajes';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
-import { Sesion } from '../core/sesion';
+import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { Tema } from '../core/tema';
 
 const inspecciones = (n: number) => `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
 
-const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración' };
+const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración', CIUDADANO: 'Ciudadanía' };
 
 /** Cuenta y preferencias del teléfono. */
 @Component({
@@ -46,6 +46,7 @@ export class AjustesPage {
   private readonly alertas = inject(AlertController);
   readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
+  readonly esCiudadano = computed(() => this.sesion.usuario()?.rol === ROL_CIUDADANO);
   readonly rol = computed(() => ROLES[this.sesion.usuario()?.rol ?? ''] ?? '');
   private alVolver?: PluginListenerHandle;
 
