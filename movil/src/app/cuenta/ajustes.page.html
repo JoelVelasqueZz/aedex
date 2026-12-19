@@ -133,9 +133,15 @@
 
     }
 
+    <h2>Diagnóstico</h2>
+    <section class="vt-tarjeta acerca">
+      @for (f of diagnostico(); track f.nombre) {
+        <p class="fila"><span>{{ f.nombre }}</span><strong>{{ f.valor }}</strong></p>
+      }
+    </section>
+
     <h2>Acerca de</h2>
     <section class="vt-tarjeta acerca">
-      <p class="fila"><span>Versión</span><strong>{{ version }}</strong></p>
       <button type="button" class="enlace" (click)="licencias.set(true)">
         Licencias de código abierto <ion-icon name="chevron-forward" aria-hidden="true" />
       </button>

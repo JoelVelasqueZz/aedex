@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { App } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import {
   AlertController, IonButton, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToggle,
@@ -16,8 +17,10 @@ import { Aviso } from '../componentes/aviso';
 import { LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes, Apariencia, RedEnvio, TamanoTexto } from '../core/ajustes';
 import { DatosLocales } from '../core/datos-locales';
+import { filasDiagnostico } from '../core/diagnostico';
 import { Demo, OpcionDemo } from '../core/demo/demo';
 import { mensajeError } from '../core/mensajes';
+import { Red } from '../core/red';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
 import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { Tema } from '../core/tema';
@@ -43,6 +46,7 @@ export class AjustesPage {
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
   private readonly sincronizador = inject(Sincronizador);
+  private readonly red = inject(Red);
   private readonly alertas = inject(AlertController);
   readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -51,7 +55,6 @@ export class AjustesPage {
   private alVolver?: PluginListenerHandle;
 
   readonly nativo = this.permisos.nativo;
-  readonly version = VERSION_APP;
   readonly listaLicencias = LICENCIAS;
   readonly licencias = signal(false);
   readonly sinEnviar = signal(0);
@@ -83,6 +86,16 @@ export class AjustesPage {
   );
   readonly conservadas = computed(() =>
     this.sinEnviar() === 1 ? 'La inspección sin enviar se conserva.' : `Las ${inspecciones(this.sinEnviar())} sin enviar se conservan.`,
+  );
+  readonly diagnostico = computed(() =>
+    filasDiagnostico({
+      version: VERSION_APP,
+      plataforma: Capacitor.getPlatform(),
+      conectado: this.red.conectado(),
+      pendientes: this.sincronizador.pendientes(),
+      rechazadas: this.sincronizador.rechazadas(),
+      ultimoEnvio: this.sincronizador.ultimoEnvio(),
+    }),
   );
   readonly permisosVista = computed(() => [
     { nombre: 'Cámara', icono: 'camera-outline', estado: TEXTO_PERMISO[this.permisos.camara()] },

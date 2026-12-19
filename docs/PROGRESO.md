@@ -161,3 +161,14 @@ Capturas en `docs/capturas/fase4b/h6/`.
 Capturas en `docs/capturas/fase4b/h6b/`.
 
 **No probado:** un teléfono real; que el reporte retenido salga solo al día siguiente.
+
+## Fase 4b, Hito 7: ajustes y cierre
+
+- **Diagnóstico** en Ajustes: versión, plataforma, conexión, cola y último envío. Sin correos, tokens ni ubicaciones.
+- Tras el límite diario de reportes la cola ya no reintenta en bucle: prueba una vez al abrir la app, luego cada hora, o cuando se toca «Sincronizar ahora». El día del límite cambia a medianoche de Ecuador (UTC-5).
+- `loggingBehavior: 'none'` en Capacitor: las respuestas de los plugins, incluido el GPS, no van a logcat.
+- Arranque de la compilación de producción: primera pintura en unos 0,2 s en el navegador de este equipo (370 KB con gzip). No es una medida en un teléfono.
+
+Capturas en `docs/capturas/fase4b/h7/`.
+
+**Pendiente:** PIN o biometría (no se implementó: no se puede probar sin teléfono ni APK). **No probado:** el APK, logcat en un teléfono y el arranque en un teléfono.

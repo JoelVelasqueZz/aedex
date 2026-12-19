@@ -87,6 +87,10 @@ El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/m
 
 Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
 
+## Registro del teléfono
+
+`capacitor.config.ts` lleva `loggingBehavior: 'none'` para que la ubicación que devuelve el GPS no quede en logcat. Para depurar un APK se puede poner `'debug'` sin subir el cambio (la prueba `capacitor.test.mjs` lo exige en `'none'`). Aplica tras `npx cap sync android`.
+
 ## Pruebas
 
 Unitarias (Vitest + jsdom). Desde la raíz:

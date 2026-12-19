@@ -13,6 +13,8 @@ import { ColaInspecciones, Pendiente, esReporte, fotosDe } from './cola';
 const RECHAZOS = [400, 403, 409, 413, 415, 422];
 const ESPERA_INICIAL = 5_000;
 const ESPERA_MAXIMA = 5 * 60_000;
+/** Tras el límite diario de reportes: insistir antes no sirve. */
+const ESPERA_LIMITE = 60 * 60_000;
 
 /**
  * Vacía la cola en orden de captura. Reenviar es seguro porque el id de cada
@@ -37,6 +39,8 @@ export class Sincronizador {
   private otraVez = false;
   private temporizador?: ReturnType<typeof setTimeout>;
   private espera = 0;
+  /** En memoria: al volver a abrir la app se prueba una vez. */
+  private limite?: { usuario: string; hasta: number };
 
   constructor() {
     // Al iniciar con sesión guardada y después de cada login
@@ -137,14 +141,28 @@ export class Sincronizador {
         this.otraVez = false;
         for (const p of await this.propias()) {
           if (p.estado !== 'pendiente') continue;
+          if (!forzar && esReporte(p.datos) && this.limitado(p.usuario)) {
+            this.fallo.set('limite');
+            continue;
+          }
           if (!(await this.enviar(p))) return;
         }
       } while (this.otraVez);
     } finally {
+      if (this.fallo() === 'limite') this.programar(this.limite!.hasta - Date.now());
       await this.contar();
       this.enviando.set(false);
       if (this.enviadas && !this.fallo()) this.ultimoEnvio.set(Date.now());
     }
+  }
+
+  private limitado(usuario: string): boolean {
+    return this.limite?.usuario === usuario && Date.now() < this.limite.hasta;
+  }
+
+  private programar(ms: number): void {
+    this.detener();
+    this.temporizador = setTimeout(() => void this.sincronizar(), ms);
   }
 
   /** false si no tiene sentido seguir con la siguiente. */
@@ -167,13 +185,18 @@ export class Sincronizador {
         await this.cola.guardar({ ...p, estado: 'rechazada', motivo: mensajeError(e), intentos: p.intentos + 1 });
         return true;
       }
-      // Sin red o fallo del servidor: se reintenta más tarde
+      await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
       // El gateway también contesta 429 (demasiadas peticiones por minuto): ese no es el cupo del día
       const cupo = status === 429 && /límite/i.test((e as HttpErrorResponse).error?.message ?? '');
-      this.fallo.set(cupo && esReporte(p.datos) ? 'limite' : 'envio');
-      await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
+      if (cupo && esReporte(p.datos)) {
+        this.limite = { usuario: p.usuario, hasta: Date.now() + ESPERA_LIMITE };
+        this.fallo.set('limite');
+        return true; // los demás reportes se saltan; las inspecciones siguen
+      }
+      // Sin red o fallo del servidor: se reintenta más tarde
+      this.fallo.set('envio');
       this.espera = this.espera ? Math.min(this.espera * 2, ESPERA_MAXIMA) : ESPERA_INICIAL;
-      this.temporizador = setTimeout(() => void this.sincronizar(), this.espera);
+      this.programar(this.espera);
       return false;
     }
   }

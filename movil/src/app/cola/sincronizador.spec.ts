@@ -61,6 +61,56 @@ describe('cola y sincronizador', () => {
     expect(sincronizador.fallo()).toBe('envio');
   });
 
+  describe('tras el límite del día', () => {
+    const HORA = 3_600_000;
+    const limite = () => error(429, 'Se alcanzó el límite de reportes de hoy');
+
+    beforeEach(async () => {
+      enviar.mockRejectedValue(limite());
+      await cola.agregar(reporte('r1'));
+      await sincronizador.sincronizar();
+      enviar.mockClear();
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('no reintenta solo ni al volver la señal o hacer otro reporte', async () => {
+      await sincronizador.sincronizar();
+      await cola.agregar(reporte('r2'));
+      await sincronizador.sincronizar();
+      expect(enviar).not.toHaveBeenCalled();
+      expect(sincronizador.fallo()).toBe('limite');
+    });
+
+    it('espera una hora, no segundos', async () => {
+      const reloj = vi.spyOn(globalThis, 'setTimeout');
+      await sincronizador.sincronizar();
+      const esperas = reloj.mock.calls.map((c) => c[1] ?? 0).filter((ms) => ms > 1000);
+      expect(esperas).toHaveLength(1);
+      expect(esperas[0]).toBeGreaterThan(HORA - 60_000);
+    });
+
+    it('pasada la hora lo vuelve a intentar', async () => {
+      const ahora = Date.now();
+      vi.spyOn(Date, 'now').mockReturnValue(ahora + HORA + 1000);
+      enviar.mockResolvedValue(undefined);
+      await sincronizador.sincronizar();
+      expect(enviar).toHaveBeenCalledTimes(1);
+      expect(await cola.buscar('r1')).toBeUndefined();
+    });
+
+    it('«Sincronizar ahora» sí lo intenta', async () => {
+      await sincronizador.sincronizar({ forzar: true });
+      expect(enviar).toHaveBeenCalledTimes(1);
+    });
+
+    it('las inspecciones siguen saliendo', async () => {
+      enviar.mockResolvedValue(undefined);
+      await cola.agregar(nueva('i1'));
+      await sincronizador.sincronizar();
+      expect(enviar.mock.calls.map(([p]) => p.id)).toEqual(['i1']);
+    });
+  });
+
   it('de un reporte enviado no queda nada en el teléfono', async () => {
     enviar.mockResolvedValue(undefined);
     await cola.agregar(reporte('r1'));
