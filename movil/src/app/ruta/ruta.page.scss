@@ -50,5 +50,7 @@ h2 { margin: 0; }
 .distancia { display: inline-flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-texto); }
 
 .vacio { padding: var(--espacio-5) var(--espacio-2); text-align: center; }
+/* La última tarjeta queda entera por encima del botón principal */
+.lista { padding-bottom: var(--espacio-7); }
 .pie-accion { padding: var(--espacio-2) var(--espacio-4); background: var(--fondo); }
 .rotulo { display: block; margin-top: var(--espacio-4); }

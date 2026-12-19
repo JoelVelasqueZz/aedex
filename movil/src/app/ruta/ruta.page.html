@@ -42,16 +42,26 @@
         fill="outline"
         autocapitalize="characters"
         [clearInput]="true"
+        placeholder="Ej. OV-01"
         [value]="codigo()"
         (ionInput)="codigo.set($any($event).detail.value ?? '')"
         (ionChange)="codigo.set($any($event).detail.value ?? '')"
-      />
-      <div class="vt-filtros" role="group" aria-label="Filtrar por estado">
+      >
+        <ion-icon slot="start" name="search-outline" aria-hidden="true" />
+      </ion-input>
+      <div class="deslizable">
+      <div #fila class="vt-filtros" role="group" aria-label="Filtrar por estado" (scroll)="medir(fila)">
         @for (f of filtros; track f.valor) {
           <button type="button" class="vt-filtro" [attr.aria-pressed]="estado() === f.valor" (click)="estado.set(f.valor)">
             {{ f.texto }}
           </button>
         }
+      </div>
+      @if (hayMas()) {
+        <button type="button" class="mas" aria-label="Ver más filtros" (click)="fila.scrollBy({ left: fila.clientWidth, behavior: 'smooth' })">
+          <ion-icon name="chevron-forward" aria-hidden="true" />
+        </button>
+      }
       </div>
       <ion-select
         class="zona"

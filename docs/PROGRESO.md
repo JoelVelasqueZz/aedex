@@ -187,5 +187,15 @@ Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221
 
 **La rama `fase-4b-movil` no está unida a `main`:** falta la revisión visual completa (técnico y ciudadano).
 
-**No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. **Limitación:** dos trampas casi en el mismo punto se tapan en el mapa; la lista las muestra por separado.
+**No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. 
+
+## Fase 4b, Hito 4b: pulido visual
+
+- Mapa a media pantalla o más, lista en un panel plegable, grupos de marcadores que se abren al acercar.
+- «Hoy»: margen al final de la lista; buscador con lupa y «Ej. OV-01»; flecha cuando hay más filtros.
+- Con «Datos de demostración» activo, el historial y las enviadas llevan «SIMULADO» y el rótulo lo dice. Quedan 5 inspecciones antiguas de la base local (13/12/2026) sin marca en sus observaciones; no se modificaron.
+- El historial vuelve a poner nombre a las trampas reales con la demostración activa.
+- Prueba en ms3: `?mias=true` usa solo el usuario del token; un parámetro de técnico se rechaza con 400 (en el resumen se ignora).
+
+Capturas en `docs/capturas/fase4b/h4b/`.
 

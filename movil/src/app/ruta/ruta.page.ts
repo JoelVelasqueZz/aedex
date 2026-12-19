@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
@@ -7,7 +7,7 @@ import {
 import { addIcons } from 'ionicons';
 import {
   alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan,
-  timeOutline,
+  searchOutline, timeOutline,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { RotuloDemo } from '../componentes/rotulo-demo';
@@ -70,6 +70,8 @@ export class RutaPage {
   readonly zona = signal('');
   readonly estado = signal<EstadoTrampa | ''>('');
   readonly codigo = signal('');
+  private readonly fila = viewChild<ElementRef<HTMLElement>>('fila');
+  readonly hayMas = signal(false);
   readonly cargando = signal(true);
   readonly sinConexion = signal(false);
   readonly error = signal('');
@@ -100,7 +102,15 @@ export class RutaPage {
   );
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, timeOutline });
+    addIcons({ alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, searchOutline, timeOutline });
+    // La flecha de «hay más filtros» depende del ancho: se mide al pintar y al girar
+    effect((alLimpiar) => {
+      const fila = this.fila()?.nativeElement;
+      if (!fila || !('ResizeObserver' in globalThis)) return;
+      const observador = new ResizeObserver(() => this.medir(fila));
+      observador.observe(fila);
+      alLimpiar(() => observador.disconnect());
+    });
     // El envío en segundo plano puede cambiar una trampa a rechazada
     effect(() => {
       this.sincronizador.pendientes();
@@ -150,6 +160,10 @@ export class RutaPage {
     } catch {
       this.posicion.set(null);
     }
+  }
+
+  medir(fila: HTMLElement): void {
+    this.hayMas.set(fila.scrollLeft + fila.clientWidth < fila.scrollWidth - 8);
   }
 
   quitarFiltros(): void {

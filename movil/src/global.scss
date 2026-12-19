@@ -697,7 +697,31 @@ ion-alert.ios .alert-button.alert-button {
 .vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
 .vt-marca--rechazada { transform: rotate(45deg); background: var(--mapa-rechazada); }
 .vt-marca--rechazada span { transform: rotate(-45deg); }
+.vt-grupo { display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
+  border: 3px solid var(--mapa-borde); outline: 1px solid var(--mapa-texto); background: var(--mapa-texto);
+  color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
 .vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
   color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
 .vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
 .vt-buscar { margin-bottom: var(--espacio-4); }
+.vt-buscar ion-icon[slot='start'] { color: var(--suave); }
+
+/* Flecha que avisa de que los filtros se deslizan */
+.deslizable {
+  position: relative;
+}
+.mas {
+  position: absolute;
+  top: var(--espacio-2);
+  right: calc(-1 * var(--espacio-3));
+  display: grid;
+  place-items: center;
+  width: var(--tactil);
+  height: var(--tactil);
+  padding: 0;
+  border: 1px solid var(--borde-control);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--acento-texto);
+  font-size: var(--icono);
+}

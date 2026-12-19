@@ -1,8 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import {
-  IonBackButton, IonButtons, IonContent, IonHeader, IonInput, IonSkeletonText, IonTitle, IonToolbar,
+  IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
 } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { searchOutline, warning } from 'ionicons/icons';
+import { Demo } from '../core/demo/demo';
 import { Aviso } from '../componentes/aviso';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
@@ -14,7 +17,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 @Component({
   selector: 'app-historial',
   imports: [
-    Aviso, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonInput, IonSkeletonText, IonTitle, IonToolbar,
+    Aviso, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
   ],
   styles: `
     h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); }
@@ -58,15 +61,21 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
           labelPlacement="stacked"
           fill="outline"
           autocapitalize="characters"
+          placeholder="Ej. OV-01"
           [value]="codigo()"
           (ionInput)="codigo.set($any($event).detail.value ?? '')"
-        />
+        >
+          <ion-icon slot="start" name="search-outline" aria-hidden="true" />
+        </ion-input>
         <ul>
           @for (i of visibles(); track i.id) {
             <li class="vt-tarjeta">
               <h3>{{ i.nombre }}</h3>
               <p class="vt-suave">{{ i.timestamp | date: 'dd/MM/yyyy HH:mm' }}</p>
               <p>{{ i.detalle }}</p>
+              @if (demo.datos()) {
+                <p><span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />SIMULADO</span></p>
+              }
             </li>
           } @empty {
             @if (!cargando() && !error()) {
@@ -87,6 +96,11 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 export class HistorialPage {
   private readonly api = inject(ApiHistorial);
   private readonly trampas = inject(Trampas);
+  readonly demo = inject(Demo);
+
+  constructor() {
+    addIcons({ searchOutline, warning });
+  }
 
   readonly numeros = signal<MisNumeros | null>(null);
   readonly lista = signal<InspeccionPropia[]>([]);
@@ -119,7 +133,7 @@ export class HistorialPage {
     this.error.set('');
     this.cargando.set(true);
     try {
-      this.ruta.set(await this.trampas.guardadas());
+      this.ruta.set(await this.trampas.conocidas());
       const [lista, numeros] = await Promise.all([this.api.lista(), this.api.numeros()]);
       this.lista.set(lista);
       this.numeros.set(numeros);

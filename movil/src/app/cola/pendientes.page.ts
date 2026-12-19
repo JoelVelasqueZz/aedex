@@ -6,6 +6,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline } from 'ionicons/icons';
+import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
@@ -102,7 +103,10 @@ import { Visitas } from '../core/visitas';
               @for (e of enviadas(); track e.id) {
                 <li class="vt-tarjeta">
                   <h2>{{ e.nombre }}</h2>
-                  <p><span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviada</span></p>
+                  <p>
+                    <span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviada</span>
+                    @if (demo.datos()) { <span class="vt-chip vt-chip--medio">SIMULADO</span> }
+                  </p>
                   <p class="vt-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
                 </li>
               }
@@ -116,6 +120,7 @@ import { Visitas } from '../core/visitas';
 export class PendientesPage {
   readonly sincronizador = inject(Sincronizador);
   private readonly alertas = inject(AlertController);
+  readonly demo = inject(Demo);
   private readonly visitas = inject(Visitas);
   readonly lista = signal<Pendiente[]>([]);
   readonly borradores = signal<BorradorGuardado[]>([]);

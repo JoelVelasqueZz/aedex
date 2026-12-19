@@ -277,6 +277,13 @@ describe('inspecciones (e2e)', () => {
     expect(lista.body.map((i: { id: string }) => i.id).sort()).toEqual(mias.map((i) => i._id).sort());
     await pedir('?mias=si').expect(400);
 
+    // El técnico sale solo del token: un parámetro del cliente no cambia de quién son
+    for (const ajeno of ['tecnico_id=502', 'tecnico=502', 'usuario_id=502', 'sub=502']) {
+      await pedir(`?mias=true&${ajeno}`).expect(400);
+      const otro = await pedir(`/mias/resumen?${ajeno}`).expect(200);
+      expect(otro.body.total).toBe(3);
+    }
+
     const resumen = await pedir('/mias/resumen').expect(200);
     expect(resumen.body).toEqual({ hoy: 2, semana: 2, total: 3, positivas: 2, huevos: 15 });
     const vacio = await pedir('/mias/resumen', '999').expect(200);

@@ -42,6 +42,12 @@ export class Trampas {
     return JSON.parse((await Preferences.get({ key: this.clave() })).value ?? '[]');
   }
 
+  /** Todas las que el teléfono ha guardado, reales y de demostración, para poner nombre a lo del servidor. */
+  async conocidas(): Promise<Trampa[]> {
+    const listas = await Promise.all(['ruta', 'ruta-demo'].map((key) => Preferences.get({ key })));
+    return listas.flatMap(({ value }) => JSON.parse(value ?? '[]') as Trampa[]);
+  }
+
   async buscar(objetoId: string): Promise<Trampa | undefined> {
     return (await this.guardadas()).find((t) => t.objeto_id === objetoId.toLowerCase());
   }
