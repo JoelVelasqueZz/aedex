@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { ConsoleLogger, INestApplication, Logger } from '@nestjs/common';
 import { ObjectId, GridFSBucket } from 'mongodb';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -66,6 +66,26 @@ describe('reportes ciudadanos (e2e)', () => {
     expect(doc.ubicacion).toEqual({ type: 'Point', coordinates: [-79.955, -3.258] });
     expect(doc.usuario_id).toBe('100');
     expect(JSON.stringify(doc)).not.toMatch(/test\.ec|258149|955451/);
+  });
+
+  it('no escribe la ubicación exacta en los logs, ni al guardar ni al rechazar', async () => {
+    let escrito = '';
+    const anotar = (t: unknown) => ((escrito += String(t)), true);
+    const espias = [
+      jest.spyOn(process.stdout, 'write').mockImplementation(anotar),
+      jest.spyOn(process.stderr, 'write').mockImplementation(anotar),
+    ];
+    Logger.overrideLogger(new ConsoleLogger()); // el de las pruebas calla casi todo
+    try {
+      new Logger('Prueba').log('testigo');
+      await enviar(datos(), { imagen: foto, sub: '150' }).expect(201);
+      await enviar(datos({ tipo_criadero: 'PISCINA' }), { sub: '150' }).expect(400);
+      await enviar(datos(), { imagen: Buffer.from('no es una imagen'), sub: '150' }).expect(415);
+    } finally {
+      espias.forEach((e) => e.mockRestore());
+    }
+    expect(escrito).toContain('testigo'); // la captura funciona
+    expect(escrito).not.toMatch(/258149|955451/);
   });
 
   it('un reenvío no duplica y el id de otro usuario se rechaza', async () => {

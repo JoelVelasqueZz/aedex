@@ -29,6 +29,8 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
             revisará antes de usar la app fuera del curso.
           </p>
           @if (ciudadano) {
+            <h2>Tu cuenta</h2>
+            <p>Tu nombre, tu correo y tu contraseña (guardada como un resumen que no permite leerla), para iniciar sesión.</p>
             <h2>Si reportas un criadero</h2>
             <ul>
               <li>El tipo de criadero y la fecha.</li>
@@ -79,5 +81,5 @@ export class PrivacidadPage {
   /** Sin sesión se muestra todo. */
   readonly ciudadano = !this.rol || this.rol === ROL_CIUDADANO;
   readonly campo = !this.rol || ROLES_CAMPO.includes(this.rol);
-  readonly volver = this.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
+  readonly volver = !this.rol ? '/login' : this.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
 }

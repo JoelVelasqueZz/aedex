@@ -168,7 +168,9 @@ export class Sincronizador {
         return true;
       }
       // Sin red o fallo del servidor: se reintenta más tarde
-      this.fallo.set(status === 429 && esReporte(p.datos) ? 'limite' : 'envio');
+      // El gateway también contesta 429 (demasiadas peticiones por minuto): ese no es el cupo del día
+      const cupo = status === 429 && /límite/i.test((e as HttpErrorResponse).error?.message ?? '');
+      this.fallo.set(cupo && esReporte(p.datos) ? 'limite' : 'envio');
       await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
       this.espera = this.espera ? Math.min(this.espera * 2, ESPERA_MAXIMA) : ESPERA_INICIAL;
       this.temporizador = setTimeout(() => void this.sincronizar(), this.espera);

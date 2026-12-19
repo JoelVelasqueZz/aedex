@@ -54,6 +54,13 @@ describe('cola y sincronizador', () => {
     datos: { id, tipo_criadero: 'LLANTA', ubicacion: { lat: -3.258, lng: -79.955 } },
   });
 
+  it('un 429 del gateway (demasiadas peticiones) no es el límite del día', async () => {
+    enviar.mockRejectedValue(new HttpErrorResponse({ status: 429, error: { error: 'Demasiadas peticiones; espera un minuto' } }));
+    await cola.agregar(reporte('r1'));
+    await sincronizador.sincronizar();
+    expect(sincronizador.fallo()).toBe('envio');
+  });
+
   it('de un reporte enviado no queda nada en el teléfono', async () => {
     enviar.mockResolvedValue(undefined);
     await cola.agregar(reporte('r1'));
@@ -70,7 +77,7 @@ describe('cola y sincronizador', () => {
   });
 
   it('con el límite del día (429) el reporte espera y se dice por qué', async () => {
-    enviar.mockRejectedValue(error(429));
+    enviar.mockRejectedValue(error(429, 'Se alcanzó el límite de reportes de hoy'));
     await cola.agregar(reporte('r1'));
     await sincronizador.sincronizar();
     expect((await cola.buscar('r1'))?.estado).toBe('pendiente');

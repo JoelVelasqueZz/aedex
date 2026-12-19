@@ -85,7 +85,7 @@ El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/m
 
 ## Ciudadanía
 
-Una cuenta `CIUDADANO` (se crea con `POST /api/auth/register`; la app aún no tiene pantalla de registro) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
+Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
 
 ## Pruebas
 

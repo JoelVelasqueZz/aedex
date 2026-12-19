@@ -44,7 +44,7 @@ export function estadoSync(d: DatosSync): EstadoSync | null {
       : null;
   }
   if (d.fallo === 'limite' && d.pendientes) {
-    return { tipo: 'error', icono: 'alert-circle', texto: 'Límite de reportes por hoy. Se enviará más tarde.', accion: '' };
+    return { tipo: 'error', icono: 'alert-circle', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '' };
   }
   if (d.fallo === 'envio' && d.pendientes) {
     return { tipo: 'error', icono: 'alert-circle', texto: 'No se pudo enviar. Se reintentará solo.', accion: 'Reintentar' };

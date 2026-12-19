@@ -76,7 +76,7 @@ describe('estadoSync del ciudadano', () => {
     expect(de({ ciudadano: true, conectado: false, pendientes: 2 })?.texto).toBe('Sin señal. 2 reportes guardados en el teléfono.');
     expect(de({ ciudadano: true, fallo: 'rechazo', rechazadas: 1 })?.texto).toBe('1 reporte rechazado');
     expect(de({ ciudadano: true, fallo: 'limite', pendientes: 1 })).toMatchObject({
-      tipo: 'error', texto: 'Límite de reportes por hoy. Se enviará más tarde.', accion: '',
+      tipo: 'error', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '',
     });
     expect(estadoPermanente({ ...base, ciudadano: true, pendientes: 1 }).texto).toBe('1 reporte por enviar');
   });

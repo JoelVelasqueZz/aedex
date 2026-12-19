@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
 import { mensajeError } from '../core/mensajes';
@@ -9,7 +9,7 @@ import { Sesion } from '../core/sesion';
 
 @Component({
   selector: 'app-login',
-  imports: [Aviso, FormsModule, IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar],
+  imports: [Aviso, FormsModule, RouterLink, IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar],
   styles: `
     .vt-cresta { padding-bottom: calc(var(--espacio-7) + var(--espacio-5)); }
     .lema { font-size: var(--letra-cifra-s); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 var(--espacio-2); }
@@ -31,6 +31,7 @@ import { Sesion } from '../core/sesion';
           <ion-button type="submit" expand="block" [disabled]="enviando()">
             @if (enviando()) { <ion-spinner name="dots" /> } @else { Entrar }
           </ion-button>
+          <ion-button fill="clear" expand="block" routerLink="/registro">Crear cuenta</ion-button>
         </form>
       </div>
       <div slot="fixed" class="vt-flotantes">

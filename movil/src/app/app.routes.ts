@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { ciudadanoGuard, rolGuard } from './core/guards';
 
 export const routes: Routes = [
+  { path: 'registro', loadComponent: () => import('./cuenta/registro.page').then((m) => m.RegistroPage) },
   { path: 'login', loadComponent: () => import('./cuenta/login.page').then((m) => m.LoginPage) },
   { path: 'sin-acceso', loadComponent: () => import('./cuenta/sin-acceso.page').then((m) => m.SinAccesoPage) },
   // Fuera de las pestañas: el formulario usa toda la pantalla

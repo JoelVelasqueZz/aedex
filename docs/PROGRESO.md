@@ -150,4 +150,14 @@ Con rol `CIUDADANO` la app abre sus propias pestañas: **Reportar** (tipo de cri
 
 Capturas en `docs/capturas/fase4b/h6/`.
 
-**No probado:** cámara y GPS reales (en el navegador se simularon) ni un teléfono; envío sin señal, reporte rechazado, «Corregir» y el límite diario (429) en el navegador (sí en pruebas unitarias). No hay pantalla de registro: la cuenta de ciudadano se crea con `POST /api/auth/register`.
+**No probado:** cámara y GPS reales (en el navegador se simularon) ni un teléfono; envío sin señal, reporte rechazado, «Corregir» y el límite diario (429) en el navegador (sí en pruebas unitarias).
+
+## Fase 4b, Hito 6b: registro y privacidad del ciudadano
+
+- Pantalla **Crear cuenta** (`/registro`): nombre, correo, contraseña de 8 a 72 caracteres y enlace al aviso de privacidad. Usa `POST /api/auth/register`, que siempre crea un `CIUDADANO`, y entra directo.
+- La ubicación del reporte se redondea a unos 100 m en el teléfono al capturarla: ni el borrador ni la cola guardan la exacta (prueba `ubicacion.spec.ts`). El servidor redondea otra vez y no la escribe en sus logs (prueba en `reportes.e2e-spec.ts`).
+- Límite probado en el navegador: 10 reportes entran y el 11 queda en el teléfono con «Llegaste al límite de reportes de hoy. Se enviará mañana.»
+
+Capturas en `docs/capturas/fase4b/h6b/`.
+
+**No probado:** un teléfono real; que el reporte retenido salga solo al día siguiente.
