@@ -38,10 +38,17 @@ export class InspeccionesController {
 
   /** El cuerpo sigue siendo un arreglo; el total va en X-Total-Count. */
   @Get()
-  async listar(@Query() filtros: FiltrosInspeccionDto, @Res({ passthrough: true }) res: any) {
-    const { lista, total } = await this.inspecciones.listar(filtros);
+  async listar(@Query() filtros: FiltrosInspeccionDto, @Req() req: any, @Res({ passthrough: true }) res: any) {
+    const tecnico = filtros.mias ? Number(req.usuario.sub) : undefined;
+    const { lista, total } = await this.inspecciones.listar(filtros, tecnico);
     res.setHeader('X-Total-Count', total);
     return lista;
+  }
+
+  /** «Mis números»: conteos del propio técnico, nunca de otro. */
+  @Get('mias/resumen')
+  resumen(@Req() req: any) {
+    return this.inspecciones.resumen(Number(req.usuario.sub));
   }
 
   @Get(':id/fotos/:fotoId')

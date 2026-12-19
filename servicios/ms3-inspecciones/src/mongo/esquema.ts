@@ -88,6 +88,7 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
   inspecciones: [
     [{ gps: '2dsphere' }],
     [{ objeto_id: 1, timestamp: -1 }],
+    [{ tecnico_id: 1, timestamp: -1 }],
     [{ zona_id: 1, timestamp: -1 }],
     [{ timestamp: -1 }, { partialFilterExpression: { sincronizado: false } }],
   ],

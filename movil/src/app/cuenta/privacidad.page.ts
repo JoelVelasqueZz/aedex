@@ -62,6 +62,11 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
             Para dibujar el mapa, el navegador pide las imágenes (teselas) directamente a Stadia Maps o a
             OpenStreetMap. Ese proveedor ve tu dirección IP y la zona que miras; no recibe tus inspecciones.
           </p>
+          <h2>Mapa de la app</h2>
+          <p>
+            El teléfono pide las imágenes del mapa directamente a OpenStreetMap, que ve tu dirección IP y la zona que
+            miras. Las ya vistas se guardan en el teléfono para no pedirlas otra vez.
+          </p>
           <h2>En este teléfono</h2>
           <p>
             La ruta descargada, la sesión, los borradores y las inspecciones sin enviar se guardan en el teléfono, sin

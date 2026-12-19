@@ -35,6 +35,17 @@
 
     <!-- Sin trampas no hay nada que filtrar: el mensaje de la lista vacía queda a la vista -->
     @if (cargando() || lista().length) {
+      <ion-input
+        class="vt-buscar"
+        label="Código de trampa"
+        labelPlacement="stacked"
+        fill="outline"
+        autocapitalize="characters"
+        [clearInput]="true"
+        [value]="codigo()"
+        (ionInput)="codigo.set($any($event).detail.value ?? '')"
+        (ionChange)="codigo.set($any($event).detail.value ?? '')"
+      />
       <div class="vt-filtros" role="group" aria-label="Filtrar por estado">
         @for (f of filtros; track f.valor) {
           <button type="button" class="vt-filtro" [attr.aria-pressed]="estado() === f.valor" (click)="estado.set(f.valor)">

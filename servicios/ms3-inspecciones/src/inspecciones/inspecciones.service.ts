@@ -14,6 +14,7 @@ import { BaseDatos } from '../mongo/base-datos';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
 import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
+import { inicios } from './periodos';
 import { TipoImagen, tipoImagen } from './tipo-imagen';
 import { VerificadorEtiquetas } from './verificador';
 
@@ -180,8 +181,9 @@ export class InspeccionesService {
   }
 
   /** `total` cuenta todo lo que cumple el filtro, no solo la página devuelta. */
-  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto) {
+  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
     const filtro = {
+      ...(tecnico !== undefined && { tecnico_id: tecnico }),
       ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }),
       ...(zona_id && { zona_id }),
       ...(tipo && { tipo }),
@@ -199,6 +201,28 @@ export class InspeccionesService {
       this.inspecciones.countDocuments(filtro),
     ]);
     return { lista: lista.map(salida), total };
+  }
+
+  async resumen(tecnico: number) {
+    const { hoy, semana } = inicios();
+    const desde = (fecha: Date) => ({ $sum: { $cond: [{ $gte: ['$timestamp', fecha] }, 1, 0] } });
+    const [r] = await this.inspecciones
+      .aggregate([
+        { $match: { tecnico_id: tecnico } },
+        {
+          $group: {
+            _id: null,
+            hoy: desde(hoy),
+            semana: desde(semana),
+            total: { $sum: 1 },
+            positivas: { $sum: { $cond: [{ $gt: ['$formulario.huevos', 0] }, 1, 0] } },
+            huevos: { $sum: '$formulario.huevos' },
+          },
+        },
+        { $project: { _id: 0 } },
+      ])
+      .toArray();
+    return r ?? { hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 };
   }
 
   async foto(inspeccionId: string, fotoId: string) {

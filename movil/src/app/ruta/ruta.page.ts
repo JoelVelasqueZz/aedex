@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
-  IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
+  IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
+  IonSelect, IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -44,8 +44,8 @@ const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
     Aviso,
     RouterLink,
     RotuloDemo,
-    IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonModal, IonRefresher, IonRefresherContent, IonSelect,
-    IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
+    IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
+    IonSelect, IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
   ],
   templateUrl: 'ruta.page.html',
   styleUrl: 'ruta.page.scss',
@@ -69,6 +69,7 @@ export class RutaPage {
   private readonly posicion = signal<Posicion | null>(null);
   readonly zona = signal('');
   readonly estado = signal<EstadoTrampa | ''>('');
+  readonly codigo = signal('');
   readonly cargando = signal(true);
   readonly sinConexion = signal(false);
   readonly error = signal('');
@@ -90,7 +91,7 @@ export class RutaPage {
       };
     }),
   );
-  readonly visibles = computed(() => filtrar(this.items(), { zona: this.zona(), estado: this.estado() }));
+  readonly visibles = computed(() => filtrar(this.items(), { zona: this.zona(), estado: this.estado(), codigo: this.codigo() }));
   readonly avance = computed(() => progreso(this.items().map((i) => i.estado)));
   readonly zonas = computed(() =>
     [...new Set(this.lista().map((t) => t.zona_id))]
@@ -154,6 +155,7 @@ export class RutaPage {
   quitarFiltros(): void {
     this.zona.set('');
     this.estado.set('');
+    this.codigo.set('');
   }
 
   inspeccionar(t: Trampa): void {

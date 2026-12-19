@@ -172,3 +172,20 @@ Capturas en `docs/capturas/fase4b/h6b/`.
 Capturas en `docs/capturas/fase4b/h7/`.
 
 **Pendiente:** PIN o biometría (no se implementó: no se puede probar sin teléfono ni APK). **No probado:** el APK, logcat en un teléfono y el arranque en un teléfono.
+
+## Fase 4b, Hito 4: mapa, historial y números
+
+- **Mapa del técnico** con Leaflet y teselas de OpenStreetMap: atribución visible, marcadores con forma y signo, sin precarga. Las teselas vistas quedan en Cache Storage (30 días, máximo 400). Sin conexión queda la lista por distancia.
+- **Historial propio**, **«Mis números»** y **búsqueda por código de trampa**. En ms3: `GET /api/inspecciones?mias=true` y `GET /api/inspecciones/mias/resumen` (conteos del propio técnico), con índice `{ tecnico_id, timestamp }` y pruebas.
+- Dependencia nueva: `leaflet` (BSD 2-Clause).
+
+Capturas en `docs/capturas/fase4b/h4/`.
+
+## Cierre de la Fase 4b (18/12/2026)
+
+Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 114 de 114. `docker compose up -d --build` con todos los servicios sanos.
+
+**La rama `fase-4b-movil` no está unida a `main`:** falta la revisión visual completa (técnico y ciudadano).
+
+**No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. **Limitación:** dos trampas casi en el mismo punto se tapan en el mapa; la lista las muestra por separado.
+

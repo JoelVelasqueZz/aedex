@@ -688,3 +688,16 @@ ion-alert.md .alert-button.alert-button,
 ion-alert.ios .alert-button.alert-button {
   color: var(--acento-texto);
 }
+
+/* Marcadores del mapa: Leaflet los crea fuera de la vista de Angular */
+.vt-pin { display: grid; justify-items: center; align-content: center; background: none; border: 0; }
+.vt-marca { display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--mapa-borde);
+  outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+.vt-marca--pendiente { border-radius: 50%; background: var(--mapa-pendiente); }
+.vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
+.vt-marca--rechazada { transform: rotate(45deg); background: var(--mapa-rechazada); }
+.vt-marca--rechazada span { transform: rotate(-45deg); }
+.vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
+  color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
+.vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
+.vt-buscar { margin-bottom: var(--espacio-4); }

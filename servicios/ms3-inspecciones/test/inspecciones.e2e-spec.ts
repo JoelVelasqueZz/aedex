@@ -257,6 +257,33 @@ describe('inspecciones (e2e)', () => {
     }
   });
 
+  it('«mias» y el resumen solo cuentan lo del técnico que pregunta', async () => {
+    const base = (await inspecciones().findOne({}))!;
+    const de = (tecnico_id: number, huevos: number, hace = 0) => ({
+      ...base,
+      _id: randomUUID(),
+      tecnico_id,
+      fotos: [],
+      sincronizado: true,
+      formulario: { estado: huevos ? ('CON_AGUA' as const) : ('SECA' as const), huevos },
+      timestamp: new Date(Date.now() - hace * 86_400_000),
+    });
+    const mias = [de(501, 10), de(501, 0), de(501, 5, 40)];
+    await inspecciones().insertMany([...mias, de(502, 99)]);
+    const pedir = (ruta: string, sub = '501', rol = 'TECNICO') =>
+      request(app.getHttpServer()).get(`/api/inspecciones${ruta}`).set('Authorization', bearer(rol, sub));
+
+    const lista = await pedir('?mias=true').expect(200).expect('X-Total-Count', '3');
+    expect(lista.body.map((i: { id: string }) => i.id).sort()).toEqual(mias.map((i) => i._id).sort());
+    await pedir('?mias=si').expect(400);
+
+    const resumen = await pedir('/mias/resumen').expect(200);
+    expect(resumen.body).toEqual({ hoy: 2, semana: 2, total: 3, positivas: 2, huevos: 15 });
+    const vacio = await pedir('/mias/resumen', '999').expect(200);
+    expect(vacio.body).toEqual({ hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 });
+    await pedir('/mias/resumen', '501', 'CIUDADANO').expect(403);
+  });
+
   it('al arrancar publica las inspecciones que quedaron sin evento', async () => {
     await app.close();
     const id = randomUUID();

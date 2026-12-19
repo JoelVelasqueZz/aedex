@@ -24,11 +24,19 @@ export function progreso(estados: readonly EstadoTrampa[]): { hechas: number; to
   return { hechas, total: estados.length, fraccion: estados.length ? hechas / estados.length : 0 };
 }
 
-export function filtrar<T extends { trampa: { zona_id: string }; estado: EstadoTrampa }>(
+/** El «código» de una trampa es lo que se lee en ella: su nombre o su identificador. */
+export function coincideCodigo(t: { objeto_id?: string; nombre?: string }, codigo: string): boolean {
+  const buscado = codigo.trim().toLowerCase();
+  return !buscado || `${t.nombre ?? ''} ${t.objeto_id ?? ''}`.toLowerCase().includes(buscado);
+}
+
+export function filtrar<T extends { trampa: { objeto_id?: string; nombre?: string; zona_id: string }; estado: EstadoTrampa }>(
   items: readonly T[],
-  { zona, estado }: { zona: string; estado: EstadoTrampa | '' },
+  { zona, estado, codigo = '' }: { zona: string; estado: EstadoTrampa | ''; codigo?: string },
 ): T[] {
-  return items.filter((i) => (!zona || i.trampa.zona_id === zona) && (!estado || i.estado === estado));
+  return items.filter(
+    (i) => (!zona || i.trampa.zona_id === zona) && (!estado || i.estado === estado) && coincideCodigo(i.trampa, codigo),
+  );
 }
 
 export function distanciaLegible(metros: number | null): string {

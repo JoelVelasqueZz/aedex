@@ -179,6 +179,7 @@ Las altas y los rechazos se anotan en `auditoria`, salvo los 401/403 del token o
 db.inspecciones.createIndex({ gps: "2dsphere" })                      // geocerca y cercanía
 db.inspecciones.createIndex({ objeto_id: 1, timestamp: -1 })          // historial de una trampa
 db.inspecciones.createIndex({ zona_id: 1, timestamp: -1 })            // indicadores por zona
+db.inspecciones.createIndex({ tecnico_id: 1, timestamp: -1 })         // historial propio y «Mis números»
 db.inspecciones.createIndex({ timestamp: -1 },
   { partialFilterExpression: { sincronizado: false } })               // pendientes de sincronizar
 db.trampas.createIndex({ ubicacion: "2dsphere" })                     // para $near en trampas cercanas

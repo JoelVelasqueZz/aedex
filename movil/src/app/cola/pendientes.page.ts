@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AlertController, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
 } from '@ionic/angular';
@@ -14,7 +14,7 @@ import { Visitas } from '../core/visitas';
 @Component({
   selector: 'app-pendientes',
   imports: [
-    DatePipe, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
+    DatePipe, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
   ],
   styles: `
     ul { display: grid; gap: var(--espacio-4); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
@@ -37,6 +37,7 @@ import { Visitas } from '../core/visitas';
     </ion-header>
     <ion-content>
       <div class="vt-pagina">
+        <ion-button expand="block" fill="outline" routerLink="/historial">Historial y mis números</ion-button>
         @if (!cargado()) {
           <div class="vt-tarjeta" aria-label="Cargando">
             <ion-skeleton-text [animated]="true" style="width: 40%" />

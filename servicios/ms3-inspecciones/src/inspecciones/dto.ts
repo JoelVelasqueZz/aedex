@@ -57,6 +57,10 @@ export class NuevaInspeccionDto {
 }
 
 export class FiltrosInspeccionDto {
+  /** Solo las de quien pregunta. */
+  @IsOptional() @IsIn(['true'])
+  mias?: 'true';
+
   @IsOptional() @IsUUID()
   objeto_id?: string;
 

@@ -21,6 +21,7 @@ export const routes: Routes = [
       { path: 'ruta', loadComponent: () => import('./ruta/ruta.page').then((m) => m.RutaPage) },
       { path: 'escanear', loadComponent: () => import('./etiquetas/escanear.page').then((m) => m.EscanearPage) },
       { path: 'pendientes', loadComponent: () => import('./cola/pendientes.page').then((m) => m.PendientesPage) },
+      { path: 'historial', loadComponent: () => import('./historial/historial.page').then((m) => m.HistorialPage) },
       { path: 'mapa', loadComponent: () => import('./ruta/mapa.page').then((m) => m.MapaPage) },
       { path: 'ajustes', loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage) },
       { path: 'perfil', redirectTo: 'ajustes', pathMatch: 'full' },

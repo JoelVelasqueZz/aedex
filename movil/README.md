@@ -63,6 +63,12 @@ $env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
 
 Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
 
+## Mapa, historial y búsqueda
+
+- **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia.
+- **Historial** (desde «Enviar»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
+- **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
+
 ## Ajustes
 
 Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
@@ -171,6 +177,7 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 | `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
 | `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
+| `src/app/historial` | Historial propio y «Mis números» |
 | `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
 | `src/app/ciudadano` | Reportar, Mis reportes, Prevención y la barra del ciudadano |
 | `src/app/paginas` | Armazón de las pestañas (Hoy, Mapa, Enviar, Ajustes) y franja de envío |
