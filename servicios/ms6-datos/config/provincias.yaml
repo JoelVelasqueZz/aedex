@@ -1,0 +1,31 @@
+# Agregar una provincia es añadir una entrada aquí; no hay que tocar código.
+# Población de cada provincia para 2026: INEC, Estimaciones y Proyecciones de Población, revisión 2024
+# (tabla 2.3, filas Total), archivo Tabulados_Estimacion_Proyeccion_v2.xlsx de ecuadorencifras.gob.ec,
+# sha256 35dba440e116cad9e606d58960c1c27affc690392f6a29eacf651309bc5e01cd, descargado el 19/12/2026.
+# Coordenadas de la capital: geocodificación de Open-Meteo (GeoNames).
+# prioridad: 1 El Oro, 2 vecinas, 3 resto. alias: otros nombres con que la escriben las fuentes.
+provincias:
+  - {codigo: EL_ORO, inec: "07", nombre: "El Oro", capital: "Machala", lat: -3.25886, lon: -79.95876, poblacion: 757938, prioridad: 1}
+  - {codigo: GUAYAS, inec: "09", nombre: "Guayas", capital: "Guayaquil", lat: -2.19616, lon: -79.88621, poblacion: 4835479, prioridad: 2}
+  - {codigo: LOS_RIOS, inec: "12", nombre: "Los Ríos", capital: "Babahoyo", lat: -1.80493, lon: -79.52492, poblacion: 988852, prioridad: 2}
+  - {codigo: LOJA, inec: "11", nombre: "Loja", capital: "Loja", lat: -3.99313, lon: -79.20422, poblacion: 499729, prioridad: 2}
+  - {codigo: AZUAY, inec: "01", nombre: "Azuay", capital: "Cuenca", lat: -2.8953, lon: -78.9963, poblacion: 839268, prioridad: 2}
+  - {codigo: BOLIVAR, inec: "02", nombre: "Bolívar", capital: "Guaranda", lat: -1.59106, lon: -78.99903, poblacion: 204620, prioridad: 3}
+  - {codigo: CANAR, inec: "03", nombre: "Cañar", capital: "Azogues", lat: -2.73982, lon: -78.84561, poblacion: 237517, prioridad: 3, alias: ["CA?AR"]}
+  - {codigo: CARCHI, inec: "04", nombre: "Carchi", capital: "Tulcán", lat: 0.8124, lon: -77.71709, poblacion: 176748, prioridad: 3}
+  - {codigo: COTOPAXI, inec: "05", nombre: "Cotopaxi", capital: "Latacunga", lat: -0.93424, lon: -78.6152, poblacion: 497544, prioridad: 3}
+  - {codigo: CHIMBORAZO, inec: "06", nombre: "Chimborazo", capital: "Riobamba", lat: -1.66506, lon: -78.65887, poblacion: 486213, prioridad: 3}
+  - {codigo: ESMERALDAS, inec: "08", nombre: "Esmeraldas", capital: "Esmeraldas", lat: 0.9592, lon: -79.65397, poblacion: 609590, prioridad: 3}
+  - {codigo: IMBABURA, inec: "10", nombre: "Imbabura", capital: "Ibarra", lat: 0.34881, lon: -78.12462, poblacion: 502275, prioridad: 3}
+  - {codigo: MANABI, inec: "13", nombre: "Manabí", capital: "Portoviejo", lat: -1.05764, lon: -80.45145, poblacion: 1731039, prioridad: 3}
+  - {codigo: MORONA_SANTIAGO, inec: "14", nombre: "Morona Santiago", capital: "Macas", lat: -2.30741, lon: -78.12026, poblacion: 213457, prioridad: 3}
+  - {codigo: NAPO, inec: "15", nombre: "Napo", capital: "Tena", lat: -0.9961, lon: -77.81315, poblacion: 142465, prioridad: 3}
+  - {codigo: PASTAZA, inec: "16", nombre: "Pastaza", capital: "Puyo", lat: -1.49156, lon: -78.00337, poblacion: 122784, prioridad: 3}
+  - {codigo: PICHINCHA, inec: "17", nombre: "Pichincha", capital: "Quito", lat: -0.22985, lon: -78.52495, poblacion: 3316636, prioridad: 3}
+  - {codigo: TUNGURAHUA, inec: "18", nombre: "Tungurahua", capital: "Ambato", lat: -1.24908, lon: -78.61675, poblacion: 584638, prioridad: 3}
+  - {codigo: ZAMORA_CHINCHIPE, inec: "19", nombre: "Zamora Chinchipe", capital: "Zamora", lat: -4.06446, lon: -78.95123, poblacion: 120221, prioridad: 3, alias: ["ZAMORA CHINCIPE"]}
+  - {codigo: GALAPAGOS, inec: "20", nombre: "Galápagos", capital: "Puerto Baquerizo Moreno", lat: -0.90172, lon: -89.61021, poblacion: 30448, prioridad: 3}
+  - {codigo: SUCUMBIOS, inec: "21", nombre: "Sucumbíos", capital: "Nueva Loja", lat: 0.086, lon: -76.89528, poblacion: 203164, prioridad: 3}
+  - {codigo: ORELLANA, inec: "22", nombre: "Orellana", capital: "Puerto Francisco de Orellana", lat: -0.44967, lon: -76.99724, poblacion: 199171, prioridad: 3}
+  - {codigo: SANTO_DOMINGO, inec: "23", nombre: "Santo Domingo de los Tsáchilas", capital: "Santo Domingo", lat: -0.25368, lon: -79.17628, poblacion: 533522, prioridad: 3, alias: ["SANTO DOMINGO"]}
+  - {codigo: SANTA_ELENA, inec: "24", nombre: "Santa Elena", capital: "Santa Elena", lat: -2.22652, lon: -80.85807, poblacion: 410498, prioridad: 3}

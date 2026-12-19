@@ -1,0 +1,51 @@
+# Las URL de ingesta salen solo de aquí, nunca de una petición (evita SSRF).
+# sha256: versión fijada; si la descarga cambia, la ingesta falla y hay que revisarla.
+fuentes:
+  opendengue_nacional:
+    nombre: "OpenDengue V1.4 (nacional semanal)"
+    url: "https://github.com/OpenDengue/master-repo/raw/main/data/releases/V1.4/Temporal_extract_V1_4.zip"
+    sha256: "4849a7e7256a5d021dc38e89b60cc2a2e4af02786bbf8f0e7045dd831feca32f"
+    licencia: "CC BY 4.0 según el sitio web; el registro de figshare no declara licencia"
+    cita: "Clarke J, Lim A, Gupte P, Pigott DM, van Panhuis WG, Brady OJ. A global dataset of publicly available dengue case count data. Sci Data. 2024;11:296. doi:10.1038/s41597-024-03120-7. figshare doi:10.6084/m9.figshare.24259573"
+    atribucion: "Datos de OpenDengue (Clarke et al. 2024)"
+    enlace: "https://opendengue.org"
+  opendengue_provincia:
+    nombre: "OpenDengue V1.4 (provincial semanal)"
+    url: "https://github.com/OpenDengue/master-repo/raw/main/data/releases/V1.4/Spatial_extract_V1_4.zip"
+    sha256: "f6cfd286529680efe17bdef4beb67dc0cce0ca698368f96c35656c1d4083dbb3"
+    licencia: "CC BY 4.0 según el sitio web; el registro de figshare no declara licencia"
+    cita: "Clarke J et al. Sci Data. 2024;11:296. doi:10.1038/s41597-024-03120-7"
+    atribucion: "Datos de OpenDengue (Clarke et al. 2024)"
+    enlace: "https://opendengue.org"
+  obsalud:
+    nombre: "Base del MSP obtenida por OBSALUD, SE1/2021 a SE36/2025"
+    url: "https://zenodo.org/api/records/24751583/files/dengue_surveillance_ecuador_2021_2025_analytic.csv/content"
+    sha256: "4ada0b2cebe07ea48fe2976365aecf1998bcd6f28e60ba4804485c68bef7d582"
+    licencia: "CC BY 4.0 (depósito de Zenodo). La página de OBSALUD no declara licencia; solo pide citar"
+    cita: "OBSALUD. Base de datos del MSP: casos de dengue en Ecuador, 2021-2025. Zenodo doi:10.5281/zenodo.24751583"
+    atribucion: "MSP del Ecuador, obtenida y publicada por OBSALUD"
+    enlace: "https://doi.org/10.5281/zenodo.24751583"
+  gacetas_msp:
+    nombre: "Gaceta ETV SE48/2026 del MSP (CSV curado en el repositorio)"
+    archivo: "gacetas_msp.csv"
+    descargado: "2026-12-19"  # fecha en que se bajó el PDF del que sale el CSV
+    url: "https://www.salud.gob.ec/wp-content/uploads/2026/12/ETV_Gaceta_48.pdf"
+    licencia: "Información pública del MSP; sin licencia explícita"
+    cita: "Ministerio de Salud Pública del Ecuador. Gaceta de enfermedades transmitidas por vectores, SE 48 de 2026. Datos preliminares sujetos a validación"
+    atribucion: "MSP del Ecuador, gacetas vectoriales"
+    enlace: "https://www.salud.gob.ec/gacetas-vectoriales/"
+  openmeteo:
+    nombre: "Open-Meteo, archivo histórico diario"
+    url: "https://archive-api.open-meteo.com/v1/archive"
+    desde: "2012-09-30"
+    licencia: "CC BY 4.0"
+    cita: "Zippenfenig P. Open-Meteo.com Weather API. doi:10.5281/ZENODO.7970649. Hersbach et al. (2023) ERA5, doi:10.24381/cds.adbb2d47"
+    atribucion: "Weather data by Open-Meteo.com"
+    enlace: "https://open-meteo.com/"
+  noaa_oni:
+    nombre: "Índice ONI (NOAA CPC)"
+    url: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt"
+    licencia: "Dominio público (Gobierno de EE. UU.)"
+    cita: "NOAA Climate Prediction Center. Oceanic Niño Index (ONI)"
+    atribucion: "NOAA Climate Prediction Center"
+    enlace: "https://www.cpc.ncep.noaa.gov/data/indices/"

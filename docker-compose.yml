@@ -218,6 +218,35 @@ services:
       retries: 12
       start_period: 20s
 
+  # Series reales de dengue, clima y El Niño. La base vectortrack_datos es solo de este servicio
+  datos-service:
+    build: ./servicios/ms6-datos
+    container_name: datos-service
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATOS_MONGO_URI: ${DATOS_MONGO_URI:-mongodb://mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0}
+      DATOS_DB_NAME: ${DATOS_DB_NAME:-vectortrack_datos}
+      DATOS_MODO_OFFLINE: ${DATOS_MODO_OFFLINE:-false}
+      DATOS_DESCARGA_MAX_BYTES: ${DATOS_DESCARGA_MAX_BYTES:-104857600}
+      DATOS_DESCARGA_TIMEOUT_S: ${DATOS_DESCARGA_TIMEOUT_S:-180}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en .env}
+    ports: ["127.0.0.1:8086:3000"]
+    # Copia de las descargas, para poder ingerir sin internet
+    volumes: ["datos-cache:/cache"]
+    depends_on:
+      mongo-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "datos-service", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   # Puerta de entrada. No depende de que los servicios estén sanos: si uno cae, responde 503.
   api-gateway:
     build: ./servicios/ms0-gateway
@@ -276,3 +305,4 @@ volumes:
   mongo3-data:
   redis-data:
   postgres-data:
+  datos-cache:
