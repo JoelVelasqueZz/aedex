@@ -247,6 +247,35 @@ services:
       retries: 12
       start_period: 20s
 
+  ml-service:
+    build: ./servicios/ms7-ml
+    container_name: ml-service
+    restart: unless-stopped
+    environment:
+      DATOS_SERVICE_URL: http://datos-service:3000
+      ML_MONGO_URI: ${ML_MONGO_URI:-mongodb://mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0}
+      ML_DB_NAME: ${ML_DB_NAME:-vectortrack_ml}
+      ML_PROCESOS: ${ML_PROCESOS:-4}
+      ML_SEMILLA: ${ML_SEMILLA:-42}
+      ML_ANIOS_EXCLUIDOS: ${ML_ANIOS_EXCLUIDOS-2021}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en .env}
+    ports: ["127.0.0.1:8087:3000"]
+    # Solo este servicio monta sus modelos: nadie más puede escribir un joblib
+    volumes: ["ml-modelos:/modelos"]
+    depends_on:
+      mongo-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      datos-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   # Puerta de entrada. No depende de que los servicios estén sanos: si uno cae, responde 503.
   api-gateway:
     build: ./servicios/ms0-gateway
@@ -306,3 +335,4 @@ volumes:
   redis-data:
   postgres-data:
   datos-cache:
+  ml-modelos:
