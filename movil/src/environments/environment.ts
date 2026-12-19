@@ -3,5 +3,5 @@ export const environment = {
   production: false,
   // Solo la usa la app instalada (Android): en el navegador las rutas son
   // relativas y las resuelve el proxy de proxy.conf.js. Ver README.md.
-  nativo: { auth: 'http://localhost:8081', tag: 'http://localhost:8082', inspeccion: 'http://localhost:8083' },
+  nativo: { auth: 'http://localhost:8081', tag: 'http://localhost:8082', inspeccion: 'http://localhost:8083', datos: 'http://localhost:8086' },
 };

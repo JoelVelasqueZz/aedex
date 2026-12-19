@@ -21,6 +21,7 @@ const TEMAS: Record<Apariencia, { nombre: string; icono: NombreIcono }> = {
 };
 const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: '/', texto: 'Resumen', icono: 'resumen' },
+  { ruta: '/pronostico', texto: 'Pronóstico', icono: 'pronostico' },
   { ruta: '/mapa', texto: 'Mapa', icono: 'mapa' },
   { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
   { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },

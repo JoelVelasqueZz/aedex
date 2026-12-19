@@ -291,6 +291,8 @@ services:
       TAG_SERVICE_URL: http://tag-service:3000
       INSPECTION_SERVICE_URL: http://inspection-service:3000
       NOTIFICATION_SERVICE_URL: http://notification-service:3000
+      DATOS_SERVICE_URL: http://datos-service:3000
+      ML_SERVICE_URL: http://ml-service:3000
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       RATE_LIMIT_POR_MIN: ${RATE_LIMIT_POR_MIN:-300}
       RATE_LIMIT_LOGIN_POR_MIN: ${RATE_LIMIT_LOGIN_POR_MIN:-10}

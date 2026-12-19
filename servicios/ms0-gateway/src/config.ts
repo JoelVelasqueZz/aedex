@@ -9,7 +9,7 @@ export interface Config {
   limiteLoginPorMin: number;
   maxBodyBytes: number;
   timeoutMs: number;
-  servicios: { auth: string; tag: string; inspection: string; notification: string };
+  servicios: { auth: string; tag: string; inspection: string; notification: string; datos: string; ml: string };
 }
 
 const ORIGENES =
@@ -45,6 +45,8 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
       tag: url('TAG_SERVICE_URL', 'http://localhost:8082'),
       inspection: url('INSPECTION_SERVICE_URL', 'http://localhost:8083'),
       notification: url('NOTIFICATION_SERVICE_URL', 'http://localhost:8084'),
+      datos: url('DATOS_SERVICE_URL', 'http://localhost:8086'),
+      ml: url('ML_SERVICE_URL', 'http://localhost:8087'),
     },
   };
 }

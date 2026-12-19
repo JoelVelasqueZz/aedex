@@ -21,4 +21,5 @@ module.exports = gateway
       '/api/inspecciones': servicio(8083),
       '/api/trampas': servicio(8083),
       '/api/zonas': servicio(8082),
+      '/api/datos': servicio(8086),
     };

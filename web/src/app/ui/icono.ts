@@ -7,6 +7,7 @@ const TRAZOS = {
   sistema: 'M4 5h16v11H4zM9 20h6M12 16v4',
   elegido: 'm5 12 5 5 9-10',
   resumen: 'M4 13h6V4H4zM14 9h6V4h-6zM14 20h6v-7h-6zM4 20h6v-3H4z',
+  pronostico: 'M3 3v18h18M7 15l4-4 3 3M16 12l2-2 3-3',
   mapa: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   inspecciones: 'M9 4h6v3H9zM9 5H5v15h14V5h-4M9 13l2 2 4-4',
   alertas: 'M12 3 2 20h20zM12 10v4M12 17v.01',

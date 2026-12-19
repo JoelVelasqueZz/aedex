@@ -17,6 +17,7 @@ export const rutas: Routes = [
     canActivateChild: [conSesion],
     children: [
       { path: '', component: Resumen, title: 'Resumen · AEDEX' },
+      { path: 'pronostico', loadComponent: () => import('./features/pronostico/pronostico').then((m) => m.Pronostico), title: 'Pronóstico · AEDEX' },
       { path: 'mapa', loadComponent: () => import('./features/mapa/mapa').then((m) => m.Mapa), title: 'Mapa · AEDEX' },
       { path: 'inspecciones', loadComponent: () => import('./features/inspecciones/inspecciones').then((m) => m.Inspecciones), title: 'Inspecciones · AEDEX' },
       { path: 'alertas', loadComponent: () => import('./features/alertas/alertas').then((m) => m.Alertas), title: 'Alertas · AEDEX' },

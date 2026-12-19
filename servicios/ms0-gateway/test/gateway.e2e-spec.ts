@@ -18,7 +18,7 @@ beforeAll(async () => {
   }
   const puertoRedis = puertoHost();
   redis = await levantarRedis(puertoRedis);
-  for (const n of ['auth', 'tag', 'inspection', 'notification']) falsos[n] = await servicioFalso(n);
+  for (const n of ['auth', 'tag', 'inspection', 'notification', 'datos', 'ml']) falsos[n] = await servicioFalso(n);
   base = {
     REDIS_HOST: redis.getHost(),
     REDIS_PORT: String(puertoRedis),
@@ -26,6 +26,8 @@ beforeAll(async () => {
     TAG_SERVICE_URL: falsos.tag.url,
     INSPECTION_SERVICE_URL: falsos.inspection.url,
     NOTIFICATION_SERVICE_URL: falsos.notification.url,
+    DATOS_SERVICE_URL: falsos.datos.url,
+    ML_SERVICE_URL: falsos.ml.url,
     CORS_ORIGINS: 'http://127.0.0.1:4200,https://localhost',
     RATE_LIMIT_POR_MIN: '1000',
     RATE_LIMIT_LOGIN_POR_MIN: '1000',
@@ -54,6 +56,8 @@ describe('rutas', () => {
     ['/api/trampas', 'inspection'],
     ['/api/geolab/geojson?capas=focos', 'inspection'],
     ['/api/notificaciones', 'notification'],
+    ['/api/datos/series?provincia=EL_ORO', 'datos'],
+    ['/api/ml/pronostico', 'ml'],
   ])('%s va a %s-service sin reescribir la ruta', async (ruta, servicio) => {
     const r = await pedir(ruta);
     expect(r.status).toBe(200);
@@ -131,6 +135,25 @@ describe('token y cabeceras', () => {
     expect(linea).not.toContain('?');
     expect(logs.join('\n')).not.toContain(token.slice(7));
     expect(logs.join('\n')).not.toContain('persona@test.ec');
+  });
+});
+
+describe('roles en datos y pronóstico', () => {
+  const con = (ruta: string, rol: string, method = 'GET') => pedir(ruta, { method, headers: { authorization: bearer(rol) } });
+
+  it('el ciudadano solo llega a su tarjeta', async () => {
+    expect((await con('/api/datos/situacion/ciudadano', 'CIUDADANO')).status).toBe(200);
+    for (const ruta of ['/api/datos/situacion', '/api/datos/situacion/ciudadano/otra', '/api/datos/series', '/api/ml/riesgo']) {
+      expect((await con(ruta, 'CIUDADANO')).status).toBe(403);
+    }
+  });
+
+  it('leer exige supervisor o administrador; escribir, administrador', async () => {
+    expect((await con('/api/ml/riesgo', 'TECNICO')).status).toBe(403);
+    expect((await con('/api/ml/riesgo', 'ADMIN')).status).toBe(200);
+    expect((await con('/api/ml/entrenar', 'SUPERVISOR', 'POST')).status).toBe(403);
+    expect((await con('/api/datos/ingestas', 'SUPERVISOR', 'POST')).status).toBe(403);
+    expect((await con('/api/ml/entrenar', 'ADMIN', 'POST')).status).toBe(200);
   });
 });
 

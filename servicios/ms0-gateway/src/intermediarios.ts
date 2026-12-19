@@ -88,8 +88,13 @@ export function token(jwt: JwtService): Intermediario {
     if (!req.ruta || esAcceso(req)) return next();
     const [tipo, valor] = (req.headers.authorization ?? '').split(' ');
     if (tipo !== 'Bearer' || !valor) return responder(req, res, 401, 'Falta el token');
-    jwt.verifyAsync(valor).then(
-      () => next(),
+    jwt.verifyAsync<{ rol?: string }>(valor).then(
+      ({ rol }) => {
+        const lectura = req.method === 'GET' || req.method === 'HEAD';
+        const permitidos = lectura ? req.ruta!.roles : (req.ruta!.escritura ?? req.ruta!.roles);
+        if (permitidos && !permitidos.includes(rol ?? '')) return responder(req, res, 403, 'Su rol no tiene acceso');
+        next();
+      },
       () => responder(req, res, 401, 'Token inválido o vencido'),
     );
   };

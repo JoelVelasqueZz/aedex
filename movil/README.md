@@ -91,7 +91,7 @@ El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/m
 
 ## Ciudadanía
 
-Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
+Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Prevención abre con una tarjeta sobre la situación del dengue en el país, sin cifras (`/api/datos/situacion/ciudadano`); sin conexión no se muestra. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
 
 ## Registro del teléfono
 
@@ -139,7 +139,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 ### Instalarlo y conectarlo con el backend
 
-Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona) y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona), `localhost:8086` (situación del dengue en Prevención) y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -161,6 +161,10 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 ```powershell
 & $adb reverse tcp:8083 tcp:8083
+```
+
+```powershell
+& $adb reverse tcp:8086 tcp:8086
 ```
 
 `adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Enviar → Sincronizar ahora».

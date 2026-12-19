@@ -60,10 +60,10 @@ describe('Barra superior', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tiene las cuatro pestañas y el contenido principal', async () => {
+  it('tiene las cinco pestañas y el contenido principal', async () => {
     await crear();
-    expect(todos('nav a app-icono svg')).toHaveLength(4);
-    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Mapa', 'Inspecciones', 'Alertas']);
+    expect(todos('nav a app-icono svg')).toHaveLength(5);
+    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Inspecciones', 'Alertas']);
     expect($('main#contenido')).toBeTruthy();
     expect($('.saltar')).toBeTruthy();
   });

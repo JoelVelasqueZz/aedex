@@ -2,7 +2,7 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Ajustes y alta de usuarios (solo ADMIN).
+Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
 
 Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../docs/DISENO.md).
 
@@ -42,6 +42,10 @@ cd web; npm test; npx ng build
 - **Resumen:** semana epidemiológica (domingo a sábado) de la última fecha con datos; focos, huevos y ovitrampas con focos salen de la geobase simulada, y las alertas críticas y altas, de notification-service.
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
+
+## Pronóstico
+
+Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, preliminares con marcador hueco y punteado, pronóstico de 4 semanas con intervalo del 80 %, lluvia y ONI, además de riesgo, tendencia, error por horizonte y la «Situación actual» del país. El Niño se presenta como contexto. Los componentes de `features/pronostico/vista/` no usan sesión ni servicios, para reutilizarlos en una vista pública (propuesta en [PROPUESTAS.md](../docs/fase5/PROPUESTAS.md)).
 
 ## Alertas
 
