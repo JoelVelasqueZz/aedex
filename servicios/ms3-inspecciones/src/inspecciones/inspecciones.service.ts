@@ -225,11 +225,15 @@ export class InspeccionesService {
     return r ?? { hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 };
   }
 
-  async foto(inspeccionId: string, fotoId: string) {
+  async foto(inspeccionId: string, fotoId: string, tecnico?: number) {
     const noExiste = new NotFoundException('La foto no existe');
     if (!UUID.test(inspeccionId) || !ObjectId.isValid(fotoId)) throw noExiste;
     const _id = new ObjectId(fotoId);
-    const inspeccion = await this.inspecciones.findOne({ _id: inspeccionId.toLowerCase(), fotos: _id });
+    const inspeccion = await this.inspecciones.findOne({
+      _id: inspeccionId.toLowerCase(),
+      fotos: _id,
+      ...(tecnico !== undefined && { tecnico_id: tecnico }),
+    });
     const [archivo] = inspeccion ? await this.fotos.find({ _id }).toArray() : [];
     if (!archivo) throw noExiste;
     return { tipo: String(archivo.metadata?.contentType), contenido: this.fotos.openDownloadStream(_id) };

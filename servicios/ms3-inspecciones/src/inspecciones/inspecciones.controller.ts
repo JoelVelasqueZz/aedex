@@ -2,12 +2,17 @@ import {
   Body, Controller, Get, Param, Post, Query, Req, Res, StreamableFile, UploadedFiles, UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { Usuario } from '../auth/jwt-roles.guard';
 import { LECTURA, Roles } from '../auth/roles';
 import { FiltrosInspeccionDto } from './dto';
 import { Foto, InspeccionesService } from './inspecciones.service';
 
 export const MAXIMO_FOTO = 5 * 1024 * 1024;
 export const MAXIMO_FOTOS = 4;
+
+/** El técnico solo ve lo suyo; supervisor y administrador, todo (salvo que pidan `mias`). */
+const soloDe = (usuario: Usuario, mias = false) =>
+  mias || usuario.rol === 'TECNICO' ? Number(usuario.sub) : undefined;
 
 @Controller('api/inspecciones')
 @Roles(...LECTURA)
@@ -39,8 +44,7 @@ export class InspeccionesController {
   /** El cuerpo sigue siendo un arreglo; el total va en X-Total-Count. */
   @Get()
   async listar(@Query() filtros: FiltrosInspeccionDto, @Req() req: any, @Res({ passthrough: true }) res: any) {
-    const tecnico = filtros.mias ? Number(req.usuario.sub) : undefined;
-    const { lista, total } = await this.inspecciones.listar(filtros, tecnico);
+    const { lista, total } = await this.inspecciones.listar(filtros, soloDe(req.usuario, !!filtros.mias));
     res.setHeader('X-Total-Count', total);
     return lista;
   }
@@ -52,8 +56,8 @@ export class InspeccionesController {
   }
 
   @Get(':id/fotos/:fotoId')
-  async foto(@Param('id') id: string, @Param('fotoId') fotoId: string) {
-    const { tipo, contenido } = await this.inspecciones.foto(id, fotoId);
+  async foto(@Param('id') id: string, @Param('fotoId') fotoId: string, @Req() req: any) {
+    const { tipo, contenido } = await this.inspecciones.foto(id, fotoId, soloDe(req.usuario));
     return new StreamableFile(contenido, { type: tipo });
   }
 }

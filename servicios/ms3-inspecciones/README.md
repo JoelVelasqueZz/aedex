@@ -9,9 +9,9 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | Método y ruta | Qué hace |
 |---|---|
 | `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y hasta 4 fotos en `fotos` (se admite también `foto`). |
-| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=&mias=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. Con `mias=true`, solo las de quien pregunta. |
+| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=&mias=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. **TECNICO recibe solo las suyas** (los parámetros de técnico se ignoran); SUPERVISOR y ADMIN, todas, o las propias con `mias=true`. |
 | `GET /api/inspecciones/mias/resumen` | Conteos del propio técnico: `{hoy, semana, total, positivas, huevos}`. Día y semana (desde el lunes) en hora de Ecuador. |
-| `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. |
+| `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. TECNICO solo las de sus inspecciones (404 en las demás). |
 | `POST /api/inspecciones/reportes` | Solo CIUDADANO. Reporte de un criadero. Multipart: `datos` (`{id, tipo_criadero, ubicacion:{lat,lng}}`) y `foto` opcional. 201 nuevo, 200 reenvío, 409 id ajeno, 413 foto de más de 5 MB, 415 no es imagen, 429 límite del día, 503 sin Redis. |
 | `GET /api/inspecciones/reportes/mios` | Solo CIUDADANO. Sus 100 reportes más recientes. |
 | `DELETE /api/inspecciones/reportes/:id` | Solo CIUDADANO. Borra uno propio y su foto (204; 404 si es ajeno o no existe). |

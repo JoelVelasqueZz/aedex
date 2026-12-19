@@ -199,3 +199,7 @@ Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221
 
 Capturas en `docs/capturas/fase4b/h4b/`.
 
+
+## Fase 4b: quién ve qué (18/12/2026)
+
+En `GET /api/inspecciones` y en las fotos manda el rol del token: TECNICO solo recibe lo suyo (un parámetro de técnico se ignora; una foto ajena da 404) y SUPERVISOR y ADMIN ven todo. Con pruebas en ms3.

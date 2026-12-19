@@ -277,18 +277,50 @@ describe('inspecciones (e2e)', () => {
     expect(lista.body.map((i: { id: string }) => i.id).sort()).toEqual(mias.map((i) => i._id).sort());
     await pedir('?mias=si').expect(400);
 
-    // El técnico sale solo del token: un parámetro del cliente no cambia de quién son
-    for (const ajeno of ['tecnico_id=502', 'tecnico=502', 'usuario_id=502', 'sub=502']) {
-      await pedir(`?mias=true&${ajeno}`).expect(400);
-      const otro = await pedir(`/mias/resumen?${ajeno}`).expect(200);
-      expect(otro.body.total).toBe(3);
-    }
-
     const resumen = await pedir('/mias/resumen').expect(200);
     expect(resumen.body).toEqual({ hoy: 2, semana: 2, total: 3, positivas: 2, huevos: 15 });
     const vacio = await pedir('/mias/resumen', '999').expect(200);
     expect(vacio.body).toEqual({ hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 });
     await pedir('/mias/resumen', '501', 'CIUDADANO').expect(403);
+  });
+
+  it('el rol decide qué se ve: el técnico solo lo suyo, supervisor y admin todo', async () => {
+    const base = (await inspecciones().findOne({}))!;
+    const foto = await request(app.getHttpServer())
+      .post('/api/inspecciones')
+      .set('Authorization', bearer('TECNICO', '602'))
+      .field('datos', JSON.stringify(datos()))
+      .attach('foto', JPEG, { filename: 'foto.jpg', contentType: 'image/jpeg' })
+      .expect(201);
+    const mia = { ...base, _id: randomUUID(), tecnico_id: 601, zona_id: 'z-rol', fotos: [], sincronizado: true };
+    const ajena = { ...mia, _id: randomUUID(), tecnico_id: 602 };
+    await inspecciones().insertMany([mia, ajena]);
+    const ver = (rol: string, sub: string, consulta = '') =>
+      request(app.getHttpServer())
+        .get(`/api/inspecciones?zona_id=z-rol${consulta}`)
+        .set('Authorization', bearer(rol, sub))
+        .expect(200);
+    const ids = (r: { body: { id: string }[] }) => r.body.map((i) => i.id).sort();
+
+    const delTecnico = await ver('TECNICO', '601');
+    expect(ids(delTecnico)).toEqual([mia._id]);
+    expect(delTecnico.headers['x-total-count']).toBe('1');
+    for (const falso of ['tecnico_id=602', 'tecnico=602', 'usuario_id=602', 'sub=602', 'mias=true&tecnico_id=602']) {
+      expect(ids(await ver('TECNICO', '601', `&${falso}`))).toEqual([mia._id]);
+    }
+
+    for (const rol of ['SUPERVISOR', 'ADMIN']) {
+      expect(ids(await ver(rol, '1'))).toEqual([mia._id, ajena._id].sort());
+      expect(ids(await ver(rol, '1', '&tecnico_id=602'))).toEqual([mia._id, ajena._id].sort());
+    }
+
+    // Las fotos siguen la misma regla que la inspección
+    const ruta = `/api/inspecciones/${foto.body.id}/fotos/${foto.body.fotos[0]}`;
+    const pedirFoto = (rol: string, sub: string) =>
+      request(app.getHttpServer()).get(ruta).set('Authorization', bearer(rol, sub));
+    await pedirFoto('TECNICO', '601').expect(404);
+    await pedirFoto('TECNICO', '602').expect(200);
+    await pedirFoto('SUPERVISOR', '1').expect(200);
   });
 
   it('al arrancar publica las inspecciones que quedaron sin evento', async () => {
