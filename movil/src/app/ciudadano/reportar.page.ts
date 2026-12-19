@@ -4,7 +4,7 @@ import {
   AlertController, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cameraOutline, checkmarkCircle, createOutline, ellipseOutline, refresh, warning } from 'ionicons/icons';
+import { cameraOutline, checkmarkCircle, createOutline, ellipseOutline, locationOutline, refresh, warning } from 'ionicons/icons';
 import { ColaInspecciones, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -30,6 +30,7 @@ interface FotoVista extends FotoGuardada {
     .zona .area { fill: var(--acento-fondo); stroke: var(--acento-texto); stroke-width: 2; stroke-dasharray: 6 4; }
     .zona .centro { fill: var(--acento-texto); }
     .zona p { margin: 0; line-height: 1.4; }
+    .falta { margin: var(--espacio-2) var(--espacio-4); text-align: center; line-height: 1.4; }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -65,11 +66,11 @@ interface FotoVista extends FotoGuardada {
           <p>Se guarda una zona de unos 100 m alrededor de donde estás, no el punto exacto.</p>
         </div>
         <div class="ubicacion">
-          <span class="vt-chip {{ ubicacion() ? 'vt-chip--bajo' : 'vt-chip--medio' }}" role="status">
+          <span class="vt-chip {{ ubicacion() ? 'vt-chip--bajo' : '' }}" role="status">
             @if (buscando()) {
               <ion-spinner name="dots" /> Buscando ubicación
             } @else {
-              <ion-icon [name]="ubicacion() ? 'checkmark-circle' : 'warning'" aria-hidden="true" />
+              <ion-icon [name]="ubicacion() ? 'checkmark-circle' : 'location-outline'" aria-hidden="true" />
               {{ ubicacion() ? 'Zona lista' : 'Sin ubicación' }}
             }
           </span>
@@ -78,7 +79,7 @@ interface FotoVista extends FotoGuardada {
           </ion-button>
         </div>
         @if (errorGps()) {
-          <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
+          <app-aviso tipo="neutro" icono="location-outline" [texto]="errorGps()" />
         }
 
         <h2>Foto (opcional)</h2>
@@ -101,7 +102,8 @@ interface FotoVista extends FotoGuardada {
       </div>
     </ion-content>
     <ion-footer class="ion-no-border vt-pie">
-      <ion-button class="vt-principal" expand="block" (click)="enviar()" [disabled]="guardando()">
+      @if (falta()) { <p class="falta vt-suave" id="falta" role="status">{{ falta() }}</p> }
+      <ion-button class="vt-principal" expand="block" (click)="enviar()" [disabled]="guardando() || !completo()" [attr.aria-describedby]="falta() ? 'falta' : null">
         @if (guardando()) { <ion-spinner name="dots" /> } @else { {{ envioAutomatico() ? 'Enviar reporte' : 'Guardar para enviar' }} }
       </ion-button>
     </ion-footer>
@@ -128,9 +130,13 @@ export class ReportarPage {
   private readonly listo = signal(false);
   readonly conContenido = computed(() => !!this.tipo() || !!this.foto());
   readonly completo = computed(() => !!this.tipo() && !!this.ubicacion());
+  readonly falta = computed(() => {
+    const partes = [!this.tipo() && 'elegir dónde hay agua acumulada', !this.ubicacion() && 'tu ubicación'].filter(Boolean);
+    return partes.length ? `Falta ${partes.join(' y ')}.` : '';
+  });
 
   constructor() {
-    addIcons({ cameraOutline, checkmarkCircle, createOutline, ellipseOutline, refresh, warning });
+    addIcons({ cameraOutline, checkmarkCircle, createOutline, ellipseOutline, locationOutline, refresh, warning });
     effect(() => {
       const tipo = this.tipo();
       const foto = this.foto();
