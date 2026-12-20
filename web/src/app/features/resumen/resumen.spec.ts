@@ -158,9 +158,9 @@ describe('Resumen', () => {
 
   it('un cantón sin datos lo dice en lugar de las tarjetas', async () => {
     await cargar();
-    TestBed.inject(Canton).elegir('pasaje');
+    TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Pasaje: sin datos todavía');
+    expect(texto()).toContain('Atahualpa: sin datos todavía');
     expect(tarjetas()).toHaveLength(0);
   });
 

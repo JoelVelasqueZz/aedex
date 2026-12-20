@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import request from 'supertest';
 import { Auditoria, Inspeccion } from '../src/dominio';
 import { Entorno, bearer, crearEntorno, eventualmente } from './entorno';
@@ -8,7 +9,7 @@ import { FIRMA_BUENA, tagFalso } from './tag-falso';
 
 jest.setTimeout(240_000);
 
-const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64, 1)]);
+let JPEG: Buffer;
 const GPS = { lat: -3.2581, lng: -79.9554, precision: 8 };
 
 describe('inspecciones (e2e)', () => {
@@ -19,6 +20,8 @@ describe('inspecciones (e2e)', () => {
   const inactiva = randomUUID();
 
   beforeAll(async () => {
+    // Una imagen real: el servicio la vuelve a codificar antes de guardarla
+    JPEG = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#0a7' } }).jpeg().toBuffer();
     entorno = await crearEntorno();
     tag = await tagFalso();
     // OUTBOX_MS alto: así se prueba que publica el change stream y no el barrido
@@ -99,7 +102,8 @@ describe('inspecciones (e2e)', () => {
       .set('Authorization', bearer('SUPERVISOR'))
       .expect(200)
       .expect('Content-Type', 'image/jpeg');
-    expect(Buffer.from(foto.body)).toEqual(JPEG);
+    const descargada = await sharp(Buffer.from(foto.body)).metadata();
+    expect([descargada.format, descargada.width, descargada.height, descargada.exif]).toEqual(['jpeg', 8, 8, undefined]);
     const lista = await request(app.getHttpServer())
       .get(`/api/inspecciones?objeto_id=${trampa}`)
       .set('Authorization', bearer('TECNICO'))

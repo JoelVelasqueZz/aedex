@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 public class Eventos {
 
     private static final Logger LOG = LoggerFactory.getLogger(Eventos.class);
+    private static final String BORRADO = "demo.borrado";
     private static final Set<String> TIPOS = Set.of("OVITRAMPA", "PUNTO_CRITICO", "VIVIENDA");
 
     private final Conteos conteos;
@@ -39,6 +40,11 @@ public class Eventos {
     }
 
     public void inspeccion(Map<String, String> c) {
+        if (BORRADO.equals(c.get("evento"))) {
+            conteos.borrarConteos(texto(c, "lote"));
+            olvidarDerivados();
+            return;
+        }
         if (!"inspection.created".equals(c.get("evento"))) {
             return;
         }
@@ -57,7 +63,8 @@ public class Eventos {
         String semana = SemanaEpi.de(momento).toString();
         Document previo = conteos.buscar(id);
         if (previo == null) {
-            conteos.insertar(id, zona, objeto, huevos, momento, semana, origen);
+            String lote = c.get("lote"); // lo que trae lote es de demostración
+            conteos.insertar(id, zona, objeto, huevos, momento, semana, lote == null ? origen : "SIMULADO", lote);
         } else if (previo.getInteger("huevos") != huevos) {
             // ms3 no corrige ni anula inspecciones: se conserva la primera lectura
             LOG.warn("La inspección {} llegó otra vez con otro valor; se conserva el primero", id);
@@ -68,6 +75,11 @@ public class Eventos {
     }
 
     public void zona(Map<String, String> c) {
+        if (BORRADO.equals(c.get("evento"))) {
+            conteos.borrarZonas(texto(c, "lote"));
+            olvidarDerivados();
+            return;
+        }
         if (!"zona.updated".equals(c.get("evento"))) {
             return;
         }
@@ -79,8 +91,14 @@ public class Eventos {
             throw new IllegalArgumentException("zona.updated con geom inválido");
         }
         conteos.guardarZona(id, texto(c, "nombre"), texto(c, "parroquia"), geom,
-                Instant.parse(texto(c, "timestamp")));
+                Instant.parse(texto(c, "timestamp")), c.get("lote"));
         cache.borrarZona(id);
+    }
+
+    /** Caché y ranking son derivados: se rehacen solos desde MongoDB. */
+    private void olvidarDerivados() {
+        conteos.idsDeZonas().forEach(cache::borrarZona);
+        ranking.olvidar();
     }
 
     private static String texto(Map<String, String> c, String campo) {

@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisOperations;
+import org.springframework.data.redis.core.ScanOptions;
 import org.springframework.data.redis.core.SessionCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations.TypedTuple;
@@ -94,6 +95,13 @@ public class RankingService {
         Long existia = redis.execute(ACTUALIZAR, List.of(clave(semana)), zonaId, puntaje);
         if (existia == null || existia == 0) {
             cargar(semana, indicadores.frescas(conteos.idsDeZonas(), semana));
+        }
+    }
+
+    /** Tras un borrado: las claves ausentes se reconstruyen al leerlas. */
+    public synchronized void olvidar() {
+        try (var claves = redis.scan(ScanOptions.scanOptions().match("ranking:ipo:*").count(200).build())) {
+            claves.forEachRemaining(redis::delete);
         }
     }
 

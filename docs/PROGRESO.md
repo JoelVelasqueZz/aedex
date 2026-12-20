@@ -295,3 +295,11 @@ Ranking de zonas por IPO (sorted set, epi-service), cobertura semanal de ovitram
 - **Falta en `.env`:** `PARTICIPACION_HMAC_SECRET`. Sin ella, la participación sale de MongoDB y no hay HyperLogLog.
 - **Limitaciones:** una sola instancia de ms3 y ms5; la cobertura de semanas pasadas usa las ovitrampas activas de hoy.
 - **Privacidad, pendiente:** la IP y el id de usuario de las claves de límite quedan en AOF y RDB después del TTL (propuesta en ARQUITECTURA.md, sección 6).
+
+## Datos de demostración (20/12/2026)
+
+Generador reproducible y borrable de datos **simulados** de El Oro, con la semana actual y coherente con el pronóstico real: `scripts/datos-demo.ps1` (`sembrar`, `resembrar`, `estado`, `borrar`). Detalle, supuestos y limitaciones en [DATOS-DEMO.md](DATOS-DEMO.md).
+
+- El panel abre en «El Oro (provincia)» y filtra por cantón; la participación sigue siendo provincial.
+- Las fotos de inspección se guardan ahora sin EXIF. Las anteriores no se reescriben.
+- La app no cambia de código.

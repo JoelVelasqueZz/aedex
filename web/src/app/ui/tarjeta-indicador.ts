@@ -21,7 +21,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         <app-estado-error [mensaje]="'No se pudo cargar «' + titulo() + '».'" (reintentar)="reintentar.emit()" />
       }
       @case ('vacio') {
-        <p class="suave">Sin datos en este periodo.</p>
+        <p class="suave">{{ vacio() }}</p>
       }
       @default {
         <p class="valor cifra">{{ formato(valor()) }}</p>
@@ -55,6 +55,8 @@ export class TarjetaIndicador {
   readonly anterior = input<number | null>(null);
   readonly promedio = input<number | null>(null);
   readonly simulado = input(false);
+  /** Lo que se dice cuando no hay nada que contar. */
+  readonly vacio = input('Sin datos en este periodo.');
   protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   readonly reintentar = output<void>();
 

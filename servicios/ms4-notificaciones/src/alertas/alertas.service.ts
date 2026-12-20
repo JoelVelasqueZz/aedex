@@ -34,18 +34,23 @@ export class AlertasService implements OnModuleDestroy {
   async procesar(i: Inspeccion): Promise<void> {
     const regla = reglaDe(i, this.config.umbrales);
     if (!regla) return;
-    const { inspeccion_id, objeto_id, zona_id, huevos, ocurrida_en } = i;
+    const { inspeccion_id, objeto_id, zona_id, huevos, ocurrida_en, lote } = i;
     await this.registrar(
       { inspeccion_id, regla: regla.regla },
-      { ...regla, inspeccion_id, objeto_id, zona_id, huevos, ocurrida_en },
+      { ...regla, inspeccion_id, objeto_id, zona_id, huevos, ocurrida_en, ...(lote && { lote }) },
     );
     if (i.tipo === 'OVITRAMPA') await this.revisarZona(i);
   }
 
-  private async revisarZona({ inspeccion_id, objeto_id, zona_id, ocurrida_en: t }: Inspeccion): Promise<void> {
+  async borrarLote(lote: string): Promise<void> {
+    await this.bd.alertas.deleteMany({ lote });
+    await this.bd.positivas.deleteMany({ lote });
+  }
+
+  private async revisarZona({ inspeccion_id, objeto_id, zona_id, ocurrida_en: t, lote }: Inspeccion): Promise<void> {
     await this.bd.positivas.updateOne(
       { _id: inspeccion_id },
-      { $setOnInsert: { zona_id, objeto_id, ocurrida_en: t } },
+      { $setOnInsert: { zona_id, objeto_id, ocurrida_en: t, ...(lote && { lote }) } },
       { upsert: true },
     );
     const positivas = await this.bd.positivas
@@ -57,6 +62,8 @@ export class AlertasService implements OnModuleDestroy {
     const ventana = finDeReincidencia(positivas, t, this.config.reincidenciaMinimo);
     if (!ventana) return;
     const semana = semanaIso(ventana.fin);
+    // Si alguna lectura de la ventana es de demostración, la alerta de zona también
+    const loteDeZona = lote ?? positivas.find((p) => p.lote)?.lote;
     await this.registrar(
       { zona_id, semana, regla: REGLA_ZONA },
       {
@@ -67,6 +74,7 @@ export class AlertasService implements OnModuleDestroy {
         ovitrampas: ventana.ovitrampas,
         inspeccion_id,
         ocurrida_en: ventana.fin,
+        ...(loteDeZona && { lote: loteDeZona }),
       },
     );
   }
@@ -95,7 +103,11 @@ export class AlertasService implements OnModuleDestroy {
   }
 
   async listar({ severidad, zona_id, pagina = 1, tamano = 20 }: FiltrosAlertasDto) {
-    const filtro: Filter<Alerta> = { ...(severidad && { severidad }), ...(zona_id && { zona_id }) };
+    const zonas = zona_id?.split(',').filter(Boolean);
+    const filtro: Filter<Alerta> = {
+      ...(severidad && { severidad }),
+      ...(zonas?.length && { zona_id: zonas.length === 1 ? zonas[0] : { $in: zonas } }),
+    };
     const [lista, total] = await Promise.all([
       this.bd.alertas
         .find(filtro)

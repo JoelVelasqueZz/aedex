@@ -112,7 +112,13 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
       // El filtro impide que un evento atrasado pise al más nuevo
       const anterior = await this.bd.db.collection<Trampa>('trampas').findOneAndUpdate(
         { _id: objeto_id, actualizado_en: { $lte: actualizado_en } },
-        { $set: { tipo, estado, zona_id, ubicacion, actualizado_en, ...(nombre && { nombre }) } },
+        {
+          $set: {
+            tipo, estado, zona_id, ubicacion, actualizado_en,
+            ...(nombre && { nombre }),
+            ...(evento.lote && { lote: evento.lote, simulado: true }),
+          },
+        },
         { upsert: true, returnDocument: 'before' },
       );
       this.cobertura.trampa({ _id: objeto_id, tipo, estado, zona_id }, anterior?.zona_id);

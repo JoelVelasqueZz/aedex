@@ -106,6 +106,7 @@ export class PublicadorInspecciones implements OnModuleInit, OnModuleDestroy {
       tipo: i.tipo,
       huevos: String(i.formulario.huevos),
       timestamp: i.timestamp.toISOString(),
+      ...(i.lote && { lote: i.lote }),
     };
     await this.redis.xadd(STREAM_INSPECCIONES, 'MAXLEN', '~', '10000', '*', ...Object.entries(campos).flat());
     await this.inspecciones.updateOne({ _id: id }, { $set: { sincronizado: true } });

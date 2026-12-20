@@ -17,6 +17,8 @@ export interface Inspeccion {
   tipo: string;
   huevos: number;
   ocurrida_en: Date;
+  /** Solo en los datos de demostración. */
+  lote?: string;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -35,7 +37,7 @@ export function leerEvento(c: Record<string, string>): Inspeccion | null {
     !Number.isNaN(ocurrida_en.getTime());
   if (!valido) throw new Error('inspection.created con un campo inválido o ausente');
   const { inspeccion_id, objeto_id, zona_id, tipo } = c;
-  return { inspeccion_id, objeto_id, zona_id, tipo, huevos, ocurrida_en };
+  return { inspeccion_id, objeto_id, zona_id, tipo, huevos, ocurrida_en, ...(c.lote && { lote: c.lote }) };
 }
 
 export function reglaDe(

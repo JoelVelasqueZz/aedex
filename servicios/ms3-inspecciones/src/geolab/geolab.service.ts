@@ -23,6 +23,10 @@ const rango = (campo: string, min?: Date | number, max?: Date | number) =>
     ? {}
     : { [campo]: { ...(min !== undefined && { $gte: min }), ...(max !== undefined && { $lte: max }) } };
 
+/** La geobase sin cantones (la sembrada por defecto) es toda de Machala. */
+const deCanton = (canton?: string) =>
+  !canton ? {} : canton === 'Machala' ? { canton: { $in: [canton, null as unknown as string] } } : { canton };
+
 /** $lookup de los focos del periodo. */
 const unirFocos = (foreignField: 'barrio_id' | 'ovitrampa_id', { desde, hasta }: Periodo) => ({
   $lookup: { from: 'focos', localField: '_id', foreignField, pipeline: [{ $match: rango('fecha', desde, hasta) }], as: 'focos' },
@@ -102,6 +106,7 @@ export class GeolabService {
             _id: 0,
             barrio_id: '$_id',
             nombre: 1,
+            canton: 1,
             area_km2: 1,
             focos: { $size: '$focos' },
             viviendas: { $size: '$viviendas' },
@@ -146,8 +151,8 @@ export class GeolabService {
   }
 
   /** Radio de intervención de todos los focos: qué viviendas visitar, sin contarlas dos veces. */
-  async intervencion(radio: number) {
-    const focos = await this.coleccion<Foco>('focos').find().sort({ _id: 1 }).toArray();
+  async intervencion(radio: number, canton?: string) {
+    const focos = await this.coleccion<Foco>('focos').find(deCanton(canton)).sort({ _id: 1 }).toArray();
     const veces = new Map<string, number>();
     const detalle = await Promise.all(
       focos.map(async (f) => {

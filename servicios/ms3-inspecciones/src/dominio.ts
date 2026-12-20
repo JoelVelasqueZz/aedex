@@ -42,6 +42,9 @@ export interface Inspeccion {
   sincronizado: boolean;
   capturada_offline: boolean;
   recibido_en: Date;
+  /** Solo en los datos de demostración. */
+  simulado?: boolean;
+  lote?: string;
 }
 
 export interface Auditoria {

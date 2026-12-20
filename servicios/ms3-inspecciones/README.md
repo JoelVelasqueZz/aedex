@@ -80,10 +80,12 @@ Solo lectura, con el mismo JWT, pero **solo `SUPERVISOR` y `ADMIN`** (un `TECNIC
 
 Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evidencias/geobase.md).
 
+Con los [datos de demostración](../../docs/DATOS-DEMO.md) la geobase pasa a cubrir varios cantones (campo `canton`; `GET /api/geolab/intervencion` admite `canton=`). El comando de arriba la devuelve a la de Machala.
+
 ## Eventos
 
 - Consume `eventos:tags` (grupo `inspection-service`, desde el inicio del stream) y mantiene `trampas`. Confirma con `XACK` después de guardar; lo que falla se reclama con `XAUTOCLAIM` y a la quinta entrega va a `eventos:tags:dlq`.
-- Publica `inspection.created` en `eventos:inspecciones` con `inspeccion_id`, `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`. `inspecciones.sincronizado` es `false` hasta que el evento está en el stream: lo dispara un change stream y un barrido recoge lo pendiente. La entrega es **al menos una vez**, así que los consumidores deduplican por `inspeccion_id`.
+- Publica `inspection.created` en `eventos:inspecciones` con `inspeccion_id`, `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp` (y `lote` en los datos de demostración). `inspecciones.sincronizado` es `false` hasta que el evento está en el stream: lo dispara un change stream y un barrido recoge lo pendiente. La entrega es **al menos una vez**, así que los consumidores deduplican por `inspeccion_id`.
 
 ## Cobertura y participación en Redis
 

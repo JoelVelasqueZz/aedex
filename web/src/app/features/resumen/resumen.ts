@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AlertasApi } from '../../core/alertas-api';
 import { SeveridadAlerta, SEVERIDADES } from '../../core/preferencias';
 import { Canton } from '../../core/canton';
+import { PROVINCIA, delCanton } from '../../core/cantones';
 import { semanaEpi } from '../../core/semana';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { EstadoVacio } from '../../ui/estado-vacio';
@@ -12,6 +13,7 @@ import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import { EstadoDatos, TarjetaIndicador } from '../../ui/tarjeta-indicador';
 import { GeolabApi } from '../mapa/geolab-api';
 import { Densidad } from '../mapa/tipos';
+import { OperacionApi, Cobertura } from './operacion-api';
 import { OperacionSemanal } from './operacion-semanal';
 import { agruparSemanas, topBarrios } from './resumen-datos';
 
@@ -19,6 +21,7 @@ interface Registro {
   fecha: Date;
   huevos: number;
   ovitrampa: string;
+  canton?: string;
 }
 
 interface Cifras {
@@ -31,6 +34,8 @@ const SEMANA_MS = 7 * 86_400_000;
 /** La API entrega hasta 100 por consulta, de la más nueva a la más antigua. */
 const MAXIMO_ALERTAS = 100;
 const BARRIOS = 8;
+type Filtro = { zona_id?: string; ninguna?: boolean };
+const SIN_FILTRO: Filtro = {};
 const NOMBRES: Record<SeveridadAlerta, [string, string]> = {
   CRITICA: ['Crítica', 'críticas'], ALTA: ['Alta', 'altas'], MEDIA: ['Media', 'medias'], BAJA: ['Baja', 'bajas'],
 };
@@ -59,7 +64,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     <div class="contenido">
       <app-encabezado-pagina titulo="Resumen" [sobretitulo]="subtitulo()" [simulado]="true" />
       @if (!canton().conDatos) {
-        <app-estado-vacio [titulo]="canton().nombre + ': sin datos todavía'" texto="Elige Machala en la barra para ver los indicadores." />
+        <app-estado-vacio [titulo]="canton().nombre + ': sin datos todavía'" texto="Elige en la barra toda la provincia o un cantón con datos." />
       } @else {
         <div class="rejilla">
           @for (t of tarjetas(); track t.titulo) {
@@ -70,6 +75,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
               [valor]="t.cifras?.valor ?? null"
               [anterior]="t.cifras?.anterior ?? null"
               [promedio]="t.cifras?.promedio ?? null"
+              [vacio]="sinLecturas() ? 'Sin lecturas' : 'Sin datos en este periodo.'"
               [simulado]="true"
               (reintentar)="t.reintentar()"
             />
@@ -83,14 +89,17 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
           <app-tarjeta-grafico class="ancho" titulo="Focos y huevos por semana" fuente="Geobase simulada (inspection-service), últimas 12 semanas" [simulado]="true" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
             <app-serie-semanal nombre="Focos" [datos]="s.focos" />
             <app-serie-semanal nombre="Huevos" forma="rombo" [datos]="s.huevos" />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
           </app-tarjeta-grafico>
           @let v = porSeveridad();
           <app-tarjeta-grafico titulo="Alertas por severidad" fuente="Alertas del sistema (notification-service), todo el historial" [simulado]="true" [estado]="v.estado" [descripcion]="v.descripcion" [tabla]="v.tabla" (reintentar)="cargarSeveridades()">
             <app-barras [filas]="v.barras" />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
           </app-tarjeta-grafico>
           @let b = porBarrio();
           <app-tarjeta-grafico titulo="Barrios con más focos" fuente="Geobase simulada (inspection-service), todo el periodo" [simulado]="true" [estado]="b.estado" [descripcion]="b.descripcion" [tabla]="b.tabla" (reintentar)="cargarBarrios()">
             <app-barras [filas]="b.barras" />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
           </app-tarjeta-grafico>
         </div>
         <app-operacion-semanal />
@@ -115,9 +124,16 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
 export class Resumen {
   private readonly geolab = inject(GeolabApi);
   private readonly api = inject(AlertasApi);
+  private readonly operacion = inject(OperacionApi);
   protected readonly canton = inject(Canton).actual;
 
-  private readonly focos = signal<Registro[] | 'cargando' | 'error'>('cargando');
+  /** Los de toda la provincia: de ellos sale la semana. */
+  private readonly todos = signal<Registro[] | 'cargando' | 'error'>('cargando');
+  private readonly cobertura = signal<Cobertura | 'cargando' | 'error'>('cargando');
+  private readonly zonasDelCanton = signal<string[]>([]);
+  private turnoAlertas = 0;
+  private turnoTotales = 0;
+  private turnoCobertura = 0;
   private readonly alertas = signal<{ fecha: Date }[] | 'cargando' | 'error'>('cargando');
 
   private readonly totales = signal<number[] | 'cargando' | 'error'>('cargando');
@@ -125,11 +141,29 @@ export class Resumen {
 
   /** La semana de la última fecha con datos de la geobase. */
   private readonly semana = computed(() => {
-    const f = this.focos();
+    const f = this.todos();
     if (typeof f === 'string' || !f.length) return null;
     const ultima = new Date(Math.max(...f.map((r) => r.fecha.getTime())));
     return { ...semanaEpi(ultima), ultima };
   });
+
+  private readonly focos = computed(() => {
+    const f = this.todos();
+    return typeof f === 'string' ? f : f.filter((r) => delCanton(this.canton(), r.canton));
+  });
+
+  /** Un cantón sin ninguna ovitrampa leída en la semana mostrada: un cero sería engañoso. */
+  protected readonly sinLecturas = computed(() => {
+    const [focos, semana, cobertura] = [this.focos(), this.semana(), this.cobertura()];
+    if (this.canton().id === PROVINCIA || typeof focos === 'string') return false;
+    const inicio = semana?.inicio.getTime() ?? 0;
+    if (focos.some((f) => f.fecha.getTime() >= inicio && f.fecha.getTime() < inicio + SEMANA_MS)) return false;
+    if (typeof cobertura === 'string') return cobertura === 'error' && !focos.length;
+    const zonas = new Set(this.zonasDelCanton());
+    return !cobertura.zonas.some((z) => zonas.has(z.zona_id) && z.visitadas > 0);
+  });
+
+  protected readonly tituloVacio = computed(() => (this.sinLecturas() ? 'Sin lecturas' : 'Sin datos'));
 
   protected readonly subtitulo = computed(() => {
     const s = this.semana();
@@ -146,8 +180,9 @@ export class Resumen {
   protected readonly tarjetas = computed(() => {
     const [focos, alertas, semana] = [this.focos(), this.alertas(), this.semana()];
     const inicio = semana?.inicio.getTime();
+    const sinLecturas = this.sinLecturas();
     const estado = (datos: unknown[] | string): EstadoDatos =>
-      typeof datos === 'string' ? (datos as EstadoDatos) : inicio === undefined ? 'vacio' : 'ok';
+      typeof datos === 'string' ? (datos as EstadoDatos) : inicio === undefined || sinLecturas ? 'vacio' : 'ok';
     const geobase = (titulo: string, medir: (l: Registro[]) => number) => ({
       titulo,
       fuente: 'Geobase simulada (inspection-service)',
@@ -173,7 +208,7 @@ export class Resumen {
   protected readonly serie = computed(() => {
     const [focos, semana] = [this.focos(), this.semana()];
     const semanas = typeof focos !== 'string' && semana ? agruparSemanas(focos, semana.inicio) : [];
-    const estado: EstadoDatos = typeof focos === 'string' ? focos : semanas.some((s) => s.focos) ? 'ok' : 'vacio';
+    const estado: EstadoDatos = typeof focos === 'string' ? focos : !this.sinLecturas() && semanas.some((s) => s.focos) ? 'ok' : 'vacio';
     let descripcion = '';
     if (estado === 'ok') {
       const total = semanas.reduce((a, s) => a + s.focos, 0);
@@ -214,7 +249,7 @@ export class Resumen {
 
   protected readonly porBarrio = computed(() => {
     const barrios = this.barrios();
-    const lista = typeof barrios === 'string' ? [] : topBarrios(barrios, BARRIOS);
+    const lista = typeof barrios === 'string' ? [] : topBarrios(barrios.filter((b) => delCanton(this.canton(), b.canton)), BARRIOS);
     const estado: EstadoDatos = typeof barrios === 'string' ? barrios : lista.length ? 'ok' : 'vacio';
     return {
       estado,
@@ -226,18 +261,51 @@ export class Resumen {
 
   constructor() {
     void this.cargarFocos();
-    void this.cargarAlertas();
-    void this.cargarSeveridades();
     void this.cargarBarrios();
+    // Las alertas se piden por cantón: el total no se puede repartir en el navegador
+    effect(() => {
+      if (!this.canton().conDatos) return;
+      untracked(() => {
+        void this.cargarAlertas();
+        void this.cargarSeveridades();
+      });
+    });
+    effect(() => {
+      const [canton, semana] = [this.canton(), this.semana()];
+      if (canton.id === PROVINCIA || !canton.conDatos || !semana) return;
+      untracked(() => void this.cargarCobertura(`${semana.anio}-${String(semana.semana).padStart(2, '0')}`));
+    });
+  }
+
+  /** `zona_id` para las alertas de un cantón: sus zonas separadas por comas. */
+  private async filtroDeZonas(): Promise<Filtro> {
+    const canton = this.canton();
+    const ids = (await this.api.zonas()).filter((z) => z.parroquia === canton.nombre).map((z) => z.id);
+    this.zonasDelCanton.set(ids);
+    return ids.length ? { zona_id: ids.join(',') } : { ninguna: true };
+  }
+
+  private async cargarCobertura(semana: string): Promise<void> {
+    const turno = ++this.turnoCobertura;
+    this.cobertura.set('cargando');
+    try {
+      const datos = await this.operacion.cobertura(semana);
+      if (turno === this.turnoCobertura) this.cobertura.set(datos);
+    } catch {
+      if (turno === this.turnoCobertura) this.cobertura.set('error');
+    }
   }
 
   protected async cargarSeveridades(): Promise<void> {
+    const turno = ++this.turnoTotales;
     this.totales.set('cargando');
     try {
-      const paginas = await Promise.all(SEVERIDADES.map((severidad) => this.api.listar({ severidad, tamano: 1 })));
-      this.totales.set(paginas.map((p) => p.total));
+      // En la provincia no se espera nada: las peticiones salen en el acto
+      const { zona_id, ninguna } = this.canton().id === PROVINCIA ? SIN_FILTRO : await this.filtroDeZonas();
+      const paginas = ninguna ? [] : await Promise.all(SEVERIDADES.map((severidad) => this.api.listar({ severidad, zona_id, tamano: 1 })));
+      if (turno === this.turnoTotales) this.totales.set(SEVERIDADES.map((_, i) => paginas[i]?.total ?? 0));
     } catch {
-      this.totales.set('error');
+      if (turno === this.turnoTotales) this.totales.set('error');
     }
   }
 
@@ -251,28 +319,34 @@ export class Resumen {
   }
 
   protected async cargarFocos(): Promise<void> {
-    this.focos.set('cargando');
+    this.todos.set('cargando');
     try {
       const g = await this.geolab.focos();
-      this.focos.set(
+      this.todos.set(
         g.features.map((f) => ({
           fecha: new Date(f.properties.fecha!),
           huevos: f.properties.huevos ?? 0,
           ovitrampa: f.properties.ovitrampa_id ?? f.id,
+          canton: f.properties.canton,
         })),
       );
     } catch {
-      this.focos.set('error');
+      this.todos.set('error');
     }
   }
 
   private async cargarAlertas(): Promise<void> {
+    const turno = ++this.turnoAlertas;
     this.alertas.set('cargando');
     try {
-      const paginas = await Promise.all([this.api.listar({ severidad: 'CRITICA', tamano: MAXIMO_ALERTAS }), this.api.listar({ severidad: 'ALTA', tamano: MAXIMO_ALERTAS })]);
-      this.alertas.set(paginas.flatMap((p) => p.items).map((a) => ({ fecha: new Date(a.ocurrida_en) })));
+      // En la provincia no se espera nada: las peticiones salen en el acto
+      const { zona_id, ninguna } = this.canton().id === PROVINCIA ? SIN_FILTRO : await this.filtroDeZonas();
+      const paginas = ninguna
+        ? []
+        : await Promise.all((['CRITICA', 'ALTA'] as const).map((severidad) => this.api.listar({ severidad, zona_id, tamano: MAXIMO_ALERTAS })));
+      if (turno === this.turnoAlertas) this.alertas.set(paginas.flatMap((p) => p.items).map((a) => ({ fecha: new Date(a.ocurrida_en) })));
     } catch {
-      this.alertas.set('error');
+      if (turno === this.turnoAlertas) this.alertas.set('error');
     }
   }
 }

@@ -175,12 +175,13 @@ describe('Barra superior', () => {
     canton().click();
     await asentar();
     const opciones = todos('.lista-canton button');
-    expect(opciones).toHaveLength(7);
+    expect(opciones).toHaveLength(15);
     expect($('.lista-canton [aria-current=true]').textContent).toContain('Pasaje');
-    expect(opciones[1].textContent).toContain('sin datos');
+    expect(opciones[12].textContent).toContain('Atahualpa');
+    expect(opciones[12].textContent).toContain('sin datos');
     opciones[0].click();
     await asentar();
-    expect(TestBed.inject(Canton).actual().id).toBe('machala');
+    expect(TestBed.inject(Canton).actual().id).toBe('el-oro');
     expect(TestBed.inject(Preferencias).valor().canton).toBe('pasaje');
     expect(canton().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(canton());

@@ -50,6 +50,8 @@ docker compose up -d --build panel-web
 docker compose exec inspection-service node dist/geolab/sembrar.js
 # recorrido de punta a punta con datos de demostración
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
+# datos simulados de toda la provincia con la semana actual (sembrar, resembrar, estado, borrar)
+powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
 Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, epi 8085, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
@@ -83,7 +85,7 @@ Reglas que atraviesan todos los servicios:
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.
 - MongoDB corre como replica set de 3 nodos (`rs0`); los change streams lo requieren. Sharding y transacciones solo se explican en el informe, no se implementan.
-- Los datos de inspección simulados se declaran como tales.
+- Los datos de inspección simulados se declaran como tales. Los de demostración ([docs/DATOS-DEMO.md](docs/DATOS-DEMO.md)) llevan además `lote: 'datos-demo'` y se borran solo por ese lote.
 
 ## App móvil
 

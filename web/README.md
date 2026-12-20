@@ -63,7 +63,7 @@ Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, pr
 
 ## Mapa
 
-Trabaja sobre la geobase simulada de Machala; los demás cantones salen «sin datos», con los controles deshabilitados.
+Trabaja sobre la geobase simulada. El selector de cantón (arriba) abre en «El Oro (provincia)» y filtra mapa, indicadores, gráficos, ranking y cobertura; la participación es siempre provincial. Un cantón sin lecturas lo dice («Sin lecturas») y los que no tienen datos salen «sin datos», con los controles deshabilitados. Solo Machala tiene capa de viviendas. Los [datos de demostración](../docs/DATOS-DEMO.md) cubren varios cantones; la geobase sembrada por defecto, solo Machala.
 
 - **Colorear por:** focos por km², huevos totales u ovitrampas con focos. El periodo de los filtros le afecta; el filtro de huevos y el de barrio, no.
 - **Símbolos:** focos (rombo) y ovitrampas (círculo) siempre encima, con tamaño según los huevos. Los cortes los entrega `GET /api/notificaciones/umbrales`. Las viviendas vienen apagadas y se dibujan desde zoom 16.

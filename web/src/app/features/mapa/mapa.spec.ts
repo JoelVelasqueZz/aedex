@@ -224,9 +224,9 @@ describe('Mapa', () => {
 
   it('un cantón sin datos deshabilita todo, lo dice y no pide nada', async () => {
     await crear();
-    TestBed.inject(Canton).elegir('huaquillas');
+    TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Huaquillas: sin datos todavía');
+    expect(texto()).toContain('Atahualpa: sin datos todavía');
     for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(true);
     expect(todos('.punto')).toHaveLength(0);
     // Hacer zoom no debe traer de vuelta los puntos de Machala

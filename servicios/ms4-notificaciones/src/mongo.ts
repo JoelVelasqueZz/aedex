@@ -19,6 +19,8 @@ export interface Alerta {
   creada_en: Date;
   /** Ya se anunció por Pub/Sub y en eventos:alertas. */
   publicada: boolean;
+  /** Solo en los datos de demostración; no sale por la API. */
+  lote?: string;
 }
 
 /** Inspecciones de ovitrampa con huevos, para la ventana móvil de cada zona. */
@@ -27,6 +29,7 @@ export interface Positiva {
   zona_id: string;
   objeto_id: string;
   ocurrida_en: Date;
+  lote?: string;
 }
 
 /** Base propia del servicio: nadie más la lee. */

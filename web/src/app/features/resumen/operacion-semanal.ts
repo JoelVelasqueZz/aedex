@@ -1,11 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Canton } from '../../core/canton';
+import { PROVINCIA, delCanton } from '../../core/cantones';
 import { semanaEpi } from '../../core/semana';
 import { Simulado } from '../../core/simulado';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Barra, Barras } from '../../ui/graficos/barras';
 import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import type { EstadoDatos } from '../../ui/tarjeta-indicador';
-import { OperacionApi, Origen } from './operacion-api';
+import { Cifras, OperacionApi, Origen } from './operacion-api';
 
 const SEMANA_MS = 7 * 86_400_000;
 /** La actual y las 4 anteriores, el mismo rango que admite la API. */
@@ -88,7 +90,7 @@ class Consulta<T> {
   imports: [Barras, EstadoVacio, TarjetaGrafico],
   template: `
     @let r = vistaRanking();
-    <app-tarjeta-grafico titulo="Zonas por positividad (IPO)" fuente="Inspecciones de ovitrampas (epi-service)" [simulado]="r.simulado" [imagen]="false" [estado]="ranking.estado()" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="ranking.cargar()">
+    <app-tarjeta-grafico titulo="Zonas por positividad (IPO)" fuente="Inspecciones de ovitrampas (epi-service)" [simulado]="r.simulado" [imagen]="false" [estado]="estadoDe(ranking)" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="reintentar(ranking)">
       <select cabecera aria-label="Semana del ranking" (change)="ranking.elegir($any($event.target).value)">
         @for (s of ranking.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === ranking.semana()">{{ s.texto }}</option>
@@ -106,7 +108,7 @@ class Consulta<T> {
     </app-tarjeta-grafico>
 
     @let c = vistaCobertura();
-    <app-tarjeta-grafico titulo="Cobertura de ovitrampas" fuente="Inspecciones frente a ovitrampas activas (inspection-service)" [simulado]="true" [imagen]="false" [estado]="cobertura.estado()" [descripcion]="c.descripcion" [nota]="c.nota" [tabla]="c.tabla" (reintentar)="cobertura.cargar()">
+    <app-tarjeta-grafico titulo="Cobertura de ovitrampas" fuente="Inspecciones frente a ovitrampas activas (inspection-service)" [simulado]="true" [imagen]="false" [estado]="estadoDe(cobertura)" [descripcion]="c.descripcion" [nota]="c.nota" [tabla]="c.tabla" (reintentar)="reintentar(cobertura)">
       <select cabecera aria-label="Semana de la cobertura" (change)="cobertura.elegir($any($event.target).value)">
         @for (s of cobertura.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === cobertura.semana()">{{ s.texto }}</option>
@@ -121,7 +123,7 @@ class Consulta<T> {
     </app-tarjeta-grafico>
 
     @let p = vistaParticipacion();
-    <app-tarjeta-grafico titulo="Ciudadanos que reportan" fuente="Reportes ciudadanos, personas distintas (inspection-service)" [simulado]="p.simulado" [imagen]="false" [estado]="participacion.estado()" [nota]="p.nota" (reintentar)="participacion.cargar()">
+    <app-tarjeta-grafico titulo="Ciudadanos que reportan" fuente="Reportes ciudadanos de toda la provincia, personas distintas (inspection-service)" [simulado]="p.simulado" [imagen]="false" [estado]="participacion.estado()" [nota]="p.nota" (reintentar)="participacion.cargar()">
       <select cabecera aria-label="Semana de la participación" (change)="participacion.elegir($any($event.target).value)">
         @for (s of participacion.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === participacion.semana()">{{ s.texto }}</option>
@@ -149,28 +151,62 @@ class Consulta<T> {
 export class OperacionSemanal {
   private readonly api = inject(OperacionApi);
   private readonly simulado = inject(Simulado);
-  private readonly nombres = signal<Record<string, string>>({});
+  private readonly canton = inject(Canton).actual;
+  private readonly zonas = signal<{ id: string; nombre: string; parroquia?: string }[] | 'cargando' | 'error'>('cargando');
+  private readonly porId = computed(() => {
+    const z = this.zonas();
+    return new Map(typeof z === 'string' ? [] : z.map((x) => [x.id, x]));
+  });
   private readonly opciones = semanas();
 
-  protected readonly ranking = new Consulta(this.opciones, this.api.ranking, (d) => !d.zonas.length);
-  protected readonly cobertura = new Consulta(this.opciones, this.api.cobertura, (d) => !d.total.visitadas);
+  protected readonly ranking = new Consulta(this.opciones, this.api.ranking, (d) => !this.delElegido(d.zonas).length);
+  protected readonly cobertura = new Consulta(this.opciones, this.api.cobertura, (d) => !this.total(d).visitadas);
   protected readonly participacion = new Consulta(this.opciones, this.api.participacion, (d) => !d.unicos);
 
   constructor() {
-    void this.cargarNombres();
+    void this.cargarZonas();
   }
 
-  /** Si fallan los nombres, se muestran los ids. */
-  private async cargarNombres(): Promise<void> {
+  /** Sin zonas, en la provincia se muestran los ids; en un cantón no se puede filtrar. */
+  private async cargarZonas(): Promise<void> {
+    this.zonas.set('cargando');
     try {
-      this.nombres.set(Object.fromEntries((await this.api.zonas()).map((z) => [z.id, z.nombre])));
+      this.zonas.set(await this.api.zonas());
     } catch {
-      // las tarjetas siguen con el id
+      this.zonas.set('error');
     }
   }
 
   private nombre(id: string, dado?: string | null): string {
-    return this.simulado.nombre(dado || this.nombres()[id] || id);
+    return this.simulado.nombre(dado || this.porId().get(id)?.nombre || id);
+  }
+
+  /** Las zonas del cantón elegido, por su parroquia. */
+  private delElegido<T extends { zona_id: string; parroquia?: string }>(filas: T[]): T[] {
+    const elegido = this.canton();
+    if (elegido.id === PROVINCIA) return filas;
+    return filas.filter((f) => {
+      const parroquia = this.porId().get(f.zona_id)?.parroquia ?? f.parroquia;
+      return !!parroquia && delCanton(elegido, parroquia);
+    });
+  }
+
+  private total(d: { total: Cifras; zonas: (Cifras & { zona_id: string })[] }): Cifras {
+    if (this.canton().id === PROVINCIA) return d.total;
+    const suyas = this.delElegido(d.zonas);
+    const activas = suyas.reduce((s, z) => s + z.activas, 0);
+    const visitadas = suyas.reduce((s, z) => s + z.visitadas, 0);
+    return { activas, visitadas, porcentaje: activas ? Math.round((visitadas / activas) * 1000) / 10 : null };
+  }
+
+  protected estadoDe(consulta: { estado: () => EstadoDatos }): EstadoDatos {
+    const zonas = this.zonas();
+    return this.canton().id !== PROVINCIA && typeof zonas === 'string' ? zonas : consulta.estado();
+  }
+
+  protected reintentar(consulta: { cargar: () => Promise<void> }): void {
+    if (this.zonas() === 'error') void this.cargarZonas();
+    void consulta.cargar();
   }
 
   /** « · origen X»; con la etiqueta oculta solo se dice cuando el dato es de campo. */
@@ -184,7 +220,7 @@ export class OperacionSemanal {
 
   protected readonly vistaRanking = computed(() => {
     const d = this.ranking.valor();
-    const zonas = d?.zonas ?? [];
+    const zonas = this.delElegido(d?.zonas ?? []);
     const barras: Barra[] = zonas.map((z) => ({
       nombre: this.nombre(z.zona_id, z.zona_nombre),
       valor: z.indice_positividad,
@@ -193,7 +229,7 @@ export class OperacionSemanal {
     }));
     return {
       barras,
-      sinLecturas: (d?.sin_lecturas ?? []).map((z) => this.nombre(z.zona_id, z.zona_nombre)).join(', '),
+      sinLecturas: this.delElegido<{ zona_id: string; zona_nombre: string | null }>(d?.sin_lecturas ?? []).map((z) => this.nombre(z.zona_id, z.zona_nombre)).join(', '),
       simulado: zonas.some((z) => z.origen !== 'CAMPO'),
       nota: this.nota(d?.calculado_con),
       tabla: {
@@ -205,9 +241,10 @@ export class OperacionSemanal {
 
   protected readonly vistaCobertura = computed(() => {
     const d = this.cobertura.valor();
-    const zonas = (d?.zonas ?? []).map((z) => ({ ...z, nombre: this.nombre(z.zona_id) }));
+    const zonas = this.delElegido<NonNullable<typeof d>['zonas'][number]>(d?.zonas ?? []).map((z) => ({ ...z, nombre: this.nombre(z.zona_id) }));
+    const total = d && this.total(d);
     return {
-      descripcion: d ? `${d.total.visitadas} de ${d.total.activas} ovitrampas visitadas (${numero.format(d.total.porcentaje ?? 0)} %).` : '',
+      descripcion: total ? `${total.visitadas} de ${total.activas} ovitrampas visitadas (${numero.format(total.porcentaje ?? 0)} %).` : '',
       barras: zonas.map((z): Barra => ({ nombre: z.nombre, valor: z.porcentaje ?? 0, texto: `${z.visitadas} de ${z.activas}` })),
       nota: this.nota(d?.calculado_con),
       tabla: {

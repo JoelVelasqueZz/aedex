@@ -112,6 +112,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 - epi-service no lee las inspecciones de otro servicio: escucha `inspection.created` (con `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`) y agrega sobre su propia colección `conteos_huevos`.
 - tag-service publica `zona.updated` (con `zona_id`, `nombre`, `parroquia` y `geom` en GeoJSON) al crear o cambiar una zona; epi-service lo consume y mantiene su propia copia de lectura de `zonas`.
 - `tag.registered` va en el stream `eventos:tags` y `zona.updated` en `eventos:zonas`. Un objeto no se borra: pasa a estado `RETIRADO`.
+- **Única excepción, los datos de demostración** ([DATOS-DEMO.md](DATOS-DEMO.md)): llevan `lote` (campo opcional en los eventos anteriores) y se borran solo por él. El evento `demo.borrado` (`lote`) en `eventos:zonas` y `eventos:inspecciones` pide a epi y notification que quiten lo suyo.
 
 ### Dueño de cada colección
 
@@ -170,7 +171,7 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | Respuesta | Motivo |
 |---|---|
 | 201 / 200 | Inspección nueva / reenvío del mismo `id`. |
-| 400 | Datos o fotos inválidos, o más de 4 fotos. Cada foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado. |
+| 400 | Datos o fotos inválidos, o más de 4 fotos. Cada foto se comprueba por sus primeros bytes, que deben coincidir con el tipo declarado, y se guarda re-codificada a JPEG, sin EXIF (la validación usa el GPS del cuerpo, no el de la foto). |
 | 403 | Firma de etiqueta inválida, o rol sin permiso. |
 | 409 | Trampa desconocida o no `ACTIVO`; `id` de otro técnico. |
 | 413 | Alguna foto de más de 5 MB. |

@@ -74,6 +74,7 @@ const VALIDADORES: Record<string, Document> = {
       foto: { bsonType: 'objectId' },
       simulado: booleano,
       creado_en: fecha,
+      lote: texto,
     },
   },
   auditoria: {

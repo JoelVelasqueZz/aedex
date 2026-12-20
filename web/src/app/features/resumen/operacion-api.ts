@@ -51,7 +51,7 @@ export class OperacionApi {
   ranking = (semana: string) => this.pedir<Ranking>(`/api/epi/ranking?semana=${semana}`);
   cobertura = (semana: string) => this.pedir<Cobertura>(`/api/trampas/cobertura?semana=${semana}`);
   participacion = (semana: string) => this.pedir<Participacion>(`/api/inspecciones/participacion?semana=${semana}`);
-  zonas = () => this.pedir<{ id: string; nombre: string }[]>('/api/zonas');
+  zonas = () => this.pedir<{ id: string; nombre: string; parroquia?: string }[]>('/api/zonas');
 
   private pedir<T>(ruta: string) {
     return firstValueFrom(this.http.get<T>(this.config.api(ruta)));

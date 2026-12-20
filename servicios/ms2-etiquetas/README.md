@@ -34,6 +34,10 @@ Valida el JWT de auth-service con el mismo `JWT_SECRET` (HS256), sin consultar s
 
 Se publican después de guardar. Si Redis falla, la operación queda guardada y el error se registra en el log (sin outbox todavía).
 
+## Datos de demostración
+
+`node dist/demo/cli.js sembrar|borrar|estado` (lo usa `scripts/datos-demo.ps1`; ver [DATOS-DEMO.md](../../docs/DATOS-DEMO.md)). Lo sembrado lleva `lote` en `zona` y `objeto_campo`, y los eventos lo repiten; `borrar` publica `demo.borrado` en `eventos:zonas`.
+
 ## Variables
 
 Ver [.env.example](../../.env.example): `TAG_DB_*`, `JWT_SECRET`, `REDIS_PASSWORD`, `TAG_HMAC_SECRET` (mínimo 32 bytes), `TAG_BASE_URL`.

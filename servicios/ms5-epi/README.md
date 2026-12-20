@@ -7,7 +7,7 @@ Puerto 127.0.0.1:8085; por el gateway, `/api/epi`.
 - Consume `eventos:inspecciones` (`inspection.created`) y `eventos:zonas` (`zona.updated`) con el
   grupo `epi-service`. A la quinta entrega fallida: `eventos:inspecciones:dlq:epi` o `eventos:zonas:dlq`.
 - Base `vectortrack_epi`: `conteos_huevos` (time-series, solo `OVITRAMPA`, sin técnico) y `zonas`.
-- Cada punto guarda su `origen`: `SIMULADO` o `CAMPO`, según `EPI_DATOS_SIMULADOS` al recibirlo.
+- Cada punto guarda su `origen`: `SIMULADO` o `CAMPO`, según `EPI_DATOS_SIMULADOS` al recibirlo. Lo que trae `lote` ([datos de demostración](../../docs/DATOS-DEMO.md)) es siempre `SIMULADO` y `demo.borrado` lo quita.
 
 ## API
 `GET /api/epi/indicadores?zona=z-demo&desde=2026-45&hasta=2026-51` (SUPERVISOR o ADMIN). Sin `zona`,

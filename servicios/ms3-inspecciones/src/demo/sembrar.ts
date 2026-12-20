@@ -1,0 +1,238 @@
+/**
+ * Siembra y borrado de los datos de demostración en las bases de inspection-service.
+ *
+ * Las inspecciones se insertan directo porque la API rechaza lo que tenga más de
+ * MAX_DIAS_OFFLINE días y no admite la marca de simulado. Antes se aplican las mismas
+ * comprobaciones: firma contra tag-service, trampa activa, geocerca con la consulta del
+ * servicio y hora no futura. Nacen con `sincronizado: false` y el servicio en marcha publica
+ * su evento como siempre.
+ */
+import Redis from 'ioredis';
+import { Db, GridFSBucket, ObjectId } from 'mongodb';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { Config } from '../config';
+import { Inspeccion, Reporte, Trampa } from '../dominio';
+import { STREAM_INSPECCIONES } from '../eventos/publicador';
+import { sembrarGeolab } from '../geolab/semilla';
+import { VerificadorEtiquetas } from '../inspecciones/verificador';
+import { BaseDatos } from '../mongo/base-datos';
+import { TrampasService } from '../trampas/trampas';
+import { cargarFotos } from './fotos';
+import { Manifiesto, generar } from './generador';
+import { geobaseDemo } from './geobase';
+import { RespuestaPronostico, semanasDemo, serieDe } from './pronostico';
+
+export const LOTE = 'datos-demo';
+/** Desde cuántos huevos la inspección lleva además una foto del criadero. */
+const HUEVOS_CON_FOTO_DE_CRIADERO = 30;
+
+export interface Dependencias {
+  bd: BaseDatos;
+  redis: Redis;
+  config: Config;
+  trampas: TrampasService;
+  verificador: VerificadorEtiquetas;
+}
+
+export interface Peticion {
+  manifiesto: Manifiesto;
+  /** Bearer del técnico de demostración, para verificar las firmas. */
+  autorizacion: string;
+  tecnico: number;
+  ahora: Date;
+  carpetaFotos: string;
+  pronostico: () => Promise<RespuestaPronostico>;
+}
+
+const BUCKETS = ['fs', 'fotos_reportes'];
+/** Estructuras de Redis derivadas de estas colecciones; se rehacen solas al leer. */
+const DERIVADAS = ['activas:*', 'visitadas:*', 'activos:ciudadanos:*'];
+
+export async function sembrarDemo(deps: Dependencias, p: Peticion) {
+  const { bd, trampas, verificador, config } = deps;
+  const { manifiesto, ahora } = p;
+  if (manifiesto.lote !== LOTE) throw new Error('El manifiesto no es del lote de demostración');
+
+  // Todo lo que puede fallar va antes de tocar nada
+  const semanas = semanasDemo(ahora);
+  const { serie, avisos } = serieDe(await p.pronostico(), semanas);
+  const fotos = await cargarFotos(p.carpetaFotos);
+  for (const t of manifiesto.trampas) {
+    if (!(await verificador.esValida(t.objeto_id, t.firma, p.autorizacion))) {
+      throw new Error(`La firma de ${t.nombre} no es válida en tag-service`);
+    }
+  }
+  const { lecturas, reportes } = generar({ manifiesto, pronostico: serie, ahora, tecnicoDemo: p.tecnico });
+  if (lecturas.some((l) => l.timestamp > new Date(ahora.getTime() + 60_000))) {
+    throw new Error('El generador produjo una hora futura');
+  }
+
+  await borrarOperacion(deps);
+  const coleccionTrampas = bd.db.collection<Trampa>('trampas');
+  const idsTrampas = manifiesto.trampas.map((t) => t.objeto_id);
+  await coleccionTrampas.deleteMany({ lote: LOTE, _id: { $nin: idsTrampas } } as object);
+  for (const t of manifiesto.trampas) {
+    await coleccionTrampas.replaceOne(
+      { _id: t.objeto_id },
+      {
+        nombre: t.nombre,
+        tipo: 'OVITRAMPA',
+        estado: 'ACTIVO',
+        zona_id: t.zona_id,
+        ubicacion: { type: 'Point', coordinates: [t.lng, t.lat] },
+        actualizado_en: new Date(t.actualizado_en),
+        simulado: true,
+        lote: LOTE,
+      } as Omit<Trampa, '_id'>,
+      { upsert: true },
+    );
+  }
+
+  const inspecciones: Inspeccion[] = [];
+  let conFoto = 0;
+  let conCriadero = 0;
+  for (const l of lecturas) {
+    const distancia = await trampas.distancia(l.trampa.objeto_id, l.lng, l.lat);
+    if (distancia > config.geocercaMetros) throw new Error(`Lectura de ${l.trampa.nombre} fuera de la geocerca`);
+    const ids: ObjectId[] = [];
+    if (l.huevos > 0) {
+      ids.push(await subir(bd.db, 'fs', `${l.id}.jpeg`, fotos.de('inspeccion-ovitrampa', conFoto++), { inspeccion_id: l.id }));
+      if (l.huevos >= HUEVOS_CON_FOTO_DE_CRIADERO) {
+        ids.push(await subir(bd.db, 'fs', `${l.id}-2.jpeg`, fotos.de('inspeccion-criadero', conCriadero++), { inspeccion_id: l.id }));
+      }
+    }
+    inspecciones.push({
+      _id: l.id,
+      objeto_id: l.trampa.objeto_id,
+      tipo: 'OVITRAMPA',
+      zona_id: l.trampa.zona_id,
+      tecnico_id: l.tecnico_id,
+      canal: 'QR',
+      timestamp: l.timestamp,
+      gps: { type: 'Point', coordinates: [l.lng, l.lat] },
+      validacion: {
+        firma_ok: true,
+        manual: false,
+        en_geocerca: true,
+        distancia_m: Math.round(distancia * 10) / 10,
+        precision_gps_m: l.precision,
+      },
+      formulario: { estado: l.estado, huevos: l.huevos },
+      fotos: ids,
+      sincronizado: false,
+      capturada_offline: false,
+      recibido_en: l.timestamp,
+      simulado: true,
+      lote: LOTE,
+    } as Inspeccion);
+  }
+
+  const documentos: Reporte[] = [];
+  let n = 0;
+  for (const r of reportes) {
+    let foto: ObjectId | undefined;
+    if (r.conFoto) {
+      const prefijo = `reporte-${r.tipo_criadero.toLowerCase().replaceAll('_', '-')}`;
+      foto = await subir(bd.db, 'fotos_reportes', `${r.id}.jpeg`, fotos.de(prefijo, n++), { reporte_id: r.id });
+    }
+    documentos.push({
+      _id: r.id,
+      usuario_id: r.usuario_id,
+      tipo_criadero: r.tipo_criadero,
+      ubicacion: { type: 'Point', coordinates: [r.lng, r.lat] },
+      ...(foto && { foto }),
+      simulado: true,
+      creado_en: r.creado_en,
+      lote: LOTE,
+    } as Reporte);
+  }
+
+  // Antes que las inspecciones nuevas: quien las consume borra primero el lote anterior
+  await avisarBorrado(deps);
+  // En orden de fecha, como habrían llegado desde el campo
+  inspecciones.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+  await bd.db.collection<Inspeccion>('inspecciones').insertMany(inspecciones);
+  await bd.db.collection<Reporte>('reportes_ciudadanos').insertMany(documentos);
+  await bd.db.collection('auditoria').insertOne({
+    creado_en: ahora,
+    accion: 'demo.sembrado',
+    lote: LOTE,
+    detalle: { inspecciones: inspecciones.length, reportes: documentos.length },
+  });
+  await sembrarGeolab(bd.geolab, geobaseDemo(manifiesto, lecturas));
+  await quitarDerivadas(deps.redis);
+
+  return {
+    semanas: serie.map((s) => ({ semana: s.semana.id, nivel: s.nivel, casos: s.casos })),
+    trampas: manifiesto.trampas.length,
+    inspecciones: inspecciones.length,
+    reportes: documentos.length,
+    avisos: [...avisos, ...fotos.avisos],
+  };
+}
+
+export async function borrarDemo(deps: Dependencias) {
+  const { bd } = deps;
+  const borrado = await borrarOperacion(deps);
+  const { deletedCount: trampas } = await bd.db.collection('trampas').deleteMany({ lote: LOTE });
+  await avisarBorrado(deps);
+  // La geobase vuelve a ser la de Machala
+  await sembrarGeolab(bd.geolab);
+  await quitarDerivadas(deps.redis);
+  return { ...borrado, trampas };
+}
+
+export async function estadoDemo(bd: BaseDatos) {
+  const inspecciones = bd.db.collection('inspecciones');
+  const deDemo = (await bd.db.collection('trampas').distinct('_id', { lote: LOTE })) as unknown as string[];
+  return {
+    trampas: deDemo.length,
+    inspecciones: await inspecciones.countDocuments({ lote: LOTE }),
+    reportes: await bd.db.collection('reportes_ciudadanos').countDocuments({ lote: LOTE }),
+    /** Hechas a mano sobre una ovitrampa de demostración: no llevan la marca y no se borran. */
+    ajenas: await inspecciones.countDocuments({ objeto_id: { $in: deDemo }, lote: { $ne: LOTE } }),
+  };
+}
+
+/** Inspecciones, reportes, auditoría y fotos del lote. */
+async function borrarOperacion({ bd }: Dependencias) {
+  const { deletedCount: inspecciones } = await bd.db.collection('inspecciones').deleteMany({ lote: LOTE });
+  const { deletedCount: reportes } = await bd.db.collection('reportes_ciudadanos').deleteMany({ lote: LOTE });
+  await bd.db.collection('auditoria').deleteMany({ lote: LOTE });
+  let fotos = 0;
+  for (const bucketName of BUCKETS) {
+    const bucket = new GridFSBucket(bd.db, { bucketName });
+    for (const { _id } of await bucket.find({ 'metadata.lote': LOTE }).toArray()) {
+      await bucket.delete(_id);
+      fotos++;
+    }
+  }
+  return { inspecciones, reportes, fotos };
+}
+
+async function avisarBorrado({ redis }: Dependencias): Promise<void> {
+  await redis.xadd(
+    STREAM_INSPECCIONES, 'MAXLEN', '~', '10000', '*',
+    'evento', 'demo.borrado', 'lote', LOTE, 'timestamp', new Date().toISOString(),
+  );
+}
+
+async function quitarDerivadas(redis: Redis): Promise<void> {
+  for (const patron of DERIVADAS) {
+    let cursor = '0';
+    do {
+      const [siguiente, claves] = await redis.scan(cursor, 'MATCH', patron, 'COUNT', 500);
+      cursor = siguiente;
+      if (claves.length) await redis.unlink(...claves);
+    } while (cursor !== '0');
+  }
+}
+
+async function subir(db: Db, bucketName: string, nombre: string, bytes: Buffer, extra: object): Promise<ObjectId> {
+  const destino = new GridFSBucket(db, { bucketName }).openUploadStream(nombre, {
+    metadata: { ...extra, contentType: 'image/jpeg', simulado: true, lote: LOTE },
+  });
+  await pipeline(Readable.from([bytes]), destino);
+  return destino.id;
+}

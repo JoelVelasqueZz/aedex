@@ -62,21 +62,43 @@ public class Conteos {
     /** La time-series no admite índice único: quien llama comprueba antes con {@link #buscar}. */
     public void insertar(String inspeccionId, String zonaId, String objetoId, int huevos, Instant momento,
             String semana, String origen) {
-        conteos().insertOne(new Document("timestamp", Date.from(momento))
+        insertar(inspeccionId, zonaId, objetoId, huevos, momento, semana, origen, null);
+    }
+
+    /** {@code lote}: solo en los datos de demostración. */
+    public void insertar(String inspeccionId, String zonaId, String objetoId, int huevos, Instant momento,
+            String semana, String origen, String lote) {
+        Document punto = new Document("timestamp", Date.from(momento))
                 .append("meta", new Document("zona_id", zonaId).append("objeto_id", objetoId))
                 .append("inspeccion_id", inspeccionId)
                 .append("huevos", huevos)
                 .append("semana", semana)
-                .append("origen", origen));
+                .append("origen", origen);
+        if (lote != null) {
+            punto.append("lote", lote);
+        }
+        conteos().insertOne(punto);
+    }
+
+    public void borrarConteos(String lote) {
+        conteos().deleteMany(Filters.eq("lote", lote));
+    }
+
+    public void borrarZonas(String lote) {
+        zonas().deleteMany(Filters.eq("lote", lote));
     }
 
     /** Un evento que no sea más nuevo que lo guardado no pisa la zona. */
-    public void guardarZona(String id, String nombre, String parroquia, Document geom, Instant momento) {
+    public void guardarZona(String id, String nombre, String parroquia, Document geom, Instant momento, String lote) {
+        var cambios = new ArrayList<>(List.of(Updates.set("nombre", nombre), Updates.set("parroquia", parroquia),
+                Updates.set("geom", geom), Updates.set("actualizado_en", Date.from(momento))));
+        if (lote != null) {
+            cambios.add(Updates.set("lote", lote));
+        }
         try {
             zonas().updateOne(
                     Filters.and(Filters.eq("_id", id), Filters.lt("actualizado_en", Date.from(momento))),
-                    Updates.combine(Updates.set("nombre", nombre), Updates.set("parroquia", parroquia),
-                            Updates.set("geom", geom), Updates.set("actualizado_en", Date.from(momento))),
+                    Updates.combine(cambios),
                     new UpdateOptions().upsert(true));
         } catch (MongoWriteException e) {
             if (e.getError().getCode() != 11000) { // ya existe una versión igual o más nueva

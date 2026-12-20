@@ -8,18 +8,14 @@ import Redis from 'ioredis';
 import { GridFSBucket, ObjectId } from 'mongodb';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import sharp from 'sharp';
 import { CONFIG, Config } from '../config';
 import { Reporte, UUID } from '../dominio';
-import { tipoImagen } from '../inspecciones/tipo-imagen';
+import { limpiarFoto } from '../inspecciones/limpiar-foto';
 import { BaseDatos } from '../mongo/base-datos';
 import { ParticipacionService } from '../participacion/participacion.service';
 import { crearRedis } from '../redis';
 import { NuevoReporteDto } from './dto';
 import { CADUCIDAD_S, CONSUMIR, DEVOLVER, claves } from './limite';
-
-/** Unos 40 megapíxeles: una imagen mayor es casi seguro una bomba de descompresión. */
-const MAXIMO_PIXELES = 40_000_000;
 
 /** ~100 m: la ubicación exacta no se guarda en ningún sitio. */
 const redondear = (grados: number) => Math.round(grados * 1000) / 1000;
@@ -150,21 +146,11 @@ export class ReportesService implements OnApplicationShutdown {
     }
   }
 
-  /**
-   * Re-codifica a JPEG: sharp no copia EXIF (GPS incluido), XMP ni ICC, y
-   * `rotate()` aplica antes la orientación que venía en esos metadatos.
-   */
   private async limpiar(bytes: Buffer): Promise<Buffer> {
-    const noSirve = new UnsupportedMediaTypeException('La foto debe ser una imagen JPEG, PNG o WebP');
-    if (!tipoImagen(bytes)) throw noSirve;
     try {
-      return await sharp(bytes, { limitInputPixels: MAXIMO_PIXELES })
-        .rotate()
-        .flatten({ background: '#ffffff' })
-        .jpeg({ quality: 80 })
-        .toBuffer();
+      return await limpiarFoto(bytes);
     } catch {
-      throw noSirve;
+      throw new UnsupportedMediaTypeException('La foto debe ser una imagen JPEG, PNG o WebP');
     }
   }
 
