@@ -81,6 +81,11 @@ describe('Barra superior', () => {
     expect($('.menu-usuario').textContent).toContain('ana@test.ec');
   });
 
+  it('lleva siempre el pie de demo académica', async () => {
+    await crear();
+    expect($('app-pie-demo').textContent!.trim()).toBe('Demo académica · reportes e inspecciones simulados');
+  });
+
   it('Escape cierra el menú y devuelve el foco al botón', async () => {
     await crear();
     await abrirMenu();

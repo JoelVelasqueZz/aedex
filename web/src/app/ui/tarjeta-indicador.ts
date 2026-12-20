@@ -1,4 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, inject, computed, input, output } from '@angular/core';
+import { Simulado } from '../core/simulado';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { Icono } from './icono';
@@ -36,7 +37,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         }
       }
     }
-    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? ' · SIMULADO' : '' }}</p>
+    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? sufijoSimulado() : '' }}</p>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-3); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
@@ -54,6 +55,7 @@ export class TarjetaIndicador {
   readonly anterior = input<number | null>(null);
   readonly promedio = input<number | null>(null);
   readonly simulado = input(false);
+  protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   readonly reintentar = output<void>();
 
   protected readonly formato = (n: number | null) => (n === null ? '—' : numero.format(n));

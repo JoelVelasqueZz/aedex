@@ -1,6 +1,7 @@
 /** Todo lo que toca Leaflet: paneles, teselas y capas del mapa. */
 import L from 'leaflet';
 import { LIMITES_EL_ORO } from '../../core/cantones';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { Proveedor, Teselas } from '../../core/config';
 import { Clase, claseDe, formatear } from './coropleta';
 import { Umbrales, simbolo } from './simbologia';
@@ -22,15 +23,15 @@ const fecha = new Intl.DateTimeFormat('es-EC', {
 });
 
 /** Se construye con textContent: los datos del servidor nunca se interpretan como HTML. */
-export function popup({ id, properties: p }: Elemento, barrios: Map<string, string>): HTMLElement {
+export function popup({ id, properties: p }: Elemento, barrios: Map<string, string>, simulado: Simulado): HTMLElement {
   const titulo = {
-    barrios: p.nombre ?? id,
+    barrios: simulado.nombre(p.nombre ?? id),
     viviendas: `Vivienda ${id}`,
     ovitrampas: `Ovitrampa ${id}`,
     focos: `Foco ${id}`,
   }[p.capa];
   const lineas = [
-    p.barrio_id && `Barrio: ${barrios.get(p.barrio_id) ?? p.barrio_id}`,
+    p.barrio_id && `Barrio: ${simulado.nombre(barrios.get(p.barrio_id) ?? p.barrio_id)}`,
     p.capa === 'ovitrampas' && (p.focos ? `Focos: ${p.focos}, con ${p.huevos} huevos` : 'Sin focos en el periodo'),
     p.capa === 'focos' && `${p.huevos} huevos`,
     p.ovitrampa_id && `Ovitrampa: ${p.ovitrampa_id}`,
@@ -44,7 +45,8 @@ export function popup({ id, properties: p }: Elemento, barrios: Map<string, stri
   };
   poner('strong', titulo);
   for (const linea of lineas) if (linea) poner('div', linea);
-  poner('span', p.source, 'simulado');
+  // Un origen que no sea simulado se enseña siempre
+  if (simulado.visible() || p.source !== 'SIMULADO') poner('span', p.source, 'simulado');
   return caja;
 }
 
@@ -93,6 +95,7 @@ export class Dibujo {
     private readonly teselas: Teselas,
     private readonly acciones: Acciones,
     vista: Vista,
+    private readonly simulado: Simulado,
   ) {
     this.mapa = L.map(contenedor, {
       center: centro,
@@ -178,7 +181,7 @@ export class Dibujo {
     }
     for (const f of de('viviendas')) {
       L.circleMarker(posicion(f.geometry.coordinates), { pane: 'viviendas', radius: 4, className: 'vivienda' })
-        .bindPopup(() => popup(f, this.barrios))
+        .bindPopup(() => popup(f, this.barrios, this.simulado))
         .addTo(this.grupos.viviendas);
     }
     for (const capa of ['ovitrampas', 'focos'] as const) {
@@ -192,7 +195,7 @@ export class Dibujo {
           keyboard: true,
           icon: L.divIcon({ className: s.clase, iconSize: [s.tamano, s.tamano] }),
         });
-        m.bindPopup(() => popup(f, this.barrios));
+        m.bindPopup(() => popup(f, this.barrios, this.simulado));
         m.on('click', () => this.acciones.punto(f, m.getLatLng()));
         m.addTo(this.grupos[capa]);
         this.marcadores.set(f.id, m);
@@ -228,7 +231,7 @@ export class Dibujo {
       trazo?.classList.add(clase);
       // Se guarda para cuando Leaflet vuelva a crear el trazo al reaparecer la capa
       poligono.options.className = `barrio ${clase}`;
-      const nombre = (fila?.nombre ?? this.barrios.get(id) ?? id).replace(' (simulado)', '');
+      const nombre = quitarSufijoSimulado(fila?.nombre ?? this.barrios.get(id) ?? id);
       const etiqueta = document.createElement('div');
       etiqueta.appendChild(document.createElement('strong')).textContent = nombre;
       etiqueta.appendChild(document.createElement('div')).textContent = `${formatear(valor)} ${unidad}`;

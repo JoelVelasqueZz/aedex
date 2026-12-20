@@ -1,4 +1,4 @@
-import { Controller, Get, INestApplication, Module, OnApplicationShutdown } from '@nestjs/common';
+import { Controller, Get, Header, INestApplication, Module, OnApplicationShutdown } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import cors from 'cors';
@@ -18,6 +18,21 @@ class HealthController {
   }
 }
 
+/**
+ * Configuración pública de presentación que panel y app leen al arrancar. Va sin
+ * token: no debe llevar nada más que este booleano.
+ */
+@Controller('api/config')
+class ConfigPublicaController {
+  private readonly mostrarEtiquetaSimulado = cargarConfig().mostrarEtiquetaSimulado;
+
+  @Get()
+  @Header('Cache-Control', 'no-cache')
+  leer() {
+    return { mostrarEtiquetaSimulado: this.mostrarEtiquetaSimulado };
+  }
+}
+
 class CierreRedis implements OnApplicationShutdown {
   constructor(private readonly redis: Redis) {}
 
@@ -26,7 +41,7 @@ class CierreRedis implements OnApplicationShutdown {
   }
 }
 
-@Module({ controllers: [HealthController] })
+@Module({ controllers: [HealthController, ConfigPublicaController] })
 class AppModule {}
 
 export async function crearApp(): Promise<INestApplication> {

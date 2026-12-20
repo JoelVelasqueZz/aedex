@@ -13,6 +13,7 @@ import { AvisoFlotante } from '../ui/aviso';
 import { ChipSeveridad } from '../ui/chip-severidad';
 import { Icono, NombreIcono } from '../ui/icono';
 import { Logo } from '../ui/logo';
+import { PieDemo } from '../ui/pie-demo';
 
 const TEMAS: Record<Apariencia, { nombre: string; icono: NombreIcono }> = {
   sistema: { nombre: 'Sistema', icono: 'sistema' },
@@ -29,7 +30,7 @@ const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoFlotante, ChipSeveridad, Icono, Logo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, AvisoFlotante, ChipSeveridad, Icono, Logo, PieDemo],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   host: { '(document:click)': 'clicFuera($event)' },

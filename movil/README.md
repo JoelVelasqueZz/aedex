@@ -63,6 +63,10 @@ $env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
 
 Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
 
+### Etiqueta «SIMULADO»
+
+La app lee `GET /api/config` del gateway al arrancar (puerto 8080; es su **única** llamada al gateway en el modo por defecto) y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
+
 ## Mapa, historial y búsqueda
 
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
@@ -139,7 +143,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 ### Instalarlo y conectarlo con el backend
 
-Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona), `localhost:8086` (situación del dengue en Prevención) y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona), `localhost:8086` (situación del dengue en Prevención), `localhost:8080` (solo la configuración de la etiqueta «SIMULADO») y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -165,6 +169,10 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 ```powershell
 & $adb reverse tcp:8086 tcp:8086
+```
+
+```powershell
+& $adb reverse tcp:8080 tcp:8080
 ```
 
 `adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Enviar → Sincronizar ahora».

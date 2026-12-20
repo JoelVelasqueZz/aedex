@@ -6,6 +6,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline } from 'ionicons/icons';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
@@ -15,7 +16,7 @@ import { Visitas } from '../core/visitas';
 @Component({
   selector: 'app-pendientes',
   imports: [
-    DatePipe, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
+    DatePipe, EtiquetaSimulado, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
   ],
   styles: `
     ul { display: grid; gap: var(--espacio-4); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
@@ -105,7 +106,7 @@ import { Visitas } from '../core/visitas';
                   <h2>{{ e.nombre }}</h2>
                   <p>
                     <span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviada</span>
-                    @if (demo.datos()) { <span class="vt-chip vt-chip--medio">SIMULADO</span> }
+                    @if (demo.datos()) { <app-etiqueta-simulado [icono]="false" /> }
                   </p>
                   <p class="vt-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
                 </li>

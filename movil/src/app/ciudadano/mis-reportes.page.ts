@@ -7,6 +7,7 @@ import { alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { ApiReportes } from './api-reportes';
@@ -14,7 +15,7 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
 
 @Component({
   selector: 'app-mis-reportes',
-  imports: [Aviso, DatePipe, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
   styles: `
     h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
     .vt-tarjeta { margin-bottom: var(--espacio-2); }
@@ -82,7 +83,7 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
               <div class="marcas">
                 <span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviado</span>
                 @if (r.simulado) {
-                  <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />SIMULADO</span>
+                  <app-etiqueta-simulado />
                 }
               </div>
               <div class="acciones">

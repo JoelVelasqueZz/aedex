@@ -17,6 +17,9 @@ La ruta no se reescribe.
 | `/api/ml` | ml-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/epi` | epi-service (SUPERVISOR o ADMIN) |
 | `/health` | el propio gateway (sin token) |
+| `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
+
+`/api/config` es de presentación, lleva `Cache-Control: no-cache` y cuenta para el límite general. No debe crecer con nada más sensible. Ver [DISENO.md](../../docs/DISENO.md#etiqueta-simulado).
 
 ## Qué hace con cada petición
 
@@ -57,6 +60,7 @@ docker compose start redis
 | `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
 | `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
 | `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
+| `MOSTRAR_ETIQUETA_SIMULADO` | `true` (solo `false` oculta la etiqueta «SIMULADO»; en el sitio público, siempre `true`) |
 
 ## Limitaciones
 

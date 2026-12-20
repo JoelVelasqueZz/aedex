@@ -1,4 +1,5 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { Simulado } from '../core/simulado';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { EstadoVacio } from './estado-vacio';
@@ -67,7 +68,7 @@ let siguiente = 0;
         }
       }
     }
-    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? ' · SIMULADO' : '' }}</p>
+    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? sufijoSimulado() : '' }}</p>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
@@ -88,6 +89,7 @@ export class TarjetaGrafico {
   readonly fuente = input.required<string>();
   readonly estado = input<EstadoDatos>('ok');
   readonly simulado = input(false);
+  protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   /** Lo que dice el gráfico, en una frase. */
   readonly descripcion = input('');
   /** Aclaración bajo el dibujo. */

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Simulado } from '../../core/simulado';
 import { Pronostico } from './pronostico';
 import { columnas, numeroSemana } from './vista/linea';
 
@@ -49,6 +50,14 @@ describe('Pronóstico', () => {
     const el = await abrir(respuesta({ disponible: false, motivo: 'Hueco de 12 semanas en el último año', pronostico: [], estimaciones: [] }));
     expect(el.textContent).toContain('Datos insuficientes: Hueco de 12 semanas en el último año');
     expect(el.querySelector('app-chip-riesgo')).toBeNull();
+  });
+
+  it.each([true, false])('con el interruptor en %s, los datos reales no llevan etiqueta y muestran la fuente', async (mostrar) => {
+    const el = await abrir(respuesta());
+    TestBed.inject(Simulado).usar(mostrar);
+    await new Promise((r) => setTimeout(r));
+    expect(el.textContent).not.toContain('SIMULADO');
+    expect(el.textContent).toContain('Fuente: MSP');
   });
 
   it('alinea las columnas semana a semana, sin saltos', () => {

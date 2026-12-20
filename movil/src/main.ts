@@ -13,6 +13,7 @@ import { Demo } from './app/core/demo/demo';
 import { demoInterceptor } from './app/core/demo/demo.interceptor';
 import { sesionInterceptor } from './app/core/interceptor';
 import { Sesion } from './app/core/sesion';
+import { Simulado } from './app/core/simulado';
 import { Tema } from './app/core/tema';
 import { CANALES_LECTURA, CanalNfc, CanalQr } from './app/etiquetas/canales';
 
@@ -33,6 +34,7 @@ bootstrapApplication(AppComponent, {
     provideAppInitializer(() => inject(Ajustes).cargar()),
     provideAppInitializer(() => void inject(Tema)),
     provideAppInitializer(() => inject(Demo).cargar()),
+    provideAppInitializer(() => inject(Simulado).cargar()),
     provideAppInitializer(() => inject(Sesion).cargar()),
   ],
 });

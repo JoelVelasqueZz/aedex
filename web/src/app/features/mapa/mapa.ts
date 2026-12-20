@@ -15,6 +15,7 @@ import { TarjetaPlegable } from '../../ui/tarjeta-plegable';
 import { METRICAS, clases, formatear } from './coropleta';
 import { csvViviendas, descargar } from './csv';
 import { Dibujo, ZOOM_VIVIENDAS } from './dibujo';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { FichaBarrio } from './ficha-barrio';
 import { Etiqueta, Filtros, SIN_FILTROS, etiquetas, parametros, validar } from './filtros';
 import { GeolabApi, RADIO_M } from './geolab-api';
@@ -84,6 +85,7 @@ export class Mapa {
   protected readonly n = formatear;
 
   protected readonly canton = inject(Canton).actual;
+  protected readonly simulado = inject(Simulado);
   protected readonly geobase = signal<Geobase | null>(null);
   protected readonly densidad = signal<Densidad[]>([]);
   protected readonly umbrales = signal<Umbrales | null>(null);
@@ -120,14 +122,20 @@ export class Mapa {
   private readonly enfoque = puntoDeEnfoque(inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap);
 
   private readonly nombres = computed(() => new Map(this.densidad().map((d) => [d.barrio_id, d.nombre])));
-  protected readonly listaBarrios = computed(() => [...this.densidad()].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+  /** Los que se ven. El CSV y los datos conservan `nombres`. */
+  private readonly nombresVisibles = computed(() => new Map([...this.nombres()].map(([id, n]) => [id, this.simulado.nombre(n)])));
+  protected readonly listaBarrios = computed(() =>
+    this.densidad()
+      .map((d) => ({ ...d, nombre: this.simulado.nombre(d.nombre) }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+  );
   protected readonly focos = computed(() => this.deCapa('focos'));
   protected readonly ovitrampas = computed(() => this.deCapa('ovitrampas'));
   private readonly viviendas = computed(() => this.deCapa('viviendas'));
   protected readonly ficha = computed(() => this.densidad().find((d) => d.barrio_id === this.elegido()) ?? null);
   protected readonly activo = computed(() => this.canton().conDatos);
   protected readonly escala = computed(() => clases(this.densidad().map((d) => d[this.metrica().id]), this.metrica()));
-  protected readonly etiquetas = computed(() => etiquetas(this.filtros(), this.nombres()));
+  protected readonly etiquetas = computed(() => etiquetas(this.filtros(), this.nombresVisibles()));
   protected readonly nadaCumple = computed(
     () => this.etiquetas().length > 0 && !this.focos().length && !this.ovitrampas().length,
   );
@@ -142,7 +150,7 @@ export class Mapa {
     return partes.filter(Boolean).join(' · ') || 'Sin capas de puntos';
   });
   protected readonly acercarParaViviendas = computed(() => this.visibles().viviendas && this.zoom() < ZOOM_VIVIENDAS);
-  protected readonly filtroBarrio = computed(() => this.nombres().get(this.filtros().barrio) ?? 'Todos');
+  protected readonly filtroBarrio = computed(() => this.nombresVisibles().get(this.filtros().barrio) ?? 'Todos');
   protected readonly filtroHuevos = computed(
     () => this.etiquetas().find((e) => e.claves.includes('huevosMin'))?.texto.replace('Huevos: ', '') ?? 'Cualquiera',
   );
@@ -243,6 +251,7 @@ export class Mapa {
         posicion: (p) => this.cursor.set({ lat: p.lat, lng: p.lng }),
         escala: (m, pixeles) => this.regla.set({ texto: m >= 1000 ? `${m / 1000} km` : `${m} m`, pixeles }),
       },
+      this.simulado,
     );
     // El hueco cambia al aparecer avisos o al girar el móvil; Leaflet no se entera solo
     if (typeof ResizeObserver !== 'undefined') {
@@ -344,7 +353,7 @@ export class Mapa {
     const q = texto.trim().toLowerCase();
     if (!q) return;
     const barrio =
-      this.densidad().find((d) => d.nombre.toLowerCase() === q || d.barrio_id === q) ??
+      this.densidad().find((d) => [d.nombre, quitarSufijoSimulado(d.nombre)].some((n) => n.toLowerCase() === q) || d.barrio_id === q) ??
       this.densidad().find((d) => d.nombre.toLowerCase().includes(q));
     if (barrio) {
       this.elegido.set(barrio.barrio_id);

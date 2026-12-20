@@ -29,10 +29,30 @@ Las tarjetas comparten relleno (24 px) y sus etiquetas caben en una línea, para
 - Radios de 12 y 16 px (y círculos). Sombras mínimas.
 - Sin degradados (la coropleta usa cuatro tonos planos), sin emoji.
 - Cifras tabulares y español natural.
-- Lo simulado se rotula «SIMULADO»: una vez por pantalla como chip y, en el Resumen, además en la fuente de cada cifra.
+- Lo simulado se rotula «SIMULADO»: una vez por pantalla como chip y, en el Resumen, además en la fuente de cada cifra. El rótulo se puede ocultar (ver «Etiqueta «SIMULADO»»); el pie «Demo académica» no.
 - Los avisos sobre el mapa nunca se solapan con paneles, ficha ni riel.
 - Una aclaración no es una alerta: va en tarjeta con borde fino e icono de información, sin color de severidad.
 - La severidad crítica lleva un octágono de 14 px con un signo de exclamación calado; las demás, formas de 11 px.
+
+## Etiqueta «SIMULADO»
+
+**`MOSTRAR_ETIQUETA_SIMULADO`** en `.env` (marcador en `.env.example`). Por defecto `true`; solo el texto `false` la apaga.
+
+**En el sitio público va siempre en `true`. `false` se usa únicamente en el computador local, durante la defensa.** Al terminar, volver a `true`.
+
+Aplicar el cambio (no hace falta reconstruir imágenes; `restart` no vuelve a leer `.env`) y recargar el panel o reabrir la app:
+
+```powershell
+docker compose up -d api-gateway
+```
+
+Cómo llega: el gateway la publica en `GET /api/config` (sin token, solo ese booleano). La leen `web/src/app/core/simulado.ts` y `movil/src/app/core/simulado.ts`, los únicos que deciden. El panel muestra la etiqueta si no puede leerla. La app usa lo último que leyó y, si nunca pudo, la muestra.
+
+Con `false`:
+
+- Desaparecen el chip y el «· SIMULADO» de tarjetas, listas, popups y ficha, y el « (simulado)» de los nombres de barrio en el mapa. En la app, el rótulo del modo demostración pasa a «Datos de demostración».
+- Siguen igual el pie «Demo académica · reportes e inspecciones simulados», los CSV («DATOS SIMULADOS»), las frases que explican la geobase simulada, la base de datos y las API (el `origen` de epi-service no cambia).
+- Los datos reales (MSP, clima, ONI y pronóstico) no llevan etiqueta con ningún valor y muestran su fuente y fecha.
 
 ## Contraste
 

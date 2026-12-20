@@ -3,7 +3,7 @@
 <div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13"></div>
 
 <div class="arriba">
-  @if (activo() && geobase(); as g) {
+  @if (activo() && simulado.visible() && geobase(); as g) {
     <p class="chip-simulado" [title]="g.aviso"><strong>SIMULADO</strong></p>
   }
   @if (!activo()) {
@@ -156,7 +156,9 @@
         @if (modo() === 'radio') {
           @if (radio(); as r) {
             <h2>Foco {{ r.foco.id }}: {{ r.total }} viviendas a {{ distancia(r.radio_m) }}</h2>
-            <p class="simulado">SIMULADO</p>
+            @if (simulado.visible()) {
+              <p class="simulado">SIMULADO</p>
+            }
             @if (r.total) {
               <button type="button" (click)="exportar(r)">Exportar CSV</button>
               <ul class="lista">
@@ -186,7 +188,9 @@
           </select>
           <button type="button" (click)="desdeElCentro()">Usar el centro del mapa</button>
           @if (cercanas(); as lista) {
-            <p class="simulado">SIMULADO</p>
+            @if (simulado.visible()) {
+              <p class="simulado">SIMULADO</p>
+            }
             <ol class="lista">
               @for (o of lista; track o.id) {
                 <li><span>{{ o.id }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
@@ -218,7 +222,9 @@
   </div>
 
   <div class="contenido acerca" [hidden]="panel() !== 'info'">
-    <p class="simulado">SIMULADO</p>
+    @if (simulado.visible()) {
+      <p class="simulado">SIMULADO</p>
+    }
     <p>Geobase de demostración de Machala: barrios aproximados dibujados a mano y puntos generados. No son datos reales.</p>
     @if (geobase(); as g) {
       <p>{{ g.aviso }}</p>

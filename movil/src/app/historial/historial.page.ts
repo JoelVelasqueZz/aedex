@@ -7,6 +7,7 @@ import { addIcons } from 'ionicons';
 import { searchOutline, warning } from 'ionicons/icons';
 import { Demo } from '../core/demo/demo';
 import { Aviso } from '../componentes/aviso';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
@@ -17,7 +18,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 @Component({
   selector: 'app-historial',
   imports: [
-    Aviso, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
+    Aviso, EtiquetaSimulado, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
   ],
   styles: `
     h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); }
@@ -74,7 +75,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
               <p class="vt-suave">{{ i.timestamp | date: 'dd/MM/yyyy HH:mm' }}</p>
               <p>{{ i.detalle }}</p>
               @if (demo.datos()) {
-                <p><span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />SIMULADO</span></p>
+                <p><app-etiqueta-simulado /></p>
               }
             </li>
           } @empty {

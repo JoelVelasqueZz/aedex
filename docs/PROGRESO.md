@@ -276,3 +276,14 @@ inspecciones de demostración (suman lo mismo que `inspection_db`), caché e inv
 Limitaciones: ms3 no corrige ni anula inspecciones, así que se conserva la primera lectura (si algún
 día lo permite, hará falta un evento de reemplazo por `inspeccion_id`); una sola instancia; solo se
 reconstruye lo que siga en los streams. No hay pantalla en el panel. Faltan las capturas de Compass.
+
+## Interruptor de la etiqueta «SIMULADO» (19/12/2026)
+
+`MOSTRAR_ETIQUETA_SIMULADO` (por defecto `true`) la oculta en panel y app sin reconstruir imágenes; el
+gateway la publica en `GET /api/config`. Queda siempre el pie «Demo académica». Detalle en
+[DISENO.md](DISENO.md#etiqueta-simulado).
+
+Comprobado: pruebas de gateway, panel, app y ms5 (sin cambios), y el stack local con `true` y
+`false`. Capturas en `docs/evidencias/interruptor-simulado/` (sin subir a git).
+
+No probado: Android (el APK no se ha compilado).

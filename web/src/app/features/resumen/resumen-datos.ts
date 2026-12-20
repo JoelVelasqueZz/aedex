@@ -1,5 +1,6 @@
 /** Agregados para los gráficos del Resumen. */
 import { semanaEpi } from '../../core/semana';
+import { quitarSufijoSimulado } from '../../core/simulado';
 import { Densidad } from '../mapa/tipos';
 
 const SEMANA_MS = 7 * 86_400_000;
@@ -31,7 +32,7 @@ export function agruparSemanas(focos: { fecha: Date; huevos: number }[], ultima:
 export function topBarrios(lista: Densidad[], n: number) {
   return lista
     .filter((b) => b.focos > 0)
-    .map((b) => ({ nombre: b.nombre.replace(' (simulado)', ''), valor: b.focos }))
+    .map((b) => ({ nombre: quitarSufijoSimulado(b.nombre), valor: b.focos }))
     .sort((a, b) => b.valor - a.valor || a.nombre.localeCompare(b.nombre))
     .slice(0, n);
 }

@@ -22,4 +22,6 @@ module.exports = gateway
       '/api/trampas': servicio(8083),
       '/api/zonas': servicio(8082),
       '/api/datos': servicio(8086),
+      // Gateway, solo para la configuración de presentación
+      '/api/config': servicio(8080),
     };
