@@ -303,3 +303,17 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 - El panel abre en «El Oro (provincia)» y filtra por cantón; la participación sigue siendo provincial.
 - Las fotos de inspección se guardan ahora sin EXIF. Las anteriores no se reescriben.
 - La app no cambia de código.
+
+## Estado de la Fase 5 (20/12/2026)
+
+**Hecho:** datos reales (`datos-service`), pronóstico (`ml-service`), indicadores (`epi-service`), rutas en el gateway, «Pronóstico» en el panel y tarjeta en la app, ranking, cobertura y participación en Redis, datos de demostración de 12 semanas y el cierre por inactividad del panel (tarea A1, IamCris0).
+
+**Suites del 20/12/2026, todas en verde:** auth 5, gateway 63, ms2 19, ms3 167, ms4 51, ms5 22, `datos-service` (`go vet` y `go test`), `ml-service` 12, panel 290 (Angular) y 19 (node) con `ng build`, app 210 (Vitest) y 20 (node) con `ng build`.
+
+**Pendiente:**
+
+- Capturas propias para la entrega (Compass y Redis).
+- Ingesta programada de los datos reales (hoy se lanza a mano).
+- Pruebas con un teléfono real: el APK no se ha compilado.
+- **Antes de enero:** actualizar los datos reales y reentrenar; el pronóstico termina en la semana 52 de 2026.
+- Las dos mejoras del cierre por inactividad del [BACKLOG](BACKLOG.md).

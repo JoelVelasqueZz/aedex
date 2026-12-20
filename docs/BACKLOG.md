@@ -7,6 +7,8 @@
 
 - [ ] **Prioridad alta:** línea de tiempo semanal con histograma en el mapa.
 - [ ] Paleta de comandos (Ctrl K).
+- [ ] Cierre por inactividad: que mover el ratón cuente como actividad, con límite de frecuencia, para que la sesión no se cierre mientras se proyectan las Alertas.
+- [ ] Cierre por inactividad: al hacer clic en el fondo del diálogo el foco sale de él; corregirlo para que Escape y Tab sigan funcionando.
 - [ ] Fase 4c: cambiar contraseña y ver las sesiones activas desde Ajustes (requiere auth-service).
 
 ## Fase 4c (requiere backend)
@@ -29,7 +31,7 @@ Lo que Ajustes, Alertas e Inspecciones no pueden hacer solo con el panel:
 4. Módulo ciudadano
 5. Cambiar contraseña
 6. Bloqueo con huella o PIN
-7. Cerrar por inactividad
+7. ~~Cerrar por inactividad~~ Hecho en el panel (A1, IamCris0; PR 1)
 8. Eliminar cuenta
 9. Idioma
 10. Sesiones activas
