@@ -83,3 +83,15 @@
   <router-outlet />
 </main>
 <app-pie-demo />
+@if (sesion.porInactividad()) {
+  <div class="velo">
+    <div #dialogoInactividad class="dialogo-inactividad" role="dialog" aria-modal="true" aria-labelledby="inactividad-titulo" aria-describedby="inactividad-texto" (keydown)="atraparFoco($event)" (keydown.escape)="sesion.seguir()">
+      <h2 id="inactividad-titulo">¿Sigues ahí?</h2>
+      <p id="inactividad-texto">Por inactividad, la sesión se cerrará en menos de un minuto.</p>
+      <div class="acciones">
+        <button type="button" class="plano" (click)="sesion.expirar()">Cerrar sesión</button>
+        <button type="button" (click)="sesion.seguir()">Seguir conectado</button>
+      </div>
+    </div>
+  </div>
+}

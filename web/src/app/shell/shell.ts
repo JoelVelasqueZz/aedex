@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
@@ -46,6 +46,8 @@ export class Shell {
   private readonly zonaCanton = viewChild.required<ElementRef<HTMLElement>>('zonaCanton');
   private readonly botonCanton = viewChild.required<ElementRef<HTMLButtonElement>>('botonCanton');
 
+  private readonly dialogoInactividad = viewChild<ElementRef<HTMLElement>>('dialogoInactividad');
+
   protected readonly plegado = signal(false);
   protected readonly menu = signal(false);
   protected readonly menuCanton = signal(false);
@@ -60,6 +62,17 @@ export class Shell {
   protected readonly inicial = computed(() => this.sesion.usuario()?.email.charAt(0).toUpperCase() || '?');
 
   constructor() {
+    let previo: Element | null = null;
+    effect(() => {
+      const dialogo = this.dialogoInactividad();
+      if (dialogo) {
+        previo = document.activeElement;
+        dialogo.nativeElement.querySelector<HTMLElement>('button:last-of-type')?.focus();
+      } else {
+        (previo as HTMLElement | null)?.focus?.();
+        previo = null;
+      }
+    });
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => {
@@ -113,6 +126,23 @@ export class Shell {
     const fuera = (zona: ElementRef<HTMLElement>) => !zona.nativeElement.contains(e.target as Node);
     if (this.menu() && fuera(this.zonaUsuario())) this.menu.set(false);
     if (this.menuCanton() && fuera(this.zonaCanton())) this.menuCanton.set(false);
+  }
+
+  /** Mantiene el foco dentro del diálogo de inactividad. */
+  protected atraparFoco(e: Event): void {
+    const k = e as KeyboardEvent;
+    if (k.key !== 'Tab') return;
+    const botones = Array.from(this.dialogoInactividad()?.nativeElement.querySelectorAll<HTMLElement>('button') ?? []);
+    if (!botones.length) return;
+    const primero = botones[0];
+    const ultimo = botones[botones.length - 1];
+    if (k.shiftKey && document.activeElement === primero) {
+      k.preventDefault();
+      ultimo.focus();
+    } else if (!k.shiftKey && document.activeElement === ultimo) {
+      k.preventDefault();
+      primero.focus();
+    }
   }
 
   protected salir(): void {

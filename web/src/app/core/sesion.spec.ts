@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { token } from '../testing/pruebas';
-import { Sesion, decodificarToken } from './sesion';
+import { AVISO_INACTIVIDAD_MS, INACTIVIDAD_MS, Sesion, decodificarToken } from './sesion';
 
 const ahora = () => Math.floor(Date.now() / 1000);
 
@@ -75,5 +75,66 @@ describe('Sesion', () => {
     await vi.advanceTimersByTimeAsync(400_000);
     expect(ir).not.toHaveBeenCalled();
     expect(sesion.porVencer()).toBe(false);
+  });
+
+  describe('inactividad', () => {
+    const largo = () => token({ exp: ahora() + 24 * 3600 });
+    const preparar = () => {
+      vi.useFakeTimers();
+      const router = TestBed.inject(Router);
+      const ir = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      vi.spyOn(router, 'url', 'get').mockReturnValue('/alertas');
+      sesion.usar(largo());
+      return ir;
+    };
+
+    it('avisa un minuto antes y cierra al cumplirse el tiempo, recordando la pantalla', async () => {
+      const ir = preparar();
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS - 1);
+      expect(sesion.porInactividad()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sesion.porInactividad()).toBe(true);
+      expect(sesion.usuario()).not.toBeNull();
+
+      await vi.advanceTimersByTimeAsync(AVISO_INACTIVIDAD_MS);
+      expect(sesion.usuario()).toBeNull();
+      expect(sesion.porInactividad()).toBe(false);
+      expect(ir).toHaveBeenCalledWith(['/login'], { queryParams: { volver: '/alertas' } });
+    });
+
+    it('la actividad reinicia la cuenta', async () => {
+      preparar();
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS - 1000);
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS - 1);
+      expect(sesion.porInactividad()).toBe(false);
+      expect(sesion.usuario()).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sesion.porInactividad()).toBe(true);
+    });
+
+    it('con el aviso a la vista, la actividad no lo descarta; seguir() sí y reinicia', async () => {
+      preparar();
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS);
+      expect(sesion.porInactividad()).toBe(true);
+      document.dispatchEvent(new Event('pointerdown'));
+      expect(sesion.porInactividad()).toBe(true);
+
+      sesion.seguir();
+      expect(sesion.porInactividad()).toBe(false);
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - 1);
+      expect(sesion.usuario()).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sesion.usuario()).toBeNull();
+    });
+
+    it('cerrar la sesión deja de vigilar', async () => {
+      const ir = preparar();
+      sesion.usar(null);
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(2 * INACTIVIDAD_MS);
+      expect(ir).not.toHaveBeenCalled();
+      expect(sesion.porInactividad()).toBe(false);
+    });
   });
 });
