@@ -276,6 +276,31 @@ services:
       retries: 12
       start_period: 20s
 
+  # Indicadores de ovitrampas por zona y semana. La base vectortrack_epi es solo de este servicio
+  epi-service:
+    build: ./servicios/ms5-epi
+    container_name: epi-service
+    restart: unless-stopped
+    environment:
+      EPI_MONGO_URI: ${EPI_MONGO_URI:-mongodb://mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0}
+      EPI_DB_NAME: ${EPI_DB_NAME:-vectortrack_epi}
+      EPI_CACHE_TTL_S: ${EPI_CACHE_TTL_S:-300}
+      EPI_DATOS_SIMULADOS: ${EPI_DATOS_SIMULADOS:-true}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en .env}
+    ports: ["127.0.0.1:8085:8080"]
+    depends_on:
+      mongo-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   # Puerta de entrada. No depende de que los servicios estén sanos: si uno cae, responde 503.
   api-gateway:
     build: ./servicios/ms0-gateway
@@ -293,6 +318,7 @@ services:
       NOTIFICATION_SERVICE_URL: http://notification-service:3000
       DATOS_SERVICE_URL: http://datos-service:3000
       ML_SERVICE_URL: http://ml-service:3000
+      EPI_SERVICE_URL: http://epi-service:8080
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       RATE_LIMIT_POR_MIN: ${RATE_LIMIT_POR_MIN:-300}
       RATE_LIMIT_LOGIN_POR_MIN: ${RATE_LIMIT_LOGIN_POR_MIN:-10}
