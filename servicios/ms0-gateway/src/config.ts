@@ -9,7 +9,7 @@ export interface Config {
   limiteLoginPorMin: number;
   maxBodyBytes: number;
   timeoutMs: number;
-  servicios: { auth: string; tag: string; inspection: string; notification: string; datos: string; ml: string };
+  servicios: { auth: string; tag: string; inspection: string; notification: string; datos: string; ml: string; epi: string };
 }
 
 const ORIGENES =
@@ -47,6 +47,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
       notification: url('NOTIFICATION_SERVICE_URL', 'http://localhost:8084'),
       datos: url('DATOS_SERVICE_URL', 'http://localhost:8086'),
       ml: url('ML_SERVICE_URL', 'http://localhost:8087'),
+      epi: url('EPI_SERVICE_URL', 'http://localhost:8085'),
     },
   };
 }

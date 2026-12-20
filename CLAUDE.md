@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AEDEX (antes «VectorTrack El Oro»; los nombres técnicos conservan `vectortrack`). Lema: «Vigilancia del dengue en El Oro».
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, `servicios/ms6-datos` (Fase 5: datos reales, en Go), el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). El pronóstico es `servicios/ms7-ml` (`ml-service`, Python). `epi-service` no existe todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, `servicios/ms6-datos` (Fase 5: datos reales, en Go), el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). El pronóstico es `servicios/ms7-ml` (`ml-service`, Python). Los indicadores de ovitrampas son `servicios/ms5-epi` (`epi-service`, Java); ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
@@ -27,6 +27,7 @@ docker run --rm -v "${PWD}/servicios/ms1-auth:/app" -v vectortrack-m2:/root/.m2 
 docker run --rm -v "${PWD}/servicios/ms2-etiquetas:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # pruebas de inspection-service (igual que tag-service, con su propio volumen de node_modules)
 docker run --rm -v "${PWD}/servicios/ms3-inspecciones:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+# pruebas de epi-service: el comando de auth-service con servicios/ms5-epi
 # pruebas de datos-service (Go); una sola: añadir -run Nombre ./internal/<paquete>
 docker run --rm -v "${PWD}/servicios/ms6-datos:/app" -v vectortrack-go-mod:/go/pkg/mod -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app golang:1.26-alpine sh -c "go vet ./... && go test ./..."
 # pruebas de ml-service (Python)
@@ -51,7 +52,7 @@ docker compose exec inspection-service node dist/geolab/sembrar.js
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 ```
 
-Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, epi 8085, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
 
 Para probar un arranque desde cero sin tocar los volúmenes reales: usar otro proyecto (`docker compose -p vt-test ...` y luego `down -v`) con un override que quite `container_name` y `ports` (`!reset`), porque los nombres y puertos fijos chocan con el stack real.
 

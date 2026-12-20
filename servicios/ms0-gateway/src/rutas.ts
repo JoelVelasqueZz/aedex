@@ -27,6 +27,7 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/datos/situacion/ciudadano', servicio: 'datos', exacta: true },
   { prefijo: '/api/datos', servicio: 'datos', roles: ANALISIS, escritura: ['ADMIN'] },
   { prefijo: '/api/ml', servicio: 'ml', roles: ANALISIS, escritura: ['ADMIN'] },
+  { prefijo: '/api/epi', servicio: 'epi', roles: ANALISIS, escritura: ['ADMIN'] },
 ];
 
 /** Conexión permanente: sin tiempo de espera. */

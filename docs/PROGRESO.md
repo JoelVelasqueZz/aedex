@@ -262,3 +262,17 @@ No probado: el panel y la app entrando con una cuenta real contra el stack; la t
 ## Ajustes del ciudadano (18/12/2026)
 
 «Enviar reporte» espera al tipo de criadero y a la ubicación y dice qué falta; «Mis reportes» vacío ofrece «Hacer mi primer reporte»; los fallos de ubicación al reportar se muestran en tono neutro. Capturas en `docs/capturas/ajustes-ciudadano/`.
+
+## Fase 5, Hito 3: indicadores de ovitrampas (ms5-epi, 19/12/2026)
+
+`epi-service` consume `inspection.created` y `zona.updated`, guarda `conteos_huevos` (time-series) y
+sirve `GET /api/epi/indicadores` (IPO, IDH y huevos por zona y semana) con caché en Redis. Cada fila
+lleva su `origen`. Detalle en su [README](../servicios/ms5-epi/README.md) y
+[evidencias](evidencias/fase5-epi.md).
+
+Comprobado: 12 pruebas JUnit con MongoDB 8 y Redis 7, pruebas del gateway, y en el stack real dos
+inspecciones de demostración (suman lo mismo que `inspection_db`), caché e invalidación.
+
+Limitaciones: ms3 no corrige ni anula inspecciones, así que se conserva la primera lectura (si algún
+día lo permite, hará falta un evento de reemplazo por `inspeccion_id`); una sola instancia; solo se
+reconstruye lo que siga en los streams. No hay pantalla en el panel. Faltan las capturas de Compass.

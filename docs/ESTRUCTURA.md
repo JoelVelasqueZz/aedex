@@ -26,7 +26,7 @@ Esta sección **reemplaza** lo que más abajo se decía sobre no renombrar carpe
 | `servicios/ms2-etiquetas` | `tag-service` | hecho |
 | `servicios/ms3-inspecciones` | `inspection-service` | hecho |
 | `servicios/ms4-notificaciones` | `notification-service` | hecho |
-| `servicios/ms5-epi` | `epi-service` | reservado, no existe todavía |
+| `servicios/ms5-epi` | `epi-service` | hecho (Java, como ms1-auth) |
 | `servicios/ms6-datos` | `datos-service` | hecho (Go: `cmd/`, `internal/<paquete>/`, `config/`, `datos/`, `extraccion/`) |
 | `servicios/ms7-ml` | `ml-service` | pronóstico (Python / FastAPI) |
 

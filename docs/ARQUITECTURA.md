@@ -137,7 +137,7 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | inspecciones | Normal | Un documento por visita. El formulario va **embebido** (se lee siempre junto) y el objeto se **referencia** por UUID. |
 | trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
-| conteos_huevos | Time-series | Un punto por inspección de ovitrampa: huevos, trampa y zona como metadatos. |
+| conteos_huevos | Time-series | Un punto por inspección de ovitrampa: trampa y zona como metadatos; huevos, `inspeccion_id`, semana epidemiológica y `origen` (`SIMULADO` o `CAMPO`) como medidas. Sin técnico. No admite índice único ni se corrige: se conserva la primera lectura de cada inspección. |
 | casos_semanales, clima_semanal | Normal, índice único compuesto | En datos-service. No son time-series porque la ingesta repite las mismas semanas y necesita upsert por (provincia, año, semana, fuente). |
 | enos_mensual, fuentes, ingestas | Normal | Índice ONI de NOAA; licencia y cita de cada fuente; bitácora de cada ingesta con su checksum. |
 | predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
@@ -202,16 +202,19 @@ db.trampas.find({ ubicacion: { $near: {
   $geometry: { type: "Point", coordinates: [-79.9554, -3.2581] },
   $maxDistance: 30 } } })
 
-// Indicadores semanales por zona (epi-service; conteos_huevos solo tiene ovitrampas)
+// Indicadores por zona y semana epidemiológica (domingo a sábado, hora de Ecuador).
+// Primero una fila por ovitrampa, para que dos visitas no cuenten dos ovitrampas
 db.conteos_huevos.aggregate([
-  { $match: { timestamp: { $gte: ISODate("2026-12-07"), $lt: ISODate("2026-12-14") } } },
-  { $group: { _id: "$meta.zona_id",
-              visitadas: { $sum: 1 },
+  { $match: { "meta.zona_id": { $in: ["z-demo"] },
+              timestamp: { $gte: ISODate("2026-12-13T05:00:00Z"), $lt: ISODate("2026-12-20T05:00:00Z") } } },
+  { $group: { _id: { zona: "$meta.zona_id", semana: "$semana", objeto: "$meta.objeto_id" },
+              huevos: { $sum: "$huevos" } } },
+  { $group: { _id: { zona: "$_id.zona", semana: "$_id.semana" },
+              leidas:    { $sum: 1 },
               positivas: { $sum: { $cond: [{ $gt: ["$huevos", 0] }, 1, 0] } },
               huevos:    { $sum: "$huevos" } } },
-  { $lookup: { from: "zonas", localField: "_id", foreignField: "_id", as: "zona" } },
-  { $sort: { huevos: -1 } }
-])
+  { $lookup: { from: "zonas", localField: "_id.zona", foreignField: "_id", as: "zona" } }
+], { hint: "zona_fecha" })
 
 // Actualizar sin reemplazar el documento
 db.inspecciones.updateOne({ _id: id },
@@ -252,6 +255,7 @@ db.createCollection("conteos_huevos", { timeseries: {
 | `eventos:tags` | Stream + consumer groups | `tag.registered`, publicado por tag-service y consumido por inspection-service. |
 | `eventos:tags:dlq` | Stream | Eventos de `eventos:tags` que inspection-service no pudo procesar tras 5 entregas (antes se reclaman con `XAUTOCLAIM`). |
 | `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
+| `eventos:inspecciones:dlq:epi`, `eventos:zonas:dlq` | Stream | Eventos que epi-service no pudo procesar tras 5 entregas. |
 | `eventos:datos` | Stream + consumer groups | `datos.updated` (fuente, provincias, periodo), publicado por datos-service al terminar una ingesta con cambios; lo consume ml-service para reentrenar. |
 | `eventos:pronosticos` | Stream | `forecast.updated` (versión del modelo, periodo), publicado por ml-service al activar un modelo. |
 | `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |

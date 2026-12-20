@@ -18,7 +18,7 @@ beforeAll(async () => {
   }
   const puertoRedis = puertoHost();
   redis = await levantarRedis(puertoRedis);
-  for (const n of ['auth', 'tag', 'inspection', 'notification', 'datos', 'ml']) falsos[n] = await servicioFalso(n);
+  for (const n of ['auth', 'tag', 'inspection', 'notification', 'datos', 'ml', 'epi']) falsos[n] = await servicioFalso(n);
   base = {
     REDIS_HOST: redis.getHost(),
     REDIS_PORT: String(puertoRedis),
@@ -28,6 +28,7 @@ beforeAll(async () => {
     NOTIFICATION_SERVICE_URL: falsos.notification.url,
     DATOS_SERVICE_URL: falsos.datos.url,
     ML_SERVICE_URL: falsos.ml.url,
+    EPI_SERVICE_URL: falsos.epi.url,
     CORS_ORIGINS: 'http://127.0.0.1:4200,https://localhost',
     RATE_LIMIT_POR_MIN: '1000',
     RATE_LIMIT_LOGIN_POR_MIN: '1000',
@@ -58,6 +59,7 @@ describe('rutas', () => {
     ['/api/notificaciones', 'notification'],
     ['/api/datos/series?provincia=EL_ORO', 'datos'],
     ['/api/ml/pronostico', 'ml'],
+    ['/api/epi/indicadores', 'epi'],
   ])('%s va a %s-service sin reescribir la ruta', async (ruta, servicio) => {
     const r = await pedir(ruta);
     expect(r.status).toBe(200);
@@ -150,6 +152,9 @@ describe('roles en datos y pronóstico', () => {
 
   it('leer exige supervisor o administrador; escribir, administrador', async () => {
     expect((await con('/api/ml/riesgo', 'TECNICO')).status).toBe(403);
+    expect((await con('/api/epi/indicadores', 'SUPERVISOR')).status).toBe(200);
+    expect((await con('/api/epi/indicadores', 'CIUDADANO')).status).toBe(403);
+    expect((await con('/api/epi/indicadores', 'TECNICO')).status).toBe(403);
     expect((await con('/api/ml/riesgo', 'ADMIN')).status).toBe(200);
     expect((await con('/api/ml/entrenar', 'SUPERVISOR', 'POST')).status).toBe(403);
     expect((await con('/api/datos/ingestas', 'SUPERVISOR', 'POST')).status).toBe(403);
