@@ -8,7 +8,7 @@ import { FlujoAlertas } from '../core/flujo-alertas';
 import { Preferencias } from '../core/preferencias';
 import { token } from '../testing/pruebas';
 import { servidorSSE } from '../testing/pruebas-sse';
-import { Sesion } from '../core/sesion';
+import { AVISO_INACTIVIDAD_MS, INACTIVIDAD_MS, Sesion } from '../core/sesion';
 import { Sonido } from '../core/sonido';
 import { Tema } from '../core/tema';
 import { Shell } from './shell';
@@ -219,5 +219,52 @@ describe('Barra superior', () => {
     boton.click();
     await asentar();
     expect(boton.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  describe('aviso de inactividad', () => {
+    afterEach(() => vi.useRealTimers());
+    const inactivo = async () => {
+      await crear();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      TestBed.inject(Sesion).usar(token({ rol: 'ADMIN', exp: Math.floor(Date.now() / 1000) + 86_400 }));
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS);
+      vista.detectChanges();
+    };
+
+    it('muestra un diálogo accesible con el foco en seguir y Seguir conectado lo cierra', async () => {
+      await inactivo();
+      const dialogo = $('[role="dialog"]');
+      expect(dialogo.getAttribute('aria-modal')).toBe('true');
+      expect(dialogo.textContent).toContain('¿Sigues ahí?');
+      expect(document.activeElement?.textContent).toContain('Seguir conectado');
+
+      (document.activeElement as HTMLElement).click();
+      vista.detectChanges();
+      expect(el().querySelector('[role="dialog"]')).toBeNull();
+      expect(TestBed.inject(Sesion).usuario()).not.toBeNull();
+    });
+
+    it('Escape sigue conectado y Cerrar sesión termina la sesión', async () => {
+      await inactivo();
+      $('[role="dialog"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      vista.detectChanges();
+      expect(el().querySelector('[role="dialog"]')).toBeNull();
+
+      await vi.advanceTimersByTimeAsync(INACTIVIDAD_MS - AVISO_INACTIVIDAD_MS);
+      vista.detectChanges();
+      todos('[role="dialog"] button')[0].click();
+      expect(TestBed.inject(Sesion).usuario()).toBeNull();
+    });
+
+    it('Tab no sale del diálogo', async () => {
+      await inactivo();
+      const botones = todos('[role="dialog"] button');
+      botones[1].focus();
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+      botones[1].dispatchEvent(tab);
+      expect(tab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(botones[0]);
+    });
   });
 });

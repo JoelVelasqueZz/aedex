@@ -63,3 +63,9 @@ main:has(app-mapa) { display: flex; flex-direction: column; min-height: 0; paddi
   .desplegable { right: auto; left: 0; }
   main { padding: var(--espacio-4); }
 }
+
+.velo { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: var(--espacio-4); background: var(--velo); }
+.dialogo-inactividad { width: min(420px, 100%); padding: var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio-l); background: var(--superficie); color: var(--texto); }
+.dialogo-inactividad h2 { margin: 0 0 var(--espacio-2); }
+.dialogo-inactividad p { margin: 0 0 var(--espacio-4); }
+.dialogo-inactividad .acciones { display: flex; justify-content: flex-end; gap: var(--espacio-3); }
