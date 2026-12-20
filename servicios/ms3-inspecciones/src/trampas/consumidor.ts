@@ -6,6 +6,7 @@ import { CONFIG, Config } from '../config';
 import { ESTADOS, Punto, TIPOS, Trampa, UUID } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
 import { aObjeto, crearRedis } from '../redis';
+import { CoberturaService } from './cobertura.service';
 
 export const STREAM_TAGS = 'eventos:tags';
 export const STREAM_DLQ = 'eventos:tags:dlq';
@@ -30,6 +31,7 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(CONFIG) private readonly config: Config,
+    private readonly cobertura: CoberturaService,
   ) {
     this.redis = crearRedis(config, 'consumidor');
   }
@@ -108,11 +110,18 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
 
     try {
       // El filtro impide que un evento atrasado pise al más nuevo
-      await this.bd.db.collection<Trampa>('trampas').updateOne(
+      const anterior = await this.bd.db.collection<Trampa>('trampas').findOneAndUpdate(
         { _id: objeto_id, actualizado_en: { $lte: actualizado_en } },
-        { $set: { tipo, estado, zona_id, ubicacion, actualizado_en, ...(nombre && { nombre }) } },
-        { upsert: true },
+        {
+          $set: {
+            tipo, estado, zona_id, ubicacion, actualizado_en,
+            ...(nombre && { nombre }),
+            ...(evento.lote && { lote: evento.lote, simulado: true }),
+          },
+        },
+        { upsert: true, returnDocument: 'before' },
       );
+      this.cobertura.trampa({ _id: objeto_id, tipo, estado, zona_id }, anterior?.zona_id);
     } catch (e) {
       // Ya hay una versión más nueva: el upsert choca con su _id
       if ((e as { code?: number }).code !== 11000) throw e;

@@ -15,7 +15,7 @@ const MAX_ENTREGAS = 5;
 type Entrada = [id: string, campos: string[] | null];
 
 /**
- * Consume inspection.created. Cada evento se confirma (XACK) solo después de
+ * Consume inspection.created y demo.borrado (quita los datos de demostración de un lote). Cada evento se confirma (XACK) solo después de
  * aplicar las reglas; si falla queda pendiente, se reclama con XAUTOCLAIM y a la
  * quinta entrega pasa a la cola de errores.
  */
@@ -86,7 +86,10 @@ export class ConsumidorInspecciones implements OnModuleInit, OnModuleDestroy {
 
   private async procesar([id, campos]: Entrada, entregas: number): Promise<void> {
     try {
-      const inspeccion = campos && leerEvento(aObjeto(campos));
+      const evento = campos && aObjeto(campos);
+      // Sin lote no se borra nada: un filtro vacío alcanzaría datos reales
+      if (evento?.evento === 'demo.borrado' && evento.lote) await this.alertas.borrarLote(evento.lote);
+      const inspeccion = evento && leerEvento(evento);
       if (inspeccion) await this.alertas.procesar(inspeccion);
     } catch (e) {
       const motivo = (e as Error).message;

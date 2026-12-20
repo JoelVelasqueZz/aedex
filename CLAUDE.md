@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AEDEX (antes «VectorTrack El Oro»; los nombres técnicos conservan `vectortrack`). Lema: «Vigilancia del dengue en El Oro».
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). `epi-service` y `ml-service` no existen todavía; ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, `servicios/ms6-datos` (Fase 5: datos reales, en Go), el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). El pronóstico es `servicios/ms7-ml` (`ml-service`, Python). Los indicadores de ovitrampas son `servicios/ms5-epi` (`epi-service`, Java); ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
@@ -27,6 +27,13 @@ docker run --rm -v "${PWD}/servicios/ms1-auth:/app" -v vectortrack-m2:/root/.m2 
 docker run --rm -v "${PWD}/servicios/ms2-etiquetas:/app" -v vectortrack-tag-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
 # pruebas de inspection-service (igual que tag-service, con su propio volumen de node_modules)
 docker run --rm -v "${PWD}/servicios/ms3-inspecciones:/app" -v vectortrack-inspection-node-modules:/app/node_modules -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app node:24-alpine sh -c "npm ci && npm test"
+# pruebas de epi-service: el comando de auth-service con servicios/ms5-epi
+# pruebas de datos-service (Go); una sola: añadir -run Nombre ./internal/<paquete>
+docker run --rm -v "${PWD}/servicios/ms6-datos:/app" -v vectortrack-go-mod:/go/pkg/mod -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /app golang:1.26-alpine sh -c "go vet ./... && go test ./..."
+# pruebas de ml-service (Python)
+docker run --rm -v "${PWD}/servicios/ms7-ml:/app" -v vectortrack-ml-pip:/root/.cache/pip -w /app python:3.12-slim sh -c "pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider"
+# cargar o actualizar los datos reales (la primera vez, unos 10 minutos)
+docker compose exec datos-service datos-service ingest todas
 # app móvil: pruebas (Vitest y node:test del proxy) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
 docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
 # app móvil en el navegador (http://localhost:8100), con el Node del equipo
@@ -43,9 +50,11 @@ docker compose up -d --build panel-web
 docker compose exec inspection-service node dist/geolab/sembrar.js
 # recorrido de punta a punta con datos de demostración
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
+# datos simulados de toda la provincia con la semana actual (sembrar, resembrar, estado, borrar)
+powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
-Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, epi 8085, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
 
 Para probar un arranque desde cero sin tocar los volúmenes reales: usar otro proyecto (`docker compose -p vt-test ...` y luego `down -v`) con un override que quite `container_name` y `ports` (`!reset`), porque los nombres y puertos fijos chocan con el stack real.
 
@@ -58,6 +67,7 @@ App móvil (Ionic + Angular + Capacitor) y panel web (Angular + Leaflet) → API
 | auth-service | Java 21, Spring Boot | PostgreSQL, sesiones en Redis |
 | tag-service | Node.js, NestJS | PostgreSQL + PostGIS |
 | inspection-service | Node.js, NestJS | MongoDB + GridFS |
+| datos-service | Go | MongoDB (`vectortrack_datos`) |
 | epi-service | Java 21, Spring Boot | MongoDB |
 | ml-service | Python, FastAPI | MongoDB, archivos joblib |
 | notification-service | Node.js, NestJS | Redis |
@@ -68,13 +78,14 @@ Reglas que atraviesan todos los servicios:
 
 - Cada servicio es dueño de sus datos: ninguno lee la base de otro; usa su API o sus eventos. Se comunican por eventos en Redis Streams; REST (OpenAPI) solo si hace falta respuesta inmediata.
 - Los eventos asíncronos (`inspection.created`, `tag.registered`, `zona.updated`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
-- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`.
+- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`. Sus estructuras de Redis (cobertura y ciudadanos únicos) y el ranking de `epi-service` son derivados y se reconstruyen desde MongoDB (ARQUITECTURA.md, sección 6).
 - `inspection-service` también es dueño de `vectortrack_geolab`, una base aparte con datos geográficos **simulados** (barrios, viviendas, ovitrampas, focos) para la evidencia de consultas 2dsphere; no alimenta la operación.
-- `epi-service` es dueño de `conteos_huevos`, `casos_semanales`, `clima_semanal` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones`.
+- `datos-service` es dueño de `casos_semanales`, `clima_semanal` y `enos_mensual` (base `vectortrack_datos`): solo agregados reales y públicos, con su fuente y licencia ([docs/fase5/FUENTES.md](docs/fase5/FUENTES.md)); publica `datos.updated`.
+- `epi-service` es dueño de `conteos_huevos` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones` y lee las series solo por la API de `datos-service`.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.
 - MongoDB corre como replica set de 3 nodos (`rs0`); los change streams lo requieren. Sharding y transacciones solo se explican en el informe, no se implementan.
-- Los datos de inspección simulados se declaran como tales.
+- Los datos de inspección simulados se declaran como tales. Los de demostración ([docs/DATOS-DEMO.md](docs/DATOS-DEMO.md)) llevan además `lote: 'datos-demo'` y se borran solo por ese lote.
 
 ## App móvil
 
@@ -88,7 +99,7 @@ Reglas que atraviesan todos los servicios:
 
 `web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
 
-- Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
+- Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Pronóstico (línea de tiempo y situación actual), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.
 - El token vive solo en memoria: recargar pide entrar otra vez. Las alertas en vivo son SSE leídas con `fetch` (`EventSource` no admite `Authorization`); el token nunca va en la URL.
 

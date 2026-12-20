@@ -25,7 +25,7 @@ Todo exige JWT con rol `SUPERVISOR` o `ADMIN`, salvo `/health`.
 
 | Método y ruta | Qué hace |
 |---|---|
-| `GET /api/notificaciones?pagina=&tamano=&severidad=&zona_id=` | `{items, pagina, tamano, total}`, de la más nueva a la más antigua. 20 por página, máximo 100. |
+| `GET /api/notificaciones?pagina=&tamano=&severidad=&zona_id=` | `{items, pagina, tamano, total}`, de la más nueva a la más antigua. 20 por página, máximo 100. `zona_id` admite varias separadas por comas. |
 | `GET /api/notificaciones/stream` | SSE. Cada alerta llega como `id`, `event: alerta`, `data`. Con `Last-Event-ID` repone hasta 100 perdidas. Latido cada 25 s. |
 | `GET /api/notificaciones/umbrales` | `{media, alta}`: huevos desde los que una ovitrampa da alerta `MEDIA` o `ALTA`. El mapa del panel los usa para el tamaño de los símbolos. |
 | `GET /health` | MongoDB y Redis responden. |
@@ -42,6 +42,8 @@ Una alerta: `id, regla, severidad, zona_id, inspeccion_id, mensaje, ocurrida_en,
 | Publica | `alert.raised` en el stream `eventos:alertas` y la alerta completa en el canal Pub/Sub `alertas`. |
 
 La entrega es al menos una vez. Repetir un evento no duplica alertas (índices únicos).
+
+`demo.borrado` (con `lote`) quita las alertas y positivas de los [datos de demostración](../../docs/DATOS-DEMO.md); sin lote no borra nada.
 
 ## Probar
 

@@ -9,7 +9,9 @@ export interface Config {
   limiteLoginPorMin: number;
   maxBodyBytes: number;
   timeoutMs: number;
-  servicios: { auth: string; tag: string; inspection: string; notification: string };
+  /** Solo presentación: false oculta la etiqueta «SIMULADO» en panel y app. */
+  mostrarEtiquetaSimulado: boolean;
+  servicios: { auth: string; tag: string; inspection: string; notification: string; datos: string; ml: string; epi: string };
 }
 
 const ORIGENES =
@@ -40,11 +42,16 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     limiteLoginPorMin: numero('RATE_LIMIT_LOGIN_POR_MIN', 10),
     maxBodyBytes: numero('GATEWAY_MAX_BODY_BYTES', 6 * 1024 * 1024),
     timeoutMs: numero('GATEWAY_TIMEOUT_MS', 15_000),
+    // Solo «false» la apaga: un valor mal escrito la deja puesta
+    mostrarEtiquetaSimulado: env.MOSTRAR_ETIQUETA_SIMULADO?.trim().toLowerCase() !== 'false',
     servicios: {
       auth: url('AUTH_SERVICE_URL', 'http://localhost:8081'),
       tag: url('TAG_SERVICE_URL', 'http://localhost:8082'),
       inspection: url('INSPECTION_SERVICE_URL', 'http://localhost:8083'),
       notification: url('NOTIFICATION_SERVICE_URL', 'http://localhost:8084'),
+      datos: url('DATOS_SERVICE_URL', 'http://localhost:8086'),
+      ml: url('ML_SERVICE_URL', 'http://localhost:8087'),
+      epi: url('EPI_SERVICE_URL', 'http://localhost:8085'),
     },
   };
 }

@@ -1,6 +1,6 @@
 import { BadRequestException, Controller, Get, Param, Query } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
-import { IsISO8601, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, Matches, Max, Min } from 'class-validator';
+import { IsISO8601, IsIn, IsInt, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { ESCRITURA, Roles } from '../auth/roles';
 import { envolver } from './geojson';
 import { GeolabService, Periodo } from './geolab.service';
@@ -26,6 +26,12 @@ export class IntervencionDto {
   /** Radio de intervención en metros alrededor del foco. */
   @Type(() => Number) @IsNumber() @Min(1) @Max(1000)
   radio: number = 200;
+}
+
+export class IntervencionCantonDto extends IntervencionDto {
+  /** Solo los focos de ese cantón. */
+  @IsOptional() @IsString() @MaxLength(40)
+  canton?: string;
 }
 
 /** Periodo opcional sobre la fecha de los focos. */
@@ -76,8 +82,8 @@ export class GeolabController {
   }
 
   @Get('intervencion')
-  async intervencion(@Query() { radio }: IntervencionDto) {
-    return envolver(await this.geolab.intervencion(radio));
+  async intervencion(@Query() { radio, canton }: IntervencionCantonDto) {
+    return envolver(await this.geolab.intervencion(radio, canton));
   }
 
   @Get('barrios/densidad')

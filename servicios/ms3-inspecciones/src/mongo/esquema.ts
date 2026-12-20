@@ -74,6 +74,7 @@ const VALIDADORES: Record<string, Document> = {
       foto: { bsonType: 'objectId' },
       simulado: booleano,
       creado_en: fecha,
+      lote: texto,
     },
   },
   auditoria: {
@@ -92,7 +93,7 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
     [{ zona_id: 1, timestamp: -1 }],
     [{ timestamp: -1 }, { partialFilterExpression: { sincronizado: false } }],
   ],
-  reportes_ciudadanos: [[{ ubicacion: '2dsphere' }], [{ usuario_id: 1, creado_en: -1 }]],
+  reportes_ciudadanos: [[{ ubicacion: '2dsphere' }], [{ usuario_id: 1, creado_en: -1 }], [{ creado_en: 1, usuario_id: 1 }]],
   auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
 };
 

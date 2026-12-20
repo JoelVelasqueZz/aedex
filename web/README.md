@@ -2,7 +2,7 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Ajustes y alta de usuarios (solo ADMIN).
+Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
 
 Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../docs/DISENO.md).
 
@@ -43,6 +43,12 @@ cd web; npm test; npx ng build
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
+- **Operación por semana:** ranking de zonas por IPO, cobertura de ovitrampas y ciudadanos que reportan. Cada tarjeta elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
+
+## Pronóstico
+
+Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, preliminares con marcador hueco y punteado, pronóstico de 4 semanas con intervalo del 80 %, lluvia y ONI, además de riesgo, tendencia, error por horizonte y la «Situación actual» del país. El Niño se presenta como contexto. Los componentes de `features/pronostico/vista/` no usan sesión ni servicios, para reutilizarlos en una vista pública (propuesta en [PROPUESTAS.md](../docs/fase5/PROPUESTAS.md)).
+
 ## Alertas
 
 - Lista paginada con filtros. Severidad y zona se filtran en el servidor; **tipo y fechas, en el navegador, sobre las 1.000 más recientes** (la pantalla lo avisa).
@@ -57,7 +63,7 @@ cd web; npm test; npx ng build
 
 ## Mapa
 
-Trabaja sobre la geobase simulada de Machala; los demás cantones salen «sin datos», con los controles deshabilitados.
+Trabaja sobre la geobase simulada. El selector de cantón (arriba) abre en «El Oro (provincia)» y filtra mapa, indicadores, gráficos, ranking y cobertura; la participación es siempre provincial. Un cantón sin lecturas lo dice («Sin lecturas») y los que no tienen datos salen «sin datos», con los controles deshabilitados. Solo Machala tiene capa de viviendas. Los [datos de demostración](../docs/DATOS-DEMO.md) cubren varios cantones; la geobase sembrada por defecto, solo Machala.
 
 - **Colorear por:** focos por km², huevos totales u ovitrampas con focos. El periodo de los filtros le afecta; el filtro de huevos y el de barrio, no.
 - **Símbolos:** focos (rombo) y ovitrampas (círculo) siempre encima, con tamaño según los huevos. Los cortes los entrega `GET /api/notificaciones/umbrales`. Las viviendas vienen apagadas y se dibujan desde zoom 16.

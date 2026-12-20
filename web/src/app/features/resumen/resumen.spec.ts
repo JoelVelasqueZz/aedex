@@ -55,6 +55,11 @@ describe('Resumen', () => {
     vista.autoDetectChanges();
     await asentar();
   };
+  /** Las tarjetas de la operación semanal tienen su propia prueba; aquí solo se atienden sus peticiones. */
+  const operacion = () =>
+    api
+      .match((r) => /\/api\/(zonas|epi\/ranking|trampas\/cobertura|inspecciones\/participacion)/.test(r.urlWithParams))
+      .forEach((p) => p.flush({}, { status: 503, statusText: 'x' }));
   const cargar = async (features: object[] = FOCOS, items: object[] | null = [alerta('2026-12-07T13:00:00Z')]) => {
     await crear();
     focos().flush({ type: 'FeatureCollection', simulado: true, features });
@@ -85,7 +90,7 @@ describe('Resumen', () => {
     expect(huevos).toContain('Huevos60');
     expect(huevos).toContain('10 más que la semana anterior');
     expect(huevos).toContain('Promedio de semanas anteriores: 30');
-    expect(ovitrampas).toContain('Igual que la semana anterior');
+    expect(ovitrampas).toContain('Cobertura de ovitrampas');
     expect(alertasT).toContain('1 más que la semana anterior');
     for (const t of tarjetas()) expect(t).toContain('Fuente:');
   });
@@ -114,7 +119,7 @@ describe('Resumen', () => {
   it('mientras carga muestra esqueletos', async () => {
     await crear();
     expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(4);
-    expect(el().querySelectorAll('app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
+    expect(el().querySelectorAll('.graficos app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
     focos();
     alertas([]);
   });
@@ -127,15 +132,16 @@ describe('Resumen', () => {
     graficos();
     await asentar();
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(0);
+    operacion();
     api.verify();
   });
 
-  it('si fallan los focos, las tres tarjetas de la geobase ofrecen reintentar', async () => {
+  it('si fallan los focos, las dos tarjetas de la geobase ofrecen reintentar', async () => {
     await crear();
     focos().flush({}, { status: 503, statusText: 'x' });
     alertas([]);
     await asentar();
-    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(3);
+    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(2);
     // La serie semanal sale de los mismos focos
     expect(el().querySelectorAll('app-tarjeta-grafico [role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
@@ -152,13 +158,13 @@ describe('Resumen', () => {
 
   it('un cantón sin datos lo dice en lugar de las tarjetas', async () => {
     await cargar();
-    TestBed.inject(Canton).elegir('pasaje');
+    TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Pasaje: sin datos todavía');
+    expect(texto()).toContain('Atahualpa: sin datos todavía');
     expect(tarjetas()).toHaveLength(0);
   });
 
-  const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('app-tarjeta-grafico')];
+  const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('.graficos app-tarjeta-grafico')];
 
   it('tres gráficos con etiqueta, fuente SIMULADO, descripción y SVG', async () => {
     await cargar();

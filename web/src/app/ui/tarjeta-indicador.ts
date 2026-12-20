@@ -1,4 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, inject, computed, input, output } from '@angular/core';
+import { Simulado } from '../core/simulado';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { Icono } from './icono';
@@ -20,23 +21,28 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         <app-estado-error [mensaje]="'No se pudo cargar «' + titulo() + '».'" (reintentar)="reintentar.emit()" />
       }
       @case ('vacio') {
-        <p class="suave">Sin datos en este periodo.</p>
+        <p class="suave">{{ vacio() }}</p>
       }
       @default {
-        <p class="valor cifra">{{ formato(valor()) }}</p>
-        <p class="cambio">
-          @if (cambio(); as c) {
-            <app-icono [nombre]="c.icono" /> {{ c.texto }}
-          } @else {
-            Sin semana anterior para comparar
+        @if (cifra(); as texto) {
+          <p class="valor cifra">{{ texto }}</p>
+          <p class="suave">{{ detalle() }}</p>
+        } @else {
+          <p class="valor cifra">{{ formato(valor()) }}</p>
+          <p class="cambio">
+            @if (cambio(); as c) {
+              <app-icono [nombre]="c.icono" /> {{ c.texto }}
+            } @else {
+              Sin semana anterior para comparar
+            }
+          </p>
+          @if (promedio() !== null) {
+            <p class="suave">Promedio de semanas anteriores: {{ formato(promedio()) }}</p>
           }
-        </p>
-        @if (promedio() !== null) {
-          <p class="suave">Promedio de semanas anteriores: {{ formato(promedio()) }}</p>
         }
       }
     }
-    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? ' · SIMULADO' : '' }}</p>
+    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? sufijoSimulado() : '' }}</p>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-3); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
@@ -54,6 +60,12 @@ export class TarjetaIndicador {
   readonly anterior = input<number | null>(null);
   readonly promedio = input<number | null>(null);
   readonly simulado = input(false);
+  /** Para lo que no se compara con la semana anterior: la cifra ya escrita y su explicación. */
+  readonly cifra = input<string | null>(null);
+  readonly detalle = input('');
+  /** Lo que se dice cuando no hay nada que contar. */
+  readonly vacio = input('Sin datos en este periodo.');
+  protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   readonly reintentar = output<void>();
 
   protected readonly formato = (n: number | null) => (n === null ? '—' : numero.format(n));

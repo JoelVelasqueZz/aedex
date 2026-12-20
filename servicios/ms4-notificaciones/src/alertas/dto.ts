@@ -6,7 +6,8 @@ export class FiltrosAlertasDto {
   @IsOptional() @IsIn(SEVERIDADES)
   severidad?: Severidad;
 
-  @IsOptional() @IsString() @MaxLength(64)
+  /** Una zona o varias separadas por comas (las de un cantón). */
+  @IsOptional() @IsString() @MaxLength(2000)
   zona_id?: string;
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100_000)

@@ -16,6 +16,8 @@ export interface Elemento {
     capa: Capa;
     source: string;
     nombre?: string;
+    /** Solo en los datos de demostración; sin él, Machala. */
+    canton?: string;
     area_km2?: number;
     barrio_id?: string;
     ovitrampa_id?: string;
@@ -24,6 +26,8 @@ export interface Elemento {
     huevos?: number;
     /** Solo en ovitrampas: cuántos focos del periodo tiene. */
     focos?: number;
+    /** Solo en ovitrampas de demostración: lecturas sembradas, con o sin huevos. */
+    lecturas?: number;
   };
 }
 
@@ -36,6 +40,7 @@ export interface Geobase {
 
 export interface Densidad {
   barrio_id: string;
+  canton?: string;
   nombre: string;
   area_km2: number;
   focos: number;

@@ -6,7 +6,7 @@ Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y
 
 ## Estado
 
-Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), el [panel web](web/README.md) y la [app de campo](movil/README.md). Faltan `epi-service` y `ml-service`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
+Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), [epi-service](servicios/ms5-epi/README.md), `datos-service` (datos reales, en Go), `ml-service` (pronóstico), el [panel web](web/README.md) y la [app de campo](movil/README.md). La fase 5 (datos, pronóstico e indicadores) está en la rama `fase-5-ia`, todavía sin unir a `main`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
 
 ## Estructura
 
@@ -27,6 +27,9 @@ docker compose up -d --build
 | tag-service | `http://localhost:8082` |
 | inspection-service | `http://localhost:8083` |
 | notification-service | `http://localhost:8084` |
+| epi-service | `http://localhost:8085` |
+| datos-service | `http://localhost:8086` |
+| ml-service | `http://localhost:8087` |
 | Panel web (nginx) | `http://localhost:8088` (en desarrollo, 4200) |
 | App móvil (en desarrollo) | `http://localhost:8100` |
 | PostgreSQL + PostGIS | `localhost:5433` |

@@ -11,21 +11,24 @@ import { Usuario } from '../auth/jwt-roles.guard';
 import { CONFIG, Config } from '../config';
 import { Inspeccion, UUID } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { CoberturaService } from '../trampas/cobertura.service';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
 import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
+import { limpiarFoto } from './limpiar-foto';
 import { inicios } from './periodos';
-import { TipoImagen, tipoImagen } from './tipo-imagen';
+import { tipoImagen } from './tipo-imagen';
 import { VerificadorEtiquetas } from './verificador';
 
 const TOLERANCIA_FUTURO_MS = 5 * 60_000;
+const FOTO_NO_VALIDA = 'La foto debe ser JPEG, PNG o WebP y su contenido coincidir con el tipo declarado';
 
 export interface Foto {
   buffer: Buffer;
   mimetype: string;
 }
 
-export const salida = ({ _id, ...resto }: Inspeccion) => ({ id: _id, ...resto });
+export const salida = ({ _id, lote, ...resto }: Inspeccion) => ({ id: _id, ...resto });
 
 @Injectable()
 export class InspeccionesService {
@@ -36,6 +39,7 @@ export class InspeccionesService {
     private readonly trampas: TrampasService,
     private readonly verificador: VerificadorEtiquetas,
     private readonly auditoria: AuditoriaService,
+    private readonly cobertura: CoberturaService,
     @Inject(CONFIG) private readonly config: Config,
   ) {
     this.fotos = new GridFSBucket(bd.db, { bucketName: 'fs' });
@@ -91,7 +95,7 @@ export class InspeccionesService {
   }
 
   private async guardar(dto: NuevaInspeccionDto, fotos: Foto[], tecnico: number, autorizacion: string) {
-    const tipos = fotos.map((foto) => this.comprobarFoto(foto)); // todas antes de subir ninguna
+    fotos.forEach((foto) => this.comprobarFoto(foto)); // todas antes de subir ninguna
     const timestamp = this.comprobarHora(dto.timestamp);
 
     const manual = dto.canal === 'MANUAL';
@@ -112,6 +116,10 @@ export class InspeccionesService {
         `Fuera de la geocerca: a ${Math.round(distancia)} m de la trampa (máximo ${this.config.geocercaMetros} m)`,
       );
     }
+
+    // Se guardan sin metadatos (EXIF, GPS). Antes de subir ninguna, por si alguna está dañada
+    const limpias: Buffer[] = [];
+    for (const foto of fotos) limpias.push(await this.limpiar(foto.buffer));
 
     const fotoIds: ObjectId[] = [];
     const borrarFotos = () => Promise.all(fotoIds.map((id) => this.fotos.delete(id)));
@@ -140,7 +148,7 @@ export class InspeccionesService {
     };
 
     try {
-      for (const [i, foto] of fotos.entries()) fotoIds.push(await this.subir(foto.buffer, dto.id, tipos[i]));
+      for (const foto of limpias) fotoIds.push(await this.subir(foto, dto.id));
       await this.inspecciones.insertOne(doc);
     } catch (e) {
       await borrarFotos();
@@ -148,16 +156,24 @@ export class InspeccionesService {
       if ((e as { code?: number }).code !== 11000) throw e;
       return this.repetida((await this.inspecciones.findOne({ _id: dto.id }))!, tecnico);
     }
+    this.cobertura.visita(doc);
     await this.auditoria.registrar({ accion: 'inspeccion.creada', usuario_id: tecnico, inspeccion_id: doc._id });
     return { nueva: true, inspeccion: salida(doc) };
   }
 
-  private comprobarFoto(foto: Foto): TipoImagen {
+  private comprobarFoto(foto: Foto): void {
     const tipo = tipoImagen(foto.buffer);
     if (!tipo || tipo !== foto.mimetype) {
-      throw new BadRequestException('La foto debe ser JPEG, PNG o WebP y su contenido coincidir con el tipo declarado');
+      throw new BadRequestException(FOTO_NO_VALIDA);
     }
-    return tipo;
+  }
+
+  private async limpiar(bytes: Buffer): Promise<Buffer> {
+    try {
+      return await limpiarFoto(bytes);
+    } catch {
+      throw new BadRequestException(FOTO_NO_VALIDA);
+    }
   }
 
   private comprobarHora(iso: string): Date {
@@ -172,9 +188,9 @@ export class InspeccionesService {
     return hora;
   }
 
-  private async subir(bytes: Buffer, inspeccionId: string, tipo: TipoImagen): Promise<ObjectId> {
-    const destino = this.fotos.openUploadStream(`${inspeccionId}.${tipo.split('/')[1]}`, {
-      metadata: { inspeccion_id: inspeccionId, contentType: tipo },
+  private async subir(bytes: Buffer, inspeccionId: string): Promise<ObjectId> {
+    const destino = this.fotos.openUploadStream(`${inspeccionId}.jpeg`, {
+      metadata: { inspeccion_id: inspeccionId, contentType: 'image/jpeg' },
     });
     await pipeline(Readable.from([bytes]), destino);
     return destino.id;

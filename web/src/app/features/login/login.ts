@@ -5,6 +5,7 @@ import { BARRIOS_PORTADA } from '../../core/geobase-portada';
 import { Sesion } from '../../core/sesion';
 import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
 import { Logo } from '../../ui/logo';
+import { PieDemo } from '../../ui/pie-demo';
 
 // Contornos de los barrios a escala, con el norte arriba
 const ESCALA = 10_000;
@@ -45,7 +46,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
 
 @Component({
   selector: 'app-login',
-  imports: [EtiquetaSimulado, Logo],
+  imports: [EtiquetaSimulado, Logo, PieDemo],
   template: `
     <main class="marco">
       <section class="marca" aria-labelledby="titulo-marca">
@@ -93,9 +94,10 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
         </div>
       </form>
     </main>
+    <app-pie-demo />
   `,
   styles: `
-    :host { display: grid; place-items: center; min-height: 100dvh; padding: var(--espacio-6); }
+    :host { display: grid; grid-template-rows: 1fr auto; place-items: center; min-height: 100dvh; padding: var(--espacio-6); }
     /* Las dos columnas comparten borde superior e inferior */
     .marco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--espacio-7); width: min(880px, 100%); }
     .marca, form { display: flex; flex-direction: column; gap: var(--espacio-5); min-width: 0; }

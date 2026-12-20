@@ -24,7 +24,7 @@ export const POR_DEFECTO: Ajustes = {
   densidad: 'comoda',
   sinAnimaciones: false,
   mapaBase: 'tema',
-  canton: 'machala',
+  canton: 'el-oro',
   capas: { barrios: true, focos: true, ovitrampas: true, viviendas: false },
   distancia: 'm',
   area: 'km2',

@@ -66,3 +66,8 @@ Thumbs.db
 # Configuración local de Claude Code (solo se versiona la del proyecto)
 .claude/*
 !.claude/settings.json
+
+# Fotos de demostración: solo se versionan la guía y los marcadores
+datos-demo/fotos/*
+!datos-demo/fotos/README.md
+!datos-demo/fotos/marcador-*.jpg

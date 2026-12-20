@@ -25,6 +25,9 @@ export interface Barrio {
   geometria: Poligono;
   area_km2: number;
   source: string;
+  /** Solo en los datos de demostración. */
+  canton?: string;
+  lote?: string;
 }
 
 export interface Vivienda {
@@ -32,9 +35,14 @@ export interface Vivienda {
   barrio_id?: string; // lo asigna la siembra con $geoIntersects
   ubicacion: Punto;
   source: string;
+  canton?: string;
+  lote?: string;
 }
 
-export type Ovitrampa = Vivienda;
+export interface Ovitrampa extends Vivienda {
+  /** En los datos de demostración, cuántas lecturas tiene (un foco es una lectura con huevos). */
+  lecturas?: number;
+}
 
 export interface Foco extends Vivienda {
   ovitrampa_id: string;

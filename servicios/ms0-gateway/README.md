@@ -1,6 +1,6 @@
 # api-gateway
 
-Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol.
+Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol; en `/api/datos`, `/api/ml`, `/api/epi`, `/api/trampas/cobertura` y `/api/inspecciones/participacion` el gateway ya rechaza con 403 los roles que no corresponden.
 
 ## Rutas
 
@@ -12,7 +12,16 @@ La ruta no se reescribe.
 | `/api/zonas`, `/api/objetos`, `/api/etiquetas` | tag-service |
 | `/api/inspecciones`, `/api/trampas`, `/api/geolab` | inspection-service |
 | `/api/notificaciones` | notification-service |
+| `/api/datos` | datos-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/datos/situacion/ciudadano` (ruta exacta) | datos-service (cualquier rol) |
+| `/api/ml` | ml-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/epi` | epi-service (SUPERVISOR o ADMIN) |
+| `/api/inspecciones/participacion` | inspection-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/trampas/cobertura` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/health` | el propio gateway (sin token) |
+| `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
+
+`/api/config` es de presentación, lleva `Cache-Control: no-cache` y cuenta para el límite general. No debe crecer con nada más sensible. Ver [DISENO.md](../../docs/DISENO.md#etiqueta-simulado).
 
 ## Qué hace con cada petición
 
@@ -49,9 +58,11 @@ docker compose start redis
 | `JWT_SECRET` | obligatoria (la misma de auth-service) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | `localhost`, `6380`, vacío |
 | `AUTH_SERVICE_URL`, `TAG_SERVICE_URL`, `INSPECTION_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` | `http://localhost:8081` a `8084` (en compose, los nombres internos) |
+| `DATOS_SERVICE_URL`, `ML_SERVICE_URL`, `EPI_SERVICE_URL` | `http://localhost:8086`, `8087`, `8085` (en compose, los nombres internos) |
 | `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
 | `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
 | `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
+| `MOSTRAR_ETIQUETA_SIMULADO` | `true` (solo `false` oculta la etiqueta «SIMULADO»; en el sitio público, siempre `true`) |
 
 ## Limitaciones
 

@@ -1,4 +1,5 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, inject, input, output, signal } from '@angular/core';
+import { Simulado } from '../core/simulado';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { EstadoVacio } from './estado-vacio';
@@ -18,6 +19,7 @@ let siguiente = 0;
   template: `
     <header>
       <h2 class="sobretitulo">{{ titulo() }}</h2>
+      <ng-content select="[cabecera]" />
       @if (tabla() && estado() === 'ok') {
         <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
       }
@@ -30,13 +32,15 @@ let siguiente = 0;
         <app-estado-error [mensaje]="'No se pudo cargar «' + titulo() + '».'" (reintentar)="reintentar.emit()" />
       }
       @case ('vacio') {
-        <app-estado-vacio titulo="Sin datos" texto="No hay nada que graficar en este periodo." />
+        <ng-content select="[vacio]">
+          <app-estado-vacio titulo="Sin datos" texto="No hay nada que graficar en este periodo." />
+        </ng-content>
       }
       @default {
         @if (descripcion()) {
           <p class="descripcion" [id]="id">{{ descripcion() }}</p>
         }
-        <div class="dibujo" role="img" [attr.aria-label]="titulo()" [attr.aria-describedby]="descripcion() ? id : null" [hidden]="comoTabla()">
+        <div class="dibujo" [attr.role]="imagen() ? 'img' : null" [attr.aria-label]="imagen() ? titulo() : null" [attr.aria-describedby]="imagen() && descripcion() ? id : null" [hidden]="comoTabla()">
           <ng-content />
         </div>
         @if (nota()) {
@@ -67,7 +71,7 @@ let siguiente = 0;
         }
       }
     }
-    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? ' · SIMULADO' : '' }}</p>
+    <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? sufijoSimulado() : '' }}</p>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
@@ -88,6 +92,9 @@ export class TarjetaGrafico {
   readonly fuente = input.required<string>();
   readonly estado = input<EstadoDatos>('ok');
   readonly simulado = input(false);
+  /** false cuando el cuerpo lleva texto que debe leerse, y no solo un dibujo. */
+  readonly imagen = input(true);
+  protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   /** Lo que dice el gráfico, en una frase. */
   readonly descripcion = input('');
   /** Aclaración bajo el dibujo. */

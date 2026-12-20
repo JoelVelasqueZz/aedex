@@ -59,7 +59,7 @@ export class AlertasApi {
   }
 
   zonas() {
-    return this.pedir<{ id: string; nombre: string }[]>('zonas');
+    return this.pedir<{ id: string; nombre: string; parroquia?: string }[]>('zonas');
   }
 
   trampas() {

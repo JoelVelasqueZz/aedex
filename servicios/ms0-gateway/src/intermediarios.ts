@@ -22,6 +22,8 @@ type Intermediario = (req: Peticion, res: Response, next: NextFunction) => void;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIN_TOKEN = ['/api/auth/login', '/api/auth/register'];
+/** La contesta el propio gateway; con las variantes que Express también acepta. */
+const RUTA_CONFIG = /^\/api\/config\/?$/i;
 
 const esAcceso = (req: Peticion) => req.method === 'POST' && SIN_TOKEN.includes(req.path);
 
@@ -75,7 +77,7 @@ export function limites(config: Config, contador: Contador): Intermediario[] {
 
   return [
     limite('login', config.limiteLoginPorMin, (req) => !!req.ruta && esAcceso(req)),
-    limite('general', config.limitePorMin, (req) => !!req.ruta),
+    limite('general', config.limitePorMin, (req) => !!req.ruta || RUTA_CONFIG.test(req.path)),
   ];
 }
 
@@ -88,8 +90,13 @@ export function token(jwt: JwtService): Intermediario {
     if (!req.ruta || esAcceso(req)) return next();
     const [tipo, valor] = (req.headers.authorization ?? '').split(' ');
     if (tipo !== 'Bearer' || !valor) return responder(req, res, 401, 'Falta el token');
-    jwt.verifyAsync(valor).then(
-      () => next(),
+    jwt.verifyAsync<{ rol?: string }>(valor).then(
+      ({ rol }) => {
+        const lectura = req.method === 'GET' || req.method === 'HEAD';
+        const permitidos = lectura ? req.ruta!.roles : (req.ruta!.escritura ?? req.ruta!.roles);
+        if (permitidos && !permitidos.includes(rol ?? '')) return responder(req, res, 403, 'Su rol no tiene acceso');
+        next();
+      },
       () => responder(req, res, 401, 'Token inválido o vencido'),
     );
   };

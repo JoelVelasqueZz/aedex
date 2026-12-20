@@ -60,10 +60,10 @@ describe('Barra superior', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tiene las cuatro pestañas y el contenido principal', async () => {
+  it('tiene las cinco pestañas y el contenido principal', async () => {
     await crear();
-    expect(todos('nav a app-icono svg')).toHaveLength(4);
-    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Mapa', 'Inspecciones', 'Alertas']);
+    expect(todos('nav a app-icono svg')).toHaveLength(5);
+    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Inspecciones', 'Alertas']);
     expect($('main#contenido')).toBeTruthy();
     expect($('.saltar')).toBeTruthy();
   });
@@ -79,6 +79,11 @@ describe('Barra superior', () => {
     expect(usuario().getAttribute('aria-expanded')).toBe('true');
     expect(enMenu()).toEqual(esperado);
     expect($('.menu-usuario').textContent).toContain('ana@test.ec');
+  });
+
+  it('lleva siempre el pie de demo académica', async () => {
+    await crear();
+    expect($('app-pie-demo').textContent!.trim()).toBe('Demo académica · reportes e inspecciones simulados');
   });
 
   it('Escape cierra el menú y devuelve el foco al botón', async () => {
@@ -170,12 +175,13 @@ describe('Barra superior', () => {
     canton().click();
     await asentar();
     const opciones = todos('.lista-canton button');
-    expect(opciones).toHaveLength(7);
+    expect(opciones).toHaveLength(15);
     expect($('.lista-canton [aria-current=true]').textContent).toContain('Pasaje');
-    expect(opciones[1].textContent).toContain('sin datos');
+    expect(opciones[12].textContent).toContain('Atahualpa');
+    expect(opciones[12].textContent).toContain('sin datos');
     opciones[0].click();
     await asentar();
-    expect(TestBed.inject(Canton).actual().id).toBe('machala');
+    expect(TestBed.inject(Canton).actual().id).toBe('el-oro');
     expect(TestBed.inject(Preferencias).valor().canton).toBe('pasaje');
     expect(canton().getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(canton());

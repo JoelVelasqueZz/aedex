@@ -51,8 +51,8 @@ export class GeolabApi {
     return this.datos<RadioDeFoco>(`geolab/focos/${encodeURIComponent(id)}/viviendas`, { radio: String(RADIO_M) });
   }
 
-  intervencion() {
-    return this.datos<Intervencion>('geolab/intervencion', { radio: String(RADIO_M) });
+  intervencion(canton?: string) {
+    return this.datos<Intervencion>('geolab/intervencion', { radio: String(RADIO_M), ...(canton && { canton }) });
   }
 
   cercanas(lng: number, lat: number, limite: number) {

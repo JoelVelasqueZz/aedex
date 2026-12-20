@@ -1,7 +1,7 @@
 import { Alerta } from '../mongo';
 
 /** Lo que sale por la API, el SSE y Pub/Sub. Sin técnico, correo ni ubicación. */
-export function vista({ _id, publicada, semana, ocurrida_en, creada_en, ...a }: Alerta) {
+export function vista({ _id, publicada, lote, semana, ocurrida_en, creada_en, ...a }: Alerta) {
   return {
     id: _id.toHexString(),
     ...a,

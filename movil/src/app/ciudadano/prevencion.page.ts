@@ -1,5 +1,15 @@
-import { Component } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { firstValueFrom, timeout } from 'rxjs';
+import { urlApi } from '../core/api';
+
+interface Situacion {
+  tendencia: 'SUBE' | 'ESTABLE' | 'BAJA' | 'SIN_DATOS';
+  mensaje: string;
+  fechaCorte?: string;
+  preliminar: boolean;
+}
 
 /** Consejos generales. La app no diagnostica ni da tratamientos. */
 @Component({
@@ -11,6 +21,7 @@ import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
     li, p { line-height: 1.5; }
     p { margin: 0; }
     .vt-tarjeta { margin-bottom: var(--espacio-4); }
+    .fecha { margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-etiqueta); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -18,6 +29,15 @@ import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
     </ion-header>
     <ion-content>
       <div class="vt-pagina">
+        @if (situacion(); as s) {
+          <section class="vt-tarjeta situacion">
+            <h2>El dengue en el país</h2>
+            <p>{{ s.mensaje }}</p>
+            @if (s.fechaCorte) {
+              <p class="fecha">Datos {{ s.preliminar ? 'preliminares ' : '' }}del Ministerio de Salud hasta el {{ fecha(s.fechaCorte) }}.</p>
+            }
+          </section>
+        }
         <section class="vt-tarjeta">
           <h2>El mosquito cría en agua quieta</h2>
           <p>Una vez por semana, revisa la casa y el patio.</p>
@@ -46,4 +66,18 @@ import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
     </ion-content>
   `,
 })
-export class PrevencionPage {}
+export class PrevencionPage {
+  private readonly http = inject(HttpClient);
+  protected readonly situacion = signal<Situacion | null>(null);
+  protected readonly fecha = (iso: string) => iso.split('-').reverse().join('/');
+
+  /** Ionic la llama cada vez que se abre la pestaña. Sin red, la pantalla queda solo con los consejos. */
+  async ionViewWillEnter(): Promise<void> {
+    try {
+      const url = `${urlApi('datos')}/api/datos/situacion/ciudadano`;
+      this.situacion.set(await firstValueFrom(this.http.get<Situacion>(url).pipe(timeout(8000))));
+    } catch {
+      // Es un dato de contexto: no se muestra error ni se borra lo último visto
+    }
+  }
+}

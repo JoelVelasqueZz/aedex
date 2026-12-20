@@ -1,0 +1,7 @@
+/* La salida de rutas cede su alto al pie; el margen inferior seguro pasa a ser del pie */
+ion-router-outlet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  --ion-safe-area-bottom: 0px;
+}

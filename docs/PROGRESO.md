@@ -185,7 +185,7 @@ Capturas en `docs/capturas/fase4b/h4/`.
 
 Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 114 de 114. `docker compose up -d --build` con todos los servicios sanos.
 
-**La rama `fase-4b-movil` no está unida a `main`:** falta la revisión visual completa (técnico y ciudadano).
+**La rama `fase-4b-movil` ya está unida a `main`** (commit `42b2a40`).
 
 **No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. 
 
@@ -216,9 +216,104 @@ Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la bas
 | `e146b715-e641-4fe4-97ad-5ccfb78aeb40` | 2026-12-13 15:49 |
 | `2b5cf3f2-c42f-4017-90f5-6c9e9d2b48ff` | 2026-12-13 15:49 |
 
-Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
+Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. La rama se unió después a `main`.
 
+
+## Fase 5, Hito 1: datos reales (ms6-datos, 19/12/2026)
+
+`servicios/ms6-datos` (`datos-service`, Go, puerto 8086, base `vectortrack_datos`) ingiere casos
+semanales reales por provincia (OpenDengue, OBSALUD, gacetas del MSP), clima (Open-Meteo) e índice
+ONI (NOAA), con fuente, licencia y checksum, y publica `datos.updated`. Fuentes y límites:
+[fase5/FUENTES.md](fase5/FUENTES.md). Evidencias: [evidencias/fase5-datos.md](evidencias/fase5-datos.md).
+
+Comprobado: pruebas de Go (con MongoDB y Redis en contenedores) y del extractor; ingesta real;
+repetirla no cambia nada; modo sin conexión (`DATOS_MODO_OFFLINE=true`, desde la caché).
+
+No probado: ingesta con la red del equipo cortada; `POST /api/datos/ingestas` contra el stack real
+(sí en las pruebas). Pendiente: capturas de Compass e ingesta programada (opcional).
+
+## Fase 5, Hito 2: pronóstico (ms7-ml, 19/12/2026)
+
+`servicios/ms7-ml` (`ml-service`, puerto 8087) entrena con las series de `datos-service` y sirve
+pronóstico, riesgo y ficha. Resultados y límites: [FICHA_MODELO.md](../servicios/ms7-ml/FICHA_MODELO.md).
+En el Hito 1 se cambió además la población a la del INEC (revisión 2024, año 2026) y se excluyó
+2021 del entrenamiento.
+
+Comprobado: pytest (sin fuga de futuro, partición temporal, líneas base, suficiencia, contrato
+con ms6, activación, roles); entrenamiento con datos reales; `datos.updated` real dispara el
+reentrenamiento; 401 y 403 en el stack.
+
+No probado: `POST /api/ml/entrenar` en el stack real (sí el control de rol).
+
+## Fase 5, Hito 4: gateway, panel y tarjeta ciudadana (19/12/2026)
+
+Rutas `/api/datos` y `/api/ml` con roles en el gateway; página «Pronóstico» del panel (línea de
+tiempo, riesgo y tendencia, error por horizonte, «Situación actual»); tarjeta en Prevención de la
+app. Nivel de riesgo nuevo, descrito en la [ficha](../servicios/ms7-ml/FICHA_MODELO.md). Vista
+pública y mapa de zonas quedan como [propuestas](fase5/PROPUESTAS.md).
+
+Comprobado: pruebas de gateway, ml, panel y app, y sus compilaciones; 403 del ciudadano por el
+gateway real; las pantallas con respuestas reales guardadas, en un servidor de prueba local con
+acceso ficticio. Capturas en `docs/capturas/fase5/`.
+
+No probado: el panel y la app entrando con una cuenta real contra el stack; la tarjeta en Android
+(necesita `adb reverse tcp:8086`); un mapa de provincias (no está hecho).
 
 ## Ajustes del ciudadano (18/12/2026)
 
 «Enviar reporte» espera al tipo de criadero y a la ubicación y dice qué falta; «Mis reportes» vacío ofrece «Hacer mi primer reporte»; los fallos de ubicación al reportar se muestran en tono neutro. Capturas en `docs/capturas/ajustes-ciudadano/`.
+
+## Fase 5, Hito 3: indicadores de ovitrampas (ms5-epi, 19/12/2026)
+
+`epi-service` consume `inspection.created` y `zona.updated`, guarda `conteos_huevos` (time-series) y
+sirve `GET /api/epi/indicadores` (IPO, IDH y huevos por zona y semana) con caché en Redis. Cada fila
+lleva su `origen`. Detalle en su [README](../servicios/ms5-epi/README.md) y
+[evidencias](evidencias/fase5-epi.md).
+
+Comprobado: 12 pruebas JUnit con MongoDB 8 y Redis 7, pruebas del gateway, y en el stack real dos
+inspecciones de demostración (suman lo mismo que `inspection_db`), caché e invalidación.
+
+Limitaciones: ms3 no corrige ni anula inspecciones, así que se conserva la primera lectura (si algún
+día lo permite, hará falta un evento de reemplazo por `inspeccion_id`); una sola instancia; solo se
+reconstruye lo que siga en los streams. No hay pantalla en el panel. Faltan las capturas de Compass.
+
+## Interruptor de la etiqueta «SIMULADO» (19/12/2026)
+
+`MOSTRAR_ETIQUETA_SIMULADO` (por defecto `true`) la oculta en panel y app sin reconstruir imágenes; el
+gateway la publica en `GET /api/config`. Queda siempre el pie «Demo académica». Detalle en
+[DISENO.md](DISENO.md#etiqueta-simulado).
+
+Comprobado: pruebas de gateway, panel, app y ms5 (sin cambios), y el stack local con `true` y
+`false`. Capturas en `docs/evidencias/interruptor-simulado/` (sin subir a git).
+
+No probado: Android (el APK no se ha compilado).
+
+## Redis con estructuras reales (19/12/2026)
+
+Ranking de zonas por IPO (sorted set, epi-service), cobertura semanal de ovitrampas (sets, inspection-service) y ciudadanos distintos que reportan (HyperLogLog, inspection-service). Se ven en el Resumen del panel, con selector de las 5 últimas semanas, y la cobertura también en «Hoy» de la app. Claves, TTL y reconstrucción en [ARQUITECTURA.md](ARQUITECTURA.md#6-redis-a-fondo); comandos para capturas en [evidencias/redis-estructuras.md](evidencias/redis-estructuras.md).
+
+- **Falta en `.env`:** `PARTICIPACION_HMAC_SECRET`. Sin ella, la participación sale de MongoDB y no hay HyperLogLog.
+- **Limitaciones:** una sola instancia de ms3 y ms5; la cobertura de semanas pasadas usa las ovitrampas activas de hoy.
+- **Privacidad, pendiente:** la IP y el id de usuario de las claves de límite quedan en AOF y RDB después del TTL (propuesta en ARQUITECTURA.md, sección 6).
+
+## Datos de demostración (20/12/2026)
+
+Generador reproducible y borrable de datos **simulados** de El Oro, con la semana actual y coherente con el pronóstico real: `scripts/datos-demo.ps1` (`sembrar`, `resembrar`, `estado`, `borrar`). Detalle, supuestos y limitaciones en [DATOS-DEMO.md](DATOS-DEMO.md).
+
+- El panel abre en «El Oro (provincia)» y filtra por cantón; la participación sigue siendo provincial.
+- Las fotos de inspección se guardan ahora sin EXIF. Las anteriores no se reescriben.
+- La app no cambia de código.
+
+## Estado de la Fase 5 (20/12/2026)
+
+**Hecho:** datos reales (`datos-service`), pronóstico (`ml-service`), indicadores (`epi-service`), rutas en el gateway, «Pronóstico» en el panel y tarjeta en la app, ranking, cobertura y participación en Redis, datos de demostración de 12 semanas y el cierre por inactividad del panel (tarea A1, IamCris0).
+
+**Suites del 20/12/2026, todas en verde:** auth 5, gateway 63, ms2 19, ms3 167, ms4 51, ms5 22, `datos-service` (`go vet` y `go test`), `ml-service` 12, panel 290 (Angular) y 19 (node) con `ng build`, app 210 (Vitest) y 20 (node) con `ng build`.
+
+**Pendiente:**
+
+- Capturas propias para la entrega (Compass y Redis).
+- Ingesta programada de los datos reales (hoy se lanza a mano).
+- Pruebas con un teléfono real: el APK no se ha compilado.
+- **Antes de enero:** actualizar los datos reales y reentrenar; el pronóstico termina en la semana 52 de 2026.
+- Las dos mejoras del cierre por inactividad del [BACKLOG](BACKLOG.md).

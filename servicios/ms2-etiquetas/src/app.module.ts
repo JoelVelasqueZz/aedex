@@ -11,6 +11,7 @@ import { EtiquetasService } from './etiquetas/etiquetas.service';
 import { FirmaService } from './etiquetas/firma.service';
 import { EventosService } from './eventos/eventos.service';
 import { Inicial1765600000000 } from './migraciones/1765600000000-Inicial';
+import { Lote1765700000000 } from './migraciones/1765700000000-Lote';
 import { ObjetosController } from './objetos/objetos.controller';
 import { ObjetosService } from './objetos/objetos.service';
 import { ZonasController } from './zonas/zonas.controller';
@@ -40,7 +41,7 @@ export class HealthController {
           database: db.nombre,
           username: db.usuario,
           password: db.clave,
-          migrations: [Inicial1765600000000],
+          migrations: [Inicial1765600000000, Lote1765700000000],
           migrationsRun: true,
           synchronize: false,
         };

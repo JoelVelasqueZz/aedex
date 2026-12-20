@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
@@ -8,6 +10,7 @@ import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
 import { ApiReportes } from './api-reportes';
 import { MisReportesPage } from './mis-reportes.page';
+import { PrevencionPage } from './prevencion.page';
 import { ReportarPage } from './reportar.page';
 
 describe('pantallas del ciudadano', () => {
@@ -26,6 +29,8 @@ describe('pantallas del ciudadano', () => {
     });
     TestBed.configureTestingModule({
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: Router, useValue: { navigateByUrl: navegar } },
         { provide: AlertController, useValue: {} },
         { provide: ApiReportes, useValue: { mios: async () => [] } },
@@ -80,5 +85,24 @@ describe('pantallas del ciudadano', () => {
     expect(boton.textContent?.trim()).toBe('Hacer mi primer reporte');
     boton.click();
     expect(navegar).toHaveBeenCalledWith('/ciudadano/reportar');
+  });
+
+  it('Prevención muestra la situación en una tarjeta corta y, sin red, solo los consejos', async () => {
+    const f = TestBed.createComponent(PrevencionPage);
+    const raiz: HTMLElement = f.nativeElement;
+    const api = TestBed.inject(HttpTestingController);
+
+    const sinRed = f.componentInstance.ionViewWillEnter();
+    api.expectOne('/api/datos/situacion/ciudadano').error(new ProgressEvent('error'));
+    await sinRed;
+    await f.whenStable();
+    expect(raiz.querySelector('.situacion')).toBeNull();
+
+    const conRed = f.componentInstance.ionViewWillEnter();
+    api.expectOne('/api/datos/situacion/ciudadano').flush({ tendencia: 'ESTABLE', mensaje: 'Los casos se mantienen.', fechaCorte: '2026-11-07', preliminar: true });
+    await conRed;
+    await f.whenStable();
+    expect(raiz.querySelector('.situacion')!.textContent).toContain('Los casos se mantienen.');
+    expect(raiz.querySelector('.situacion')!.textContent).toContain('preliminares del Ministerio de Salud hasta el 07/11/2026');
   });
 });

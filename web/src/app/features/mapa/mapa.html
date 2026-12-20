@@ -3,17 +3,19 @@
 <div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13"></div>
 
 <div class="arriba">
-  @if (activo() && geobase(); as g) {
+  @if (activo() && simulado.visible() && geobase(); as g) {
     <p class="chip-simulado" [title]="g.aviso"><strong>SIMULADO</strong></p>
   }
   @if (!activo()) {
-    <p class="mensaje" role="status">{{ canton().nombre }}: sin datos todavía. Elige Machala para analizar.</p>
+    <p class="mensaje" role="status">{{ canton().nombre }}: sin datos todavía. Elige toda la provincia o un cantón con datos.</p>
   } @else if (error()) {
     <div class="mensaje error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
   } @else if (cargando()) {
     <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {
     <p class="mensaje" role="status">La geobase está vacía. Falta ejecutar la siembra de datos simulados.</p>
+  } @else if (sinFocos()) {
+    <p class="mensaje" role="status">{{ canton().nombre }}: {{ sinFocos() }} en la geobase.</p>
   } @else if (nadaCumple()) {
     <p class="mensaje" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
   }
@@ -74,6 +76,9 @@
           <span class="muestra muestra-{{ c.id }}" aria-hidden="true"></span>
           {{ c.nombre }}
         </label>
+      }
+      @if (sinViviendas()) {
+        <p class="suave ayuda">{{ canton().nombre }} no tiene capa de viviendas.</p>
       }
       @if (acercarParaViviendas()) {
         <p class="suave ayuda">Acerca el mapa para ver las viviendas.</p>
@@ -156,7 +161,9 @@
         @if (modo() === 'radio') {
           @if (radio(); as r) {
             <h2>Foco {{ r.foco.id }}: {{ r.total }} viviendas a {{ distancia(r.radio_m) }}</h2>
-            <p class="simulado">SIMULADO</p>
+            @if (simulado.visible()) {
+              <p class="simulado">SIMULADO</p>
+            }
             @if (r.total) {
               <button type="button" (click)="exportar(r)">Exportar CSV</button>
               <ul class="lista">
@@ -186,7 +193,9 @@
           </select>
           <button type="button" (click)="desdeElCentro()">Usar el centro del mapa</button>
           @if (cercanas(); as lista) {
-            <p class="simulado">SIMULADO</p>
+            @if (simulado.visible()) {
+              <p class="simulado">SIMULADO</p>
+            }
             <ol class="lista">
               @for (o of lista; track o.id) {
                 <li><span>{{ o.id }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
@@ -218,8 +227,10 @@
   </div>
 
   <div class="contenido acerca" [hidden]="panel() !== 'info'">
-    <p class="simulado">SIMULADO</p>
-    <p>Geobase de demostración de Machala: barrios aproximados dibujados a mano y puntos generados. No son datos reales.</p>
+    @if (simulado.visible()) {
+      <p class="simulado">SIMULADO</p>
+    }
+    <p>Geobase de demostración de El Oro: zonas aproximadas y puntos generados. No son datos reales. Solo Machala tiene viviendas, puestas al azar.</p>
     @if (geobase(); as g) {
       <p>{{ g.aviso }}</p>
     }

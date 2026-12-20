@@ -58,5 +58,7 @@ test('API_GATEWAY manda todo /api al gateway; sin ella, cada servicio en su puer
     '/api/inspecciones': 'http://localhost:8083',
     '/api/trampas': 'http://localhost:8083',
     '/api/zonas': 'http://localhost:8082',
+    '/api/datos': 'http://localhost:8086',
+    '/api/config': 'http://localhost:8080',
   });
 });

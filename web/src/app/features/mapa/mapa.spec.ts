@@ -3,6 +3,8 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Canton } from '../../core/canton';
+import { Simulado } from '../../core/simulado';
+import { descargas } from '../../core/csv';
 import { Preferencias } from '../../core/preferencias';
 import { Tema } from '../../core/tema';
 import { DENSIDAD, EJEMPLO, VIVIENDAS_DE_FOCO } from './ejemplo';
@@ -222,9 +224,9 @@ describe('Mapa', () => {
 
   it('un cantón sin datos deshabilita todo, lo dice y no pide nada', async () => {
     await crear();
-    TestBed.inject(Canton).elegir('huaquillas');
+    TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Huaquillas: sin datos todavía');
+    expect(texto()).toContain('Atahualpa: sin datos todavía');
     for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(true);
     expect(todos('.punto')).toHaveLength(0);
     // Hacer zoom no debe traer de vuelta los puntos de Machala
@@ -343,6 +345,43 @@ describe('Mapa', () => {
     expect($('.chip-simulado').textContent!.trim()).toBe('SIMULADO');
     expect($('.chip-simulado').title).toContain('Datos simulados');
     expect($('.acerca').textContent).toContain('Datos simulados con fines académicos.');
+  });
+
+  describe.each([true, false])('con el interruptor en %s', (mostrar) => {
+    const abrir = async () => {
+      await crear();
+      TestBed.inject(Simulado).usar(mostrar);
+      await asentar();
+    };
+
+    it('chip, «Acerca de los datos» y ficha', async () => {
+      await abrir();
+      expect(!!el().querySelector('.chip-simulado')).toBe(mostrar);
+      expect($('.acerca').textContent!.includes('SIMULADO')).toBe(mostrar);
+      await cambiar('#buscar', 'Centro (simulado)');
+      await pulsar(boton('Buscar'));
+      expect($('.ficha').textContent!.includes('SIMULADO')).toBe(mostrar);
+      expect($('.ficha h2').textContent!.trim()).toBe(mostrar ? 'Centro (simulado)' : 'Centro');
+    });
+
+    it.each(['Centro', 'Centro (simulado)'])('el buscador encuentra el barrio por «%s»', async (texto) => {
+      await abrir();
+      await cambiar('#buscar', texto);
+      await pulsar(boton('Buscar'));
+      expect($('.ficha h2').textContent).toContain('Centro');
+      expect(el().querySelector('.buscador [role=alert]')).toBeNull();
+    });
+
+    it('filtros y sugerencias usan el nombre que se ve, y el filtro sigue yendo por id', async () => {
+      await abrir();
+      const visto = mostrar ? 'Centro (simulado)' : 'Centro';
+      expect(todos('#sugerencias option').map((o) => o.getAttribute('value'))).toContain(visto);
+      expect(todos('#barrio option').map((o) => o.textContent!.trim())).toContain(visto);
+      await cambiar('#barrio', 'barrio-01');
+      expect(await responder()).toContain('barrio-01');
+      expect($('.etiquetas').textContent).toContain(visto);
+      expect($('.etiquetas').textContent!.includes('(simulado)')).toBe(mostrar);
+    });
   });
 
   it('usa las unidades elegidas en Ajustes en la ficha y en las distancias', async () => {

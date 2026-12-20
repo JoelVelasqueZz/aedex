@@ -1,9 +1,13 @@
 import { CANTONES } from './cantones';
 
 describe('cantones', () => {
-  it('solo Machala tiene datos y va primero', () => {
-    expect(CANTONES[0]).toMatchObject({ id: 'machala', conDatos: true });
-    expect(CANTONES.filter((c) => c.conDatos)).toHaveLength(1);
+  it('toda la provincia va primero y se sabe qué cantones tienen datos', () => {
+    expect(CANTONES[0]).toMatchObject({ id: 'el-oro', nombre: 'El Oro (provincia)', conDatos: true });
+    expect(CANTONES.filter((c) => c.conDatos).map((c) => c.nombre)).toEqual([
+      'El Oro (provincia)', 'Machala', 'Huaquillas', 'Santa Rosa', 'Arenillas', 'Pasaje', 'El Guabo', 'Piñas',
+      'Zaruma', 'Portovelo', 'Balsas', 'Marcabelí',
+    ]);
+    expect(CANTONES.filter((c) => !c.conDatos).map((c) => c.nombre)).toEqual(['Atahualpa', 'Chilla', 'Las Lajas']);
   });
 
   it('todos caen dentro de la provincia y tienen id único', () => {

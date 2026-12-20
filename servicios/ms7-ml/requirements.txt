@@ -1,0 +1,10 @@
+fastapi==0.135.*
+uvicorn==0.44.*
+scikit-learn==1.8.*
+pandas==2.3.*
+numpy==2.4.*
+joblib==1.5.*
+pymongo==4.16.*
+redis==7.4.*
+httpx==0.28.*
+PyJWT==2.12.*

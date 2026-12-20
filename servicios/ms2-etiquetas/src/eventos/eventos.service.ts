@@ -34,6 +34,7 @@ export class EventosService implements OnModuleDestroy {
       estado: o.estado,
       ubicacion: JSON.stringify(o.ubicacion),
       timestamp: new Date(o.actualizado_en).toISOString(),
+      ...(o.lote && { lote: o.lote }),
     });
   }
 
@@ -45,7 +46,13 @@ export class EventosService implements OnModuleDestroy {
       parroquia: z.parroquia,
       geom: JSON.stringify(z.geom),
       timestamp: new Date(z.actualizado_en).toISOString(),
+      ...(z.lote && { lote: z.lote }),
     });
+  }
+
+  /** Aviso a quien copia las zonas: hay que quitar las de ese lote de demostración. */
+  demoBorrado(lote: string): Promise<void> {
+    return this.publicar(STREAM_ZONAS, { evento: 'demo.borrado', lote, timestamp: new Date().toISOString() });
   }
 
   private async publicar(stream: string, campos: Record<string, string>): Promise<void> {

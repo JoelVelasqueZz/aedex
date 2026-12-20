@@ -8,6 +8,7 @@ import { cameraOutline, checkmarkCircle, createOutline, ellipseOutline, location
 import { ColaInspecciones, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Ajustes } from '../core/ajustes';
 import { Posicion } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
@@ -22,7 +23,7 @@ interface FotoVista extends FotoGuardada {
 
 @Component({
   selector: 'app-reportar',
-  imports: [Aviso, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar],
+  imports: [Aviso, EtiquetaSimulado, IonButton, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar],
   styleUrl: '../inspeccion/inspeccion.page.scss',
   styles: `
     .zona { display: flex; align-items: center; gap: var(--espacio-4); }
@@ -39,7 +40,7 @@ interface FotoVista extends FotoGuardada {
     <ion-content>
       <div class="vt-pagina">
         <div class="chips">
-          <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />SIMULADO</span>
+          <app-etiqueta-simulado />
           @if (completo()) {
             <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
           } @else if (conContenido()) {
