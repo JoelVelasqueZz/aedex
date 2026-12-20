@@ -703,6 +703,19 @@ ion-alert.ios .alert-button.alert-button {
 .vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
   color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
 .vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
+/* Mapa en oscuro: OpenStreetMap solo da teselas claras. El filtro va solo en su panel;
+   marcadores, avisos, controles y atribución quedan fuera. */
+:root.ion-palette-dark .leaflet-tile-pane {
+  filter: grayscale(0.7) invert(1) hue-rotate(180deg) contrast(0.82) brightness(0.85);
+}
+:root.ion-palette-dark .leaflet-container { background: var(--fondo); }
+:root.ion-palette-dark .leaflet-container .leaflet-control-attribution { background: var(--superficie); color: var(--suave); }
+:root.ion-palette-dark .leaflet-container .leaflet-control-attribution a { color: var(--acento-texto); }
+:root.ion-palette-dark .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
+:root.ion-palette-dark .leaflet-bar a.leaflet-disabled { color: var(--borde-control); }
+:root.ion-palette-dark .leaflet-tooltip { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
+:root.ion-palette-dark .leaflet-tooltip-right::before { border-right-color: var(--superficie); }
+:root.ion-palette-dark .leaflet-tooltip-left::before { border-left-color: var(--superficie); }
 .vt-buscar { margin-bottom: var(--espacio-4); }
 .vt-buscar ion-icon[slot='start'] { color: var(--suave); }
 

@@ -48,7 +48,7 @@
   --marco-canto: #3a4a48;
   --marco-isla: #000000;
 
-  /* Sobre las teselas del mapa, que son claras en los dos temas */
+  /* Marcadores del mapa: iguales en los dos temas, con borde blanco y contorno oscuro */
   --mapa-borde: #ffffff;
   --mapa-texto: #12201e;
   --mapa-pendiente: #0f766e;
@@ -94,39 +94,39 @@
 }
 
 :root.ion-palette-dark {
-  --fondo: #0b1214;
-  --superficie: #121c1f;
-  --borde: rgb(255 255 255 / 0.12);
-  --borde-control: #7b918d;
-  --texto: #e6f0ee;
-  --titulo: #e6f0ee;
-  --suave: #a3b8b5;
-  --neutro-fondo: #1f2c2f;
+  --fondo: #1f1f1e;
+  --superficie: #2d2d2c;
+  --borde: rgb(255 255 255 / 0.08);
+  --borde-control: #8f8f8d;
+  --texto: #ececea;
+  --titulo: #ececea;
+  --suave: #b1b1af;
+  --neutro-fondo: #353534;
 
   --acento: #2dd4bf;
   --sobre-acento: #04201c;
   --acento-texto: #2dd4bf;
-  --acento-fondo: #103530;
+  --acento-fondo: #1d403b;
 
-  --peligro: #f43f5e;
+  --peligro: #ff5d78;
   --sobre-peligro: #1f0309;
   --peligro-texto: #ff8a9b;
-  --peligro-fondo: #3a1620;
+  --peligro-fondo: #4a222b;
   --ok: #93d897;
   --ok-texto: #93d897;
-  --ok-fondo: #18321b;
+  --ok-fondo: #263f29;
   --aviso: #fbbf24;
   --aviso-texto: #fbbf24;
-  --aviso-fondo: #33270a;
+  --aviso-fondo: #413518;
 
   --sev-critica-texto: #ffb3bf;
-  --sev-critica-fondo: #3a1620;
+  --sev-critica-fondo: #4a222b;
   --sev-alta-texto: #fdba74;
-  --sev-alta-fondo: #39210f;
+  --sev-alta-fondo: #47301c;
   --sev-media-texto: #fde047;
-  --sev-media-fondo: #332a0a;
+  --sev-media-fondo: #413818;
   --sev-baja-texto: #5eead4;
-  --sev-baja-fondo: #103530;
+  --sev-baja-fondo: #1d403b;
 
   --sombra: none;
 }

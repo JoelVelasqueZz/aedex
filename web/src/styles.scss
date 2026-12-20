@@ -43,6 +43,8 @@ input, select, button {
   padding: var(--espacio-2) var(--espacio-3);
   transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion);
 }
+/* El gris del navegador no llega a AA sobre la superficie oscura */
+:root.oscuro ::placeholder { color: var(--suave); opacity: 1; }
 input[type='checkbox'], input[type='radio'] { min-height: 0; accent-color: var(--acento); }
 button { cursor: pointer; font-weight: 600; }
 button:disabled { cursor: progress; opacity: 0.7; }
