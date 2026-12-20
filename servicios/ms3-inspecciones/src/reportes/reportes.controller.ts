@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Roles } from '../auth/roles';
 import { MAXIMO_FOTO } from '../inspecciones/inspecciones.controller';
+import { ReemplazoReporteDto } from './dto';
 import { ReportesService } from './reportes.service';
 
 /** Reporte ciudadano de criaderos. Solo CIUDADANO, y cada quien ve solo lo suyo. */
@@ -27,6 +28,12 @@ export class ReportesController {
   @Get('mios')
   mios(@Req() req: any) {
     return this.reportes.mios(String(req.usuario.sub));
+  }
+
+  /** JSON completo de lo editable; el ValidationPipe global rechaza cualquier otro campo. */
+  @Put(':id')
+  reemplazar(@Param('id') id: string, @Body() dto: ReemplazoReporteDto, @Req() req: any) {
+    return this.reportes.reemplazar(id, dto, String(req.usuario.sub));
   }
 
   // `mios` va antes que `:id`

@@ -14,6 +14,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. TECNICO solo las de sus inspecciones (404 en las demás). |
 | `POST /api/inspecciones/reportes` | Solo CIUDADANO. Reporte de un criadero. Multipart: `datos` (`{id, tipo_criadero, ubicacion:{lat,lng}}`) y `foto` opcional. 201 nuevo, 200 reenvío, 409 id ajeno, 413 foto de más de 5 MB, 415 no es imagen, 429 límite del día, 503 sin Redis. |
 | `GET /api/inspecciones/reportes/mios` | Solo CIUDADANO. Sus 100 reportes más recientes. |
+| `PUT /api/inspecciones/reportes/:id` | Solo CIUDADANO. Corrige uno propio. JSON `{tipo_criadero, ubicacion:{lat,lng}}`, ambos obligatorios (reemplazo completo); la foto, la fecha y el autor no cambian. No consume cupo. Repetirlo deja el mismo documento. 200 con el reporte; 400 si falta un campo, es inválido o sobra alguno; 404 si es ajeno o no existe (no crea). |
 | `DELETE /api/inspecciones/reportes/:id` | Solo CIUDADANO. Borra uno propio y su foto (204; 404 si es ajeno o no existe). |
 | `DELETE /api/inspecciones/reportes/mios` | Solo CIUDADANO. Borra todos los suyos (`{borrados}`). |
 | `GET /api/trampas?zona_id=&tipo=&estado=` | Trampas de la copia de lectura (por defecto `ACTIVO`). |

@@ -10,14 +10,17 @@ class UbicacionDto {
   lng: number;
 }
 
-export class NuevoReporteDto {
-  /** Lo genera la app: así un reenvío desde la cola no duplica el reporte. */
-  @IsUUID()
-  id: string;
-
+/** Lo que su autor puede cambiar: PUT reemplaza todo, así que ambos son obligatorios. */
+export class ReemplazoReporteDto {
   @IsIn(TIPOS_CRIADERO)
   tipo_criadero: TipoCriadero;
 
   @IsDefined() @IsObject() @ValidateNested() @Type(() => UbicacionDto)
   ubicacion: UbicacionDto;
+}
+
+export class NuevoReporteDto extends ReemplazoReporteDto {
+  /** Lo genera la app: así un reenvío desde la cola no duplica el reporte. */
+  @IsUUID()
+  id: string;
 }

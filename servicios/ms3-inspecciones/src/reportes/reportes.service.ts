@@ -14,11 +14,15 @@ import { limpiarFoto } from '../inspecciones/limpiar-foto';
 import { BaseDatos } from '../mongo/base-datos';
 import { ParticipacionService } from '../participacion/participacion.service';
 import { crearRedis } from '../redis';
-import { NuevoReporteDto } from './dto';
+import { NuevoReporteDto, ReemplazoReporteDto } from './dto';
 import { CADUCIDAD_S, CONSUMIR, DEVOLVER, claves } from './limite';
 
 /** ~100 m: la ubicación exacta no se guarda en ningún sitio. */
 const redondear = (grados: number) => Math.round(grados * 1000) / 1000;
+const punto = ({ lat, lng }: { lat: number; lng: number }): Reporte['ubicacion'] => ({
+  type: 'Point',
+  coordinates: [redondear(lng), redondear(lat)],
+});
 
 const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en }: Reporte) => ({
   id: _id,
@@ -67,7 +71,7 @@ export class ReportesService implements OnApplicationShutdown {
         _id: dto.id,
         usuario_id: usuarioId,
         tipo_criadero: dto.tipo_criadero,
-        ubicacion: { type: 'Point', coordinates: [redondear(dto.ubicacion.lng), redondear(dto.ubicacion.lat)] },
+        ubicacion: punto(dto.ubicacion),
         ...(fotoId && { foto: fotoId }),
         simulado: true, // mientras el sistema use datos de prueba
         creado_en: new Date(),
@@ -87,6 +91,23 @@ export class ReportesService implements OnApplicationShutdown {
   async mios(usuarioId: string) {
     const lista = await this.reportes.find({ usuario_id: usuarioId }).sort({ creado_en: -1 }).limit(100).toArray();
     return lista.map(salida);
+  }
+
+  /**
+   * Reemplaza lo editable de un reporte propio; uno ajeno responde igual que uno inexistente.
+   * No toca autor ni fecha, así que la participación (HyperLogLog) no cambia, y no anota la
+   * hora de la edición: repetirlo deja el mismo documento.
+   */
+  async reemplazar(id: string, { tipo_criadero, ubicacion }: ReemplazoReporteDto, usuarioId: string) {
+    const reporte = UUID.test(id)
+      ? await this.reportes.findOneAndUpdate(
+          { _id: id.toLowerCase(), usuario_id: usuarioId },
+          { $set: { tipo_criadero, ubicacion: punto(ubicacion) } },
+          { returnDocument: 'after' },
+        )
+      : null;
+    if (!reporte) throw new NotFoundException('El reporte no existe');
+    return salida(reporte);
   }
 
   /** Uno ajeno responde igual que uno inexistente. */

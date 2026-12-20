@@ -596,8 +596,7 @@ Para `conteos_huevos` la opción equivalente sería `{ 'meta.zona_id': 1, 'meta.
 | Servidor web | `ms3 …/main.ts` (`NestFactory.create`, `app.listen`) | Cubierto |
 | Modelos, controladores y rutas | Tipos en `dominio.ts`, validación con DTO y `$jsonSchema`, controladores `*.controller.ts` | Cubierto |
 | Cliente RESTful | App móvil (`movil/src/app/cola/api-inspecciones.ts`), panel (`web/src/app/core/inspecciones-api.ts`), `scripts/demo-inspeccion.ps1` | Cubierto |
-| CRUD: POST, GET, DELETE | Tabla siguiente | Cubierto |
-| CRUD: PUT (actualizar) | No hay `PUT` ni `PATCH` sobre MongoDB | **No cubierto** |
+| CRUD: POST, GET, PUT, DELETE | Tabla siguiente | Cubierto |
 
 Todas las rutas pasan por el gateway (puerto 8080) y exigen JWT.
 
@@ -610,13 +609,27 @@ Todas las rutas pasan por el gateway (puerto 8080) y exigen JWT.
 | GET | `/api/trampas`, `/api/trampas/cercanas` | `find`; `$near` |
 | POST | `/api/inspecciones/reportes` | `insertOne` en `reportes_ciudadanos` |
 | GET | `/api/inspecciones/reportes/mios` | `find` y `sort` |
+| PUT | `/api/inspecciones/reportes/:id` | `findOneAndUpdate` con `$set` (solo el propio, sin `upsert`); reemplaza `tipo_criadero` y `ubicacion` |
 | DELETE | `/api/inspecciones/reportes/:id` | `findOneAndDelete` (solo el propio) |
 | DELETE | `/api/inspecciones/reportes/mios` | Borra todos los propios, uno a uno |
 | GET | `/api/notificaciones`, `/api/notificaciones/umbrales` (ms4) | `find` y `countDocuments` en `alertas`; umbrales de la configuración |
 
-Las actualizaciones que sí existen son internas, disparadas por eventos o change streams, no por HTTP. tag-service tiene `PATCH`, pero escribe en PostgreSQL, así que no sirve como evidencia de este tema.
+El `PUT` (`ms3 …/reportes/reportes.service.ts`) permite al ciudadano corregir un reporte suyo. Es un reemplazo completo de lo editable: exige los dos campos y rechaza cualquier otro (400).
 
-**Propuesta para cubrir PUT (sin implementar):** `PUT /api/inspecciones/reportes/:id`, para que el ciudadano corrija el `tipo_criadero` de su propio reporte, con `updateOne({ _id, usuario_id }, { $set: { tipo_criadero } })`. Las inspecciones no conviene hacerlas editables: ya generaron eventos, conteos y alertas.
+```js
+db.reportes_ciudadanos.findOneAndUpdate(
+  { _id: id, usuario_id: usuarioId },
+  { $set: { tipo_criadero, ubicacion: { type: "Point", coordinates: [lng, lat] } } },
+  { returnDocument: "after" }
+)
+```
+
+- **Permisos:** solo CIUDADANO, comprobado en el gateway y en el servicio. El filtro incluye `usuario_id`, así que un reporte ajeno responde 404, igual que uno inexistente.
+- **Idempotencia:** no guarda la hora de la edición; repetir la petición deja el mismo documento.
+- **Derivados:** no cambia `usuario_id` ni `creado_en`, de los que depende el HyperLogLog de participación, ni consume cupo diario.
+- **Privacidad:** la ubicación se redondea a unos 100 m, como en el alta.
+
+El resto de actualizaciones son internas, disparadas por eventos o change streams. Las inspecciones no son editables: ya generaron eventos, conteos y alertas. tag-service tiene `PATCH`, pero escribe en PostgreSQL.
 
 ## 8. Capturas adicionales sugeridas
 
@@ -638,5 +651,6 @@ Para guardar en `docs/evidencias/bd/`. **Antes de capturar, ocultar la cabecera 
 | `redis_memoria_hll.png` | `MEMORY USAGE` y `PFCOUNT` del HyperLogLog | Redis |
 | `apidog_post_inspeccion.png` | POST con respuesta 201 y reenvío con 200 | CRUD |
 | `apidog_get_inspecciones.png` | GET con filtros y `X-Total-Count` | CRUD |
+| `apidog_put_reporte.png` | PUT de un reporte propio con respuesta 200; repetido, devuelve lo mismo | CRUD |
 | `apidog_delete_reporte.png` | DELETE de un reporte propio con respuesta 204 | CRUD |
 | `apidog_get_notificaciones.png` | GET de alertas (ms4) | CRUD |
