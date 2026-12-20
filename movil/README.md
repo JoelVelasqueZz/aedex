@@ -73,6 +73,8 @@ La app lee `GET /api/config` del gateway al arrancar (puerto 8080; es su **únic
 - **Historial** (desde «Enviar»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
 - **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
 
+**Cobertura de la semana:** bajo el avance del día, «Hoy» dice cuántas ovitrampas se han visitado esta semana (`GET /api/trampas/cobertura`, contado en el servidor, no en el teléfono). No aparece en el modo demostración.
+
 ## Ajustes
 
 Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.

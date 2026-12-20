@@ -1,6 +1,6 @@
 # api-gateway
 
-Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol; en `/api/datos`, `/api/ml` y `/api/epi` el gateway ya rechaza con 403 los roles que no corresponden.
+Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol; en `/api/datos`, `/api/ml`, `/api/epi`, `/api/trampas/cobertura` y `/api/inspecciones/participacion` el gateway ya rechaza con 403 los roles que no corresponden.
 
 ## Rutas
 
@@ -16,6 +16,8 @@ La ruta no se reescribe.
 | `/api/datos/situacion/ciudadano` (ruta exacta) | datos-service (cualquier rol) |
 | `/api/ml` | ml-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/epi` | epi-service (SUPERVISOR o ADMIN) |
+| `/api/inspecciones/participacion` | inspection-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/trampas/cobertura` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/health` | el propio gateway (sin token) |
 | `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
 

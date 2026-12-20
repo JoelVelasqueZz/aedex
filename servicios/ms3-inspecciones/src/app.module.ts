@@ -14,6 +14,10 @@ import { VerificadorEtiquetas } from './inspecciones/verificador';
 import { BaseDatos } from './mongo/base-datos';
 import { ReportesController } from './reportes/reportes.controller';
 import { ReportesService } from './reportes/reportes.service';
+import { ParticipacionController } from './participacion/participacion.controller';
+import { ParticipacionService } from './participacion/participacion.service';
+import { CoberturaController } from './trampas/cobertura.controller';
+import { CoberturaService } from './trampas/cobertura.service';
 import { ConsumidorTags } from './trampas/consumidor';
 import { TrampasController, TrampasService } from './trampas/trampas';
 
@@ -26,7 +30,10 @@ import { TrampasController, TrampasService } from './trampas/trampas';
       }),
     }),
   ],
-  controllers: [HealthController, TrampasController, InspeccionesController, ReportesController, GeolabController],
+  controllers: [
+    HealthController, TrampasController, InspeccionesController, ReportesController, GeolabController,
+    CoberturaController, ParticipacionController,
+  ],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
     { provide: BaseDatos, useFactory: (c: Config) => BaseDatos.conectar(c), inject: [CONFIG] },
@@ -39,6 +46,8 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     PublicadorInspecciones,
     GeolabService,
     ReportesService,
+    CoberturaService,
+    ParticipacionService,
   ],
 })
 export class AppModule {}

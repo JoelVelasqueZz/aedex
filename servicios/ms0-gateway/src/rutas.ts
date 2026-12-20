@@ -12,6 +12,7 @@ export interface Ruta {
 }
 
 const ANALISIS = ['SUPERVISOR', 'ADMIN'] as const;
+const CAMPO = ['TECNICO', ...ANALISIS] as const;
 
 /** Los prefijos son los que ya exponen los servicios: la ruta no se reescribe. */
 export const RUTAS: Ruta[] = [
@@ -19,7 +20,10 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/zonas', servicio: 'tag' },
   { prefijo: '/api/objetos', servicio: 'tag' },
   { prefijo: '/api/etiquetas', servicio: 'tag' },
+  // Los conteos agregados van antes que sus prefijos generales, que no filtran por rol
+  { prefijo: '/api/inspecciones/participacion', servicio: 'inspection', roles: ANALISIS, escritura: ['ADMIN'] },
   { prefijo: '/api/inspecciones', servicio: 'inspection' },
+  { prefijo: '/api/trampas/cobertura', servicio: 'inspection', roles: CAMPO, escritura: ['ADMIN'] },
   { prefijo: '/api/trampas', servicio: 'inspection' },
   { prefijo: '/api/geolab', servicio: 'inspection' },
   { prefijo: '/api/notificaciones', servicio: 'notification' },

@@ -19,6 +19,7 @@ let siguiente = 0;
   template: `
     <header>
       <h2 class="sobretitulo">{{ titulo() }}</h2>
+      <ng-content select="[cabecera]" />
       @if (tabla() && estado() === 'ok') {
         <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
       }
@@ -31,13 +32,15 @@ let siguiente = 0;
         <app-estado-error [mensaje]="'No se pudo cargar «' + titulo() + '».'" (reintentar)="reintentar.emit()" />
       }
       @case ('vacio') {
-        <app-estado-vacio titulo="Sin datos" texto="No hay nada que graficar en este periodo." />
+        <ng-content select="[vacio]">
+          <app-estado-vacio titulo="Sin datos" texto="No hay nada que graficar en este periodo." />
+        </ng-content>
       }
       @default {
         @if (descripcion()) {
           <p class="descripcion" [id]="id">{{ descripcion() }}</p>
         }
-        <div class="dibujo" role="img" [attr.aria-label]="titulo()" [attr.aria-describedby]="descripcion() ? id : null" [hidden]="comoTabla()">
+        <div class="dibujo" [attr.role]="imagen() ? 'img' : null" [attr.aria-label]="imagen() ? titulo() : null" [attr.aria-describedby]="imagen() && descripcion() ? id : null" [hidden]="comoTabla()">
           <ng-content />
         </div>
         @if (nota()) {
@@ -89,6 +92,8 @@ export class TarjetaGrafico {
   readonly fuente = input.required<string>();
   readonly estado = input<EstadoDatos>('ok');
   readonly simulado = input(false);
+  /** false cuando el cuerpo lleva texto que debe leerse, y no solo un dibujo. */
+  readonly imagen = input(true);
   protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;
   /** Lo que dice el gráfico, en una frase. */
   readonly descripcion = input('');

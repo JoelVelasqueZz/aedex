@@ -55,6 +55,11 @@ describe('Resumen', () => {
     vista.autoDetectChanges();
     await asentar();
   };
+  /** Las tarjetas de la operación semanal tienen su propia prueba; aquí solo se atienden sus peticiones. */
+  const operacion = () =>
+    api
+      .match((r) => /\/api\/(zonas|epi\/ranking|trampas\/cobertura|inspecciones\/participacion)/.test(r.urlWithParams))
+      .forEach((p) => p.flush({}, { status: 503, statusText: 'x' }));
   const cargar = async (features: object[] = FOCOS, items: object[] | null = [alerta('2026-12-07T13:00:00Z')]) => {
     await crear();
     focos().flush({ type: 'FeatureCollection', simulado: true, features });
@@ -114,7 +119,7 @@ describe('Resumen', () => {
   it('mientras carga muestra esqueletos', async () => {
     await crear();
     expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(4);
-    expect(el().querySelectorAll('app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
+    expect(el().querySelectorAll('.graficos app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
     focos();
     alertas([]);
   });
@@ -127,6 +132,7 @@ describe('Resumen', () => {
     graficos();
     await asentar();
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(0);
+    operacion();
     api.verify();
   });
 
@@ -158,7 +164,7 @@ describe('Resumen', () => {
     expect(tarjetas()).toHaveLength(0);
   });
 
-  const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('app-tarjeta-grafico')];
+  const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('.graficos app-tarjeta-grafico')];
 
   it('tres gráficos con etiqueta, fuente SIMULADO, descripción y SVG', async () => {
     await cargar();

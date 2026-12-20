@@ -17,7 +17,7 @@ Este proyecto se presenta junto con la materia de bases de datos no estructurada
       Técnico / ciudadano                Supervisor / admin
                |                                 |
                +----------------+----------------+
-                                | HTTPS + WebSocket
+                                | HTTPS (alertas en vivo: SSE)
                          +------v------+
                          | API Gateway |  JWT, rutas, límites
                          +------+------+
@@ -38,7 +38,7 @@ Postgres    Postgres    MongoDB     MongoDB      MongoDB          Redis
 - El técnico escanea la etiqueta. La app lee el UUID y la firma y captura GPS y hora. Sin señal, guarda en el teléfono y sincroniza después.
 - El gateway valida el JWT y enruta a **inspection-service**, que confirma con **tag-service** que la firma es válida y comprueba la geocerca en MongoDB.
 - Guarda el documento en MongoDB (foto en GridFS) y publica `inspection.created` en un Redis Stream.
-- **epi-service** recalcula indicadores con un aggregation pipeline. **ml-service** actualiza el riesgo. Redis actualiza el ranking y avisa al panel por Pub/Sub y WebSocket.
+- **epi-service** guarda la lectura, recalcula la zona y actualiza el ranking en Redis. inspection-service marca la ovitrampa como visitada en la semana. **notification-service** genera la alerta y la empuja al panel por Pub/Sub y SSE. (ml-service no lee inspecciones: se reentrena cuando datos-service publica casos nuevos.)
 
 ## 3. Microservicios y lenguajes
 
@@ -46,13 +46,13 @@ Varios lenguajes a propósito: cada uno se usa donde encaja mejor.
 
 | Servicio | Lenguaje y framework | Responsabilidad | Datos |
 |---|---|---|---|
-| auth-service | **Java** + Spring Boot, Spring Security | Login, JWT, refresh tokens, roles (técnico, supervisor, admin, ciudadano). | PostgreSQL, sesiones en Redis |
+| auth-service | **Java** + Spring Boot, Spring Security | Login, JWT y roles (técnico, supervisor, admin, ciudadano). Tokens de refresco: no implementados (Fase 4c). | PostgreSQL |
 | tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered y zona.updated. | PostgreSQL + PostGIS |
 | inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
 | datos-service | **Go** (`net/http`) | Ingesta de fuentes públicas: casos semanales de dengue por provincia, clima e índice de El Niño. | MongoDB (`vectortrack_datos`) |
 | epi-service | **Java** + Spring Boot, Spring Data MongoDB | Indicadores agregados de las inspecciones por zona con aggregation pipelines. | MongoDB |
 | ml-service | **Python** + FastAPI, scikit-learn, PyMongo | Pronóstico, anomalías, reentrenamiento y versionado de modelos. | MongoDB + archivos joblib |
-| notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y WebSocket) y notificaciones push. | Redis |
+| notification-service | **Node.js** + NestJS | Alertas en tiempo real (Pub/Sub y SSE). Notificaciones push: no implementadas. | Redis y MongoDB |
 
 ### La IP del cliente: Caddy → gateway → ms3
 
@@ -74,12 +74,12 @@ El límite de reportes por IP (inspection-service, `ms3`) necesita la IP real. C
 |---|---|---|
 | Síncrona | HTTP/REST (OpenAPI) | Cuando se necesita respuesta inmediata, por ejemplo validar una etiqueta. |
 | Asíncrona | Redis Streams con consumer groups | inspection.created, tag.registered, zona.updated, datos.updated, forecast.updated, alert.raised. |
-| Tiempo real | Redis Pub/Sub + WebSocket | Alertas y cambios de estado hacia el panel web. |
+| Tiempo real | Redis Pub/Sub + SSE | Alertas y cambios de estado hacia el panel web. |
 
 ### Por qué cada lenguaje
 
 - **Java + Spring Boot** en autenticación y epidemiología: seguridad madura y lógica de negocio estricta.
-- **Node.js + NestJS** en captura y tiempo real: muchas peticiones pequeñas, WebSockets y el mismo TypeScript de las apps Angular.
+- **Node.js + NestJS** en captura y tiempo real: muchas peticiones pequeñas, conexiones largas (SSE) y el mismo TypeScript de las apps Angular.
 - **Python + FastAPI** en IA: todo el ecosistema de datos y ML vive ahí.
 - **Go** en la ingesta de datos: un binario pequeño para descargar, convertir y servir archivos grandes.
 
@@ -90,7 +90,7 @@ Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo
 | Base | Rol | Qué guarda |
 |---|---|---|
 | MongoDB | Núcleo de datos operativos y analíticos | Inspecciones, fotos (GridFS), series de tiempo (conteos, casos, clima), predicciones, auditoría y modelos de lectura (trampas en inspection-service, zonas en epi-service). |
-| Redis | Tiempo real y velocidad | Eventos, caché, rankings, búsqueda geográfica rápida, sesiones, límites de peticiones. |
+| Redis | Tiempo real y velocidad | Eventos, caché, ranking, cobertura, conteo de ciudadanos distintos y límites de peticiones (sección 6). |
 | PostgreSQL + PostGIS | Maestros relacionales | Usuarios y roles, zonas, objetos de campo y etiquetas (datos de referencia, pocos y estables). |
 
 ### Modelo relacional mínimo (PostgreSQL)
@@ -244,48 +244,82 @@ db.createCollection("conteos_huevos", { timeseries: {
 
 ## 6. Redis a fondo
 
-| Clave o estructura | Tipo | Uso |
-|---|---|---|
-| `sesion:{userId}` | Hash + TTL | Sesión y datos del usuario conectado. |
-| `ruta:{tecnicoId}:{fecha}` | Lista | Trampas pendientes del día para el técnico. |
-| `cache:indicadores:{zona}:{semana}` | String JSON + TTL | Indicadores del panel. Se invalidan al llegar una inspección nueva. |
-| `ranking:riesgo` | Sorted set | Zonas ordenadas por riesgo en tiempo real. |
-| `geo:trampas` | Geo | Trampas más cercanas al técnico, de forma instantánea. |
-| `eventos:inspecciones` | Stream + consumer groups | Bus de eventos entre servicios, con reintentos y confirmaciones. |
-| `eventos:tags` | Stream + consumer groups | `tag.registered`, publicado por tag-service y consumido por inspection-service. |
-| `eventos:tags:dlq` | Stream | Eventos de `eventos:tags` que inspection-service no pudo procesar tras 5 entregas (antes se reclaman con `XAUTOCLAIM`). |
-| `eventos:zonas` | Stream + consumer groups | `zona.updated`, publicado por tag-service y consumido por epi-service. |
-| `eventos:inspecciones:dlq:epi`, `eventos:zonas:dlq` | Stream | Eventos que epi-service no pudo procesar tras 5 entregas. |
-| `eventos:datos` | Stream + consumer groups | `datos.updated` (fuente, provincias, periodo), publicado por datos-service al terminar una ingesta con cambios; lo consume ml-service para reentrenar. |
-| `eventos:pronosticos` | Stream | `forecast.updated` (versión del modelo, periodo), publicado por ml-service al activar un modelo. |
-| `alertas` | Pub/Sub | Empuje de alertas hacia el WebSocket. |
-| `ratelimit:{ip}` | String + expiración | Límite de peticiones en el gateway. |
-| `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | String + expiración (script Lua) | Reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
-| `cumplimiento:{fecha}` | Bitmap | Qué técnicos completaron su ruta (un bit por técnico). |
-| `activos:{semana}` | HyperLogLog | Conteo aproximado de técnicos activos únicos. |
+Redis guarda dos clases de cosas: **mensajería y contadores**, que solo existen allí, y **datos derivados** (caché, ranking, cobertura, ciudadanos únicos), que se pueden borrar y reconstruir desde MongoDB, la fuente de verdad. Esta sección describe lo que hay en el código.
+
+### Claves
+
+| Clave | Tipo | TTL | Quién escribe y para qué |
+|---|---|---|---|
+| `ranking:ipo:{semana}` | Sorted set | 90 días | epi-service: zonas por IPO. Miembro: id de zona; score: IPO (%). |
+| `activas:{zona}` | Set | sin TTL | inspection-service: UUID de las ovitrampas `ACTIVO` de la zona. |
+| `visitadas:{zona}:{semana}` | Set | 35 días | inspection-service: UUID de las ovitrampas inspeccionadas esa semana. |
+| `activos:ciudadanos:{semana}` | HyperLogLog | 365 días | inspection-service: ciudadanos distintos que reportaron, como HMAC-SHA256 del `usuario_id`. |
+| `activos:ciudadanos:union:{semana}` | HyperLogLog | 60 s | Destino temporal de `PFMERGE` para el total de 4 semanas. |
+| `cache:indicadores:{zona}:{semana}` | String JSON | `EPI_CACHE_TTL_S` (300 s) | epi-service: indicadores del panel. Se borra al llegar un evento. |
+| `ratelimit:general:{ip}`, `ratelimit:login:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
+| `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador (Lua) | hasta acabar el día | inspection-service: reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
+
+`{semana}` es la semana epidemiológica (`AAAA-SS`: de domingo a sábado, hora de Ecuador; la semana 1 es la que contiene el 4 de enero). **No es la semana ISO.** La misma regla está en epi-service (`SemanaEpi`), inspection-service (`semana.ts`) y el panel (`core/semana.ts`). Dos cálculos usan otra semana: «Mis números» de la app (desde el lunes) y la alerta de zona reincidente de notification-service (`semanaIso`).
+
+### Streams y Pub/Sub
+
+| Stream | Evento | Publica | Consume (grupo) | Si falla 5 veces |
+|---|---|---|---|---|
+| `eventos:inspecciones` | `inspection.created` | inspection-service | `epi-service`, `notification-service` | `eventos:inspecciones:dlq:epi`, `eventos:inspecciones:dlq:notification` |
+| `eventos:tags` | `tag.registered` | tag-service | `inspection-service` | `eventos:tags:dlq` |
+| `eventos:zonas` | `zona.updated` | tag-service | `epi-service` | `eventos:zonas:dlq` |
+| `eventos:datos` | `datos.updated` | datos-service | `ml-service` | sin cola de errores |
+| `eventos:alertas` | `alert.raised` | notification-service | **nadie todavía** | — |
+| `eventos:pronosticos` | `forecast.updated` | ml-service | **nadie todavía** | — |
+
+El canal Pub/Sub `alertas` lleva cada alerta a notification-service, que la empuja al panel por **SSE** (no hay WebSocket).
+
+Los streams se recortan con `MAXLEN ~10000` (las colas de errores, `~1000`) en los que publican tag, inspection y notification. Con consumer groups, lo que un consumidor no confirmó se vuelve a entregar cuando regresa (`XPENDING`, `XAUTOCLAIM`).
+
+### Estructuras derivadas: reglas y reconstrucción
+
+- **Primero MongoDB.** Se escribe en Redis después de guardar.
+- **Nunca claves parciales.** Cada actualización escribe solo si la clave existe. Si no existe (borrada o vencida), se reconstruye entera desde MongoDB con `DEL` + carga + `EXPIRE` dentro de `MULTI`.
+- **Repetir no duplica.** El ranking **recalcula** la zona y hace `ZADD` con el valor nuevo (nunca `ZINCRBY`); `SADD` y `PFADD` no cambian con un miembro repetido.
+- **Sin lecturas no es 0 %.** Una zona sin ovitrampas leídas no entra en el ranking (`ZREM` si las pierde) y la API la devuelve aparte en `sin_lecturas`.
+- **Redis caído:** la respuesta sale de MongoDB y lo indica con `calculado_con: "mongodb"`. Las inspecciones no esperan a Redis. Los reportes ciudadanos sí responden 503, porque el límite de uso por usuario e IP falla cerrado.
+
+| Estructura | Se reconstruye desde | Solo | A mano (solo ADMIN) |
+|---|---|---|---|
+| Ranking | `conteos_huevos` (la misma agregación de los indicadores) | Al leer o actualizar si falta la clave | `POST /api/epi/ranking/reconstruir?semana=` |
+| Cobertura | `trampas` e `inspecciones` | Al arrancar, al reconectar y si falta la clave | `POST /api/trampas/cobertura/reconstruir` |
+| Ciudadanos únicos | `reportes_ciudadanos` (53 semanas) | Al arrancar, al reconectar y si falta la clave | `POST /api/inspecciones/participacion/reconstruir` |
+
+Un HyperLogLog no permite quitar elementos: cuando un ciudadano borra reportes, se reconstruyen las semanas afectadas. Su conteo es aproximado (error estándar de 0,81 %). La clave del HMAC va en `PARTICIPACION_HMAC_SECRET`; sin ella no se escribe el HyperLogLog y el número sale de MongoDB.
+
+La cobertura de una semana pasada se compara con las ovitrampas activas **de hoy**: no se guarda el histórico de altas y bajas. El orden de escritura dentro de cada servicio supone **una sola instancia**.
+
+### No implementado
+
+| Idea anterior | Estado |
+|---|---|
+| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service no usa Redis. |
+| Búsqueda geográfica con claves geo (`geo:trampas`) | No se usa: la resuelve MongoDB con índices `2dsphere`. |
+| Bitmap de cumplimiento (`cumplimiento:{fecha}`) | No implementado. |
+| Lista de ruta del técnico (`ruta:{tecnicoId}:{fecha}`) | No implementado: «Hoy» muestra todas las ovitrampas activas. |
+
+### Privacidad: IP e id de usuario en el disco
+
+Las claves `ratelimit:*:{ip}`, `reportes:ip:{ip}:{fecha}` y `reportes:u:{usuarioId}:{fecha}` vencen en memoria, pero Redis persiste con AOF (`appendfsync everysec`) y RDB: la IP y el id de usuario **siguen en los archivos del disco después del TTL**, hasta que el AOF se reescribe y la instantánea se reemplaza. Propuesta, **sin implementar**: usar en la clave un HMAC de la IP (y del id) con una clave del servidor, rotada cada cierto tiempo. El límite funcionaría igual y el disco no tendría la IP. Las claves derivadas de esta sección no llevan IP ni id de usuario.
 
 ### Comandos de referencia
 
 ```redis
-SET cache:indicadores:machala-centro:2026-50 "{...}" EX 300
-ZADD ranking:riesgo 0.82 "machala-centro"
-ZREVRANGE ranking:riesgo 0 4 WITHSCORES
-GEOADD geo:trampas -79.9554 -3.2581 "uuid-trampa"
-GEOSEARCH geo:trampas FROMLONLAT -79.9554 -3.2581 BYRADIUS 200 m ASC
-
-XADD eventos:inspecciones * objeto_id uuid zona_id z-machala-centro tipo OVITRAMPA huevos 37 timestamp 2026-12-14T14:42:00Z
-XGROUP CREATE eventos:inspecciones epi-service $ MKSTREAM
-XREADGROUP GROUP epi-service worker1 COUNT 10 BLOCK 5000 STREAMS eventos:inspecciones >
-XACK eventos:inspecciones epi-service <id>
-
-SETBIT cumplimiento:2026-12-14 12 1                  BITCOUNT cumplimiento:2026-12-14
-PFADD activos:2026-50 12                             PFCOUNT activos:2026-50
+ZRANGE ranking:ipo:2026-50 0 -1 REV WITHSCORES
+TTL ranking:ipo:2026-50
+SCARD activas:z-demo
+SDIFF activas:z-demo visitadas:z-demo:2026-50
+PFCOUNT activos:ciudadanos:2026-50
+XGROUP CREATE eventos:inspecciones epi-service 0 MKSTREAM
+XPENDING eventos:inspecciones epi-service
 ```
 
-### Persistencia
-
-- AOF con `appendfsync everysec` más instantáneas RDB. Se prueba reiniciando el contenedor y verificando que el stream y el ranking siguen.
-- Los consumer groups permiten que, si un servicio cae, los eventos pendientes se reprocesen al volver (comando `XPENDING`).
+Para buscar claves se usa `SCAN`, nunca `KEYS`. Guía de capturas: [evidencias/redis-estructuras.md](evidencias/redis-estructuras.md).
 
 ## 7. Cobertura NoSQL y evidencias
 
@@ -294,7 +328,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Característica | Dónde se usa | Evidencia |
 |---|---|---|
 | Modelado embebido vs referenciado | inspecciones | Diagrama de colecciones y justificación. |
-| CRUD con operadores | Registrar y corregir inspecciones | Consultas ejecutadas con resultados. |
+| CRUD con operadores | Registrar inspecciones y copia de trampas | Consultas ejecutadas con resultados. |
 | Índices simples, compuestos, parciales, TTL | inspecciones, auditoria | explain() antes y después. |
 | Índice 2dsphere y consultas geográficas | Geocerca, trampas cercanas | Consulta con resultado y mapa. |
 | Aggregation pipeline | Indicadores por zona, ranking | Pipeline comentado etapa por etapa. |
@@ -302,11 +336,15 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Time-series | conteos_huevos | Consultas por rango de fechas. |
 | GridFS y change streams | Fotos y publicación de eventos | Subida de foto y evento disparado. |
 | Replica set | docker-compose de 3 nodos | Prueba de caída del primario. |
-| Estructuras de Redis (hash, lista, sorted set, geo) | Sesiones, ruta, ranking, cercanía | Comandos con resultados. |
+| Sorted set | Ranking de zonas por IPO | `ZRANGE ... REV WITHSCORES` y `TTL`. |
+| Sets | Cobertura semanal de ovitrampas | `SCARD` y `SDIFF`. |
+| HyperLogLog | Ciudadanos distintos que reportan | `PFCOUNT` y `MEMORY USAGE`. |
 | Caché con TTL | Indicadores del panel | Tiempos con y sin caché. |
 | Streams, consumer groups, Pub/Sub | Eventos y alertas | Mensaje enviado, confirmado y reprocesado. |
-| Bitmaps, HyperLogLog, rate limiting | Cumplimiento, activos, gateway, reportes ciudadanos (Lua atómico) | Resultados de cada comando. |
+| Rate limiting con Lua atómico | Gateway y reportes ciudadanos | Resultados de cada comando. |
 | Persistencia AOF y RDB | Contenedor Redis | Reinicio sin pérdida de datos. |
+
+No implementado (ver sección 6): hash de sesiones, lista de ruta, claves geo y bitmap.
 
 Medición recomendada: una tabla comparativa con tiempos de la misma consulta con y sin índice, con y sin caché, y tiempo de recuperación tras la caída del primario.
 

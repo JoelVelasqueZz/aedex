@@ -179,6 +179,7 @@ services:
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       REPORTES_LIMITE_USUARIO_DIA: ${REPORTES_LIMITE_USUARIO_DIA:-10}
       REPORTES_LIMITE_IP_DIA: ${REPORTES_LIMITE_IP_DIA:-30}
+      PARTICIPACION_HMAC_SECRET: ${PARTICIPACION_HMAC_SECRET:-}
     ports: ["127.0.0.1:8083:3000"]
     depends_on:
       mongo-init: { condition: service_completed_successfully }

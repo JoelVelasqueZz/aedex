@@ -3,6 +3,7 @@ package ec.vectortrack.epi.eventos;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ec.vectortrack.epi.indicadores.CacheIndicadores;
 import ec.vectortrack.epi.indicadores.Conteos;
+import ec.vectortrack.epi.ranking.RankingService;
 import ec.vectortrack.epi.semana.SemanaEpi;
 import java.io.IOException;
 import java.time.Instant;
@@ -25,13 +26,15 @@ public class Eventos {
     private final Conteos conteos;
     private final CacheIndicadores cache;
     private final ObjectMapper json;
+    private final RankingService ranking;
     private final String origen;
 
-    public Eventos(Conteos conteos, CacheIndicadores cache, ObjectMapper json,
+    public Eventos(Conteos conteos, CacheIndicadores cache, ObjectMapper json, RankingService ranking,
             @Value("${app.datos-simulados}") boolean simulados) {
         this.conteos = conteos;
         this.cache = cache;
         this.json = json;
+        this.ranking = ranking;
         this.origen = simulados ? "SIMULADO" : "CAMPO";
     }
 
@@ -59,8 +62,9 @@ public class Eventos {
             // ms3 no corrige ni anula inspecciones: se conserva la primera lectura
             LOG.warn("La inspección {} llegó otra vez con otro valor; se conserva el primero", id);
         }
-        // También en la reentrega: la primera pudo caerse antes de invalidar
+        // También en la reentrega: la primera pudo caerse antes de invalidar o de actualizar el ranking
         cache.borrar(zona, semana);
+        ranking.actualizar(zona, SemanaEpi.de(momento));
     }
 
     public void zona(Map<String, String> c) {

@@ -11,6 +11,7 @@ import { Usuario } from '../auth/jwt-roles.guard';
 import { CONFIG, Config } from '../config';
 import { Inspeccion, UUID } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { CoberturaService } from '../trampas/cobertura.service';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
 import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
@@ -36,6 +37,7 @@ export class InspeccionesService {
     private readonly trampas: TrampasService,
     private readonly verificador: VerificadorEtiquetas,
     private readonly auditoria: AuditoriaService,
+    private readonly cobertura: CoberturaService,
     @Inject(CONFIG) private readonly config: Config,
   ) {
     this.fotos = new GridFSBucket(bd.db, { bucketName: 'fs' });
@@ -148,6 +150,7 @@ export class InspeccionesService {
       if ((e as { code?: number }).code !== 11000) throw e;
       return this.repetida((await this.inspecciones.findOne({ _id: dto.id }))!, tecnico);
     }
+    this.cobertura.visita(doc);
     await this.auditoria.registrar({ accion: 'inspeccion.creada', usuario_id: tecnico, inspeccion_id: doc._id });
     return { nueva: true, inspeccion: salida(doc) };
   }

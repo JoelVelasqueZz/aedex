@@ -43,6 +43,8 @@ cd web; npm test; npx ng build
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
+- **Operación por semana:** ranking de zonas por IPO, cobertura de ovitrampas y ciudadanos que reportan. Cada tarjeta elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
+
 ## Pronóstico
 
 Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, preliminares con marcador hueco y punteado, pronóstico de 4 semanas con intervalo del 80 %, lluvia y ONI, además de riesgo, tendencia, error por horizonte y la «Situación actual» del país. El Niño se presenta como contexto. Los componentes de `features/pronostico/vista/` no usan sesión ni servicios, para reutilizarlos en una vista pública (propuesta en [PROPUESTAS.md](../docs/fase5/PROPUESTAS.md)).

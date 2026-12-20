@@ -14,6 +14,8 @@ export interface Config {
   /** Reportes ciudadanos admitidos al día. */
   reportes: { porUsuario: number; porIp: number };
   maxDiasOffline: number;
+  /** Clave HMAC de los ids en la participación ciudadana; sin ella no se usa Redis. */
+  participacionSecreto?: string;
   /** Cada cuánto se reintentan los eventos pendientes de eventos:tags. */
   reintentoMs: number;
   /** Cada cuánto se republican las inspecciones sin evento publicado. */
@@ -38,6 +40,11 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const jwtSecret = requerida('JWT_SECRET');
   if (Buffer.byteLength(jwtSecret, 'utf8') < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
 
+  const participacionSecreto = env.PARTICIPACION_HMAC_SECRET || undefined;
+  if (participacionSecreto && Buffer.byteLength(participacionSecreto, 'utf8') < 32) {
+    throw new Error('PARTICIPACION_HMAC_SECRET debe tener al menos 32 bytes');
+  }
+
   const base = env.INSPECTION_DB_NAME || 'inspection_db';
   const geolab = env.GEOLAB_DB_NAME || 'vectortrack_geolab';
   if (geolab === base) throw new Error('GEOLAB_DB_NAME no puede ser la base de inspecciones');
@@ -51,6 +58,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
       clave: env.REDIS_PASSWORD || undefined,
     },
     jwtSecret,
+    participacionSecreto,
     tagServiceUrl: (env.TAG_SERVICE_URL || 'http://localhost:8082').replace(/\/+$/, ''),
     geocercaMetros: numero('GEOCERCA_METROS', 30),
     saltosProxy,

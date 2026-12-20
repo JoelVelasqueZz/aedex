@@ -12,6 +12,7 @@ import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import { EstadoDatos, TarjetaIndicador } from '../../ui/tarjeta-indicador';
 import { GeolabApi } from '../mapa/geolab-api';
 import { Densidad } from '../mapa/tipos';
+import { OperacionSemanal } from './operacion-semanal';
 import { agruparSemanas, topBarrios } from './resumen-datos';
 
 interface Registro {
@@ -53,7 +54,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
 
 @Component({
   selector: 'app-resumen',
-  imports: [Barras, EncabezadoPagina, EstadoVacio, Icono, SerieSemanal, TarjetaGrafico, TarjetaIndicador],
+  imports: [Barras, EncabezadoPagina, EstadoVacio, Icono, OperacionSemanal, SerieSemanal, TarjetaGrafico, TarjetaIndicador],
   template: `
     <div class="contenido">
       <app-encabezado-pagina titulo="Resumen" [sobretitulo]="subtitulo()" [simulado]="true" />
@@ -92,6 +93,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
             <app-barras [filas]="b.barras" />
           </app-tarjeta-grafico>
         </div>
+        <app-operacion-semanal />
         <p class="suave nota">Datos preliminares, sujetos a cambios.</p>
       }
     </div>

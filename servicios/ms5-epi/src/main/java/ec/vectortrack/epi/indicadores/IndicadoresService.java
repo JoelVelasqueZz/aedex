@@ -68,6 +68,15 @@ public class IndicadoresService {
         return filas;
     }
 
+    /** Una semana calculada en MongoDB, sin pasar por la caché. */
+    public List<Fila> frescas(Collection<String> zonas, SemanaEpi semana) {
+        Map<String, Document> grupos = new HashMap<>();
+        for (Document d : conteos.agregar(zonas, semana.desde(), semana.sumar(1).desde())) {
+            grupos.put(d.get("_id", Document.class).getString("zona"), d);
+        }
+        return zonas.stream().map(z -> fila(z, conteos.zona(z), semana, grupos.get(z))).toList();
+    }
+
     private static Fila fila(String zona, Document copia, SemanaEpi semana, Document grupo) {
         // El nombre sale del $lookup; en las semanas sin lecturas no hay grupo y se toma de la copia
         String nombre = copia == null ? null : copia.getString("nombre");

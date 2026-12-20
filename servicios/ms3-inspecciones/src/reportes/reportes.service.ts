@@ -13,6 +13,7 @@ import { CONFIG, Config } from '../config';
 import { Reporte, UUID } from '../dominio';
 import { tipoImagen } from '../inspecciones/tipo-imagen';
 import { BaseDatos } from '../mongo/base-datos';
+import { ParticipacionService } from '../participacion/participacion.service';
 import { crearRedis } from '../redis';
 import { NuevoReporteDto } from './dto';
 import { CADUCIDAD_S, CONSUMIR, DEVOLVER, claves } from './limite';
@@ -40,6 +41,7 @@ export class ReportesService implements OnApplicationShutdown {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(CONFIG) private readonly config: Config,
+    private readonly participacion: ParticipacionService,
   ) {
     this.fotos = new GridFSBucket(bd.db, { bucketName: 'fotos_reportes' });
     this.redis = crearRedis(config, 'reportes');
@@ -75,6 +77,7 @@ export class ReportesService implements OnApplicationShutdown {
         creado_en: new Date(),
       };
       await this.reportes.insertOne(reporte);
+      this.participacion.reporte(usuarioId, reporte.creado_en);
       return { nueva: true, reporte: salida(reporte) };
     } catch (e) {
       await this.redis.eval(DEVOLVER, 2, ...cupo).catch(() => undefined);
@@ -96,6 +99,7 @@ export class ReportesService implements OnApplicationShutdown {
       ? await this.reportes.findOneAndDelete({ _id: id.toLowerCase(), usuario_id: usuarioId })
       : null;
     if (!borrado) throw new NotFoundException('El reporte no existe');
+    this.participacion.borrado(borrado.creado_en);
     if (borrado.foto) await this.fotos.delete(borrado.foto);
   }
 

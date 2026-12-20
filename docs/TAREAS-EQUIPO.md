@@ -4,8 +4,8 @@ Lista de trabajo para quienes colaboran en el repositorio. Cada tarea es indepen
 
 ## Dónde va el proyecto
 
-- **Hecho:** docker-compose (MongoDB, Redis, PostgreSQL), `auth-service`, `tag-service`, `inspection-service`, `notification-service`, `api-gateway`, el panel web (`web`) y la app de campo (`movil`).
-- **Falta:** `epi-service` (Java) y `ml-service` (Python), y que el APK use NFC de verdad (hoy solo existe la interfaz). También la fase 6 de la arquitectura: mediciones, observabilidad y CI.
+- **Hecho:** docker-compose (MongoDB, Redis, PostgreSQL), `auth-service`, `tag-service`, `inspection-service`, `notification-service`, `api-gateway`, `epi-service`, `datos-service`, `ml-service` (estos tres en la rama `fase-5-ia`), el panel web (`web`) y la app de campo (`movil`).
+- **Falta:** que el APK use NFC de verdad (hoy solo existe la interfaz). También la fase 6 de la arquitectura: mediciones, observabilidad y CI.
 
 ## Cómo trabajar
 
@@ -47,6 +47,6 @@ Requieren Docker Desktop y `docker compose up -d --build` (**un solo comando lev
 
 ## Joel: las fases siguientes
 
-- [ ] `epi-service` (Java): conteos de huevos, casos y clima con aggregation pipelines, alimentado por eventos de Redis Streams.
-- [ ] `ml-service` (Python): pronóstico con línea base.
+- [x] `epi-service` (Java): indicadores de ovitrampas con aggregation pipelines, alimentado por eventos de Redis Streams (casos y clima quedaron en `datos-service`).
+- [x] `ml-service` (Python): pronóstico con línea base.
 - [ ] Revisar los pull requests del equipo antes de unirlos a `main`.

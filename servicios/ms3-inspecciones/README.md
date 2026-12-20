@@ -20,6 +20,10 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | `GET /api/trampas/zonas` | Zonas que tienen trampas activas. |
 | `GET /api/trampas/cercanas?lng=&lat=&radio=` | Trampas cercanas (`$near`, radio en metros, 200 por defecto). |
 | `GET /health` | Ping a MongoDB y Redis. |
+| `GET /api/trampas/cobertura?semana=` | ADMIN, SUPERVISOR o TECNICO. Ovitrampas activas y visitadas en la semana, total y por zona. Semana `AAAA-SS`: la actual (por defecto) o una de las 4 anteriores. |
+| `POST /api/trampas/cobertura/reconstruir` | Solo ADMIN. Rehace los sets desde MongoDB (503 sin Redis). |
+| `GET /api/inspecciones/participacion?semana=` | ADMIN o SUPERVISOR. Ciudadanos distintos que reportaron: semana, anterior y últimas 4. |
+| `POST /api/inspecciones/participacion/reconstruir` | Solo ADMIN. Rehace los HyperLogLog (503 sin Redis o sin clave). |
 
 `datos`:
 
@@ -81,7 +85,13 @@ Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evide
 - Consume `eventos:tags` (grupo `inspection-service`, desde el inicio del stream) y mantiene `trampas`. Confirma con `XACK` después de guardar; lo que falla se reclama con `XAUTOCLAIM` y a la quinta entrega va a `eventos:tags:dlq`.
 - Publica `inspection.created` en `eventos:inspecciones` con `inspeccion_id`, `objeto_id`, `zona_id`, `tipo`, `huevos` y `timestamp`. `inspecciones.sincronizado` es `false` hasta que el evento está en el stream: lo dispara un change stream y un barrido recoge lo pendiente. La entrega es **al menos una vez**, así que los consumidores deduplican por `inspeccion_id`.
 
+## Cobertura y participación en Redis
+
+Claves derivadas `activas:{zona}`, `visitadas:{zona}:{semana}` y `activos:ciudadanos:{semana}`; MongoDB manda. Con Redis caído las consultas responden desde MongoDB (`calculado_con: "mongodb"`) y las inspecciones siguen entrando. Detalle en [ARQUITECTURA.md](../../docs/ARQUITECTURA.md#6-redis-a-fondo).
+
 ## Variables de entorno
+
+`PARTICIPACION_HMAC_SECRET` (opcional, 32 bytes o más): HMAC del id de usuario antes de `PFADD`. Sin ella la participación sale de MongoDB.
 
 `INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7), `REPORTES_LIMITE_USUARIO_DIA` (10) `REPORTES_LIMITE_IP_DIA` (30; en desarrollo, 1000) y `TRUST_PROXY_HOPS` (1; 2 en producción, detrás de Caddy). Ver `.env.example`.
 

@@ -28,7 +28,7 @@ Esta sección **reemplaza** lo que más abajo se decía sobre no renombrar carpe
 | `servicios/ms4-notificaciones` | `notification-service` | hecho |
 | `servicios/ms5-epi` | `epi-service` | hecho (Java, como ms1-auth) |
 | `servicios/ms6-datos` | `datos-service` | hecho (Go: `cmd/`, `internal/<paquete>/`, `config/`, `datos/`, `extraccion/`) |
-| `servicios/ms7-ml` | `ml-service` | pronóstico (Python / FastAPI) |
+| `servicios/ms7-ml` | `ml-service` | hecho (Python / FastAPI) |
 
 **Regla de nombres:**
 

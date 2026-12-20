@@ -185,7 +185,7 @@ Capturas en `docs/capturas/fase4b/h4/`.
 
 Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 114 de 114. `docker compose up -d --build` con todos los servicios sanos.
 
-**La rama `fase-4b-movil` no está unida a `main`:** falta la revisión visual completa (técnico y ciudadano).
+**La rama `fase-4b-movil` ya está unida a `main`** (commit `42b2a40`).
 
 **No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. 
 
@@ -216,7 +216,7 @@ Se añadió `SIMULADO` en `formulario.observaciones` de 5 inspecciones de la bas
 | `e146b715-e641-4fe4-97ad-5ccfb78aeb40` | 2026-12-13 15:49 |
 | `2b5cf3f2-c42f-4017-90f5-6c9e9d2b48ff` | 2026-12-13 15:49 |
 
-Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. **La rama `fase-4b-movil` sigue sin unirse a `main`.**
+Suites completas en Docker: móvil 178 (Vitest) y 18 (node) con `ng build`; panel web 221 y 18 con `ng build`; ms3 115; ms0 31. `docker compose` con todos los servicios sanos. La rama se unió después a `main`.
 
 
 ## Fase 5, Hito 1: datos reales (ms6-datos, 19/12/2026)
@@ -287,3 +287,11 @@ Comprobado: pruebas de gateway, panel, app y ms5 (sin cambios), y el stack local
 `false`. Capturas en `docs/evidencias/interruptor-simulado/` (sin subir a git).
 
 No probado: Android (el APK no se ha compilado).
+
+## Redis con estructuras reales (19/12/2026)
+
+Ranking de zonas por IPO (sorted set, epi-service), cobertura semanal de ovitrampas (sets, inspection-service) y ciudadanos distintos que reportan (HyperLogLog, inspection-service). Se ven en el Resumen del panel, con selector de las 5 últimas semanas, y la cobertura también en «Hoy» de la app. Claves, TTL y reconstrucción en [ARQUITECTURA.md](ARQUITECTURA.md#6-redis-a-fondo); comandos para capturas en [evidencias/redis-estructuras.md](evidencias/redis-estructuras.md).
+
+- **Falta en `.env`:** `PARTICIPACION_HMAC_SECRET`. Sin ella, la participación sale de MongoDB y no hay HyperLogLog.
+- **Limitaciones:** una sola instancia de ms3 y ms5; la cobertura de semanas pasadas usa las ovitrampas activas de hoy.
+- **Privacidad, pendiente:** la IP y el id de usuario de las claves de límite quedan en AOF y RDB después del TTL (propuesta en ARQUITECTURA.md, sección 6).

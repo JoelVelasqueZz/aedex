@@ -22,6 +22,7 @@ import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { NombresZona, Zonas, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
+import { CoberturaSemana } from './cobertura-semana';
 import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
 
 const ESTADOS = {
@@ -44,6 +45,7 @@ const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
     Aviso,
     RouterLink,
     RotuloDemo,
+    CoberturaSemana,
     IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
     IonSelect, IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
   ],
@@ -71,6 +73,7 @@ export class RutaPage {
   readonly estado = signal<EstadoTrampa | ''>('');
   readonly codigo = signal('');
   private readonly fila = viewChild<ElementRef<HTMLElement>>('fila');
+  private readonly semanal = viewChild(CoberturaSemana);
   readonly hayMas = signal(false);
   readonly cargando = signal(true);
   readonly sinConexion = signal(false);
@@ -115,17 +118,22 @@ export class RutaPage {
     effect(() => {
       this.sincronizador.pendientes();
       this.sincronizador.rechazadas();
-      untracked(() => void this.marcar());
+      untracked(() => {
+        void this.marcar();
+        void this.semanal()?.cargar();
+      });
     });
   }
 
   async ionViewWillEnter(): Promise<void> {
     void this.ubicar();
+    void this.semanal()?.cargar();
     await Promise.all([this.cargar(), this.marcar(), this.sincronizador.contar()]);
   }
 
   async refrescar(evento: CustomEvent): Promise<void> {
     void this.ubicar();
+    void this.semanal()?.cargar();
     await this.cargar();
     (evento.target as HTMLIonRefresherElement).complete();
   }

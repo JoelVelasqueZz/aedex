@@ -19,6 +19,12 @@ Por fila: `ovitrampas_leidas`, `ovitrampas_positivas`, `indice_positividad` (IPO
 
 Caché `cache:indicadores:{zona}:{semana}`, TTL `EPI_CACHE_TTL_S` (300 s), borrada al llegar eventos.
 
+## Ranking por IPO
+`GET /api/epi/ranking?semana=2026-50` (SUPERVISOR o ADMIN; por defecto, la semana actual): `zonas` ordenadas por IPO, con ovitrampas leídas y `origen`, y `sin_lecturas` aparte (nunca como 0 %). `calculado_con` dice si salió de `redis` o de `mongodb`.
+`POST /api/epi/ranking/reconstruir?semana=` (ADMIN) rehace la clave desde MongoDB.
+
+Sorted set `ranking:ipo:{semana}`, TTL 90 días. Cada inspección recalcula su zona (`ZADD`, sin `ZINCRBY`), así que reentregar el evento no suma dos veces.
+
 ## Limitaciones
 - **Correcciones y anulaciones:** `inspection-service` no las permite. Si un `inspeccion_id` llega otra
   vez con otros huevos se conserva el primero. Si algún día se añaden, hará falta un evento de reemplazo
