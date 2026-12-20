@@ -217,9 +217,9 @@ db.conteos_huevos.aggregate([
   { $lookup: { from: "zonas", localField: "_id.zona", foreignField: "_id", as: "zona" } }
 ], { hint: "zona_fecha" })
 
-// Actualizar sin reemplazar el documento
-db.inspecciones.updateOne({ _id: id },
-  { $set: { "formulario.estado": "SECA" }, $push: { fotos: fotoId } })
+// Actualizar sin reemplazar el documento: marcar el evento como publicado
+// (servicios/ms3-inspecciones/src/eventos/publicador.ts)
+db.inspecciones.updateOne({ _id: id }, { $set: { sincronizado: true } })
 ```
 
 ### Validación de esquema y time-series

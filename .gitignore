@@ -71,3 +71,6 @@ Thumbs.db
 datos-demo/fotos/*
 !datos-demo/fotos/README.md
 !datos-demo/fotos/marcador-*.jpg
+
+# Referencias de la materia (p. ej. el sílabo, con datos personales del docente)
+docs/referencias/
