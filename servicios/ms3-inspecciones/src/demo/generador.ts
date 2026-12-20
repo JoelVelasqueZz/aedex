@@ -6,7 +6,7 @@
 import { createHash } from 'node:crypto';
 import { TIPOS_CRIADERO, TipoCriadero } from '../dominio';
 import { Semana } from '../semana';
-import { Nivel, SemanaPronostico } from './pronostico';
+import { BASE_IPO, SemanaPronostico } from './pronostico';
 
 /** Lo que entrega tag-service al sembrar. */
 export interface Manifiesto {
@@ -47,8 +47,7 @@ export interface ReporteDemo {
   conFoto: boolean;
 }
 
-/** Proporción de ovitrampas positivas de una zona media según el nivel de riesgo. */
-export const BASE_IPO: Record<Nivel, number> = { BAJO: 0.07, MEDIO: 0.18, ALTO: 0.36, MUY_ALTO: 0.55 };
+export { BASE_IPO };
 /** Costa más alta, zona andina más baja. Los cantones que no figuran quedan sin lecturas. */
 export const FACTOR_CANTON: Record<string, number> = {
   Machala: 1.3, Huaquillas: 1.2, 'Santa Rosa': 1.1, 'El Guabo': 1.05, Pasaje: 1, Arenillas: 0.9,
@@ -59,7 +58,7 @@ export const ZONAS_FOCO = ['sim-machala-centro', 'sim-machala-las-brisas', 'sim-
 export const ZONA_SIN_LECTURA_ACTUAL = 'sim-santa-rosa-sur';
 /** En las demás zonas las positivas son siempre las mismas dos como mucho. */
 const MAXIMO_FUERA_DE_FOCO = 2;
-const REPORTES_POR_SEMANA = [7, 8, 9, 9, 11];
+const REPORTES_POR_SEMANA = [5, 5, 6, 6, 7, 6, 7, 7, 8, 9, 9, 11];
 const CIUDADANOS = 18;
 const DIA = 86_400_000;
 const HORA = 3_600_000;
@@ -103,7 +102,7 @@ export function generar(opciones: {
   const conLecturas = zonas.filter((z) => z.canton in FACTOR_CANTON);
 
   const lecturas: LecturaDemo[] = [];
-  pronostico.forEach(({ semana, nivel, casos }, w) => {
+  pronostico.forEach(({ semana, nivel, casos, base = BASE_IPO[nivel] }, w) => {
     const tendencia = Math.min(1.25, Math.max(0.75, media ? casos / media : 1));
     for (const zona of conLecturas) {
       if (w === actual && zona.id === ZONA_SIN_LECTURA_ACTUAL) continue;
@@ -111,7 +110,7 @@ export function generar(opciones: {
       const total = zona.trampas.length;
       const visitas = Math.min(total, Math.max(1, Math.round(total * (w === actual ? 0.75 : 0.9) + azar('visitas', zona.id, w) - 0.5)));
       const variacion = 0.85 + 0.3 * azar('variacion', zona.id, w);
-      const objetivo = BASE_IPO[nivel] * tendencia * FACTOR_CANTON[zona.canton] * variacion * (foco ? 1.5 : 1);
+      const objetivo = base * tendencia * FACTOR_CANTON[zona.canton] * variacion * (foco ? 1.5 : 1);
       const esperado = Math.min(1, objetivo) * visitas;
       const positivas = Math.min(
         visitas,

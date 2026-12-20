@@ -53,17 +53,19 @@ Cada servicio limpia **su** base. El lote viaja como campo opcional en `zona.upd
 | Sin lecturas | Balsas, Marcabelí (1, 2 cada uno) | — |
 | Solo en el selector | Atahualpa, Chilla, Las Lajas | — |
 
-En total 18 zonas y 83 ovitrampas, con 5 semanas de lecturas y reportes. Una zona de la costa (Santa Rosa Sur) queda sin lecturas en la semana actual, la cobertura de la semana es parcial y unas pocas zonas acumulan reincidencia.
+En total 18 zonas y 83 ovitrampas, con 12 semanas de lecturas y reportes (la actual y las 11 anteriores), para que el gráfico de focos y huevos del panel no empiece en cero. Una zona de la costa (Santa Rosa Sur) queda sin lecturas en la semana actual, la cobertura de la semana es parcial y entre 1 y 4 zonas acumulan reincidencia, ninguna de la zona alta.
 
 ### Del pronóstico al IPO (supuesto, no calibrado)
 
 `ml-service` calcula el riesgo solo por **provincia**. El generador lo lee sin cambiarlo y lo reparte así:
 
-`IPO = base(nivel de la semana) × casos de la semana / media de las 5 × factor del cantón × variación de la zona`
+`IPO = base de la semana × casos de la semana / media de las 12 × factor del cantón × variación de la zona`
 
-Bases: BAJO 7 %, MEDIO 18 %, ALTO 36 %, MUY_ALTO 55 %. El factor de casos se acota a ±25 % y la variación a ±15 %; las tres zonas de foco suben un 50 % y fuera de ellas hay como mucho 2 ovitrampas positivas por zona. Es una regla para que la demostración sea coherente, no un modelo epidemiológico.
+Bases por nivel: BAJO 7 %, MEDIO 18 %, ALTO 36 %, MUY_ALTO 55 %. La **base de la semana** se interpola para no saltar al doble al cambiar de nivel: cada nivel vale su base en el centro de su banda de tasa (bandas de `cortesRiesgo`) y entre dos centros se interpola según los casos estimados. La tasa se acota a la banda del nivel que dio `ml-service`, que puede haberlo frenado con el canal endémico. La tasa por 100.000 se deduce de los puntos del pronóstico que traen casos y tasa.
 
-El resumen provincial del pronóstico puede decir «MEDIO, SUBE» aunque algunas semanas salgan ALTO: es lo que entrega `ml-service`. Si el pronóstico no tiene una semana, se usa la más cercana y el script lo avisa; si `ml-service` no responde, la siembra aborta sin borrar las inspecciones anteriores.
+El factor de casos se acota a ±25 % y la variación a ±15 %; las tres zonas de foco suben un 50 % y fuera de ellas hay como mucho 2 ovitrampas positivas por zona. Es una regla para que la demostración sea coherente, no un modelo epidemiológico.
+
+**Semanas de historia.** Para las semanas que el pronóstico no cubre se usan los **casos observados** que entrega `ml-service`, con el nivel que dan los cortes (ahí no se aplica el canal endémico), y el script lo avisa. Si tampoco hay observados, se usa la semana más cercana. El resumen provincial puede decir «MEDIO, SUBE» aunque algunas semanas salgan ALTO: es lo que entrega `ml-service`. Si `ml-service` no responde, la siembra aborta sin borrar las inspecciones anteriores.
 
 La generación usa una semilla fija: con la misma semana y el mismo pronóstico salen los mismos datos.
 
@@ -92,5 +94,8 @@ Zona demo, `OV-DEMO` y las inspecciones, alertas y reportes de pruebas anteriore
 - `node dist/geolab/sembrar.js` devuelve la geobase a solo Machala con sus fechas fijas; se corrige con `resembrar`.
 - Las fotos de inspección guardadas antes de este cambio conservan sus metadatos: las inspecciones no se corrigen ni se reescriben.
 - Un domingo temprano la semana actual tiene pocas horas, y todas las lecturas de esa semana caen en ellas.
+- notification-service borra a los 30 días su registro de ovitrampas positivas (índice TTL): justo después de sembrar hay más registros que unos minutos más tarde. Las alertas ya creadas no cambian.
+- El ranking, la cobertura y la participación solo dejan elegir la semana actual y las 4 anteriores; las 12 semanas se ven en el gráfico de focos y huevos.
+- La tarjeta «Cobertura de ovitrampas» de arriba sigue la semana elegida en la tarjeta de cobertura de abajo.
 - Sin `PARTICIPACION_HMAC_SECRET` en `.env`, la participación se calcula desde MongoDB (cifras correctas, sin HyperLogLog), y la tarjeta del panel dice «Redis no responde» aunque Redis esté bien: conviene definirla antes de la defensa.
 - En el panel, la participación ciudadana es siempre de toda la provincia; la semana de los indicadores se calcula con toda la provincia aunque se filtre por cantón.

@@ -93,8 +93,8 @@ describe('Resumen por cantón', () => {
     await elegir('pasaje');
     expect(texto()).toContain('Semana epidemiológica 49');
     // En la semana 49 Pasaje tiene lecturas pero ningún foco: cero es un dato
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('0');
-    expect(tarjetas()[0]).toContain('1 menos que la semana anterior');
+    expect(tarjetas()[0]).toContain('Sin focos esta semana');
+    expect(tarjetas()[0]).toContain('7 ovitrampas leídas');
     expect(alertasPedidas().every((u) => decodeURIComponent(u).includes('zona_id=z-p1,z-p2'))).toBe(true);
     expect(alertasPedidas().length).toBeGreaterThanOrEqual(6);
     expect(grafico('Barrios con más focos').textContent).toContain('Pasaje Norte');

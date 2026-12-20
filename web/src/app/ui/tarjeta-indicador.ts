@@ -24,16 +24,21 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         <p class="suave">{{ vacio() }}</p>
       }
       @default {
-        <p class="valor cifra">{{ formato(valor()) }}</p>
-        <p class="cambio">
-          @if (cambio(); as c) {
-            <app-icono [nombre]="c.icono" /> {{ c.texto }}
-          } @else {
-            Sin semana anterior para comparar
+        @if (cifra(); as texto) {
+          <p class="valor cifra">{{ texto }}</p>
+          <p class="suave">{{ detalle() }}</p>
+        } @else {
+          <p class="valor cifra">{{ formato(valor()) }}</p>
+          <p class="cambio">
+            @if (cambio(); as c) {
+              <app-icono [nombre]="c.icono" /> {{ c.texto }}
+            } @else {
+              Sin semana anterior para comparar
+            }
+          </p>
+          @if (promedio() !== null) {
+            <p class="suave">Promedio de semanas anteriores: {{ formato(promedio()) }}</p>
           }
-        </p>
-        @if (promedio() !== null) {
-          <p class="suave">Promedio de semanas anteriores: {{ formato(promedio()) }}</p>
         }
       }
     }
@@ -55,6 +60,9 @@ export class TarjetaIndicador {
   readonly anterior = input<number | null>(null);
   readonly promedio = input<number | null>(null);
   readonly simulado = input(false);
+  /** Para lo que no se compara con la semana anterior: la cifra ya escrita y su explicación. */
+  readonly cifra = input<string | null>(null);
+  readonly detalle = input('');
   /** Lo que se dice cuando no hay nada que contar. */
   readonly vacio = input('Sin datos en este periodo.');
   protected readonly sufijoSimulado = inject(Simulado).sufijoFuente;

@@ -90,7 +90,7 @@ describe('Resumen', () => {
     expect(huevos).toContain('Huevos60');
     expect(huevos).toContain('10 más que la semana anterior');
     expect(huevos).toContain('Promedio de semanas anteriores: 30');
-    expect(ovitrampas).toContain('Igual que la semana anterior');
+    expect(ovitrampas).toContain('Cobertura de ovitrampas');
     expect(alertasT).toContain('1 más que la semana anterior');
     for (const t of tarjetas()) expect(t).toContain('Fuente:');
   });
@@ -136,12 +136,12 @@ describe('Resumen', () => {
     api.verify();
   });
 
-  it('si fallan los focos, las tres tarjetas de la geobase ofrecen reintentar', async () => {
+  it('si fallan los focos, las dos tarjetas de la geobase ofrecen reintentar', async () => {
     await crear();
     focos().flush({}, { status: 503, statusText: 'x' });
     alertas([]);
     await asentar();
-    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(3);
+    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(2);
     // La serie semanal sale de los mismos focos
     expect(el().querySelectorAll('app-tarjeta-grafico [role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();

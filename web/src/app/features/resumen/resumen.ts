@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { AlertasApi } from '../../core/alertas-api';
 import { SeveridadAlerta, SEVERIDADES } from '../../core/preferencias';
 import { Canton } from '../../core/canton';
@@ -31,6 +31,7 @@ interface Cifras {
 }
 
 const SEMANA_MS = 7 * 86_400_000;
+const porcentaje = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 /** La API entrega hasta 100 por consulta, de la más nueva a la más antigua. */
 const MAXIMO_ALERTAS = 100;
 const BARRIOS = 8;
@@ -75,7 +76,9 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
               [valor]="t.cifras?.valor ?? null"
               [anterior]="t.cifras?.anterior ?? null"
               [promedio]="t.cifras?.promedio ?? null"
-              [vacio]="sinLecturas() ? 'Sin lecturas' : 'Sin datos en este periodo.'"
+              [vacio]="t.vacio"
+              [cifra]="t.cifra"
+              [detalle]="t.detalle"
               [simulado]="true"
               (reintentar)="t.reintentar()"
             />
@@ -89,17 +92,17 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
           <app-tarjeta-grafico class="ancho" titulo="Focos y huevos por semana" fuente="Geobase simulada (inspection-service), últimas 12 semanas" [simulado]="true" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
             <app-serie-semanal nombre="Focos" [datos]="s.focos" />
             <app-serie-semanal nombre="Huevos" forma="rombo" [datos]="s.huevos" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
           </app-tarjeta-grafico>
           @let v = porSeveridad();
           <app-tarjeta-grafico titulo="Alertas por severidad" fuente="Alertas del sistema (notification-service), todo el historial" [simulado]="true" [estado]="v.estado" [descripcion]="v.descripcion" [tabla]="v.tabla" (reintentar)="cargarSeveridades()">
             <app-barras [filas]="v.barras" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
           </app-tarjeta-grafico>
           @let b = porBarrio();
           <app-tarjeta-grafico titulo="Barrios con más focos" fuente="Geobase simulada (inspection-service), todo el periodo" [simulado]="true" [estado]="b.estado" [descripcion]="b.descripcion" [tabla]="b.tabla" (reintentar)="cargarBarrios()">
             <app-barras [filas]="b.barras" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" texto="No hay nada que graficar en este periodo." />
+            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
           </app-tarjeta-grafico>
         </div>
         <app-operacion-semanal />
@@ -163,7 +166,48 @@ export class Resumen {
     return !cobertura.zonas.some((z) => zonas.has(z.zona_id) && z.visitadas > 0);
   });
 
-  protected readonly tituloVacio = computed(() => (this.sinLecturas() ? 'Sin lecturas' : 'Sin datos'));
+  private readonly sinFocosEnLaSemana = computed(() => {
+    const [focos, semana] = [this.focos(), this.semana()];
+    if (this.canton().id === PROVINCIA || typeof focos === 'string' || !semana) return false;
+    const inicio = semana.inicio.getTime();
+    return !focos.some((f) => f.fecha.getTime() >= inicio && f.fecha.getTime() < inicio + SEMANA_MS);
+  });
+
+  /** Un cantón con ovitrampas leídas y ningún foco: cuántas se leyeron. Si no es el caso, null. */
+  private readonly sinFocos = computed(() => {
+    const cobertura = this.cobertura();
+    if (!this.sinFocosEnLaSemana() || typeof cobertura === 'string') return null;
+    const zonas = new Set(this.zonasDelCanton());
+    const leidas = cobertura.zonas.filter((z) => zonas.has(z.zona_id)).reduce((s, z) => s + z.visitadas, 0);
+    return leidas ? `${leidas} ${leidas === 1 ? 'ovitrampa leída' : 'ovitrampas leídas'}` : null;
+  });
+
+  protected readonly tituloVacio = computed(() =>
+    this.sinLecturas() ? 'Sin lecturas' : this.sinFocos() ? 'Sin focos esta semana' : 'Sin datos',
+  );
+
+  protected readonly textoVacio = computed(() => {
+    const leidas = this.sinFocos();
+    return leidas ? `${leidas}, ninguna con huevos.` : 'No hay nada que graficar en este periodo.';
+  });
+
+  private readonly semanal = viewChild(OperacionSemanal);
+
+  /** Sigue la semana elegida en la tarjeta de cobertura de abajo y usa sus mismos datos. */
+  private readonly tarjetaCobertura = computed(() => {
+    const c = this.semanal()?.resumenCobertura();
+    const total = c?.estado === 'ok' ? c.total : null;
+    return {
+      titulo: 'Cobertura de ovitrampas',
+      fuente: 'Inspecciones frente a ovitrampas activas (inspection-service)',
+      estado: c?.estado ?? ('cargando' as EstadoDatos),
+      cifras: null,
+      cifra: total ? `${total.visitadas} de ${total.activas}` : null,
+      detalle: total ? `${porcentaje.format(total.porcentaje ?? 0)} % visitadas en la semana ${c!.semana}` : '',
+      vacio: this.canton().id === PROVINCIA ? (c?.sinLecturas ?? '') : 'Sin lecturas',
+      reintentar: () => this.semanal()?.reintentarCobertura(),
+    };
+  });
 
   protected readonly subtitulo = computed(() => {
     const s = this.semana();
@@ -181,25 +225,35 @@ export class Resumen {
     const [focos, alertas, semana] = [this.focos(), this.alertas(), this.semana()];
     const inicio = semana?.inicio.getTime();
     const sinLecturas = this.sinLecturas();
+    const sinFocos = this.sinFocos();
+    // Hasta saber cuántas se leyeron, un cero no se puede explicar
+    const porSaber = this.sinFocosEnLaSemana() && this.cobertura() === 'cargando';
+    const vacio = sinLecturas ? 'Sin lecturas' : 'Sin datos en este periodo.';
     const estado = (datos: unknown[] | string): EstadoDatos =>
       typeof datos === 'string' ? (datos as EstadoDatos) : inicio === undefined || sinLecturas ? 'vacio' : 'ok';
     const geobase = (titulo: string, medir: (l: Registro[]) => number) => ({
       titulo,
       fuente: 'Geobase simulada (inspection-service)',
-      estado: estado(focos),
+      estado: porSaber ? ('cargando' as EstadoDatos) : sinFocos ? ('vacio' as EstadoDatos) : estado(focos),
       cifras: typeof focos !== 'string' && inicio !== undefined ? comparar(focos, inicio, medir) : null,
+      cifra: null,
+      detalle: '',
+      vacio: sinFocos ? `Sin focos esta semana · ${sinFocos}` : vacio,
       reintentar: () => void this.cargarFocos(),
     });
     return [
       geobase('Focos', (l) => l.length),
       geobase('Huevos', (l) => l.reduce((s, r) => s + r.huevos, 0)),
-      geobase('Ovitrampas con focos', (l) => new Set(l.map((r) => r.ovitrampa)).size),
+      this.tarjetaCobertura(),
       {
         titulo: 'Alertas críticas y altas',
         fuente: 'Alertas del sistema (notification-service), por fecha de inspección',
         // Sin semana de la geobase no hay qué contar, pero el error de las alertas sigue siendo suyo
         estado: estado(alertas),
         cifras: typeof alertas !== 'string' && inicio !== undefined ? comparar(alertas, inicio, (l) => l.length, true) : null,
+        cifra: null,
+        detalle: '',
+        vacio,
         reintentar: () => void this.cargarAlertas(),
       },
     ];
@@ -218,8 +272,11 @@ export class Resumen {
     }
     // Solo si antes de la primera semana con focos no hay ninguno, tampoco fuera de las 12 mostradas
     let nota = '';
+    const leidas = this.sinFocos();
     const primera = semanas.findIndex((s) => s.focos);
-    if (primera > 0 && typeof focos !== 'string') {
+    if (estado === 'ok' && leidas) {
+      nota = `Sin focos esta semana: ${leidas}, ninguna con huevos.`;
+    } else if (primera > 0 && typeof focos !== 'string') {
       const total = semanas.reduce((a, s) => a + s.focos, 0);
       const hastaHoy = focos.filter((f) => f.fecha.getTime() < semana!.fin.getTime()).length;
       if (hastaHoy === total) nota = `Sin focos registrados en la geobase simulada antes de la semana ${semanas[primera].semana}.`;
@@ -253,7 +310,7 @@ export class Resumen {
     const estado: EstadoDatos = typeof barrios === 'string' ? barrios : lista.length ? 'ok' : 'vacio';
     return {
       estado,
-      descripcion: lista.length ? `El barrio con más focos es ${lista[0].nombre}, con ${lista[0].valor}. Se muestran ${lista.length} barrios con focos.` : '',
+      descripcion: lista.length ? `El barrio con más focos es ${lista[0].nombre}, con ${lista[0].valor}. ${lista.length === 1 ? 'Se muestra 1 barrio' : `Se muestran ${lista.length} barrios`} con focos.` : '',
       barras: lista,
       tabla: { columnas: ['Barrio', 'Focos'], filas: lista.map((x) => [x.nombre, x.valor]) },
     };

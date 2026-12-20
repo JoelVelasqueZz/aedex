@@ -199,6 +199,21 @@ export class OperacionSemanal {
     return { activas, visitadas, porcentaje: activas ? Math.round((visitadas / activas) * 1000) / 10 : null };
   }
 
+  /** La cobertura de la semana elegida aquí, para la tarjeta de arriba del Resumen. */
+  readonly resumenCobertura = computed(() => {
+    const d = this.cobertura.valor();
+    return {
+      estado: this.estadoDe(this.cobertura),
+      total: d && this.total(d),
+      semana: this.cobertura.semana().numero,
+      sinLecturas: this.cobertura.tituloVacio('lecturas'),
+    };
+  });
+
+  reintentarCobertura(): void {
+    this.reintentar(this.cobertura);
+  }
+
   protected estadoDe(consulta: { estado: () => EstadoDatos }): EstadoDatos {
     const zonas = this.zonas();
     return this.canton().id !== PROVINCIA && typeof zonas === 'string' ? zonas : consulta.estado();

@@ -31,10 +31,15 @@ function reincidentes(lecturas: ReturnType<typeof demo>['lecturas']): string[] {
 }
 
 describe('semanas y pronóstico', () => {
-  it('las 5 semanas terminan en la actual, también al cambiar de año', () => {
-    expect(semanasDemo(AHORA).map((s) => s.id)).toEqual(['2026-46', '2026-47', '2026-48', '2026-49', '2026-50']);
-    expect(semanasDemo(new Date('2027-01-06T12:00:00Z')).map((s) => s.id))
-      .toEqual(['2026-49', '2026-50', '2026-51', '2026-52', '2027-01']);
+  it('las 12 semanas terminan en la actual, también al cambiar de año', () => {
+    expect(semanasDemo(AHORA).map((s) => s.id)).toEqual([
+      '2026-39', '2026-40', '2026-41', '2026-42', '2026-43', '2026-44',
+      '2026-45', '2026-46', '2026-47', '2026-48', '2026-49', '2026-50',
+    ]);
+    expect(semanasDemo(new Date('2027-01-06T12:00:00Z')).map((s) => s.id)).toEqual([
+      '2026-42', '2026-43', '2026-44', '2026-45', '2026-46', '2026-47',
+      '2026-48', '2026-49', '2026-50', '2026-51', '2026-52', '2027-01',
+    ]);
   });
 
   it('toma cada semana del pronóstico y, si falta, la más cercana avisando', () => {
@@ -45,17 +50,19 @@ describe('semanas y pronóstico', () => {
     };
     const { serie: s, avisos } = serieDe(respuesta, semanasDemo(AHORA));
     expect(s.map((x) => [x.semana.id, x.nivel, x.casos])).toEqual([
+      ['2026-39', 'MEDIO', 51], ['2026-40', 'MEDIO', 51], ['2026-41', 'MEDIO', 51], ['2026-42', 'MEDIO', 51],
+      ['2026-43', 'MEDIO', 51], ['2026-44', 'MEDIO', 51], ['2026-45', 'MEDIO', 51],
       ['2026-46', 'MEDIO', 51], ['2026-47', 'MEDIO', 51], ['2026-48', 'MEDIO', 54],
       ['2026-49', 'MEDIO', 50], ['2026-50', 'ALTO', 64],
     ]);
-    expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain('2026-46');
+    expect(avisos).toHaveLength(8);
+    expect(avisos[7]).toContain('2026-46');
     expect(() => serieDe({ estimaciones: [], pronostico: [] }, semanasDemo(AHORA))).toThrow('pronóstico');
   });
 });
 
 describe('generador de demostración', () => {
-  it('reparte lecturas en las 5 semanas, ninguna en el futuro', () => {
+  it('reparte lecturas en las 12 semanas, ninguna en el futuro', () => {
     const { lecturas, reportes } = demo();
     for (const s of semanasDemo(AHORA)) {
       expect(lecturas.filter((l) => l.timestamp >= s.desde && l.timestamp < s.hasta).length).toBeGreaterThan(30);
@@ -68,7 +75,7 @@ describe('generador de demostración', () => {
   it('un domingo de madrugada ya hay lecturas de la semana actual, sin fechas futuras', () => {
     const ahora = new Date('2026-12-20T05:30:00Z'); // domingo 00:30 en Ecuador
     const { lecturas } = demo('ALTO', ahora);
-    const actual = semanasDemo(ahora)[4];
+    const actual = semanasDemo(ahora)[11];
     expect(actual.id).toBe('2026-51');
     expect(lecturas.filter((l) => l.timestamp >= actual.desde).length).toBeGreaterThan(30);
     expect(lecturas.every((l) => l.timestamp < ahora)).toBe(true);
@@ -84,11 +91,11 @@ describe('generador de demostración', () => {
     expect(lecturas.filter((l) => ['Balsas', 'Marcabelí'].includes(cantonDe.get(l.trampa.zona_id)!))).toHaveLength(0);
     const zona = lecturas.filter((l) => l.trampa.zona_id === ZONA_SIN_LECTURA_ACTUAL);
     expect(zona.length).toBeGreaterThan(0);
-    expect(zona.every((l) => l.timestamp < semanasDemo(AHORA)[4].desde)).toBe(true);
+    expect(zona.every((l) => l.timestamp < semanasDemo(AHORA)[11].desde)).toBe(true);
   });
 
   it('la cobertura de la semana actual es parcial', () => {
-    const actual = semanasDemo(AHORA)[4];
+    const actual = semanasDemo(AHORA)[11];
     const visitadas = demo().lecturas.filter((l) => l.timestamp >= actual.desde).length;
     expect(visitadas).toBeGreaterThan(manifiesto.trampas.length * 0.5);
     expect(visitadas).toBeLessThan(manifiesto.trampas.length * 0.9);
