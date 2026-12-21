@@ -3,8 +3,10 @@
 
 // ---- Base ---------------------------------------------------------------
 
+/* minmax(0, 1fr): una fila ancha (letra grande) no ensancha toda la página */
 .ui-pagina {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espacio-4);
   align-content: start;
   /* Hueco al final: ni la franja «Demo académica» ni los avisos flotantes tapan la última tarjeta */
@@ -52,6 +54,7 @@
 }
 
 .ui-cifra {
+  margin: 0;
   font-size: var(--letra-cifra);
   font-weight: var(--peso-titulo);
   line-height: 1;
@@ -353,6 +356,7 @@ button.ui-fila {
 
 .ui-segmentos {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espacio-1);
   padding: var(--espacio-1);
   border-radius: var(--radio-l);
@@ -361,12 +365,12 @@ button.ui-fila {
 
 .ui-segmentos__opcion {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--espacio-1);
-  min-width: 0;
+  min-width: max-content;
   min-height: var(--tactil);
   padding: var(--espacio-2);
   border: 0;
@@ -979,4 +983,86 @@ button.ui-fila {
   min-height: 100%;
   align-content: center;
   padding-top: var(--espacio-7);
+}
+
+// ---- Línea de estados de un reporte ---------------------------------------
+
+.ui-pasos {
+  display: flex;
+  gap: var(--espacio-2);
+  margin: var(--espacio-3) 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    flex: 1;
+    display: grid;
+    gap: var(--espacio-1);
+    font-size: var(--letra-etiqueta);
+    color: var(--suave);
+
+    &::before {
+      content: '';
+      height: 6px;
+      border-radius: var(--radio-s);
+      background: var(--neutro-fondo);
+    }
+
+    &.hecho::before {
+      background: var(--acento);
+    }
+
+    &.actual {
+      font-weight: var(--peso-etiqueta);
+      color: var(--titulo);
+    }
+  }
+}
+
+// ---- Teclado numérico grande (conteo de huevos) -----------------------------
+
+.ui-visor {
+  display: block;
+  padding: var(--espacio-4);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio-l);
+  background: var(--superficie);
+  color: var(--titulo);
+  font-size: var(--letra-cifra);
+  font-weight: var(--peso-titulo);
+  line-height: 1;
+  text-align: center;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--espacio-2);
+}
+
+.ui-teclado__tecla {
+  display: grid;
+  place-items: center;
+  min-height: var(--tactil-principal);
+  padding: var(--espacio-3);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  color: var(--titulo);
+  font: inherit;
+  font-size: var(--letra-cifra-s);
+  font-weight: var(--peso-titulo);
+  cursor: pointer;
+  transition: background-color var(--rapido) var(--curva);
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon {
+    font-size: var(--icono-l);
+  }
+
+  &:active {
+    background: var(--acento-fondo);
+  }
 }

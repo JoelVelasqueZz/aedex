@@ -324,3 +324,10 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 - Rutas nuevas `/api/inspecciones/revision` (bandeja, resumen, foto, cambio de estado con estado esperado y 409) solo para SUPERVISOR y ADMIN; el gateway las enruta con un prefijo aparte, sin tocar la regla de `/reportes`.
 - Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md).
 - Para que rija en el stack: `docker compose up -d --build inspection-service api-gateway` (el validador se aplica al arrancar inspection-service).
+
+## App móvil, Fase A, H3 y H4: ciudadano y técnico (21/12/2026)
+
+- **Backend nuevo (solo lectura, cada ruta exacta en el gateway):** `GET /api/ml/semaforo` (D3), `GET /api/epi/canton/semana` (D4) y `GET /api/trampas/ultimas-lecturas` (D5). Reglas, mínimos y relación con el nivel del panel en los README de ms7, ms5 y ms3.
+- **Ciudadano:** Inicio con el semáforo (depósito de agua), «¿Por qué este color?», rango rotulado «estimación», «Tu cantón» (lista, sin GPS, SIMULADO) y la tarjeta de El Niño solo si la configuración lo declara; reporte en tres pasos con cantón y «No publicar mi foto»; «Mis reportes» con la línea de estados, el motivo y Corregir (PUT); «Mi patio» con lista semanal, recordatorio inexacto (solo Android, sin alarma exacta: el permiso se quita del manifiesto) y tarjeta para compartir sin ubicación.
+- **Técnico:** «Hoy» con resumen, ovitrampas sin lectura hace más de 7 días, ruta por sector y estado de la cola; teclado numérico grande en la ficha de inspección; Cola con los componentes nuevos. NFC (opcional, experimental) y D6 (sin acceso, dañada, retirada) pasan a la Fase B.
+- Para que rija: `docker compose up -d --build inspection-service api-gateway epi-service ml-service`. ml-service se reentrena solo al arrancar (unos 3 minutos); hasta entonces `/api/ml/semaforo` da 503 y la app muestra «sin datos». Probado contra el stack real el 21/12/2026.

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AlertController, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
+import { HttpErrorResponse } from '@angular/common/http';
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -11,12 +12,14 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { ApiReportes } from './api-reportes';
-import { UiBoton, UiVacio } from '../ui';
-import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
+import { UiBanner, UiBoton, UiVacio } from '../ui';
+import { obtenerGps } from '../inspeccion/dispositivo';
+import { pedirCorreccion, cuerpoCorreccion } from './corregir';
+import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreTipo, pasosDeEstado } from './reporte';
 
 @Component({
   selector: 'app-mis-reportes',
-  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBoton, UiVacio],
+  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiVacio],
   styles: `
     h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
     .vt-tarjeta { margin-bottom: var(--espacio-2); }
@@ -79,12 +82,23 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
               <p><strong>{{ nombre(r) }}</strong></p>
               <p class="vt-suave">{{ r.creado_en | date: 'dd/MM HH:mm' }}, {{ r.tiene_foto ? 'con foto' : 'sin foto' }}</p>
               <div class="marcas">
-                <span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviado</span>
+                <span class="vt-chip {{ claseEstado(r) }}"><ion-icon [name]="iconoEstado(r)" aria-hidden="true" />{{ textoEstado(r) }}</span>
                 @if (r.simulado) {
                   <app-etiqueta-simulado />
                 }
               </div>
+              <ol class="ui-pasos" [attr.aria-label]="'Estado del reporte: ' + textoEstado(r)">
+                @for (p of pasos(r.estado); track p.texto) {
+                  <li [class.hecho]="p.hecho" [class.actual]="p.actual" [attr.aria-current]="p.actual ? 'step' : null">{{ p.texto }}</li>
+                }
+              </ol>
+              @if (motivo(r); as m) {
+                <ui-banner [tono]="r.estado === 'POR_CORREGIR' ? 'alerta' : 'info'">{{ m }}</ui-banner>
+              }
               <div class="acciones">
+                @if (r.estado === 'POR_CORREGIR') {
+                  <ion-button (click)="corregirEnviado(r)">Corregir</ion-button>
+                }
                 <ion-button fill="outline" (click)="borrar(r)">
                   <ion-icon slot="start" name="trash-outline" aria-hidden="true" />Borrar
                 </ion-button>
@@ -137,6 +151,40 @@ export class MisReportesPage {
 
   nombre(r: Reporte): string {
     return nombreTipo(r.tipo_criadero);
+  }
+
+  pasos = pasosDeEstado;
+
+  textoEstado(r: Reporte): string {
+    return TEXTO_ESTADO[r.estado ?? 'RECIBIDO'];
+  }
+
+  iconoEstado(r: Reporte): string {
+    return { RECIBIDO: 'checkmark-circle', EN_REVISION: 'time-outline', ATENDIDO: 'checkmark-circle', DESCARTADO: 'alert-circle', POR_CORREGIR: 'create-outline' }[r.estado ?? 'RECIBIDO'];
+  }
+
+  claseEstado(r: Reporte): string {
+    return { ATENDIDO: 'vt-chip--bajo', POR_CORREGIR: 'vt-chip--medio', DESCARTADO: '' }[r.estado as 'ATENDIDO'] ?? '';
+  }
+
+  motivo(r: Reporte): string {
+    return r.motivo ? (TEXTO_MOTIVO[r.motivo] ?? '') : '';
+  }
+
+  /** Corrige un reporte que supervisión devolvió: vuelve a «Recibido» y se revisa otra vez. */
+  async corregirEnviado(r: Reporte): Promise<void> {
+    const c = await pedirCorreccion(this.alertas, r);
+    if (!c) return;
+    let fallo = '';
+    try {
+      const nueva = c.ubicar ? aproximar(await obtenerGps()) : undefined;
+      await this.api.corregir(r.id, cuerpoCorreccion(r, c, nueva));
+    } catch (e) {
+      // 409: mientras tanto se cerró, o ya no estaba pendiente de corrección
+      fallo = e instanceof HttpErrorResponse && e.status === 409 ? 'Este reporte ya cambió de estado y no se puede corregir.' : `No se pudo corregir. ${mensajeError(e)}`;
+    }
+    await this.cargar(); // con el estado de ahora, sea cual sea
+    if (fallo) this.error.set(fallo);
   }
 
   continuar(): void {

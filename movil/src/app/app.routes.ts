@@ -36,9 +36,17 @@ export const routes: Routes = [
     canActivate: [ciudadanoGuard],
     loadComponent: () => import('./paginas/pestanas.page').then((m) => m.PestanasPage),
     children: [
-      // Inicio: por ahora la guía de prevención; el semáforo semanal llega en H3
-      { path: 'inicio', loadComponent: () => import('./ciudadano/prevencion.page').then((m) => m.PrevencionPage) },
-      { path: 'prevencion', redirectTo: 'inicio', pathMatch: 'full' },
+      {
+        path: 'inicio',
+        // Las pantallas que cuelgan de Inicio mantienen esa pestaña marcada
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => import('./ciudadano/inicio.page').then((m) => m.InicioPage) },
+          { path: 'prevencion', loadComponent: () => import('./ciudadano/prevencion.page').then((m) => m.PrevencionPage) },
+          { path: 'patio', loadComponent: () => import('./ciudadano/patio.page').then((m) => m.PatioPage) },
+        ],
+      },
+      { path: 'prevencion', redirectTo: 'inicio/prevencion', pathMatch: 'full' },
+      { path: 'patio', redirectTo: 'inicio/patio', pathMatch: 'full' },
       { path: 'reportar', loadComponent: () => import('./ciudadano/reportar.page').then((m) => m.ReportarPage) },
       { path: 'mis-reportes', loadComponent: () => import('./ciudadano/mis-reportes.page').then((m) => m.MisReportesPage) },
       { path: 'ajustes', loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage) },

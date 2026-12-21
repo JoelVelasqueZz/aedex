@@ -1,13 +1,10 @@
-import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
-  IonSelect, IonSelectOption, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan,
-  searchOutline, timeOutline,
+  alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, mapOutline, navigateOutline,
+  paperPlaneOutline, scan, searchOutline, timeOutline,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { RotuloDemo } from '../componentes/rotulo-demo';
@@ -16,15 +13,18 @@ import { Sincronizador } from '../cola/sincronizador';
 import { distanciaMetros, Posicion } from '../core/geo';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
+import { fechaCorta } from '../core/frescura';
+import { DIAS_SIN_LECTURA, Lecturas, sinLectura, textoHace } from '../core/lecturas';
 import { codigoError, mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { NombresZona, Zonas, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
-import { UiBoton, UiSkeleton, UiVacio } from '../ui';
+import { UiBanner, UiBoton, UiFila, UiProgreso, UiSegmentos, UiSkeleton, UiTarjeta, UiVacio, type OpcionSegmento } from '../ui';
 import { CoberturaSemana } from './cobertura-semana';
 import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
+import { sectoresDe } from './sectores';
 
 const ESTADOS = {
   PENDIENTE: { texto: 'Pendiente', icono: 'time-outline', clase: '' },
@@ -32,14 +32,16 @@ const ESTADOS = {
   RECHAZADA: { texto: 'Rechazada', icono: 'alert-circle', clase: 'vt-chip--critico' },
 } as const;
 
-const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
-  { valor: '', texto: 'Todas' },
-  { valor: 'PENDIENTE', texto: 'Pendientes' },
-  { valor: 'VISITADA', texto: 'Visitadas' },
-  { valor: 'RECHAZADA', texto: 'Rechazadas' },
+const FILTROS: OpcionSegmento[] = [
+  { valor: '', etiqueta: 'Todas' },
+  { valor: 'PENDIENTE', etiqueta: 'Pendientes' },
+  { valor: 'VISITADA', etiqueta: 'Visitadas' },
+  { valor: 'RECHAZADA', etiqueta: 'Rechazadas' },
 ];
 
-/** Pantalla «Hoy»: cuánto falta de la ruta y qué trampa sigue. */
+const MAXIMO_ATRASADAS = 5;
+
+/** Pantalla «Hoy»: cuánto falta de la ruta, qué ovitrampas llevan días sin lectura y cómo va la cola. */
 @Component({
   selector: 'app-ruta',
   imports: [
@@ -47,8 +49,8 @@ const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
     RouterLink,
     RotuloDemo,
     CoberturaSemana,
-    IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
-    IonSelect, IonSelectOption, IonTitle, IonToolbar, UiBoton, UiSkeleton, UiVacio,
+    IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
+    UiBanner, UiBoton, UiFila, UiProgreso, UiSegmentos, UiSkeleton, UiTarjeta, UiVacio,
   ],
   templateUrl: 'ruta.page.html',
   styleUrl: 'ruta.page.scss',
@@ -61,9 +63,11 @@ export class RutaPage {
   private readonly router = inject(Router);
   private readonly sincronizador = inject(Sincronizador);
   private readonly demo = inject(Demo);
+  readonly lecturas = inject(Lecturas);
 
   readonly filtros = FILTROS;
-  readonly hojaZona = { header: 'Filtrar por zona' };
+  readonly diasLimite = DIAS_SIN_LECTURA;
+  readonly fechaCopia = fechaCorta;
   readonly ayuda = signal(false);
   readonly lista = signal<Trampa[]>([]);
   private readonly nombres = signal<NombresZona>({});
@@ -73,9 +77,7 @@ export class RutaPage {
   readonly zona = signal('');
   readonly estado = signal<EstadoTrampa | ''>('');
   readonly codigo = signal('');
-  private readonly fila = viewChild<ElementRef<HTMLElement>>('fila');
   private readonly semanal = viewChild(CoberturaSemana);
-  readonly hayMas = signal(false);
   readonly cargando = signal(true);
   readonly sinConexion = signal(false);
   readonly error = signal('');
@@ -99,21 +101,37 @@ export class RutaPage {
   );
   readonly visibles = computed(() => filtrar(this.items(), { zona: this.zona(), estado: this.estado(), codigo: this.codigo() }));
   readonly avance = computed(() => progreso(this.items().map((i) => i.estado)));
-  readonly zonas = computed(() =>
-    [...new Set(this.lista().map((t) => t.zona_id))]
-      .map((id) => ({ id, nombre: nombreZona(this.nombres(), id) }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+  readonly porLeer = computed(() => this.avance().total - this.avance().hechas);
+  readonly sectores = computed(() => sectoresDe(this.items(), (z) => nombreZona(this.nombres(), z)));
+  readonly nombreSector = computed(() => nombreZona(this.nombres(), this.zona()));
+
+  /** Cuántas hay en cola (por enviar y rechazadas) y si alguna fue rechazada. */
+  readonly enCola = computed(() => this.sincronizador.pendientes() + this.sincronizador.rechazadas());
+  readonly rechazadas = computed(() => this.sincronizador.rechazadas());
+  readonly detalleCola = computed(() => {
+    if (this.sincronizador.rechazadas()) return `${this.sincronizador.rechazadas()} rechazada${this.sincronizador.rechazadas() === 1 ? '' : 's'}: toca para revisar`;
+    const u = this.sincronizador.ultimoEnvio();
+    if (this.sincronizador.pendientes()) return 'Se enviará al haber señal';
+    return u ? `Último envío a las ${new Date(u).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : 'Nada por enviar';
+  });
+
+  private readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), DIAS_SIN_LECTURA, new Date()));
+  readonly masAtrasadas = computed(() => Math.max(0, this.atrasadas().length - MAXIMO_ATRASADAS));
+  readonly atrasadasVista = computed(() =>
+    this.atrasadas()
+      .slice(0, MAXIMO_ATRASADAS)
+      .map((l) => ({
+        objeto_id: l.objeto_id,
+        nombre: nombreTrampa({ objeto_id: l.objeto_id, nombre: l.nombre ?? undefined }),
+        zona: nombreZona(this.nombres(), l.zona_id),
+        hace: textoHace(l.dias),
+      })),
   );
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, searchOutline, timeOutline });
-    // La flecha de «hay más filtros» depende del ancho: se mide al pintar y al girar
-    effect((alLimpiar) => {
-      const fila = this.fila()?.nativeElement;
-      if (!fila || !('ResizeObserver' in globalThis)) return;
-      const observador = new ResizeObserver(() => this.medir(fila));
-      observador.observe(fila);
-      alLimpiar(() => observador.disconnect());
+    addIcons({
+      alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, mapOutline, navigateOutline,
+      paperPlaneOutline, scan, searchOutline, timeOutline,
     });
     // El envío en segundo plano puede cambiar una trampa a rechazada
     effect(() => {
@@ -129,12 +147,14 @@ export class RutaPage {
   async ionViewWillEnter(): Promise<void> {
     void this.ubicar();
     void this.semanal()?.cargar();
+    void this.lecturas.cargar();
     await Promise.all([this.cargar(), this.marcar(), this.sincronizador.contar()]);
   }
 
   async refrescar(evento: CustomEvent): Promise<void> {
     void this.ubicar();
     void this.semanal()?.cargar();
+    void this.lecturas.cargar();
     await this.cargar();
     (evento.target as HTMLIonRefresherElement).complete();
   }
@@ -171,14 +191,25 @@ export class RutaPage {
     }
   }
 
-  medir(fila: HTMLElement): void {
-    this.hayMas.set(fila.scrollLeft + fila.clientWidth < fila.scrollWidth - 8);
-  }
-
   quitarFiltros(): void {
     this.zona.set('');
     this.estado.set('');
     this.codigo.set('');
+  }
+
+  /** Filtra la lista de la ruta por sector y la deja a la vista. */
+  verSector(id: string): void {
+    this.zona.set(this.zona() === id ? '' : id);
+    document.getElementById('lista-ruta')?.scrollIntoView({ block: 'start' });
+  }
+
+  irCola(): void {
+    void this.router.navigateByUrl('/pendientes');
+  }
+
+  /** Desde «Sin lectura»: la lectura manual de esa ovitrampa. */
+  abrir(objetoId: string): void {
+    void this.router.navigate(['/inspeccion', objetoId], { queryParams: { canal: 'MANUAL' } });
   }
 
   inspeccionar(t: Trampa): void {

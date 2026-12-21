@@ -1,0 +1,202 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Preferences } from '@capacitor/preferences';
+import { firstValueFrom, timeout } from 'rxjs';
+import type { NivelSemaforo } from '../ui/semaforo';
+import { urlApi } from './api';
+import { codigoError } from './mensajes';
+
+const CLAVE = 'semaforo-ultimo';
+const NIVELES: Record<string, NivelSemaforo> = { VERDE: 'verde', AMARILLO: 'amarillo', NARANJA: 'naranja', ROJO: 'rojo' };
+
+/** Una razón del color, ya sin números sueltos: el texto lo compone la app. */
+export type Razon =
+  | { codigo: 'CASOS'; casos: number; p75: number; p90: number }
+  | { codigo: 'TENDENCIA'; tendencia: 'SUBE' | 'BAJA' | 'ESTABLE' }
+  | { codigo: 'PRELIMINAR' };
+
+export interface Semaforo {
+  nivel: NivelSemaforo;
+  anio: number;
+  semana: number;
+  fechaInicio: string;
+  preliminar: boolean;
+  desactualizado: boolean;
+  razones: Razon[];
+  /** Casos por semana en las próximas semanas: una estimación, nunca un dato. */
+  rango: { inferior: number; superior: number; semanas: number } | null;
+  /** Nivel del panel de supervisión, que mide otra cosa. */
+  nivelPanel: string | null;
+  datosHasta: string;
+}
+
+const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const texto = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 40) : '');
+
+/** Lee la respuesta con desconfianza: lo que no encaja se descarta, nunca se pinta un color inventado. */
+export function interpretarSemaforo(crudo: unknown): Semaforo | null {
+  if (!crudo || typeof crudo !== 'object') return null;
+  const r = crudo as Record<string, unknown>;
+  const nivel = NIVELES[String(r['nivel'])];
+  const anio = numero(r['anio']);
+  const semana = numero(r['semana']);
+  if (!nivel || anio === null || semana === null) return null;
+
+  const razones: Razon[] = [];
+  for (const x of Array.isArray(r['razones']) ? r['razones'] : []) {
+    const z = (x ?? {}) as Record<string, unknown>;
+    const [casos, p75, p90] = [numero(z['casos']), numero(z['p75']), numero(z['p90'])];
+    if (z['codigo'] === 'CASOS_VS_HABITUAL' && casos !== null && p75 !== null && p90 !== null) {
+      razones.push({ codigo: 'CASOS', casos, p75, p90 });
+    } else if (z['codigo'] === 'TENDENCIA' && ['SUBE', 'BAJA', 'ESTABLE'].includes(String(z['tendencia']))) {
+      razones.push({ codigo: 'TENDENCIA', tendencia: z['tendencia'] as 'SUBE' });
+    } else if (z['codigo'] === 'PRELIMINAR') {
+      razones.push({ codigo: 'PRELIMINAR' });
+    }
+  }
+
+  const previstas = (Array.isArray(r['pronostico']) ? r['pronostico'] : [])
+    .map((x) => x as Record<string, unknown>)
+    .filter((x) => numero(x?.['inferior']) !== null && numero(x?.['superior']) !== null);
+  const rango = previstas.length
+    ? {
+        inferior: Math.max(0, Math.round(Math.min(...previstas.map((x) => x['inferior'] as number)))),
+        superior: Math.round(Math.max(...previstas.map((x) => x['superior'] as number))),
+        semanas: previstas.length,
+      }
+    : null;
+
+  return {
+    nivel,
+    anio,
+    semana,
+    fechaInicio: texto(r['fechaInicio']),
+    preliminar: r['preliminar'] === true,
+    desactualizado: r['desactualizado'] === true,
+    razones,
+    rango,
+    nivelPanel: texto(r['nivelPanel']) || null,
+    // El servicio lo manda como {anio, semana, fechaInicio}; se guarda solo la fecha
+    datosHasta: texto(typeof r['datosHasta'] === 'object' && r['datosHasta'] ? (r['datosHasta'] as Record<string, unknown>)['fechaInicio'] : r['datosHasta']),
+  };
+}
+
+export interface RazonVista {
+  icono: string;
+  texto: string;
+}
+
+const entero = (n: number) => Math.round(n).toLocaleString('es-EC');
+
+/** Las 2 o 3 razones del color, en palabras de la gente. Sin diagnóstico y sin alarma. */
+export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[] {
+  const lista: RazonVista[] = [];
+  for (const r of s.razones) {
+    if (r.codigo === 'CASOS') {
+      const marca = `Se notificaron ${entero(r.casos)} casos en la provincia esta semana.`;
+      lista.push({
+        icono: 'analytics',
+        texto:
+          r.casos <= r.p75
+            ? `${marca} Es lo habitual para esta época del año.`
+            : r.casos <= r.p90
+              ? `${marca} Es más de lo habitual para esta época del año.`
+              : `${marca} Supera lo que se vio en la misma semana de años anteriores.`,
+      });
+    } else if (r.codigo === 'TENDENCIA') {
+      const frases = {
+        SUBE: 'Se espera que los casos suban en las próximas semanas.',
+        BAJA: 'Se espera que los casos bajen en las próximas semanas.',
+        ESTABLE: 'Se espera que los casos se mantengan en las próximas semanas.',
+      };
+      lista.push({ icono: r.tendencia === 'SUBE' ? 'trending-up' : r.tendencia === 'BAJA' ? 'trending-down' : 'remove', texto: frases[r.tendencia] });
+    }
+  }
+  if (esTemporadaDeLluvias(hoy)) {
+    lista.push({ icono: 'rainy', texto: 'Es temporada de lluvias: el agua se acumula con más facilidad en patios y recipientes.' });
+  }
+  return lista.slice(0, 3);
+}
+
+/** Lo que no se sabe, dicho aparte de las razones. */
+export function textoIncertidumbre(s: Semaforo): string {
+  return s.preliminar || s.razones.some((r) => r.codigo === 'PRELIMINAR')
+    ? 'Es una estimación con datos preliminares del Ministerio de Salud Pública: puede cambiar cuando se confirmen.'
+    : 'Es una estimación con los casos notificados por el Ministerio de Salud Pública: puede cambiar cuando se actualicen.';
+}
+
+/** Enero a mayo, la época de lluvias de la costa. */
+export const esTemporadaDeLluvias = (fecha: Date): boolean => fecha.getMonth() <= 4;
+
+export const textoRango = (s: Semaforo): string | null =>
+  s.rango
+    ? s.rango.inferior === s.rango.superior
+      ? `Cerca de ${entero(s.rango.superior)} casos por semana en la provincia.`
+      : `Entre ${entero(s.rango.inferior)} y ${entero(s.rango.superior)} casos por semana en la provincia.`
+    : null;
+
+/** Cómo se relaciona este color con el nivel del panel de supervisión. */
+export const NOTA_PANEL =
+  'Este color compara los casos de esta semana con la misma época de años anteriores. No es el nivel de riesgo del panel de supervisión, que estima la próxima semana frente a las demás provincias: pueden no coincidir.';
+
+export type EstadoSemaforo = 'cargando' | 'listo' | 'sin-datos' | 'sin-modelo' | 'error';
+
+interface Guardado {
+  /** La respuesta tal como llegó: al leerla de nuevo pasa por la misma validación. */
+  crudo: unknown;
+  guardadoEn: string;
+}
+
+/** Trae el semáforo de la provincia. Sin señal se queda con el último visto y dice de cuándo es. */
+@Injectable({ providedIn: 'root' })
+export class SemaforoServicio {
+  private readonly http = inject(HttpClient);
+  readonly estado = signal<EstadoSemaforo>('cargando');
+  readonly datos = signal<Semaforo | null>(null);
+  /** Cuándo se bajó lo que se está mostrando; solo hay valor si no es de ahora. */
+  readonly visto = signal<Date | null>(null);
+  /** Código corto del último fallo, para decirlo por teléfono. */
+  readonly codigo = signal('');
+  readonly sinConexion = computed(() => this.estado() === 'error' && !!this.datos());
+
+  async cargar(): Promise<void> {
+    if (!this.datos()) await this.leerGuardado();
+    if (!this.datos()) this.estado.set('cargando');
+    try {
+      const url = `${urlApi()}/api/ml/semaforo?provincia=EL_ORO`;
+      const crudo = await firstValueFrom(this.http.get<unknown>(url).pipe(timeout(10_000)));
+      const s = interpretarSemaforo(crudo);
+      if (!s || s.desactualizado) {
+        this.datos.set(null);
+        this.visto.set(null);
+        this.estado.set('sin-datos');
+        return;
+      }
+      this.datos.set(s);
+      this.visto.set(null);
+      this.codigo.set('');
+      this.estado.set('listo');
+      await Preferences.set({ key: CLAVE, value: JSON.stringify({ crudo, guardadoEn: new Date().toISOString() } satisfies Guardado) });
+    } catch (e) {
+      const codigo = e instanceof HttpErrorResponse ? e.status : 0;
+      this.codigo.set(codigoError(e));
+      if (codigo === 503) return this.estado.set('sin-modelo'); // el modelo aún no calcula el semáforo
+      if (codigo === 404) return this.estado.set('sin-datos');
+      this.estado.set('error');
+    }
+  }
+
+  private async leerGuardado(): Promise<void> {
+    try {
+      const g = JSON.parse((await Preferences.get({ key: CLAVE })).value ?? 'null') as Guardado | null;
+      const s = g && interpretarSemaforo(g.crudo);
+      const cuando = g ? new Date(g.guardadoEn) : null;
+      if (s && cuando && !Number.isNaN(cuando.getTime())) {
+        this.datos.set(s);
+        this.visto.set(cuando);
+      }
+    } catch {
+      // lo guardado no sirve: se ignora
+    }
+  }
+}

@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from '../core/api';
-import { Reporte } from './reporte';
+import { Canton } from '../core/canton';
+import { Posicion } from '../core/geo';
+import { Reporte, TipoCriadero } from './reporte';
 
 /** Consulta y borrado de los reportes propios. El envío pasa por la cola. */
 @Injectable({ providedIn: 'root' })
@@ -12,6 +14,11 @@ export class ApiReportes {
 
   mios(): Promise<Reporte[]> {
     return firstValueFrom(this.http.get<Reporte[]>(`${this.base}/mios`).pipe(timeout(15_000)));
+  }
+
+  /** Corrige un reporte que quedó «Por corregir». Reemplaza tipo y ubicación (ya aproximada); la foto no cambia. */
+  async corregir(id: string, cuerpo: { tipo_criadero: TipoCriadero; ubicacion: Posicion; canton?: Canton; publicar_foto?: boolean }): Promise<Reporte> {
+    return firstValueFrom(this.http.put<Reporte>(`${this.base}/${id}`, cuerpo).pipe(timeout(15_000)));
   }
 
   async borrar(id: string): Promise<void> {

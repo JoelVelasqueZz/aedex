@@ -1,6 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { Router } from '@angular/router';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { chevronBack } from 'ionicons/icons';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from '../core/api';
 
@@ -14,7 +17,7 @@ interface Situacion {
 /** Consejos generales. La app no diagnostica ni da tratamientos. */
 @Component({
   selector: 'app-prevencion',
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar],
+  imports: [IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
   styles: `
     h2 { margin: 0 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
     ul { margin: 0; padding-inline-start: var(--espacio-5); }
@@ -25,7 +28,12 @@ interface Situacion {
   `,
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar class="vt-barra"><ion-title>Prevención</ion-title></ion-toolbar>
+      <ion-toolbar class="vt-barra">
+        <ion-buttons slot="start">
+          <ion-button (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="chevron-back" aria-hidden="true" /></ion-button>
+        </ion-buttons>
+        <ion-title>Prevención</ion-title>
+      </ion-toolbar>
     </ion-header>
     <ion-content>
       <div class="vt-pagina">
@@ -68,8 +76,17 @@ interface Situacion {
 })
 export class PrevencionPage {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   protected readonly situacion = signal<Situacion | null>(null);
   protected readonly fecha = (iso: string) => iso.split('-').reverse().join('/');
+
+  constructor() {
+    addIcons({ chevronBack });
+  }
+
+  protected volver(): void {
+    void this.router.navigateByUrl('/ciudadano/inicio');
+  }
 
   /** Ionic la llama cada vez que se abre la pestaña. Sin red, la pantalla queda solo con los consejos. */
   async ionViewWillEnter(): Promise<void> {

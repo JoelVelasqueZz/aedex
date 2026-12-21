@@ -1,34 +1,6 @@
 .fecha::first-letter { text-transform: uppercase; }
 h2 { margin: 0; }
 
-.resumen {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-5);
-  padding: var(--espacio-5);
-  h2 { font-size: var(--letra-cifra-s); font-weight: 800; letter-spacing: -0.02em; }
-  p { margin: var(--espacio-2) 0 0; }
-}
-
-.anillo {
-  width: 88px;
-  flex: none;
-  circle { fill: none; stroke-width: 10; }
-  .pista { stroke: var(--neutro-fondo); }
-  .avance { stroke: var(--acento-texto); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; }
-  text { fill: var(--ion-text-color); font-size: var(--letra-seccion); font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
-}
-
-.zona {
-  margin-bottom: var(--espacio-5);
-  min-height: var(--tactil);
-  --padding-start: var(--espacio-4);
-  --padding-end: var(--espacio-4);
-  border: 1px solid var(--suave);
-  border-radius: var(--radio-s);
-  background: var(--superficie);
-}
-
 .lista { display: grid; gap: var(--espacio-4); margin: 0; padding: 0; list-style: none; }
 .trampa {
   display: flex;
@@ -48,8 +20,4 @@ h2 { margin: 0; }
 .detalle { font-size: var(--letra-texto); }
 .pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-4); margin-top: var(--espacio-2); }
 .distancia { display: inline-flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-texto); }
-
-/* La última tarjeta queda entera por encima del botón principal */
-.lista { padding-bottom: var(--espacio-7); }
-.pie-accion { padding: var(--espacio-2) var(--espacio-4); background: var(--fondo); }
-.rotulo { display: block; margin-top: var(--espacio-4); }
+.rotulo { display: block; }
