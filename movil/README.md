@@ -84,7 +84,7 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 | Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
 | Uso | Calidad de las fotos (normal 1280 px / ahorro 1024 px), cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
 | Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas) y espacio usado. El personal pide la baja a la administración |
-| Avisos en este teléfono | Ciudadanía: recordatorio semanal (activar, día y momento) y, sin interruptor, «Estado de mis reportes» y «Cambio de semáforo» como «Próximamente (requiere avisos push)». Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, sin alarma exacta |
+| Avisos en este teléfono | Ciudadanía: recordatorio semanal (activar, día y momento) y, sin interruptor, «Estado de mis reportes» y «Cambio de semáforo» como «Próximamente (requiere avisos push)». Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, programadas con `isExactNotification: false` (si no, el plugin lleva a «Alarmas y recordatorios», donde el permiso está bloqueado porque `SCHEDULE_EXACT_ALARM` se quitó a propósito). Solo se pide el permiso de notificaciones; si se deniega, la app lo explica y ofrece «Abrir ajustes» (los de notificaciones de la app) |
 | Ayuda | Volver a ver la bienvenida y escribir al contacto que publica el gateway (`CONTACTO_APP`) |
 | Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
 | Modo demostración | Datos simulados y «sin señal» simulado |
@@ -184,6 +184,8 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 
 ## Limitaciones
 
+- **Ubicación sin GPS:** si en unos 12 s no hay ubicación, el reporte ofrece la última ubicación conocida (guardada en el teléfono, redondeada a ~100 m, se borra al eliminar la cuenta) o el centro del cantón elegido. Queda marcado «Ubicación aproximada» en el teléfono y viaja al servidor como `ubicacion_aproximada: true` (opcional; con GPS no se manda). Supervisión lo ve como chip en la bandeja y en el detalle. Corregir con una ubicación nueva de GPS quita la marca. Elegir el punto en un mapa no está: sin conexión no hay teselas; queda para la Fase B (mapa sin conexión).
+- **Decisión (Fase A): la app va fija en vertical** (`android:screenOrientation="portrait"` en la actividad). En horizontal la barra inferior ocupaba más de media pantalla; el diseño adaptable queda para la Fase B.
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
 - Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
 - Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
