@@ -4,6 +4,8 @@ Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administraci�
 
 Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
 
+Página pública sin sesión: `/eliminar-cuenta` (explica cómo borrar la cuenta desde la app; no pide ni recibe datos).
+
 Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../docs/DISENO.md).
 
 ## Ejecutar

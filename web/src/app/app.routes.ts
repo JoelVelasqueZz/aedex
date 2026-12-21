@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { conSesion, soloAdmin } from './core/guards';
 import { Ajustes } from './features/ajustes/ajustes';
+import { EliminarCuenta } from './features/eliminar-cuenta/eliminar-cuenta';
 import { Login } from './features/login/login';
 import { Resumen } from './features/resumen/resumen';
 import { SinAcceso } from './features/sin-acceso/sin-acceso';
@@ -9,6 +10,7 @@ import { Shell } from './shell/shell';
 
 export const rutas: Routes = [
   { path: 'login', component: Login, title: 'Entrar · AEDEX' },
+  { path: 'eliminar-cuenta', component: EliminarCuenta, title: 'Eliminar tu cuenta · AEDEX' },
   { path: 'sin-acceso', component: SinAcceso, title: 'Sin acceso · AEDEX' },
   {
     path: '',
