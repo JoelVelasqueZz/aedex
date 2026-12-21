@@ -28,6 +28,8 @@ export interface Pendiente {
   nombre: string;
   creado: number;
   datos: DatosInspeccion | DatosReporte;
+  /** Solo en el teléfono (el servidor no lo recibe): el reporte salió sin GPS. */
+  ubicacionAproximada?: 'ULTIMA' | 'CANTON';
   fotos?: FotoGuardada[];
   /** Colas guardadas por versiones anteriores, con una sola foto. */
   foto?: FotoGuardada;

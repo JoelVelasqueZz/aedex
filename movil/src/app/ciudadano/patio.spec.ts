@@ -6,7 +6,10 @@ import { ID_RECORDATORIO, PLAN_PREDETERMINADO, Recordatorio, opcionesRecordatori
 import { ALTO, ANCHO, ColoresTarjeta, Lienzo, dibujarTarjeta, textosTarjeta } from './tarjeta';
 
 vi.mock('@capacitor/local-notifications', () => ({
-  LocalNotifications: { requestPermissions: vi.fn(), schedule: vi.fn(), cancel: vi.fn() },
+  LocalNotifications: {
+    requestPermissions: vi.fn(), schedule: vi.fn(), cancel: vi.fn(),
+    changeExactNotificationSetting: vi.fn(), checkExactNotificationSetting: vi.fn(),
+  },
 }));
 
 const ids = (hoy: Date, elNino = false) => itemsDe(hoy, elNino).map((i) => i.id);
@@ -92,8 +95,21 @@ describe('recordatorio semanal', () => {
     const [n] = opcionesRecordatorio({ dia: 7, hora: 16, minuto: 0 }).notifications;
     expect(n.id).toBe(ID_RECORDATORIO);
     expect(n.schedule).toEqual({ on: { weekday: 7, hour: 16, minute: 0 }, allowWhileIdle: false });
-    expect(JSON.stringify(n)).not.toMatch(/exact|every|repeats/i);
+    expect(n.isExactNotification).toBe(false);
+    expect(JSON.stringify(n)).not.toMatch(/every|repeats/i);
     expect(opcionesRecordatorio(PLAN_PREDETERMINADO).notifications).toHaveLength(1);
+  });
+
+  it('al activar pide el permiso de notificaciones (diálogo del sistema) y nunca toca el ajuste de alarma exacta', async () => {
+    nativo(true);
+    plugin.requestPermissions.mockResolvedValue({ display: 'granted' });
+    plugin.cancel.mockResolvedValue(undefined);
+    plugin.schedule.mockResolvedValue({ notifications: [] });
+    expect(await TestBed.inject(Recordatorio).activar(PLAN_PREDETERMINADO)).toBe('activado');
+    expect(plugin.requestPermissions).toHaveBeenCalledTimes(1);
+    expect(plugin.requestPermissions.mock.invocationCallOrder[0]).toBeLessThan(plugin.schedule.mock.invocationCallOrder[0]);
+    expect(plugin.changeExactNotificationSetting).not.toHaveBeenCalled();
+    expect(plugin.checkExactNotificationSetting).not.toHaveBeenCalled();
   });
 
   it('valida el plan guardado', () => {

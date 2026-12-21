@@ -38,8 +38,22 @@ export function opcionesRecordatorio(plan: PlanRecordatorio): ScheduleOptions {
         title: 'Revisa tu patio',
         body: 'Unos minutos bastan: vacía y tapa los recipientes con agua.',
         schedule: { on: { weekday: plan.dia, hour: plan.hora, minute: plan.minuto }, allowWhileIdle: false },
+        // Por defecto el plugin pide la alarma exacta y lleva a «Alarmas y recordatorios»
+        isExactNotification: false,
       },
     ],
+  };
+}
+
+/** Lo que se exporta del recordatorio: activo, día y franja horaria. */
+export function resumenRecordatorio(plan: PlanRecordatorio | null): { activo: boolean; dia?: string; franja?: string; hora?: string } {
+  if (!plan) return { activo: false };
+  const hora = `${String(plan.hora).padStart(2, '0')}:${String(plan.minuto).padStart(2, '0')}`;
+  return {
+    activo: true,
+    dia: ['', 'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][plan.dia],
+    franja: HORAS.find((h) => h.hora === plan.hora)?.etiqueta,
+    hora,
   };
 }
 

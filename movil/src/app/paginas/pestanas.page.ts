@@ -3,7 +3,6 @@ import { IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@
 import { addIcons } from 'ionicons';
 import { camera, ellipsisHorizontalCircle, fileTrayFull, home, list, paperPlane, scan, statsChart, today } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
-import { BannerDatos } from '../componentes/banner-datos';
 import { FranjaSync } from '../componentes/franja-sync';
 import { pestanasDe } from '../core/pestanas';
 import { Sesion } from '../core/sesion';
@@ -11,10 +10,9 @@ import { Sesion } from '../core/sesion';
 /** Franja de estado y barra inferior de cuatro pestañas; cambian con el rol. Estilos `.vt-tabs` en global.scss. */
 @Component({
   selector: 'app-pestanas',
-  imports: [BannerDatos, FranjaSync, IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs],
+  imports: [FranjaSync, IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs],
   template: `
     <ion-tabs>
-      <app-banner-datos />
       <app-franja-sync />
       <ion-tab-bar slot="bottom" class="vt-tabs">
         @for (p of pestanas(); track p.tab) {

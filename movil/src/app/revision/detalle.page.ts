@@ -55,6 +55,7 @@ const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso',
           <ui-tarjeta>
             <div class="marcas">
               <ui-chip [tono]="tono()">{{ estadoTexto() }}</ui-chip>
+              @if (r.ubicacion_aproximada) { <ui-chip tono="aviso" icono="warning">Ubicación aproximada</ui-chip> }
               @if (r.simulado) { <ui-chip tono="aviso" icono="warning">Simulado</ui-chip> }
             </div>
             <dl>
@@ -64,6 +65,9 @@ const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso',
               <div><dt>Ubicación aproximada (unos 100 m)</dt><dd>{{ ubicacion() }}</dd></div>
               @if (motivoTexto()) { <div><dt>Motivo</dt><dd>{{ motivoTexto() }}</dd></div> }
             </dl>
+            @if (r.ubicacion_aproximada) {
+              <p class="ui-texto ui-suave">La ubicación no vino del GPS: es la última que tenía el teléfono o el centro del cantón. Conviene confirmarla antes de enviar a alguien.</p>
+            }
             @if (r.publicar_foto === false) {
               <p class="ui-texto ui-suave">Esta persona pidió no publicar su foto. El equipo de revisión sí puede verla; no se usará en nada público.</p>
             }

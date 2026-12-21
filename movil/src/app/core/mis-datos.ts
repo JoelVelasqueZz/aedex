@@ -13,7 +13,29 @@ export interface EntradaExportacion {
   reportes: Reporte[] | null;
   /** Inspecciones o reportes que aún no salieron del teléfono. */
   sinEnviar: number;
+  /** Solo ciudadanía: el recordatorio semanal tal como está en el teléfono. */
+  recordatorio?: ResumenRecordatorio;
+  /** Solo ciudadanía: la lista de «Mi patio» de esta semana. */
+  patio?: ResumenPatio;
 }
+
+export interface ResumenRecordatorio {
+  activo: boolean;
+  dia?: string;
+  franja?: string;
+  hora?: string;
+}
+
+export interface ResumenPatio {
+  /** El domingo en que empieza la semana. */
+  semana: string;
+  completa: boolean;
+  semanasCompletas: number;
+  items: { id: string; texto: string; hecho: boolean }[];
+}
+
+/** Siempre dice si la foto se podría publicar: sin el campo, el servidor entiende que sí. */
+const conPublicarFoto = (r: Reporte): Reporte => ({ ...r, publicar_foto: r.publicar_foto !== false });
 
 /**
  * Lo que la app sabe de la persona, en un JSON legible. No incluye el token, ni contraseñas,
@@ -28,7 +50,11 @@ export function armarExportacion(e: EntradaExportacion): string {
       canton_elegido: e.canton,
       preferencias_del_telefono: { ...e.ajustes, ...e.preferencias },
       pendientes_de_envio: e.sinEnviar,
-      ...(e.reportes ? { mis_reportes: e.reportes } : {}),
+      ...(e.recordatorio ? { recordatorio_semanal: e.recordatorio } : {}),
+      ...(e.patio
+        ? { mi_patio: { semana: e.patio.semana, lista_completa: e.patio.completa, semanas_completas: e.patio.semanasCompletas, lista: e.patio.items.map((i) => ({ id: i.id, texto: i.texto, hecho: i.hecho })) } }
+        : {}),
+      ...(e.reportes ? { mis_reportes: e.reportes.map(conPublicarFoto) } : {}),
     },
     null,
     2,

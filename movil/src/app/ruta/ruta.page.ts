@@ -7,6 +7,7 @@ import {
   paperPlaneOutline, scan, searchOutline, timeOutline,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
+import { IndicadorPendientes } from '../componentes/indicador-pendientes';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -50,6 +51,7 @@ const MAXIMO_ATRASADAS = 5;
     Aviso,
     RouterLink,
     RotuloDemo,
+    IndicadorPendientes,
     CoberturaSemana,
     IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
     UiBanner, UiBoton, UiFila, UiProgreso, UiSegmentos, UiSkeleton, UiTarjeta, UiVacio,

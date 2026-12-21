@@ -17,7 +17,7 @@ export class ApiReportes {
   }
 
   /** Corrige un reporte que quedó «Por corregir». Reemplaza tipo y ubicación (ya aproximada); la foto no cambia. */
-  async corregir(id: string, cuerpo: { tipo_criadero: TipoCriadero; ubicacion: Posicion; canton?: Canton; publicar_foto?: boolean }): Promise<Reporte> {
+  async corregir(id: string, cuerpo: { tipo_criadero: TipoCriadero; ubicacion: Posicion; canton?: Canton; publicar_foto?: boolean; ubicacion_aproximada?: boolean }): Promise<Reporte> {
     return firstValueFrom(this.http.put<Reporte>(`${this.base}/${id}`, cuerpo).pipe(timeout(15_000)));
   }
 

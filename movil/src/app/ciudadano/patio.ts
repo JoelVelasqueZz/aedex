@@ -105,6 +105,17 @@ export class Patio {
     this.visibles.set((await Preferences.get({ key: CLAVE_INSIGNIAS })).value !== 'false');
   }
 
+  /** Lo que se exporta de «Mi patio»: la lista de esta semana con lo marcado. */
+  resumen(): { semana: string; completa: boolean; semanasCompletas: number; items: { id: string; texto: string; hecho: boolean }[] } {
+    const marcados = this.marcados();
+    return {
+      semana: claveSemana(this.hoy),
+      completa: this.completa(),
+      semanasCompletas: this.guardado().completas.length,
+      items: this.lista().map((i) => ({ id: i.id, texto: i.texto, hecho: marcados.has(i.id) })),
+    };
+  }
+
   async verInsignias(ver: boolean): Promise<void> {
     this.visibles.set(ver);
     await Preferences.set({ key: CLAVE_INSIGNIAS, value: String(ver) });

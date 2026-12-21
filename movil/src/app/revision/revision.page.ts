@@ -71,6 +71,7 @@ const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso',
                     <span class="marcas">
                       <ui-chip [tono]="tono(r)">{{ estado(r) }}</ui-chip>
                       @if (atrasado(r)) { <ui-chip tono="peligro" icono="time-outline">Más de 48 h</ui-chip> }
+                      @if (r.ubicacion_aproximada) { <ui-chip tono="aviso" icono="warning">Ubicación aproximada</ui-chip> }
                       @if (r.tiene_foto) { <ui-chip icono="image-outline">Con foto</ui-chip> }
                       @if (r.simulado) { <ui-chip tono="aviso" icono="warning">Simulado</ui-chip> }
                     </span>

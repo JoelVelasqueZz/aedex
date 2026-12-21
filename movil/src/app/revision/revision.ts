@@ -10,6 +10,8 @@ export interface ReporteRevision {
   ubicacion: Posicion;
   tiene_foto: boolean;
   publicar_foto?: boolean;
+  /** true: la ubicación no vino del GPS. Ausente = false. */
+  ubicacion_aproximada?: boolean;
   simulado: boolean;
   creado_en: string;
   estado: EstadoReporte;

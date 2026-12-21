@@ -86,7 +86,7 @@
         <ui-interruptor titulo="Ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'Un aviso a las 8:00 si hay ovitrampas con más de ' + preferencias.diasSinLectura() + ' días sin lectura. Se calcula al abrir Hoy.' : 'Solo en Android'" icono="notifications-outline" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
       </ui-tarjeta>
       @if (sinPermisoAviso()) {
-        <p class="ui-suave ui-nota">Para avisarte, permite las notificaciones de AEDEX en los ajustes del teléfono.</p>
+        <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirNotificaciones()">Sin las notificaciones activadas, AEDEX no puede mostrarte este aviso. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
       }
     }
 

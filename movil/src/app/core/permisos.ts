@@ -6,7 +6,7 @@ import { Geolocation } from '@capacitor/geolocation';
 export type EstadoPermiso = 'concedido' | 'denegado' | 'preguntar' | 'desconocido';
 
 /** Plugin propio de Android (MainActivity): abre la ficha de la app en Ajustes del sistema. */
-const AjustesSistema = registerPlugin<{ abrir(): Promise<void> }>('AjustesSistema');
+const AjustesSistema = registerPlugin<{ abrir(): Promise<void>; abrirNotificaciones(): Promise<void> }>('AjustesSistema');
 
 /** Los estados de Capacitor ('granted', 'prompt-with-rationale', 'limited'...) en tres casos. */
 export function estadoPermiso(valor: string | undefined): EstadoPermiso {
@@ -38,6 +38,11 @@ export class Permisos {
     ]);
     this.camara.set(estadoPermiso(camara));
     this.ubicacion.set(estadoPermiso(ubicacion));
+  }
+
+  /** Los ajustes de notificaciones de la app (no los de alarmas). Solo en el teléfono. */
+  abrirAjustesDeNotificaciones(): Promise<void> {
+    return this.nativo ? AjustesSistema.abrirNotificaciones() : Promise.resolve();
   }
 
   /** Solo en el teléfono; en el navegador los permisos se cambian en los ajustes del sitio. */

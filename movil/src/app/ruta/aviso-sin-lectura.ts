@@ -29,6 +29,8 @@ export function opcionesAvisoSinLectura(cantidad: number, dias: number, ahora: D
         title: 'Ovitrampas por leer',
         body: `${trampas} más de ${dias} días sin lectura.`,
         schedule: { at: proximaHora(ahora), allowWhileIdle: false },
+        // Sin alarma exacta: así el plugin no manda a «Alarmas y recordatorios»
+        isExactNotification: false,
       },
     ],
   };

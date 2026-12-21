@@ -13,7 +13,7 @@ import {
 } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
-import { UiAvatar, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
+import { UiAvatar, UiBanner, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
 import { FUENTES, LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes } from '../core/ajustes';
 import { Avisos } from '../core/avisos';
@@ -34,6 +34,8 @@ import { armarExportacion, nombreExportacion, textoBytes } from '../core/mis-dat
 import { Preferencias } from '../core/preferencias';
 import { ApiCuenta, errorCuenta } from '../core/cuenta';
 import { Lecturas, sinLectura } from '../core/lecturas';
+import { Patio } from '../ciudadano/patio';
+import { Recordatorio, resumenRecordatorio } from '../ciudadano/recordatorio';
 import { RecordatorioSemanal } from '../ciudadano/recordatorio-semanal';
 import { AvisoSinLectura } from '../ruta/aviso-sin-lectura';
 
@@ -46,7 +48,7 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiAvatar, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta],
+  imports: [Aviso, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiAvatar, UiBanner, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -65,6 +67,8 @@ export class AjustesPage {
   readonly canton = inject(CantonServicio);
   private readonly apiReportes = inject(ApiReportes);
   private readonly configMovil = inject(ConfigMovilServicio);
+  private readonly patio = inject(Patio);
+  private readonly recordatorio = inject(Recordatorio);
   readonly contacto = computed(() => this.configMovil.config().contacto);
   private readonly cuentaApi = inject(ApiCuenta);
   private readonly lecturas = inject(Lecturas);
@@ -270,6 +274,9 @@ export class AjustesPage {
     try {
       const fecha = new Date();
       const reportes = this.esCiudadano() ? await this.apiReportes.mios() : null;
+      if (this.esCiudadano()) {
+        await Promise.all([this.patio.cargar(fecha, this.configMovil.config().elNino === 'FUERTE'), this.recordatorio.cargar()]);
+      }
       const json = armarExportacion({
         version: VERSION_APP,
         fecha,
@@ -279,6 +286,7 @@ export class AjustesPage {
         preferencias: { calidadFoto: this.preferencias.calidadFoto(), noPublicarFoto: this.preferencias.noPublicarFoto(), diasSinLectura: this.preferencias.diasSinLectura(), estadoBandeja: this.preferencias.estadoBandeja(), avisoSinLectura: this.preferencias.avisoSinLectura() },
         reportes,
         sinEnviar: this.sincronizador.pendientes(),
+        ...(this.esCiudadano() && { recordatorio: resumenRecordatorio(this.recordatorio.plan()), patio: this.patio.resumen() }),
       });
       const r = await entregarTexto(nombreExportacion(fecha), json);
       this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: r === 'descargado' ? 'Archivo descargado.' : 'Archivo listo para guardar o compartir.' });
@@ -299,6 +307,14 @@ export class AjustesPage {
 
   ionViewWillLeave(): void {
     void this.alVolver?.remove();
+  }
+
+  async abrirNotificaciones(): Promise<void> {
+    try {
+      await this.permisos.abrirAjustesDeNotificaciones();
+    } catch (e) {
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: mensajeError(e) });
+    }
   }
 
   async abrirSistema(): Promise<void> {

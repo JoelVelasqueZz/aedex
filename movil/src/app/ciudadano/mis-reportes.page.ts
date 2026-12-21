@@ -3,10 +3,11 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { AlertController, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
+import { alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
+import { Red } from '../core/red';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { mensajeError } from '../core/mensajes';
@@ -34,7 +35,8 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
     </ion-header>
     <ion-content>
       <div class="vt-pagina">
-        @if (error()) { <app-aviso tipo="alerta" icono="warning" [texto]="error()" /> }
+        <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
+        @if (error() && red.conectado()) { <app-aviso tipo="alerta" icono="warning" [texto]="error()" /> }
 
         @if (porEnviar().length) {
           <h2>Por enviar</h2>
@@ -51,6 +53,9 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
                 </div>
               } @else {
                 <span class="vt-chip"><ion-icon name="time-outline" aria-hidden="true" />Listo para enviar</span>
+              }
+              @if (p.ubicacionAproximada) {
+                <span class="vt-chip"><ion-icon name="location-outline" aria-hidden="true" />Ubicación aproximada</span>
               }
               <div class="acciones">
                 <ion-button fill="outline" (click)="descartar(p)">Descartar</ion-button>
@@ -83,6 +88,9 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
               <p class="vt-suave">{{ r.creado_en | date: 'dd/MM HH:mm' }}, {{ r.tiene_foto ? 'con foto' : 'sin foto' }}</p>
               <div class="marcas">
                 <span class="vt-chip {{ claseEstado(r) }}"><ion-icon [name]="iconoEstado(r)" aria-hidden="true" />{{ textoEstado(r) }}</span>
+                @if (r.ubicacion_aproximada) {
+                  <span class="vt-chip"><ion-icon name="location-outline" aria-hidden="true" />Ubicación aproximada</span>
+                }
                 @if (r.simulado) {
                   <app-etiqueta-simulado />
                 }
@@ -119,6 +127,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
 })
 export class MisReportesPage {
   readonly sincronizador = inject(Sincronizador);
+  protected readonly red = inject(Red);
   private readonly cola = inject(ColaInspecciones);
   private readonly api = inject(ApiReportes);
   private readonly sesion = inject(Sesion);
@@ -135,7 +144,7 @@ export class MisReportesPage {
   );
 
   constructor() {
-    addIcons({ alertCircle, cameraOutline, checkmarkCircle, createOutline, timeOutline, trashOutline, warning });
+    addIcons({ alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning });
     // Cuando algo sale o se rechaza mientras se mira la lista
     effect(() => {
       this.sincronizador.pendientes();

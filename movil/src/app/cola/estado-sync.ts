@@ -78,3 +78,22 @@ export function estadoPermanente(d: DatosSync): EstadoFranja {
   if (d.pendientes) return { tipo: 'pendiente', icono: 'time-outline', texto: `${cuantas(d, d.pendientes)} por enviar`, accion: 'Enviar' };
   return e ?? { tipo: 'ok', icono: 'checkmark-circle', texto: 'Todo enviado', accion: '' };
 }
+
+/**
+ * Lo que dibuja la franja: solo cuando hay algo que decir (sin señal, enviando, por enviar o
+ * error). Con todo enviado y con conexión no ocupa altura. Al técnico los pendientes se los dice
+ * el indicador de la cabecera; la franja le queda para sin señal y errores.
+ */
+export function estadoFranja(d: DatosSync, tecnico: boolean, nota = ''): EstadoFranja | null {
+  // Un solo aviso de conexión, en una línea corta: «Sin conexión · 1 reporte guardado · datos del 20/12»
+  if (!d.conectado) {
+    const partes = ['Sin conexión'];
+    if (d.pendientes) partes.push(`${cuantas(d, d.pendientes)} ${concordar(d, d.pendientes, 'guardad')}`);
+    if (nota) partes.push(nota);
+    return { tipo: 'neutro', icono: 'cloud-offline-outline', texto: partes.join(' · '), accion: '' };
+  }
+  const e = estadoPermanente(d);
+  if (e.tipo === 'ok') return null;
+  if (e.tipo === 'pendiente' && tecnico) return null;
+  return e;
+}

@@ -5,6 +5,7 @@ import { addIcons } from 'ionicons';
 import { checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { mensajeError } from '../core/mensajes';
+import { Permisos } from '../core/permisos';
 import { UiBanner, UiBoton, UiChip, UiInterruptor, UiProgreso, UiSegmentos, UiTarjeta } from '../ui';
 import { Patio } from './patio';
 import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
@@ -74,7 +75,7 @@ const textoHora = (h: number) => `${h}:00`;
               </p>
             }
             @if (sinPermiso()) {
-              <ui-banner tono="alerta">Para avisarte, permite las notificaciones de AEDEX en los ajustes del teléfono.</ui-banner>
+              <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirAjustes()">Sin las notificaciones activadas, AEDEX no puede mostrarte el recordatorio. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
             }
           }
         </ui-tarjeta>
@@ -99,6 +100,7 @@ const textoHora = (h: number) => `${h}:00`;
 export class PatioPage {
   protected readonly patio = inject(Patio);
   protected readonly recordatorio = inject(Recordatorio);
+  private readonly permisos = inject(Permisos);
   private readonly config = inject(ConfigMovilServicio);
   private readonly router = inject(Router);
 
@@ -118,6 +120,14 @@ export class PatioPage {
   async ionViewWillEnter(): Promise<void> {
     await Promise.all([this.patio.cargar(new Date(), this.config.config().elNino === 'FUERTE'), this.recordatorio.cargar()]);
     this.activo.set(!!this.recordatorio.plan());
+  }
+
+  protected async abrirAjustes(): Promise<void> {
+    try {
+      await this.permisos.abrirAjustesDeNotificaciones();
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
   }
 
   protected volver(): void {

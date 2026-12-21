@@ -28,6 +28,8 @@ export interface DatosReporte {
   canton?: Canton;
   /** false: «No publicar mi foto». Solo frena un uso público futuro; quien revisa la sigue viendo. */
   publicar_foto?: boolean;
+  /** true: la ubicación no vino del GPS (última conocida o centro del cantón). Ausente = false. */
+  ubicacion_aproximada?: boolean;
 }
 
 export type EstadoReporte = 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR';
@@ -49,6 +51,7 @@ export interface Reporte {
   actualizado_en?: string;
   canton?: Canton;
   publicar_foto?: boolean;
+  ubicacion_aproximada?: boolean;
 }
 
 const redondear = (grados: number) => Math.round(grados * 1000) / 1000;
@@ -60,6 +63,8 @@ export interface OpcionesReporte {
   canton?: Canton | null;
   /** false cuando se marcó «No publicar mi foto». */
   publicarFoto?: boolean;
+  /** true cuando la ubicación no vino del GPS. */
+  ubicacionAproximada?: boolean;
 }
 
 export const datosReporte = (id: string, tipo: TipoCriadero, ubicacion: Posicion, opciones: OpcionesReporte = {}): DatosReporte => ({
@@ -69,6 +74,8 @@ export const datosReporte = (id: string, tipo: TipoCriadero, ubicacion: Posicion
   ...(opciones.canton && { canton: opciones.canton }),
   // Solo se manda cuando se decide no publicar: sin el campo, el servidor no sabe nada de esta preferencia
   ...(opciones.publicarFoto === false && { publicar_foto: false }),
+  // Solo cuando es true: sin el campo, el servidor entiende «medida con GPS»
+  ...(opciones.ubicacionAproximada && { ubicacion_aproximada: true }),
 });
 
 export interface PasoEstado {

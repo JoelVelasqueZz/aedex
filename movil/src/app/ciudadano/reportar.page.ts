@@ -20,6 +20,7 @@ import { Sesion } from '../core/sesion';
 import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
 import { vibrarExito } from '../inspeccion/tacto';
 import { UiFila, UiInterruptor, UiProgreso, UiTarjeta } from '../ui';
+import { CENTROS_CANTON, ESPERA_GPS_MS, OrigenUbicacion, UbicacionGuardada, UltimaUbicacion, hace, textoUbicacion } from './ubicacion-aproximada';
 import { pedirCanton } from './elegir-canton';
 import { OBJETO_REPORTE, TIPOS_CRIADERO, TipoCriadero, aproximar, datosReporte, nombreTipo } from './reporte';
 
@@ -106,15 +107,25 @@ export const TOTAL_PASOS = 3;
                     <ion-spinner name="dots" /> Buscando ubicación
                   } @else {
                     <ion-icon [name]="ubicacion() ? 'checkmark-circle' : 'location-outline'" aria-hidden="true" />
-                    {{ ubicacion() ? 'Zona lista' : 'Sin ubicación' }}
+                    {{ ubicacion() ? (origen() === 'GPS' ? 'Zona lista' : 'Ubicación aproximada') : 'Sin ubicación' }}
                   }
                 </span>
-                <ion-button fill="clear" (click)="ubicar()" [disabled]="buscando()">
+                <ion-button fill="clear" (click)="ubicar()">
                   <ion-icon slot="start" name="refresh" aria-hidden="true" />{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}
                 </ion-button>
               </div>
-              @if (errorGps()) {
-                <app-aviso tipo="neutro" icono="location-outline" [texto]="errorGps()" />
+              @if (sinGps()) {
+                <ui-tarjeta titulo="No pudimos obtener tu ubicación">
+                  <p class="vt-suave">
+                    Sin señal o en un lugar cerrado el GPS puede tardar. Puedes seguir con una ubicación aproximada: el reporte se guarda igual y
+                    se marca como aproximado en este teléfono.
+                  </p>
+                  @if (errorGps()) { <app-aviso tipo="neutro" icono="location-outline" [texto]="errorGps()" /> }
+                  @if (ultima(); as u) {
+                    <ion-button expand="block" (click)="usarUltima()">Usar la última ubicación ({{ haceTexto(u) }})</ion-button>
+                  }
+                  <ion-button expand="block" fill="outline" (click)="usarCanton()">Elegir cantón</ion-button>
+                </ui-tarjeta>
               }
 
               <h2>Cantón (opcional)</h2>
@@ -143,7 +154,7 @@ export const TOTAL_PASOS = 3;
               <h2>Revisa y envía</h2>
               <ui-tarjeta lista>
                 <ui-fila icono="camera-outline" titulo="Criadero" [valor]="tipo() ? nombre(tipo()!) : '—'" />
-                <ui-fila icono="location-outline" titulo="Ubicación" valor="Zona de unos 100 m" />
+                <ui-fila icono="location-outline" titulo="Ubicación" [valor]="textoUbicacion(origen(), canton())" />
                 <ui-fila icono="map-outline" titulo="Cantón" [valor]="canton() ?? 'Sin elegir'" />
                 <ui-fila icono="image-outline" titulo="Foto" [valor]="foto() ? 'Con foto' : 'Sin foto'" />
               </ui-tarjeta>
@@ -208,6 +219,17 @@ export class ReportarPage {
   readonly noPublicar = signal(this.preferencias.noPublicarFoto());
   readonly buscando = signal(false);
   readonly errorGps = signal('');
+  /** De dónde salió la ubicación: solo «GPS» es una medición; las otras son aproximadas. */
+  readonly origen = signal<OrigenUbicacion | undefined>(undefined);
+  /** El GPS tarda o falló: se ofrecen alternativas sin dejar de intentar. */
+  readonly tardando = signal(false);
+  readonly ultima = signal<UbicacionGuardada | null>(null);
+  readonly sinGps = computed(() => this.tardando() && this.origen() !== 'GPS');
+  readonly textoUbicacion = textoUbicacion;
+  readonly haceTexto = (u: UbicacionGuardada) => hace(u.t);
+  private readonly ultimaUbicacion = inject(UltimaUbicacion);
+  private intento = 0;
+  private temporizador?: ReturnType<typeof setTimeout>;
   readonly error = signal('');
   readonly guardando = signal(false);
   /** Solo entonces se autoguarda: antes, el formulario vacío pisaría el borrador. */
@@ -255,10 +277,12 @@ export class ReportarPage {
       if (f) this.foto.set({ ...f, url: URL.createObjectURL(new Blob([f.bytes], { type: f.tipo })) });
     }
     this.listo.set(true);
+    this.ultima.set(await this.ultimaUbicacion.leer());
     await this.ubicar();
   }
 
   ionViewWillLeave(): void {
+    clearTimeout(this.temporizador);
     this.atrasTelefono?.unsubscribe();
     this.atrasTelefono = undefined;
     this.listo.set(false);
@@ -277,17 +301,51 @@ export class ReportarPage {
     if (c) this.canton.set(c);
   }
 
+  /**
+   * Busca el GPS. «Reintentar» nunca queda bloqueado: un nuevo intento reemplaza al anterior. Si en
+   * unos 12 s no hay ubicación, ofrece la última conocida o el cantón, y sigue esperando al GPS.
+   */
   async ubicar(): Promise<void> {
+    const n = ++this.intento;
+    clearTimeout(this.temporizador);
     this.buscando.set(true);
+    this.tardando.set(false);
     this.errorGps.set('');
+    this.temporizador = setTimeout(() => {
+      if (n === this.intento) this.tardando.set(true);
+    }, ESPERA_GPS_MS);
     try {
-      this.ubicacion.set(aproximar(await obtenerGps()));
+      const gps = await obtenerGps();
+      if (n !== this.intento) return;
+      this.ubicacion.set(aproximar(gps));
+      this.origen.set('GPS');
+      this.tardando.set(false);
+      void this.ultimaUbicacion.guardar(gps).then(async () => this.ultima.set(await this.ultimaUbicacion.leer()), () => undefined);
     } catch (e) {
-      this.ubicacion.set(undefined);
+      if (n !== this.intento) return;
       this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
+      this.tardando.set(true);
     } finally {
-      this.buscando.set(false);
+      if (n === this.intento) {
+        clearTimeout(this.temporizador);
+        this.buscando.set(false);
+      }
     }
+  }
+
+  usarUltima(): void {
+    const u = this.ultima();
+    if (!u) return;
+    this.ubicacion.set(aproximar(u.pos));
+    this.origen.set('ULTIMA');
+  }
+
+  async usarCanton(): Promise<void> {
+    const c = await pedirCanton(this.hoja, this.canton());
+    if (!c) return;
+    this.canton.set(c);
+    this.ubicacion.set(CENTROS_CANTON[c]);
+    this.origen.set('CANTON');
   }
 
   async fotografiar(): Promise<void> {
@@ -327,8 +385,10 @@ export class ReportarPage {
         usuario: usuario.id,
         nombre: nombreTipo(tipo),
         creado: Date.now(),
+        ubicacionAproximada: (['ULTIMA', 'CANTON'] as const).find((o) => o === this.origen()),
         datos: datosReporte(id, tipo, ubicacion, {
           canton: this.canton(),
+          ubicacionAproximada: this.origen() === 'ULTIMA' || this.origen() === 'CANTON',
           publicarFoto: this.foto() && this.noPublicar() ? false : undefined,
         }),
         fotos: this.fotosGuardadas(this.foto()),
@@ -370,7 +430,12 @@ export class ReportarPage {
     this.paso.set(1);
     this.tipo.set(undefined);
     this.quitarFoto();
+    this.intento++;
+    clearTimeout(this.temporizador);
     this.ubicacion.set(undefined);
+    this.origen.set(undefined);
+    this.tardando.set(false);
+    this.buscando.set(false);
     this.canton.set(null);
     this.error.set('');
     this.guardando.set(false);

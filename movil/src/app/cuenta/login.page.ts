@@ -13,7 +13,8 @@ import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
   imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiTarjeta],
   styles: `
     .marca { display: grid; justify-items: start; gap: var(--espacio-3); padding: var(--espacio-6) var(--espacio-4) var(--espacio-4); }
-    .marca svg { width: 56px; height: 56px; }
+    /* La gota llega de y=-14 a y=20 más 1 de trazo: el viewBox la cubre entera con margen */
+    .marca svg { width: 48px; height: 60px; overflow: visible; }
     .marca h1 { margin: 0; font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
     .marca p { margin: 0; color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
@@ -21,7 +22,7 @@ import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
   template: `
     <ion-content>
       <header class="marca">
-        <svg viewBox="-16 -18 32 36" aria-hidden="true">
+        <svg viewBox="-16 -18 32 40" aria-hidden="true">
           <path class="ui-ilustracion__gota" d="M0 -14 C8 -4 12 2 12 8 A12 12 0 0 1 -12 8 C-12 2 -8 -4 0 -14 Z" />
         </svg>
         <h1>AEDEX</h1>

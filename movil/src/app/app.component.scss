@@ -1,7 +1,12 @@
-/* La salida de rutas cede su alto al pie; el margen inferior seguro pasa a ser del pie */
+/* La salida de rutas cede su alto al pie; el margen inferior seguro pasa a ser del pie.
+   Los márgenes de arriba y de los lados los pone ion-app (global.scss): aquí se ponen a 0 para que
+   ni la barra de título (ion-header) ni las páginas los sumen otra vez. */
 ion-router-outlet {
   position: relative;
   flex: 1;
   min-height: 0;
+  --ion-safe-area-top: 0px;
+  --ion-safe-area-left: 0px;
+  --ion-safe-area-right: 0px;
   --ion-safe-area-bottom: 0px;
 }

@@ -70,6 +70,7 @@ export class ApiCuenta {
     await this.recordatorio.desactivar();
     await this.cantones.elegir(null);
     await Preferences.remove({ key: 'patio' });
+    await Preferences.remove({ key: 'ultima-ubicacion' });
     await Preferences.remove({ key: 'insignias-visibles' });
     await this.sesion.salir();
   }

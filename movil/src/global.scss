@@ -44,6 +44,22 @@
 /* Sistema de diseño nuevo (src/app/ui/) */
 @import "theme/ui";
 
+/* Zona segura. Desde Android 15 la app se dibuja de borde a borde, por debajo de la barra de estado,
+   la de gestos y los recortes de pantalla. ion-app deja ese margen una sola vez y las páginas ya no
+   suman el suyo (la salida de rutas lo pone a 0 en app.component.scss). Las pantallas con ion-header
+   tienen la barra de título en la superficie; la franja de arriba toma ese mismo color. */
+ion-app {
+  box-sizing: border-box;
+  padding-top: calc(var(--ion-safe-area-top, 0px));
+  padding-left: calc(var(--ion-safe-area-left, 0px));
+  padding-right: calc(var(--ion-safe-area-right, 0px));
+  background: var(--fondo);
+}
+
+ion-app:has(.ion-page:not(.ion-page-hidden) > ion-header) {
+  background: var(--superficie);
+}
+
 body {
   font-variant-numeric: tabular-nums;
   font-size: var(--letra-subtitulo);

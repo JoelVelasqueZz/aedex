@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { mensajeError } from '../core/mensajes';
+import { Permisos } from '../core/permisos';
 import { UiBanner, UiChip, UiInterruptor, UiSegmentos, UiTarjeta } from '../ui';
 import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
 
@@ -20,7 +21,7 @@ import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from
           <p class="ui-texto ui-suave">El sistema puede adelantar o retrasar el aviso unos minutos.</p>
         }
         @if (sinPermiso()) {
-          <ui-banner tono="alerta">Para avisarte, permite las notificaciones de AEDEX en los ajustes del teléfono.</ui-banner>
+          <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirAjustes()">Sin las notificaciones activadas, AEDEX no puede mostrarte el recordatorio. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
         }
         @if (error()) {
           <ui-banner tono="error">{{ error() }}</ui-banner>
@@ -31,6 +32,7 @@ import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from
 })
 export class RecordatorioSemanal {
   protected readonly recordatorio = inject(Recordatorio);
+  private readonly permisos = inject(Permisos);
   protected readonly dias = DIAS;
   protected readonly horas = HORAS;
   protected readonly activo = signal(false);
@@ -47,6 +49,14 @@ export class RecordatorioSemanal {
     this.activo.set(activo);
     if (!activo) return this.recordatorio.desactivar();
     await this.programar(PLAN_PREDETERMINADO);
+  }
+
+  protected async abrirAjustes(): Promise<void> {
+    try {
+      await this.permisos.abrirAjustesDeNotificaciones();
+    } catch (e) {
+      this.error.set(mensajeError(e));
+    }
   }
 
   protected cambiarDia(valor: string): Promise<void> {
