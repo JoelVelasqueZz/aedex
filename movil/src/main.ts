@@ -14,6 +14,7 @@ import { Bienvenida } from './app/core/bienvenida';
 import { ConfigMovilServicio } from './app/core/config-movil';
 import { Frescura } from './app/core/frescura';
 import { Demo } from './app/core/demo/demo';
+import { Preferencias } from './app/core/preferencias';
 import { demoInterceptor } from './app/core/demo/demo.interceptor';
 import { sesionInterceptor } from './app/core/interceptor';
 import { Sesion } from './app/core/sesion';
@@ -37,6 +38,7 @@ bootstrapApplication(AppComponent, {
     // La sesión y el modo demostración se leen antes de que actúen los guards
     provideAppInitializer(() => inject(Ajustes).cargar()),
     provideAppInitializer(() => void inject(Tema)),
+    provideAppInitializer(() => inject(Preferencias).cargar()),
     provideAppInitializer(() => inject(Demo).cargar()),
     provideAppInitializer(() => inject(Simulado).cargar()),
     provideAppInitializer(() => inject(ConfigMovilServicio).cargar()),

@@ -17,7 +17,7 @@ const CIUDADANO: DefPestana[] = [
   { tab: 'ajustes', href: '/ciudadano/ajustes', etiqueta: 'Más', icono: 'ellipsis-horizontal-circle' },
 ];
 
-// El mapa y el historial pasan a «Más». Supervisión y administración tendrán Revisión y Métricas (H5b).
+// El mapa y el historial pasan a «Más».
 const CAMPO: DefPestana[] = [
   { tab: 'ruta', href: '/ruta', etiqueta: 'Hoy', icono: 'today' },
   { tab: 'escanear', href: '/escanear', etiqueta: 'Escanear', icono: 'scan' },
@@ -25,5 +25,13 @@ const CAMPO: DefPestana[] = [
   { tab: 'ajustes', href: '/ajustes', etiqueta: 'Más', icono: 'ellipsis-horizontal-circle' },
 ];
 
-/** Las cuatro pestañas de la barra inferior según el rol. */
-export const pestanasDe = (rol: string | undefined): DefPestana[] => (rol === ROL_CIUDADANO ? CIUDADANO : CAMPO);
+// Supervisión y administración revisan reportes y miran métricas; el trabajo de campo es del técnico.
+const SUPERVISION: DefPestana[] = [
+  { tab: 'revision', href: '/revision', etiqueta: 'Revisión', icono: 'file-tray-full' },
+  { tab: 'metricas', href: '/metricas', etiqueta: 'Métricas', icono: 'stats-chart' },
+  { tab: 'ajustes', href: '/ajustes', etiqueta: 'Más', icono: 'ellipsis-horizontal-circle' },
+];
+
+/** Las pestañas de la barra inferior según el rol: cuatro, y tres para supervisión y administración. */
+export const pestanasDe = (rol: string | undefined): DefPestana[] =>
+  rol === ROL_CIUDADANO ? CIUDADANO : rol === 'SUPERVISOR' || rol === 'ADMIN' ? SUPERVISION : CAMPO;

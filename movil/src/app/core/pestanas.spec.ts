@@ -9,8 +9,15 @@ describe('pestanasDe', () => {
   });
 
   it('el personal de campo ve Hoy, Escanear, Cola y Más; el mapa va dentro de Más', () => {
-    for (const rol of ['TECNICO', 'SUPERVISOR', 'ADMIN']) expect(etiquetas(rol)).toEqual(['Hoy', 'Escanear', 'Cola', 'Más']);
+    for (const rol of ['TECNICO']) expect(etiquetas(rol)).toEqual(['Hoy', 'Escanear', 'Cola', 'Más']);
     expect(pestanasDe('TECNICO').some((p) => p.tab === 'mapa')).toBe(false);
+  });
+
+  it('supervisión y administración ven Revisión, Métricas y Más; el trabajo de campo queda para el técnico', () => {
+    for (const rol of ['SUPERVISOR', 'ADMIN']) {
+      expect(etiquetas(rol)).toEqual(['Revisión', 'Métricas', 'Más']);
+      expect(pestanasDe(rol).some((p) => p.cola)).toBe(false);
+    }
   });
 
   it('sin sesión se usa la barra de campo y siempre son cuatro', () => {
@@ -31,7 +38,7 @@ describe('pestanasDe', () => {
       expect(hijas(ciudadano)).toContain(p.tab);
       expect(p.href).toBe(`/ciudadano/${p.tab}`);
     }
-    for (const p of pestanasDe('TECNICO')) {
+    for (const p of [...pestanasDe('TECNICO'), ...pestanasDe('SUPERVISOR')]) {
       expect(hijas(campo)).toContain(p.tab);
       expect(p.href).toBe(`/${p.tab}`);
     }

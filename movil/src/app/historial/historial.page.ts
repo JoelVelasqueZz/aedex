@@ -1,10 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import {
-  IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { searchOutline, warning } from 'ionicons/icons';
+import { bugOutline, checkmarkCircleOutline, warning } from 'ionicons/icons';
 import { Demo } from '../core/demo/demo';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
@@ -12,80 +10,77 @@ import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { coincideCodigo } from '../ruta/progreso';
+import { UiCampo, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
 import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 
 /** Mis inspecciones aceptadas por el servidor y mis conteos. Solo datos agregados, nada clínico. */
 @Component({
   selector: 'app-historial',
   imports: [
-    Aviso, EtiquetaSimulado, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonSkeletonText, IonTitle, IonToolbar,
+    Aviso, EtiquetaSimulado, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar,
+    UiCampo, UiSkeleton, UiTarjeta, UiVacio,
   ],
   styles: `
-    h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); }
-    app-rotulo-demo + h2 { margin-top: 0; }
-    dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espacio-4); margin: 0; text-align: center; }
-    dt { font-size: var(--letra-texto); color: var(--texto-suave); }
-    dd { margin: 0; font-size: var(--letra-cifra-s); font-weight: 700; }
-    ul { display: grid; gap: var(--espacio-2); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
-    h3 { margin: 0; font-size: var(--letra-subtitulo); overflow-wrap: anywhere; }
-    li p { margin: var(--espacio-1) 0 0; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-4); margin: 0; }
+    dd { margin: 0; }
+    dt { color: var(--texto-suave); font-size: var(--letra-etiqueta); }
+    dd.ui-cifra { font-size: var(--letra-cifra-s); }
+    li.ui-fila { align-items: flex-start; }
   `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
-        <ion-buttons slot="start"><ion-back-button defaultHref="/pendientes" text="" aria-label="Volver" /></ion-buttons>
+        <ion-buttons slot="start"><ion-back-button defaultHref="/ajustes" text="" aria-label="Volver" /></ion-buttons>
         <ion-title>Historial</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="vt-pagina">
+      <div class="ui-pagina">
         <app-rotulo-demo />
-        <h2>Mis números</h2>
+        <h2 class="ui-titulo-seccion">Mis números</h2>
         @if (numeros(); as n) {
-          <section class="vt-tarjeta">
+          <ui-tarjeta>
             <dl>
-              <div><dt>Hoy</dt><dd>{{ n.hoy }}</dd></div>
-              <div><dt>Esta semana</dt><dd>{{ n.semana }}</dd></div>
-              <div><dt>En total</dt><dd>{{ n.total }}</dd></div>
-              <div><dt>Con huevos</dt><dd>{{ n.positivas }}</dd></div>
-              <div><dt>Huevos contados</dt><dd>{{ n.huevos }}</dd></div>
+              <div><dt>Hoy</dt><dd class="ui-cifra">{{ n.hoy }}</dd></div>
+              <div><dt>Esta semana</dt><dd class="ui-cifra">{{ n.semana }}</dd></div>
+              <div><dt>En total</dt><dd class="ui-cifra">{{ n.total }}</dd></div>
             </dl>
-          </section>
+            <p class="ui-texto ui-suave">{{ n.positivas }} con huevos · {{ n.huevos }} huevos contados</p>
+          </ui-tarjeta>
         } @else if (cargando()) {
-          <div class="vt-tarjeta" aria-label="Cargando"><ion-skeleton-text [animated]="true" style="height: 16px" /></div>
+          <ui-tarjeta aria-label="Cargando"><ui-skeleton alto="64px" /></ui-tarjeta>
         }
 
-        <h2>Mis inspecciones</h2>
-        <ion-input
-          class="vt-buscar"
-          label="Código de trampa"
-          labelPlacement="stacked"
-          fill="outline"
-          autocapitalize="characters"
-          placeholder="Ej. OV-01"
-          [value]="codigo()"
-          (ionInput)="codigo.set($any($event).detail.value ?? '')"
-        >
-          <ion-icon slot="start" name="search-outline" aria-hidden="true" />
-        </ion-input>
-        <ul>
-          @for (i of visibles(); track i.id) {
-            <li class="vt-tarjeta">
-              <h3>{{ i.nombre }}</h3>
-              <p class="vt-suave">{{ i.timestamp | date: 'dd/MM/yyyy HH:mm' }}</p>
-              <p>{{ i.detalle }}</p>
-              @if (demo.datos()) {
-                <p><app-etiqueta-simulado /></p>
+        <h2 class="ui-titulo-seccion">Mis inspecciones</h2>
+        <ui-campo etiqueta="Código de trampa" marcador="Ej. OV-01" [valor]="codigo()" (valorChange)="codigo.set($event)" />
+        @if (cargando() && !lista().length) {
+          <ui-tarjeta aria-label="Cargando"><ui-skeleton alto="48px" /><ui-skeleton alto="48px" /></ui-tarjeta>
+        } @else if (visibles().length) {
+          <ui-tarjeta lista>
+            <ul>
+              @for (i of visibles(); track i.id) {
+                <li class="ui-fila">
+                  <span class="ui-fila__icono"><ion-icon [name]="i.positiva ? 'bug-outline' : 'checkmark-circle-outline'" aria-hidden="true" /></span>
+                  <span class="ui-fila__texto">
+                    <span class="ui-fila__titulo">{{ i.nombre }}</span>
+                    <span class="ui-fila__detalle">{{ i.detalle }}</span>
+                    <span class="ui-fila__detalle">{{ i.timestamp | date: 'dd/MM/yyyy HH:mm' }}</span>
+                    @if (demo.datos()) { <app-etiqueta-simulado /> }
+                  </span>
+                </li>
               }
-            </li>
-          } @empty {
-            @if (!cargando() && !error()) {
-              <li class="vt-suave">{{ codigo() ? 'Ninguna con ese código.' : 'Todavía no hay inspecciones aceptadas.' }}</li>
-            }
-          }
-        </ul>
+            </ul>
+          </ui-tarjeta>
+        } @else if (!cargando() && !error()) {
+          <ui-vacio
+            [ilustracion]="codigo() ? 'sin-resultados' : 'cola'"
+            [titulo]="codigo() ? 'Ninguna con ese código' : 'Todavía no hay inspecciones'"
+            [texto]="codigo() ? 'Revisa el código o bórralo para ver todas.' : 'Aquí aparecerán las que el servidor acepte.'"
+          />
+        }
         @if ((numeros()?.total ?? 0) > lista().length && lista().length) {
-          <p class="vt-suave">Se muestran las {{ lista().length }} más recientes.</p>
+          <p class="ui-suave ui-nota">Se muestran las {{ lista().length }} más recientes.</p>
         }
       </div>
       <div slot="fixed" class="vt-flotantes">
@@ -100,7 +95,7 @@ export class HistorialPage {
   readonly demo = inject(Demo);
 
   constructor() {
-    addIcons({ searchOutline, warning });
+    addIcons({ bugOutline, checkmarkCircleOutline, warning });
   }
 
   readonly numeros = signal<MisNumeros | null>(null);
@@ -120,6 +115,7 @@ export class HistorialPage {
           ...i,
           trampa,
           nombre: nombreTrampa(trampa),
+          positiva: huevos > 0,
           detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'} · ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
         };
       })

@@ -1,0 +1,173 @@
+import 'fake-indexeddb/auto';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AlertController } from '@ionic/angular';
+import { ApiCuenta } from '../core/cuenta';
+import { IDBFactory } from 'fake-indexeddb';
+import { Sincronizador } from '../cola/sincronizador';
+import { Preferencias } from '../core/preferencias';
+import { Sesion } from '../core/sesion';
+import { tokenDePrueba } from '../testing/testing';
+import { AjustesPage } from './ajustes.page';
+
+const nada = () => 0;
+
+let respuestaAlerta: { role: string; data?: { values: Record<string, string> } } = { role: 'cancel' };
+const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn() };
+const irA = vi.fn(async () => true);
+
+function montar(rol: string) {
+  globalThis.indexedDB = new IDBFactory();
+  localStorage.clear();
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: Router, useValue: { navigateByUrl: irA } },
+      { provide: ApiCuenta, useValue: cuenta },
+      { provide: AlertController, useValue: { create: async () => ({ present: async () => undefined, onDidDismiss: async () => respuestaAlerta }) } },
+      { provide: Sincronizador, useValue: { pendientes: () => 2, rechazadas: nada, ultimoEnvio: nada, enviando: nada, propias: async () => [], sincronizar: async () => undefined } },
+    ],
+  });
+  TestBed.inject(Sesion).usar(tokenDePrueba(rol, '9'));
+  return TestBed.createComponent(AjustesPage);
+}
+
+describe('Más: mis datos y preferencias', () => {
+  let archivos: Blob[];
+
+  beforeEach(() => {
+    archivos = [];
+    respuestaAlerta = { role: 'cancel' };
+    Object.values(cuenta).forEach((m) => m.mockReset());
+    irA.mockClear();
+    URL.createObjectURL = vi.fn((b: Blob | MediaSource) => (archivos.push(b as Blob), 'blob:prueba'));
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('la ciudadanía descarga su cuenta, sus preferencias y sus reportes, sin credenciales', async () => {
+    const f = montar('CIUDADANO');
+    const http = TestBed.inject(HttpTestingController);
+    const hecho = f.componentInstance.descargarMisDatos();
+    await vi.waitFor(() => void http.expectOne('/api/inspecciones/reportes/mios').flush([{ id: 'r1', tipo_criadero: 'TANQUE', estado: 'RECIBIDO' }]));
+    await hecho;
+    expect(archivos).toHaveLength(1);
+    const j = JSON.parse(await archivos[0].text());
+    expect(j.cuenta.rol).toBe('CIUDADANO');
+    expect(j.mis_reportes).toHaveLength(1);
+    expect(j.pendientes_de_envio).toBe(2);
+    expect(JSON.stringify(j)).not.toMatch(/firma|Bearer|password/i);
+    expect(f.componentInstance.aviso()!.tipo).toBe('ok');
+  });
+
+  it('el personal descarga lo suyo sin pedir reportes al servidor', async () => {
+    const f = montar('TECNICO');
+    await f.componentInstance.descargarMisDatos();
+    TestBed.inject(HttpTestingController).verify();
+    const j = JSON.parse(await archivos[0].text());
+    expect('mis_reportes' in j).toBe(false);
+  });
+
+  it('si el servidor falla no se descarga nada y se dice con claridad', async () => {
+    const f = montar('CIUDADANO');
+    const http = TestBed.inject(HttpTestingController);
+    const hecho = f.componentInstance.descargarMisDatos();
+    await vi.waitFor(() => void http.expectOne('/api/inspecciones/reportes/mios').flush('x', { status: 500, statusText: 'Error' }));
+    await hecho;
+    expect(archivos).toHaveLength(0);
+    expect(f.componentInstance.aviso()!.tipo).toBe('error');
+  });
+
+  it('cada rol ve solo sus preferencias', () => {
+    expect([montar('CIUDADANO').componentInstance].map((c) => [c.esCiudadano(), c.esTecnico(), c.esSupervision()])[0]).toEqual([true, false, false]);
+    TestBed.resetTestingModule();
+    expect([montar('TECNICO').componentInstance].map((c) => [c.esCiudadano(), c.esTecnico(), c.esSupervision()])[0]).toEqual([false, true, false]);
+    TestBed.resetTestingModule();
+    expect([montar('ADMIN').componentInstance].map((c) => [c.esCiudadano(), c.esTecnico(), c.esSupervision()])[0]).toEqual([false, false, true]);
+  });
+
+  it('las preferencias se guardan y las lee quien las usa', async () => {
+    montar('TECNICO');
+    const p = TestBed.inject(Preferencias);
+    await p.poner('diasSinLectura', 14);
+    await p.poner('estadoBandeja', 'POR_CORREGIR');
+    const otra = new (Preferencias as unknown as new () => Preferencias)();
+    await otra.cargar();
+    expect(otra.diasSinLectura()).toBe(14);
+    expect(otra.estadoBandeja()).toBe('POR_CORREGIR');
+  });
+
+  it('cambiar la contraseña manda la actual y la nueva; con una corta ni siquiera llama al servidor', async () => {
+    const f = montar('CIUDADANO');
+    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'corta' } } };
+    await f.componentInstance.cambiarPassword();
+    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
+    expect(f.componentInstance.aviso()!.tipo).toBe('error');
+
+    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'Nueva12345' } } };
+    await f.componentInstance.cambiarPassword();
+    expect(cuenta.cambiarPassword).toHaveBeenCalledWith('Actual123', 'Nueva12345');
+    expect(f.componentInstance.aviso()!.tipo).toBe('ok');
+  });
+
+  it('cancelar un diálogo no hace nada', async () => {
+    const f = montar('CIUDADANO');
+    await f.componentInstance.cambiarNombre();
+    await f.componentInstance.cambiarPassword();
+    await f.componentInstance.eliminarCuenta();
+    expect(cuenta.renombrar).not.toHaveBeenCalled();
+    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
+    expect(cuenta.eliminarTodo).not.toHaveBeenCalled();
+  });
+
+  it('eliminar la cuenta pide la contraseña y, si sale bien, vuelve a la entrada', async () => {
+    const f = montar('CIUDADANO');
+    respuestaAlerta = { role: 'destructive', data: { values: { password: '' } } };
+    await f.componentInstance.eliminarCuenta();
+    expect(cuenta.eliminarTodo).not.toHaveBeenCalled();
+
+    respuestaAlerta = { role: 'destructive', data: { values: { password: 'Mi-clave-123' } } };
+    await f.componentInstance.eliminarCuenta();
+    expect(cuenta.eliminarTodo).toHaveBeenCalledWith('Mi-clave-123');
+    expect(irA).toHaveBeenCalledWith('/login', { replaceUrl: true });
+  });
+
+  it('si el borrado falla se queda en la pantalla, lo dice y deja repetirlo', async () => {
+    const f = montar('CIUDADANO');
+    cuenta.eliminarTodo.mockRejectedValueOnce(new Error('sin red'));
+    respuestaAlerta = { role: 'destructive', data: { values: { password: 'Mi-clave-123' } } };
+    await f.componentInstance.eliminarCuenta();
+    expect(irA).not.toHaveBeenCalled();
+    expect(f.componentInstance.aviso()!.texto).toContain('puedes repetirlo');
+  });
+
+  it('«Estado de mis reportes» y «Cambio de semáforo» son solo texto: sin interruptor', async () => {
+    const f = montar('CIUDADANO');
+    f.detectChanges();
+    await f.whenStable();
+    const html = f.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('Estado de mis reportes');
+    expect(html.textContent).toContain('Cambio de semáforo');
+    expect(html.textContent!.match(/Próximamente \(requiere avisos push\)/g)).toHaveLength(2);
+    const interruptores = Array.from(html.querySelectorAll('ui-interruptor')).map((e) => e.textContent);
+    expect(interruptores.some((t) => /Estado de mis reportes|Cambio de semáforo/.test(t ?? ''))).toBe(false);
+  });
+
+  it('solo ciudadanía ve «Eliminar mi cuenta»; el personal ve cómo pedir la baja', async () => {
+    const c = montar('CIUDADANO');
+    c.detectChanges();
+    await c.whenStable();
+    expect((c.nativeElement as HTMLElement).textContent).toContain('Eliminar mi cuenta');
+    TestBed.resetTestingModule();
+    const t = montar('TECNICO');
+    t.detectChanges();
+    await t.whenStable();
+    const texto = (t.nativeElement as HTMLElement).textContent!;
+    expect(texto).not.toContain('Eliminar mi cuenta');
+    expect(texto).toContain('pide el cambio a quien administra AEDEX');
+  });
+});

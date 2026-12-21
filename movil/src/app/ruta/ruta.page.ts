@@ -14,7 +14,9 @@ import { distanciaMetros, Posicion } from '../core/geo';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { fechaCorta } from '../core/frescura';
-import { DIAS_SIN_LECTURA, Lecturas, sinLectura, textoHace } from '../core/lecturas';
+import { Lecturas, sinLectura, textoHace } from '../core/lecturas';
+import { Preferencias } from '../core/preferencias';
+import { AvisoSinLectura } from './aviso-sin-lectura';
 import { codigoError, mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
@@ -66,7 +68,9 @@ export class RutaPage {
   readonly lecturas = inject(Lecturas);
 
   readonly filtros = FILTROS;
-  readonly diasLimite = DIAS_SIN_LECTURA;
+  private readonly preferencias = inject(Preferencias);
+  private readonly avisoLectura = inject(AvisoSinLectura);
+  readonly diasLimite = this.preferencias.diasSinLectura;
   readonly fechaCopia = fechaCorta;
   readonly ayuda = signal(false);
   readonly lista = signal<Trampa[]>([]);
@@ -115,7 +119,7 @@ export class RutaPage {
     return u ? `Último envío a las ${new Date(u).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : 'Nada por enviar';
   });
 
-  private readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), DIAS_SIN_LECTURA, new Date()));
+  private readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), this.preferencias.diasSinLectura(), new Date()));
   readonly masAtrasadas = computed(() => Math.max(0, this.atrasadas().length - MAXIMO_ATRASADAS));
   readonly atrasadasVista = computed(() =>
     this.atrasadas()
@@ -129,6 +133,12 @@ export class RutaPage {
   );
 
   constructor() {
+    // El aviso local de «sin lectura» se rehace cada vez que cambia la cuenta de trampas atrasadas
+    effect(() => {
+      const n = this.atrasadas().length;
+      const dias = this.preferencias.diasSinLectura();
+      untracked(() => void this.avisoLectura.sincronizar(n, dias));
+    });
     addIcons({
       alertCircle, checkmarkCircle, chevronForward, cloudOfflineOutline, helpCircleOutline, mapOutline, navigateOutline,
       paperPlaneOutline, scan, searchOutline, timeOutline,

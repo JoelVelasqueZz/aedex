@@ -17,6 +17,21 @@ const guardia = (permitidos: string[], otros: string[], destino: string): CanAct
 export const rolGuard = guardia(ROLES_CAMPO, [ROL_CIUDADANO], '/ciudadano');
 export const ciudadanoGuard = guardia([ROL_CIUDADANO], ROLES_CAMPO, '/ruta');
 
+/** Roles que revisan reportes y ven métricas. */
+export const ROLES_SUPERVISION = ['SUPERVISOR', 'ADMIN'];
+
+/** Revisión y Métricas son solo de supervisión y administración; el resto vuelve a su inicio. */
+export const supervisionGuard: CanActivateFn = () => {
+  const usuario = inject(Sesion).usuario();
+  return usuario && ROLES_SUPERVISION.includes(usuario.rol) ? true : inject(Router).createUrlTree(['/ruta']);
+};
+
+/** El inicio de cada rol de la app de campo: supervisión entra por la bandeja, el técnico por «Hoy». */
+export const inicioCampoGuard: CanActivateFn = () => {
+  const usuario = inject(Sesion).usuario();
+  return inject(Router).createUrlTree([usuario && ROLES_SUPERVISION.includes(usuario.rol) ? '/revision' : '/ruta']);
+};
+
 /** La primera vez que se abre la app, antes del login, van las tres pantallas de bienvenida. */
 export const bienvenidaGuard: CanActivateFn = () => {
   const bienvenida = inject(Bienvenida);

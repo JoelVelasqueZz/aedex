@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { camera, ellipsisHorizontalCircle, home, list, paperPlane, scan, today } from 'ionicons/icons';
+import { camera, ellipsisHorizontalCircle, fileTrayFull, home, list, paperPlane, scan, statsChart, today } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { BannerDatos } from '../componentes/banner-datos';
 import { FranjaSync } from '../componentes/franja-sync';
@@ -40,6 +40,6 @@ export class PestanasPage {
   );
 
   constructor() {
-    addIcons({ camera, ellipsisHorizontalCircle, home, list, paperPlane, scan, today });
+    addIcons({ camera, ellipsisHorizontalCircle, fileTrayFull, home, list, paperPlane, scan, statsChart, today });
   }
 }

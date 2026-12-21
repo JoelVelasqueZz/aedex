@@ -62,7 +62,7 @@ export class LoginPage {
     try {
       await this.sesion.entrar(this.email.trim(), this.password);
       this.password = '';
-      await this.router.navigateByUrl('/ruta', { replaceUrl: true });
+      await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (e) {
       const rechazado = e instanceof HttpErrorResponse && e.status === 401;
       this.error.set(rechazado ? 'Correo o contraseña incorrectos' : mensajeError(e));

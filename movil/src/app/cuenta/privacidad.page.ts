@@ -39,7 +39,7 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
               <li>Un identificador de tu usuario, sin nombre ni correo, solo para mostrar «Mis reportes».</li>
               <li>Para frenar abusos, cuántos reportes llegan desde tu conexión (dirección IP), durante 2 días.</li>
             </ul>
-            <p>Puedes borrar un reporte, o todos, en «Mis reportes»: se borran también sus fotos.</p>
+            <p>Puedes borrar un reporte, o todos, en «Mis reportes»: se borran también sus fotos. Y puedes eliminar tu cuenta en «Más»: se borran la cuenta y todos tus reportes. Más información en la página «Eliminar tu cuenta» del panel web.</p>
           }
           @if (campo) {
           <h2>Qué se guarda</h2>

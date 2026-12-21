@@ -43,7 +43,7 @@
     }
 
     @if (atrasadasVista().length) {
-      <h2 class="ui-titulo-seccion">Sin lectura hace más de {{ diasLimite }} días</h2>
+      <h2 class="ui-titulo-seccion">Sin lectura hace más de {{ diasLimite() }} días</h2>
       @if (lecturas.copiaDe(); as copia) {
         <ui-banner tono="sinred">Sin conexión: esta lista es del {{ fechaCopia(copia) }}.</ui-banner>
       }

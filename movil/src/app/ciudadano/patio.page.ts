@@ -5,17 +5,12 @@ import { addIcons } from 'ionicons';
 import { checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { mensajeError } from '../core/mensajes';
-import { UiBanner, UiBoton, UiChip, UiInterruptor, UiProgreso, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
+import { UiBanner, UiBoton, UiChip, UiInterruptor, UiProgreso, UiSegmentos, UiTarjeta } from '../ui';
 import { Patio } from './patio';
-import { DIAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
+import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
 import { compartirTarjeta, imagenTarjeta, textosTarjeta } from './tarjeta';
 
-/** Las tres horas entre las que se elige: un aviso a la mañana, a la tarde o a la noche. */
-export const HORAS: (OpcionSegmento & { hora: number })[] = [
-  { valor: 'manana', etiqueta: 'Mañana', hora: 9 },
-  { valor: 'tarde', etiqueta: 'Tarde', hora: 16 },
-  { valor: 'noche', etiqueta: 'Noche', hora: 19 },
-];
+export { HORAS };
 
 const textoHora = (h: number) => `${h}:00`;
 

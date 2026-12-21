@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
+import type { Subscription } from 'rxjs';
+import { ActionSheetController, Platform, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   beakerOutline, cameraOutline, checkmarkCircle, chevronBack, createOutline, cubeOutline, discOutline, ellipseOutline, ellipsisHorizontal,
@@ -11,6 +12,7 @@ import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Ajustes } from '../core/ajustes';
+import { Preferencias } from '../core/preferencias';
 import { Canton, CantonServicio } from '../core/canton';
 import { Posicion } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
@@ -200,7 +202,10 @@ export class ReportarPage {
   readonly ubicacion = signal<Posicion | undefined>(undefined);
   /** Opcional; arranca con el cantón que la persona eligió en Inicio. */
   readonly canton = signal<Canton | null>(null);
-  readonly noPublicar = signal(false);
+  private readonly preferencias = inject(Preferencias);
+  private readonly plataforma = inject(Platform);
+  private atrasTelefono?: Subscription;
+  readonly noPublicar = signal(this.preferencias.noPublicarFoto());
   readonly buscando = signal(false);
   readonly errorGps = signal('');
   readonly error = signal('');
@@ -233,6 +238,12 @@ export class ReportarPage {
   }
 
   async ionViewWillEnter(): Promise<void> {
+    // El botón atrás del teléfono retrocede un paso; solo en el primero sale de la pantalla
+    this.atrasTelefono?.unsubscribe();
+    this.atrasTelefono = this.plataforma.backButton.subscribeWithPriority(10, (seguir) => {
+      if (this.paso() > 1) this.atras();
+      else seguir();
+    });
     this.limpiar();
     await this.cantones.cargar();
     this.canton.set(this.cantones.elegido());
@@ -248,6 +259,8 @@ export class ReportarPage {
   }
 
   ionViewWillLeave(): void {
+    this.atrasTelefono?.unsubscribe();
+    this.atrasTelefono = undefined;
     this.listo.set(false);
   }
 
@@ -291,7 +304,7 @@ export class ReportarPage {
     const f = this.foto();
     if (f) URL.revokeObjectURL(f.url);
     this.foto.set(undefined);
-    this.noPublicar.set(false);
+    this.noPublicar.set(this.preferencias.noPublicarFoto());
   }
 
   /** El tercer paso ya es la confirmación: se envía a la primera, y se sale sin esperar al envío. */

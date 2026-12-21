@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { bienvenidaGuard, ciudadanoGuard, rolGuard, sesionGuard } from './core/guards';
+import { bienvenidaGuard, ciudadanoGuard, inicioCampoGuard, rolGuard, sesionGuard, supervisionGuard } from './core/guards';
 import { rutasDev } from './rutas-dev';
 
 export const routes: Routes = [
@@ -22,13 +22,16 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/pestanas.page').then((m) => m.PestanasPage),
     children: [
       { path: 'ruta', loadComponent: () => import('./ruta/ruta.page').then((m) => m.RutaPage) },
+      { path: 'revision', canActivate: [supervisionGuard], loadComponent: () => import('./revision/revision.page').then((m) => m.RevisionPage) },
+      { path: 'revision/:id', canActivate: [supervisionGuard], loadComponent: () => import('./revision/detalle.page').then((m) => m.DetalleRevisionPage) },
+      { path: 'metricas', canActivate: [supervisionGuard], loadComponent: () => import('./revision/metricas.page').then((m) => m.MetricasPage) },
       { path: 'escanear', loadComponent: () => import('./etiquetas/escanear.page').then((m) => m.EscanearPage) },
       { path: 'pendientes', loadComponent: () => import('./cola/pendientes.page').then((m) => m.PendientesPage) },
       { path: 'historial', loadComponent: () => import('./historial/historial.page').then((m) => m.HistorialPage) },
       { path: 'mapa', loadComponent: () => import('./ruta/mapa.page').then((m) => m.MapaPage) },
       { path: 'ajustes', loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage) },
       { path: 'perfil', redirectTo: 'ajustes', pathMatch: 'full' },
-      { path: '', redirectTo: 'ruta', pathMatch: 'full' },
+      { path: '', pathMatch: 'full', canActivate: [inicioCampoGuard], children: [] },
     ],
   },
   {

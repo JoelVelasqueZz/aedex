@@ -16,13 +16,14 @@ import { Posicion, distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { obtenerGps } from '../inspeccion/dispositivo';
+import { UiVacio } from '../ui';
 import { MapaTrampas, Marca } from './mapa-trampas';
 import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
 
 /** Trampas de la ruta ordenadas por distancia. Funciona sin conexión con la ruta guardada. */
 @Component({
   selector: 'app-mapa',
-  imports: [Aviso, MapaTrampas, RotuloDemo, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [Aviso, MapaTrampas, RotuloDemo, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiVacio],
   styles: `
     ul { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
     button { display: flex; align-items: center; gap: var(--espacio-4); width: 100%; min-height: var(--tactil-principal);
@@ -71,7 +72,9 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
           <app-rotulo-demo />
           <p class="vt-suave">Sin conexión: el mapa vuelve con la señal. La lista sigue disponible.</p>
         }
+        @if (ordenadas().length) {
         <p class="vt-suave">{{ posicion() ? 'De la más cercana a la más lejana.' : 'Sin tu ubicación no se pueden ordenar por distancia.' }}</p>
+        }
         <ul>
           @for (i of ordenadas(); track i.trampa.objeto_id) {
             <li>
@@ -86,10 +89,11 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
                 <ion-icon class="vt-suave" name="chevron-forward" aria-hidden="true" />
               </button>
             </li>
-          } @empty {
-            <li class="vt-suave">Todavía no hay trampas en tu ruta.</li>
           }
         </ul>
+        @if (!ordenadas().length) {
+          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay trampas" texto="Cuando tengas trampas en tu ruta, aparecerán aquí y en el mapa." />
+        }
           </div>
           }
         </section>

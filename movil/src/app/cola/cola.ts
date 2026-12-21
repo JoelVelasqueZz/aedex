@@ -136,6 +136,13 @@ export class ColaInspecciones {
     return todas.filter((e) => e.usuario === usuario).sort((a, b) => b.enviado - a.enviado);
   }
 
+  /** Quita solo las constancias de una persona (al borrar su cuenta). */
+  async quitarEnviadas(usuario: string): Promise<void> {
+    const bd = await this.bd();
+    const todas: Enviada[] = await bd.getAll(ENVIADAS);
+    await Promise.all(todas.filter((e) => e.usuario === usuario).map((e) => bd.delete(ENVIADAS, e.id)));
+  }
+
   async borrarEnviadas(): Promise<void> {
     await (await this.bd()).clear(ENVIADAS);
   }

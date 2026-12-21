@@ -325,6 +325,13 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 - Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md).
 - Para que rija en el stack: `docker compose up -d --build inspection-service api-gateway` (el validador se aplica al arrancar inspection-service).
 
+## App móvil, Fase A, H5b, H6 y H7: supervisión, configuración y pulido (21/12/2026)
+
+- **Supervisión (H5b):** pestañas Revisión, Métricas y Más (ADMIN usa las mismas); `/` lleva a cada rol a su inicio. Bandeja con filtros por estado, cantón y tipo, foto por blob con token, ubicación aproximada en texto, cambio de estado con motivo de lista cerrada y **409 sin pisar** (muestra lo que dejó la otra persona). Métricas con sparkline propio y el índice de ovitrampas de la provincia (positivas entre leídas; «Simulado» si no es de campo).
+- **Configuración (H6):** preferencias de uso, «Descargar mis datos», espacio usado, ayuda, fuentes y versión; avisos locales (recordatorio semanal y ovitrampas sin lectura; los de estado de reportes y semáforo quedan «Próximamente (requiere avisos push)»).
+- **Cuenta (D7, ms1):** `PUT /api/auth/me` (nombre), `PUT /api/auth/me/password` (pide la actual), `POST /api/auth/me/verificar` y `DELETE /api/auth/me` (solo CIUDADANO, con contraseña; idempotente). Contraseña incorrecta: 403; tras 5 fallos en 15 min por usuario: 429 (contador en memoria). Sin cambios de tablas ni de gateway; ninguna contraseña ni token en logs (hay prueba). La app borra los reportes y después la cuenta. Página pública `/eliminar-cuenta` en el panel web. ms1: 15 pruebas (10 nuevas).
+- **Pulido (H7):** el botón atrás del teléfono retrocede un paso en el reporte; Historial rediseñado con `ui-*`; calidad de foto sin arrastrar la cámara al bundle inicial.
+
 ## App móvil, Fase A, H3 y H4: ciudadano y técnico (21/12/2026)
 
 - **Backend nuevo (solo lectura, cada ruta exacta en el gateway):** `GET /api/ml/semaforo` (D3), `GET /api/epi/canton/semana` (D4) y `GET /api/trampas/ultimas-lecturas` (D5). Reglas, mínimos y relación con el nivel del panel en los README de ms7, ms5 y ms3.

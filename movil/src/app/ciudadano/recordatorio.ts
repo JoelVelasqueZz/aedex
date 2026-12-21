@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, ScheduleOptions } from '@capacitor/local-notifications';
 import { Preferences } from '@capacitor/preferences';
+import type { OpcionSegmento } from '../ui';
 
 /** Día de la semana como lo pide el plugin: 1 domingo, 2 lunes... 7 sábado. */
 export interface PlanRecordatorio {
@@ -12,6 +13,13 @@ export interface PlanRecordatorio {
 
 export const PLAN_PREDETERMINADO: PlanRecordatorio = { dia: 1, hora: 9, minuto: 0 };
 export const ID_RECORDATORIO = 4101;
+
+/** Las tres horas entre las que se elige: un aviso a la mañana, a la tarde o a la noche. */
+export const HORAS: (OpcionSegmento & { hora: number })[] = [
+  { valor: 'manana', etiqueta: 'Mañana', hora: 9 },
+  { valor: 'tarde', etiqueta: 'Tarde', hora: 16 },
+  { valor: 'noche', etiqueta: 'Noche', hora: 19 },
+];
 
 export const DIAS: { valor: string; etiqueta: string }[] = [
   { valor: '2', etiqueta: 'Lun' }, { valor: '3', etiqueta: 'Mar' }, { valor: '4', etiqueta: 'Mié' },

@@ -82,9 +82,13 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 | Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
 | Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
 | Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
+| Uso | Calidad de las fotos (normal 1280 px / ahorro 1024 px), cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
+| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas) y espacio usado. El personal pide la baja a la administración |
+| Avisos en este teléfono | Ciudadanía: recordatorio semanal (activar, día y momento) y, sin interruptor, «Estado de mis reportes» y «Cambio de semáforo» como «Próximamente (requiere avisos push)». Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, sin alarma exacta |
+| Ayuda | Volver a ver la bienvenida y escribir al contacto que publica el gateway (`CONTACTO_APP`) |
 | Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
 | Modo demostración | Datos simulados y «sin señal» simulado |
-| Acerca de | Versión (de `package.json`), licencias y política de privacidad provisional (`/privacidad`) |
+| Acerca de | Versión (de `package.json`), fuentes de los datos, licencias y política de privacidad provisional (`/privacidad`) |
 
 **Barra de estado en Android.** La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
 

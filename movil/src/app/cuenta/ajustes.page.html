@@ -30,7 +30,9 @@
       <h2 class="ui-titulo-seccion">Herramientas</h2>
       <ui-tarjeta lista>
         <ui-fila icono="map-outline" titulo="Mapa de trampas" detalle="Dónde están tus trampas y cuáles faltan" enlace (click)="ir('/mapa')" />
-        <ui-fila icono="time-outline" titulo="Historial y mis números" detalle="Lo que enviaste y su estado" enlace (click)="ir('/historial')" />
+        @if (!esSupervision()) {
+          <ui-fila icono="time-outline" titulo="Historial y mis números" detalle="Lo que enviaste y su estado" enlace (click)="ir('/historial')" />
+        }
       </ui-tarjeta>
     }
 
@@ -48,6 +50,45 @@
       }
       <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" icono="phone-portrait-outline" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
     </ui-tarjeta>
+
+    <h2 class="ui-titulo-seccion">Uso</h2>
+    <ui-tarjeta>
+      <ui-segmentos etiqueta="Calidad de las fotos" [opciones]="calidades" [valor]="preferencias.calidadFoto()" (valorChange)="preferencias.poner('calidadFoto', $any($event))" />
+      <p class="ui-suave">{{ preferencias.calidadFoto() === 'ahorro' ? 'Fotos más pequeñas (hasta 1024 px): se envían más rápido y gastan menos datos.' : 'Fotos de hasta 1280 px.' }}</p>
+      @if (esCiudadano()) {
+        <ui-fila icono="location-outline" titulo="Mi cantón" [valor]="canton.elegido() ?? 'Sin elegir'" enlace (click)="elegirCanton()" />
+      }
+      @if (esTecnico()) {
+        <ui-segmentos etiqueta="Ovitrampa sin lectura desde" [opciones]="diasOpciones" [valor]="'' + preferencias.diasSinLectura()" (valorChange)="preferencias.poner('diasSinLectura', $any(+$event))" />
+      }
+      @if (esSupervision()) {
+        <ui-segmentos etiqueta="La bandeja abre en" [opciones]="bandejas" [valor]="preferencias.estadoBandeja()" (valorChange)="preferencias.poner('estadoBandeja', $any($event))" />
+      }
+    </ui-tarjeta>
+    @if (esCiudadano()) {
+      <ui-tarjeta lista>
+        <ui-interruptor titulo="No publicar mis fotos" detalle="Se marca por defecto en cada reporte nuevo. Puedes cambiarlo en cada uno." icono="image-outline" [marcado]="preferencias.noPublicarFoto()" (marcadoChange)="preferencias.poner('noPublicarFoto', $event)" />
+      </ui-tarjeta>
+    }
+
+    @if (esCiudadano() || esTecnico()) {
+      <h2 class="ui-titulo-seccion">Avisos en este teléfono</h2>
+    }
+    @if (esCiudadano()) {
+      <app-recordatorio-semanal />
+      <ui-tarjeta lista>
+        <ui-fila icono="time-outline" titulo="Estado de mis reportes" detalle="Próximamente (requiere avisos push)" />
+        <ui-fila icono="time-outline" titulo="Cambio de semáforo" detalle="Próximamente (requiere avisos push)" />
+      </ui-tarjeta>
+    }
+    @if (esTecnico()) {
+      <ui-tarjeta lista>
+        <ui-interruptor titulo="Ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'Un aviso a las 8:00 si hay ovitrampas con más de ' + preferencias.diasSinLectura() + ' días sin lectura. Se calcula al abrir Hoy.' : 'Solo en Android'" icono="notifications-outline" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
+      </ui-tarjeta>
+      @if (sinPermisoAviso()) {
+        <p class="ui-suave ui-nota">Para avisarte, permite las notificaciones de AEDEX en los ajustes del teléfono.</p>
+      }
+    }
 
     <h2 class="ui-titulo-seccion">Sincronización</h2>
     <ui-tarjeta>
@@ -107,6 +148,37 @@
       </ui-tarjeta>
     }
 
+    <h2 class="ui-titulo-seccion">Mi cuenta y mis datos</h2>
+    <ui-tarjeta lista>
+      <ui-fila icono="person-outline" titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
+      <ui-fila icono="key-outline" titulo="Cambiar contraseña" detalle="Te pide la actual" enlace (click)="cambiarPassword()" />
+      <ui-fila icono="download-outline" titulo="Descargar mis datos" detalle="Un archivo con tu cuenta, tus preferencias{{ esCiudadano() ? ' y tus reportes' : '' }}" enlace (click)="descargarMisDatos()" />
+      <ui-fila icono="server-outline" titulo="Espacio usado en el teléfono" [valor]="espacio() || '—'" />
+    </ui-tarjeta>
+    <p class="ui-suave ui-nota">
+      @if (esCiudadano()) {
+        Para borrar solo un reporte o todos, usa «Mis reportes».
+      } @else {
+        Para cambiar o dar de baja tu cuenta, pide el cambio a quien administra AEDEX.
+      }
+    </p>
+
+    @if (esCiudadano()) {
+      <ui-tarjeta lista>
+        <ui-fila icono="trash-outline" tono="peligro" titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes" enlace (click)="eliminarCuenta()" />
+      </ui-tarjeta>
+    }
+
+    <h2 class="ui-titulo-seccion">Ayuda</h2>
+    <ui-tarjeta lista>
+      <ui-fila icono="book-outline" titulo="Cómo usar AEDEX" detalle="Volver a ver la bienvenida" enlace (click)="ir('/bienvenida')" />
+      @if (contacto()) {
+        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
+      } @else {
+        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" detalle="Escribe al equipo AEDEX de tu institución" />
+      }
+    </ui-tarjeta>
+
     <h2 class="ui-titulo-seccion">Diagnóstico</h2>
     <ui-tarjeta lista>
       @for (f of diagnostico(); track f.nombre) {
@@ -116,6 +188,8 @@
 
     <h2 class="ui-titulo-seccion">Acerca de</h2>
     <ui-tarjeta lista>
+      <ui-fila icono="information-circle-outline" titulo="Versión" [valor]="version" />
+      <ui-fila icono="library-outline" titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
       <ui-fila icono="document-text-outline" titulo="Licencias de código abierto" enlace (click)="licencias.set(true)" />
       <ui-fila icono="shield-checkmark-outline" titulo="Política de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
     </ui-tarjeta>
@@ -126,6 +200,26 @@
       <app-aviso [tipo]="aviso()!.tipo" [icono]="aviso()!.icono" [texto]="aviso()!.texto" [cerrable]="true" (cerrar)="aviso.set(null)" />
     }
   </div>
+
+  <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">
+    <ng-template>
+      <div class="vt-hoja__caja">
+        <h2>Fuentes de los datos</h2>
+        <div class="vt-hoja__cuerpo">
+          <p class="ui-texto">Los casos y el clima son datos reales, públicos y agregados por provincia o cantón y semana. AEDEX no tiene ni muestra datos de personas.</p>
+          <ul class="licencias">
+            @for (f of listaFuentes; track f.nombre) {
+              <li><span>{{ f.nombre }}</span><span class="ui-suave">{{ f.aporta }}</span></li>
+            }
+          </ul>
+          <p class="ui-suave">Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. AEDEX no ofrece diagnóstico ni consejo médico.</p>
+        </div>
+        <div class="vt-hoja__pie">
+          <button uiBoton principal (click)="fuentes.set(false)">Cerrar</button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
 
   <ion-modal class="vt-hoja" [isOpen]="licencias()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="licencias.set(false)">
     <ng-template>

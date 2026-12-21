@@ -3,6 +3,15 @@ import { version } from '../../../package.json';
 /** La de package.json: se cambia ahí y se ve en Ajustes → Acerca de. */
 export const VERSION_APP = version;
 
+/** De dónde salen los datos que muestra la app (detalle y licencias en docs/fase5/FUENTES.md). */
+export const FUENTES: readonly { nombre: string; aporta: string }[] = [
+  { nombre: 'Ministerio de Salud Pública del Ecuador', aporta: 'Casos de dengue por provincia y cantón, por semana' },
+  { nombre: 'OpenDengue', aporta: 'Casos semanales históricos' },
+  { nombre: 'Open-Meteo', aporta: 'Lluvia, temperatura y humedad' },
+  { nombre: 'NOAA, Climate Prediction Center', aporta: 'Índice de El Niño (ONI)' },
+  { nombre: 'INEC', aporta: 'Población, para calcular tasas' },
+];
+
 /** Bibliotecas de código abierto que van dentro de la app, con su licencia. */
 export const LICENCIAS: readonly { nombre: string; licencia: string }[] = [
   { nombre: 'Angular', licencia: 'MIT' },

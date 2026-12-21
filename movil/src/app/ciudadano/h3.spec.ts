@@ -3,7 +3,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ActionSheetController, AlertController } from '@ionic/angular';
+import { ActionSheetController, AlertController, Platform } from '@ionic/angular';
 import { IDBFactory } from 'fake-indexeddb';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -214,6 +214,42 @@ describe('«Mis reportes» con estados', () => {
     await f.componentInstance.corregirEnviado(lista[1]);
     await f.whenStable();
     expect(raiz.textContent).toContain('ya cambió de estado y no se puede corregir');
+  });
+});
+
+describe('botón atrás del teléfono en el reporte', () => {
+  let alPulsar!: (seguir: () => void) => void;
+  const baja = vi.fn();
+
+  beforeEach(() => {
+    baja.mockClear();
+    preparar([{ provide: Platform, useValue: { backButton: { subscribeWithPriority: (_: number, fn: typeof alPulsar) => ((alPulsar = fn), { unsubscribe: baja }) } } }]);
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (_: PositionCallback, mal: PositionErrorCallback) => mal({ code: 1 } as GeolocationPositionError) } });
+  });
+
+  it('retrocede un paso a la vez y solo en el primero deja salir de la pantalla', async () => {
+    const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
+    await pagina.ionViewWillEnter();
+    const salir = vi.fn();
+    pagina.tipo.set('TANQUE');
+    pagina.ubicacion.set({ lat: -3.258, lng: -79.955 });
+    pagina.siguiente();
+    pagina.siguiente();
+    expect(pagina.paso()).toBe(3);
+    alPulsar(salir);
+    expect(pagina.paso()).toBe(2);
+    alPulsar(salir);
+    expect(pagina.paso()).toBe(1);
+    expect(salir).not.toHaveBeenCalled();
+    alPulsar(salir);
+    expect(salir).toHaveBeenCalledTimes(1);
+  });
+
+  it('al salir de la pantalla deja de escuchar el botón', async () => {
+    const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
+    await pagina.ionViewWillEnter();
+    pagina.ionViewWillLeave();
+    expect(baja).toHaveBeenCalledTimes(1);
   });
 });
 
