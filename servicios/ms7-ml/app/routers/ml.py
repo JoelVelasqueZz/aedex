@@ -1,11 +1,21 @@
 """API del pronóstico. El JWT es el de auth-service (HS256)."""
+from datetime import date
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from ..riesgo import ANTIGUEDAD_MAXIMA
+
 router = APIRouter(prefix="/api/ml")
 AVISO = "Estimación a partir de casos notificados. No es un diagnóstico clínico."
 LECTURA = ("SUPERVISOR", "ADMIN", "SERVICIO")
+# El semáforo es lo único que ve cualquier persona con sesión: solo agregados de la provincia
+TODOS = ("CIUDADANO", "TECNICO", *LECTURA)
+REGLA = ("Compara los casos notificados de la semana más reciente con los de la misma época de años "
+         "anteriores en la provincia. Es una regla de este proyecto, no un umbral oficial. "
+         "No es el nivel de riesgo del panel, que mira el pronóstico de la próxima semana por habitantes "
+         "y frente a todas las provincias.")
 portador = HTTPBearer(auto_error=False)
 
 
@@ -43,6 +53,26 @@ def pronostico(request: Request, provincia: str = Query("EL_ORO", pattern="^[A-Z
     p.pop("version", None)
     p["pronostico"] = p["pronostico"][:semanas]
     return {**_base(m), **p, "nombre": m["nombres"].get(provincia, provincia), "fuentes": m["fuentes"]}
+
+
+@router.get("/semaforo", dependencies=[exigir(*TODOS)])
+def semaforo(request: Request, provincia: str = Query("EL_ORO", pattern="^[A-Z_]{3,40}$")):
+    """Nivel semanal, razones y rango previsto. Nunca datos por persona."""
+    m = _activo(request)
+    p = request.app.state.almacen.pronostico(m["_id"], provincia)
+    if p is None:
+        raise HTTPException(404, "Provincia desconocida")
+    s = p.get("semaforo")
+    if s is None:
+        raise HTTPException(503, "El modelo activo aún no calcula el semáforo")
+    s = dict(s)
+    if s["nivel"] != "SIN_DATOS":
+        # Con más de seis semanas sin publicar, la app dice «sin datos recientes» en vez de pintar un color
+        desde = date.fromisoformat(s["fechaInicio"])
+        s["semanasSinDato"] = max(0, (date.today() - desde).days // 7)
+        s["desactualizado"] = s["semanasSinDato"] > ANTIGUEDAD_MAXIMA
+    return {"provincia": provincia, "nombre": m["nombres"].get(provincia, provincia), **s,
+            "datosHasta": m["datosHasta"], "version": m["_id"], "aviso": AVISO, "regla": REGLA}
 
 
 @router.get("/riesgo", dependencies=[exigir(*LECTURA)])

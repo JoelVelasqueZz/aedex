@@ -14,12 +14,15 @@ La ruta no se reescribe.
 | `/api/notificaciones` | notification-service |
 | `/api/datos` | datos-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/datos/situacion/ciudadano` (ruta exacta) | datos-service (cualquier rol) |
+| `/api/ml/semaforo` (ruta exacta) | ml-service (cualquier rol; solo lectura: `escritura: []`) |
 | `/api/ml` | ml-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/epi/canton/semana` (ruta exacta) | epi-service (cualquier rol; solo lectura) |
 | `/api/epi` | epi-service (SUPERVISOR o ADMIN) |
 | `/api/inspecciones/participacion` | inspection-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/inspecciones/reportes` | inspection-service (CIUDADANO) |
 | `/api/inspecciones/revision` | inspection-service (SUPERVISOR o ADMIN, también para leer; prefijo aparte para no ampliar los roles de `/reportes`) |
 | `/api/trampas/cobertura` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, ADMIN) |
+| `/api/trampas/ultimas-lecturas` (ruta exacta) | inspection-service (TECNICO, SUPERVISOR o ADMIN; solo lectura) |
 | `/health` | el propio gateway (sin token) |
 | `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
 | `GET /api/config/movil` | el propio gateway (sin token): configuración de la app móvil, `{versionMinima, versionRecomendada, mantenimiento:{activo,mensaje,hasta}, elNino, contacto}` |

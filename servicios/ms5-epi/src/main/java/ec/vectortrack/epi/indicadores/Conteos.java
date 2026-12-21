@@ -111,6 +111,13 @@ public class Conteos {
         return zonas().find(Filters.eq("_id", id)).first();
     }
 
+    /** Las zonas de un cantón: su campo {@code parroquia} lleva el nombre del cantón. */
+    public List<String> zonasDelCanton(String canton) {
+        List<String> ids = new ArrayList<>();
+        zonas().find(Filters.eq("parroquia", canton)).forEach(d -> ids.add(d.getString("_id")));
+        return ids;
+    }
+
     public Set<String> idsDeZonas() {
         Set<String> ids = new LinkedHashSet<>();
         zonas().distinct("_id", String.class).into(ids);

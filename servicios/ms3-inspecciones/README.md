@@ -22,6 +22,7 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | `DELETE /api/inspecciones/reportes/:id` | Solo CIUDADANO. Borra uno propio y su foto (204; 404 si es ajeno o no existe). |
 | `DELETE /api/inspecciones/reportes/mios` | Solo CIUDADANO. Borra todos los suyos (`{borrados}`). |
 | `GET /api/trampas?zona_id=&tipo=&estado=` | Trampas de la copia de lectura (por defecto `ACTIVO`). |
+| `GET /api/trampas/ultimas-lecturas` | TECNICO, SUPERVISOR o ADMIN (el gateway lo abre solo a ellos). Una fila por ovitrampa activa: `{objeto_id, nombre, zona_id, ultima_lectura}` (ISO o `null` si nunca se leyó), las nunca leídas primero y luego las más antiguas. Solo cuenta inspecciones de tipo OVITRAMPA. **Sin autor ni resultado**: nada de quién ni de cuántos huevos. |
 | `GET /api/trampas/zonas` | Zonas que tienen trampas activas. |
 | `GET /api/trampas/cercanas?lng=&lat=&radio=` | Trampas cercanas (`$near`, radio en metros, 200 por defecto). |
 | `GET /health` | Ping a MongoDB y Redis. |

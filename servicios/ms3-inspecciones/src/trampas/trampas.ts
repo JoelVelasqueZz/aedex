@@ -58,6 +58,34 @@ export class TrampasService {
     return lista.map(salida);
   }
 
+  /**
+   * Fecha de la última lectura de cada ovitrampa activa, la más antigua primero (las que nunca se
+   * leyeron, al principio). Sin autor ni resultado: solo cuándo. Lo usa «Sin lectura» en la app.
+   */
+  async ultimasLecturas() {
+    const activas = await this.trampas
+      .find({ estado: 'ACTIVO', tipo: 'OVITRAMPA' }, { projection: { nombre: 1, zona_id: 1 } })
+      .toArray();
+    // Ordenado por el índice (objeto_id, timestamp): un recorrido por ovitrampa, no por inspección
+    const ultimas = await this.bd.db
+      .collection('inspecciones')
+      .aggregate<{ _id: string; ultima: Date }>([
+        { $match: { tipo: 'OVITRAMPA' } },
+        { $sort: { objeto_id: 1, timestamp: -1 } },
+        { $group: { _id: '$objeto_id', ultima: { $first: '$timestamp' } } },
+      ])
+      .toArray();
+    const por = new Map(ultimas.map((u) => [u._id, u.ultima]));
+    return activas
+      .map((t) => ({
+        objeto_id: t._id,
+        nombre: t.nombre ?? null,
+        zona_id: t.zona_id,
+        ultima_lectura: por.get(t._id)?.toISOString() ?? null,
+      }))
+      .sort((a, b) => (a.ultima_lectura ?? '').localeCompare(b.ultima_lectura ?? '') || a.objeto_id.localeCompare(b.objeto_id));
+  }
+
   async zonas(): Promise<string[]> {
     return (await this.trampas.distinct('zona_id', { estado: 'ACTIVO' })).sort();
   }
@@ -99,6 +127,11 @@ export class TrampasController {
   @Get()
   listar(@Query() filtros: FiltrosTrampaDto) {
     return this.trampas.listar(filtros);
+  }
+
+  @Get('ultimas-lecturas')
+  ultimas() {
+    return this.trampas.ultimasLecturas();
   }
 
   @Get('zonas')

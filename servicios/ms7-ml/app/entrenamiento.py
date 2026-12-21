@@ -7,7 +7,7 @@ from datetime import date
 
 import pandas as pd
 
-from . import modelo, riesgo, semana
+from . import modelo, riesgo, semaforo, semana
 from .modelo import Receta
 from .variables import H_MAX, SEMANA, oni_mensual, tabla
 
@@ -50,7 +50,8 @@ def _punto(fecha: pd.Timestamp) -> dict:
     return {"anio": anio, "semana": n, "fechaInicio": fecha.date().isoformat()}
 
 
-def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, limites) -> tuple[dict, dict]:
+def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, limites,
+                ultimo_oni=None) -> tuple[dict, dict]:
     ultima = max(t["publicado"].last_valid_index() for t in tablas.values() if not t.empty)
     modelos, matrices = {}, {}
     for h in range(1, H_MAX + 1):
@@ -66,6 +67,7 @@ def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, l
             p["observado"] = [{**_punto(f), "casos": int(v), "preliminar": bool(pd.isna(t.at[f, "casos"]))}
                               for f, v in t["publicado"].dropna().tail(52).items()]
         if p["motivo"]:
+            p["semaforo"] = semaforo.calcular(t, hoy, [], None, None, "SIN_DATOS", ultimo_oni)
             continue
         origen = t["casos"].last_valid_index()
         p["ultimaSemanaConfirmada"] = _punto(origen)
@@ -95,6 +97,9 @@ def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, l
                                         "casosPromedio": round(promedio, 1)}
         else:
             p["motivo"] = "El modelo no tiene datos suficientes de esta provincia"
+        p["semaforo"] = semaforo.calcular(t, hoy, p["pronostico"], p["tendencia"],
+                                          (p["referenciaTendencia"] or {}).get("casosPromedio"),
+                                          p["nivelRiesgo"], ultimo_oni)
     return salida, modelos
 
 
@@ -105,8 +110,10 @@ def entrenar(datos: dict, config, hoy: date) -> dict:
     q = modelo.cuantiles(r)
     anio = max(t["publicado"].last_valid_index() for t in tablas.values() if not t.empty).year
     limites = riesgo.cortes(tablas, datos["poblacion"], anio)
+    ultimo_oni = max(datos["enos"], key=lambda f: (f["anio"], f["mes"])) if datos["enos"] else None
     pronosticos, modelos = pronosticar(tablas, oni, receta, q, config.semilla, pd.Timestamp(hoy),
-                                       datos["poblacion"], limites)
+                                       datos["poblacion"], limites,
+                                       {k: ultimo_oni[k] for k in ("anio", "mes", "oni")} if ultimo_oni else None)
     metricas = modelo.resumen(evaluacion)
     metricas["coberturaIntervalo80"] = modelo.cobertura(evaluacion, modelo.cuantiles(seleccion))
     for p, s in pronosticos.items():
@@ -123,12 +130,11 @@ def entrenar(datos: dict, config, hoy: date) -> dict:
         con_todo = modelo.backtest(completas, oni, receta, EVALUACION, config.semilla, config.procesos)
         sensibilidad = {"incluyendo": list(config.anios_excluidos), **modelo.errores(con_todo)}
 
-    ultimo_oni = max(datos["enos"], key=lambda f: (f["anio"], f["mes"])) if datos["enos"] else None
     return {
         "receta": receta.dict(), "nombreReceta": receta.nombre(), "semilla": config.semilla,
         "aniosExcluidos": list(config.anios_excluidos), "recetas": recetas, "metricas": metricas,
         "sensibilidad": sensibilidad, "ultimoOni": ultimo_oni,
-        "cortesRiesgo": limites,
+        "cortesRiesgo": limites, "conSemaforo": True,
         # Qué aportó El Niño: la misma receta con y sin él, medida en 2025 en adelante
         "aporteOni": {x["receta"]: x["maeEvaluacion"] for x in recetas
                       if x["receta"].startswith(f"global-{receta.objetivo}-")},

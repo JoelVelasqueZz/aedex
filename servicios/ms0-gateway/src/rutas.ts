@@ -13,6 +13,7 @@ export interface Ruta {
 
 const ANALISIS = ['SUPERVISOR', 'ADMIN'] as const;
 const CAMPO = ['TECNICO', ...ANALISIS] as const;
+const TODOS = ['CIUDADANO', ...CAMPO] as const;
 
 /** Los prefijos son los que ya exponen los servicios: la ruta no se reescribe. */
 export const RUTAS: Ruta[] = [
@@ -27,13 +28,19 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/inspecciones/revision', servicio: 'inspection', roles: ANALISIS, escritura: ANALISIS },
   { prefijo: '/api/inspecciones', servicio: 'inspection' },
   { prefijo: '/api/trampas/cobertura', servicio: 'inspection', roles: CAMPO, escritura: ['ADMIN'] },
+  // Cuándo se leyó cada ovitrampa: solo personal de campo y supervisión
+  { prefijo: '/api/trampas/ultimas-lecturas', servicio: 'inspection', exacta: true, roles: CAMPO, escritura: [] },
   { prefijo: '/api/trampas', servicio: 'inspection' },
   { prefijo: '/api/geolab', servicio: 'inspection' },
   { prefijo: '/api/notificaciones', servicio: 'notification' },
   // La tarjeta es lo único de datos que ve un ciudadano; va antes que el prefijo general
   { prefijo: '/api/datos/situacion/ciudadano', servicio: 'datos', exacta: true },
   { prefijo: '/api/datos', servicio: 'datos', roles: ANALISIS, escritura: ['ADMIN'] },
+  // Lo único de pronóstico y ovitrampas que ve cualquier persona con sesión: agregados, rutas exactas
+  // Solo lectura: escritura vacía rechaza cualquier otro método
+  { prefijo: '/api/ml/semaforo', servicio: 'ml', exacta: true, roles: TODOS, escritura: [] },
   { prefijo: '/api/ml', servicio: 'ml', roles: ANALISIS, escritura: ['ADMIN'] },
+  { prefijo: '/api/epi/canton/semana', servicio: 'epi', exacta: true, roles: TODOS, escritura: [] },
   { prefijo: '/api/epi', servicio: 'epi', roles: ANALISIS, escritura: ['ADMIN'] },
 ];
 
