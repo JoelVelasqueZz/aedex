@@ -25,6 +25,18 @@ public final class Dtos {
             @NotNull Rol rol) {
     }
 
+    public record CambioNombre(@NotBlank @Size(max = 120) String nombre) {
+    }
+
+    public record CambioPassword(
+            @NotBlank @Size(max = 72) String passwordActual,
+            @NotBlank @Size(min = 8, max = 72) String passwordNueva) {
+    }
+
+    /** Contraseña actual, para confirmar operaciones delicadas (borrar la cuenta). */
+    public record Confirmacion(@NotBlank @Size(max = 72) String password) {
+    }
+
     public record Login(@NotBlank String email, @NotBlank String password) {
     }
 

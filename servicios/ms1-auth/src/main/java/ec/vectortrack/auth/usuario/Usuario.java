@@ -44,6 +44,9 @@ public class Usuario {
         this.rol = rol;
     }
 
+    public void renombrar(String nuevoNombre) { this.nombre = nuevoNombre; }
+    public void cambiarPasswordHash(String nuevoHash) { this.passwordHash = nuevoHash; }
+
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public String getEmail() { return email; }
