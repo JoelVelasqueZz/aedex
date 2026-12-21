@@ -5,19 +5,20 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ActionSheetController, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowUndo, checkmarkCircle, chevronBack, closeCircle, create, eye } from 'ionicons/icons';
+import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { codigoError, mensajeError } from '../core/mensajes';
 import { EstadoReporte, MotivoReporte, TEXTO_ESTADO } from '../ciudadano/reporte';
 import { UiBanner, UiBoton, UiChip, UiSkeleton, UiTarjeta } from '../ui';
 import { ApiRevision } from './api-revision';
 import { Bandeja } from './bandeja';
-import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera, textoUbicacion } from './revision';
+import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } from './revision';
 
 const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso', ATENDIDO: 'ok', DESCARTADO: 'neutro' } as const;
 
 /** Un reporte: foto, datos sin nombre de quien reportó y los cambios de estado posibles. */
 @Component({
   selector: 'app-detalle-revision',
-  imports: [DatePipe, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiChip, UiSkeleton, UiTarjeta],
+  imports: [ComoLlegarBloque, DatePipe, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiChip, UiSkeleton, UiTarjeta],
   styles: `
     .foto { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: var(--radio-l); background: var(--neutro-fondo); }
     .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
@@ -62,7 +63,6 @@ const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso',
               <div><dt>Tipo de criadero</dt><dd>{{ tipo() }}</dd></div>
               <div><dt>Cantón</dt><dd>{{ r.canton ?? 'Sin dato' }}</dd></div>
               <div><dt>Reportado</dt><dd>{{ r.creado_en | date: "dd/MM/yyyy HH:mm" }} ({{ espera() }})</dd></div>
-              <div><dt>Ubicación aproximada (unos 100 m)</dt><dd>{{ ubicacion() }}</dd></div>
               @if (motivoTexto()) { <div><dt>Motivo</dt><dd>{{ motivoTexto() }}</dd></div> }
             </dl>
             @if (r.ubicacion_aproximada) {
@@ -71,6 +71,10 @@ const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso',
             @if (r.publicar_foto === false) {
               <p class="ui-texto ui-suave">Esta persona pidió no publicar su foto. El equipo de revisión sí puede verla; no se usará en nada público.</p>
             }
+          </ui-tarjeta>
+
+          <ui-tarjeta>
+            <app-como-llegar [destino]="r.ubicacion" [aproximada]="!!r.ubicacion_aproximada" [decimales]="3" rotulo="Ubicación aproximada (unos 100 m)" />
           </ui-tarjeta>
 
           @if (acciones().length) {
@@ -113,7 +117,6 @@ export class DetalleRevisionPage implements OnDestroy {
   readonly tono = computed(() => TONO[this.r()!.estado]);
   readonly tipo = computed(() => nombreTipoRevision(this.r()!.tipo_criadero));
   readonly espera = computed(() => textoEspera(this.r()!.creado_en, new Date()));
-  readonly ubicacion = computed(() => textoUbicacion(this.r()!.ubicacion));
   readonly motivoTexto = computed(() => (this.r()?.motivo ? ETIQUETA_MOTIVO[this.r()!.motivo!] : ''));
   readonly acciones = computed(() => accionesDe(this.r()!.estado));
 

@@ -11,6 +11,7 @@ import {
   timeOutline, warning, water,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
+import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
@@ -18,7 +19,7 @@ import { Sincronizador } from '../cola/sincronizador';
 import { Ajustes } from '../core/ajustes';
 import { Demo } from '../core/demo/demo';
 import { esDemo } from '../core/demo/demo-datos';
-import { distanciaMetros } from '../core/geo';
+import { Posicion, distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
@@ -27,6 +28,7 @@ import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
 import { vibrarExito } from './tacto';
 import { Borrador, Gps, chipUbicacion, validarBorrador } from './formulario';
+import { UiTarjeta } from '../ui';
 import { Tecla, UiTeclado, teclear } from './teclado';
 import { Lecturas, diasDesde, textoUltima } from '../core/lecturas';
 
@@ -37,8 +39,8 @@ interface FotoVista extends FotoGuardada {
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner,
-    IonTextarea, IonTitle, IonToolbar, UiTeclado,
+    Aviso, ComoLlegarBloque, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
+    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiTarjeta, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
   styleUrl: 'inspeccion.page.scss',
@@ -72,6 +74,13 @@ export class InspeccionPage {
     if (!g || !t) return null;
     const [lng, lat] = t.ubicacion.coordinates;
     return Math.round(distanciaMetros(g, { lat, lng }));
+  });
+  /** Dónde está la ovitrampa, para «Cómo llegar». Sin la trampa en la ruta guardada, no hay destino. */
+  readonly destino = computed<Posicion | null>(() => {
+    const t = this.trampa();
+    if (!t) return null;
+    const [lng, lat] = t.ubicacion.coordinates;
+    return { lat, lng };
   });
   /** «Hace 9 días»: solo si la lista de lecturas ya se bajó en Hoy y esta trampa está en ella. */
   readonly ultimaLectura = computed(() => {

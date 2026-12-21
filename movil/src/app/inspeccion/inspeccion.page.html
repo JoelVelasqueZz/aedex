@@ -37,6 +37,12 @@
       <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
     }
 
+    @if (destino()) {
+      <ui-tarjeta class="destino" titulo="Ubicación de la ovitrampa">
+        <app-como-llegar [destino]="destino()" rotulo="Coordenadas" [decimales]="5" />
+      </ui-tarjeta>
+    }
+
     <h2 id="titulo-estado">Estado de la trampa</h2>
     <div class="estados" role="group" aria-labelledby="titulo-estado">
       @for (o of opciones; track o.valor) {
