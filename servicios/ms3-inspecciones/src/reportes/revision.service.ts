@@ -28,6 +28,7 @@ export const salidaRevision = (r: Reporte) => ({
   ubicacion: { lat: r.ubicacion.coordinates[1], lng: r.ubicacion.coordinates[0] },
   tiene_foto: !!r.foto,
   ...(r.publicar_foto !== undefined && { publicar_foto: r.publicar_foto }),
+  ...(r.ubicacion_aproximada && { ubicacion_aproximada: true }),
   simulado: r.simulado,
   creado_en: r.creado_en,
   estado: estadoDe(r),

@@ -119,6 +119,8 @@ export interface Reporte {
   canton?: Canton;
   /** Opcional: «No publicar mi foto» pone false. La foto la ve siempre el equipo de revisión; esto solo frena cualquier uso público futuro. */
   publicar_foto?: boolean;
+  /** Opcional, ausente = false: la ubicación no vino del GPS (última conocida o centro del cantón). Solo se guarda cuando es true. */
+  ubicacion_aproximada?: boolean;
   /** Ausente hasta la primera revisión (los reportes anteriores no se migran). */
   revision?: Revision;
   simulado: boolean;

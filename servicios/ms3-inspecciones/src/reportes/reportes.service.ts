@@ -27,7 +27,7 @@ const punto = ({ lat, lng }: { lat: number; lng: number }): Reporte['ubicacion']
 /** Estados en los que el reporte ya no se puede cambiar. */
 const FINALES = ['ATENDIDO', 'DESCARTADO'];
 
-const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en, canton, publicar_foto, revision }: Reporte) => ({
+const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en, canton, publicar_foto, ubicacion_aproximada, revision }: Reporte) => ({
   id: _id,
   tipo_criadero,
   ubicacion: { lat: ubicacion.coordinates[1], lng: ubicacion.coordinates[0] },
@@ -40,6 +40,7 @@ const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en, cant
   ...(revision && { actualizado_en: revision.actualizado_en }),
   ...(canton && { canton }),
   ...(publicar_foto !== undefined && { publicar_foto }),
+  ...(ubicacion_aproximada && { ubicacion_aproximada: true }),
 });
 
 @Injectable()
@@ -84,6 +85,7 @@ export class ReportesService implements OnApplicationShutdown {
         ...(fotoId && { foto: fotoId }),
         ...(dto.canton && { canton: dto.canton }),
         ...(dto.publicar_foto !== undefined && { publicar_foto: dto.publicar_foto }),
+        ...(dto.ubicacion_aproximada && { ubicacion_aproximada: true }),
         simulado: true, // mientras el sistema use datos de prueba
         creado_en: new Date(),
       };
@@ -109,7 +111,7 @@ export class ReportesService implements OnApplicationShutdown {
    * No toca autor ni fecha, así que la participación (HyperLogLog) no cambia, y no anota la
    * hora de la edición: repetirlo deja el mismo documento.
    */
-  async reemplazar(id: string, { tipo_criadero, ubicacion, canton, publicar_foto }: ReemplazoReporteDto, usuarioId: string) {
+  async reemplazar(id: string, { tipo_criadero, ubicacion, canton, publicar_foto, ubicacion_aproximada }: ReemplazoReporteDto, usuarioId: string) {
     if (!UUID.test(id)) throw new NotFoundException('El reporte no existe');
     const _id = id.toLowerCase();
     const reporte = await this.reportes.findOneAndUpdate(
@@ -121,7 +123,10 @@ export class ReportesService implements OnApplicationShutdown {
           ubicacion: punto(ubicacion),
           ...(canton && { canton }),
           ...(publicar_foto !== undefined && { publicar_foto }),
+          // Solo se guarda cuando es true: al corregir con GPS, la marca se quita
+          ...(ubicacion_aproximada && { ubicacion_aproximada: true }),
         },
+        ...(!ubicacion_aproximada && { $unset: { ubicacion_aproximada: '' } }),
       },
       { returnDocument: 'after' },
     );

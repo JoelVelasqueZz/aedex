@@ -88,6 +88,7 @@ const VALIDADORES: Record<string, Document> = {
       // Opcionales, añadidos para la revisión por supervisión (ver dominio.ts)
       canton: { enum: [...CANTONES] },
       publicar_foto: booleano,
+      ubicacion_aproximada: booleano,
       revision: {
         bsonType: 'object',
         required: ['estado', 'revisor_id', 'actualizado_en', 'historial'],

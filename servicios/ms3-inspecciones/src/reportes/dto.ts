@@ -25,6 +25,10 @@ export class ReemplazoReporteDto {
   /** Opcional. false = «No publicar mi foto»: no la oculta a quien revisa. */
   @IsOptional() @IsBoolean()
   publicar_foto?: boolean;
+
+  /** Opcional (ausente = false). true cuando la ubicación no vino del GPS: última conocida o centro del cantón. */
+  @IsOptional() @IsBoolean()
+  ubicacion_aproximada?: boolean;
 }
 
 export class NuevoReporteDto extends ReemplazoReporteDto {

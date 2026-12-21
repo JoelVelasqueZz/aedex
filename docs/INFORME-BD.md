@@ -369,13 +369,14 @@ Este cuenta **inspecciones**, no ovitrampas distintas como el de epi-service. Si
 
 ### 3.4 Revisión de reportes ciudadanos
 
-Supervisión y administración revisan los reportes de criaderos que envía la ciudadanía. Todo vive en la misma colección `reportes_ciudadanos`, con tres campos **opcionales** (`ms3 …/dominio.ts`, `…/mongo/esquema.ts`):
+Supervisión y administración revisan los reportes de criaderos que envía la ciudadanía. Todo vive en la misma colección `reportes_ciudadanos`, con cuatro campos **opcionales** (`ms3 …/dominio.ts`, `…/mongo/esquema.ts`):
 
 | Campo | Tipo | Para qué |
 |---|---|---|
 | `revision` | subdocumento | Estado de la revisión y su historial. **Ausente hasta la primera revisión**: un reporte sin `revision` cuenta como `RECIBIDO`, así que los 98 documentos anteriores siguen siendo válidos sin migrarlos. |
 | `canton` | `enum` de los 14 cantones de El Oro | Lo elige la persona en una lista, sin GPS. Alimenta los filtros y el resumen por cantón. |
 | `publicar_foto` | `bool` | «No publicar mi foto» (`false`). La foto la ve siempre el equipo de revisión; el campo solo frena cualquier uso público futuro. |
+| `ubicacion_aproximada` | `bool` | `true` cuando la ubicación no vino del GPS (última conocida o centro del cantón). **Ausente = false**: solo se escribe cuando es `true`, así que los reportes anteriores y las versiones viejas de la app no cambian. Lo ven SUPERVISOR y ADMIN en `GET /api/inspecciones/revision` (bandeja y detalle) y la persona en `reportes/mios`. El `PUT` también lo acepta: un `PUT` sin el campo, o con `false`, lo quita (`$unset`), p. ej. al corregir con GPS. |
 
 ```javascript
 // reportes_ciudadanos.revision (todos los campos del subdocumento, salvo motivo, son obligatorios; no admite otros)
@@ -423,7 +424,7 @@ db.reportes_ciudadanos.findOneAndUpdate(
 - **Auditoría de fotos y cambios:** no hay una colección nueva; se usa `auditoria`, con su TTL de 90 días. Ver una foto escribe `{ accion: 'reporte.foto_vista', usuario_id, detalle: { reporte_id } }` y cada cambio de estado, `{ accion: 'reporte.revisado', usuario_id, detalle: { reporte_id, de, a, motivo? } }`. El registro no guarda al autor del reporte, y un fallo al auditar se anota en el log sin tumbar la operación. Su validador no cambió (`creado_en` y `accion` obligatorios).
 - **Índice:** `{ 'revision.estado': 1, creado_en: -1 }`, para filtrar la bandeja por estado y listar lo más reciente primero.
 
-**Cambio del validador y copia de seguridad.** `aplicarEsquema` ejecuta `collMod` con el `$jsonSchema` nuevo cada vez que arranca `inspection-service`. Los tres campos se añadieron como opcionales, sin `required` nuevo, así que no hizo falta migrar. Antes de aplicarlo se exportó la colección completa (98 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261220-171814.archive` (25 KB; la carpeta `docker-data/` está fuera de git), y se comprobó que la copia se restaura: 98 documentos en una base temporal, ya borrada. Hoy, con el servicio reconstruido, la colección tiene el validador nuevo, 98 documentos y ninguno con `revision` (aún no se ha revisado ninguno). Para volver atrás:
+**Cambio del validador y copia de seguridad.** `aplicarEsquema` ejecuta `collMod` con el `$jsonSchema` nuevo cada vez que arranca `inspection-service`. Los tres primeros campos se añadieron como opcionales, sin `required` nuevo, así que no hizo falta migrar. Antes de aplicarlo se exportó la colección completa (98 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261220-171814.archive` (25 KB; la carpeta `docker-data/` está fuera de git), y se comprobó que la copia se restaura: 98 documentos en una base temporal, ya borrada. Hoy, con el servicio reconstruido, la colección tiene el validador nuevo, 98 documentos y ninguno con `revision` (aún no se ha revisado ninguno). Para volver atrás:
 
 ```powershell
 docker cp docker-data\respaldos\reportes_ciudadanos-20261220-171814.archive mongo1:/tmp/r.archive
@@ -432,7 +433,9 @@ docker exec mongo1 mongorestore --port 27018 --archive=/tmp/r.archive --drop --n
 
 `mongorestore` recrea también el validador y los índices guardados en la copia (el anterior). Para revisarla antes, se restaura a otra base con `--nsFrom 'inspection_db.reportes_ciudadanos' --nsTo 'vt_prueba.reportes_ciudadanos'`. Un `collMod` posterior al arrancar `inspection-service` vuelve a poner el validador nuevo, así que antes de volver atrás hay que usar la imagen anterior del servicio.
 
-Pruebas: `ms3 …/test/revision.e2e-spec.ts` (permisos, transiciones, motivos, concurrencia, documentos sin `revision`) y, en el gateway, `roles-revision.e2e-spec.ts`.
+**Campo `ubicacion_aproximada` (21/12/2026).** Cuarto campo opcional, `{ bsonType: 'bool' }` dentro del mismo `$jsonSchema`; no se añadió ningún `required` ni se endureció otra cosa (`additionalProperties: false` ya estaba). Se aplicó con el mismo `collMod` de `aplicarEsquema` al reconstruir `inspection-service`. Antes se exportó la colección (104 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261221-123741.archive` (28 KB) y se comprobó que se restaura: 104 documentos en una base temporal, ya borrada. Hoy la colección sigue con 104 documentos y el validador acepta el campo; el procedimiento para volver atrás es el de arriba, con ese archivo. El gateway no cambió: las rutas y roles de revisión son los mismos.
+
+Pruebas: `ms3 …/test/revision.e2e-spec.ts` (permisos, transiciones, motivos, concurrencia, documentos sin `revision`), `ms3 …/test/ubicacion-aproximada.e2e-spec.ts` (el campo en `POST`, `PUT`, `mios` y revisión; ausente = false; el validador de Mongo) y, en el gateway, `roles-revision.e2e-spec.ts`.
 
 ## 4. PostgreSQL
 
