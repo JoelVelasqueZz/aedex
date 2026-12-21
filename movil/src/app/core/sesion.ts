@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom } from 'rxjs';
 import { urlApi } from './api';
+import { almacenSeguro } from './almacen-seguro';
 
 export const ROLES_CAMPO = ['TECNICO', 'SUPERVISOR', 'ADMIN'];
 export const ROL_CIUDADANO = 'CIUDADANO';
@@ -34,27 +35,50 @@ export class Sesion {
   private readonly actual = signal<Usuario | null>(null);
   readonly usuario = this.actual.asReadonly();
   token: string | null = null;
+  /** La sesión terminó sola (token vencido o rechazado): el login lo explica. */
+  readonly expirada = signal(false);
 
+  /**
+   * Lee el token del almacén seguro. Las versiones anteriores lo guardaban en Preferences (sin
+   * cifrar): si está ahí, se pasa al almacén seguro y se borra. Si el almacén falla, no se usa
+   * el antiguo y se pide entrar de nuevo; la cola de inspecciones no se toca.
+   */
   async cargar(): Promise<void> {
-    this.usar((await Preferences.get({ key: CLAVE })).value);
+    let token = await almacenSeguro.leer(CLAVE);
+    const antiguo = (await Preferences.get({ key: CLAVE })).value;
+    if (antiguo) {
+      if (!token) {
+        try {
+          await almacenSeguro.guardar(CLAVE, antiguo);
+          token = antiguo;
+        } catch {
+          // Keystore no disponible: se descarta el token sin cifrar y se pide entrar otra vez
+        }
+      }
+      await Preferences.remove({ key: CLAVE });
+    }
+    this.usar(token);
   }
 
   async entrar(email: string, password: string): Promise<void> {
     const r = await firstValueFrom(
-      this.http.post<{ accessToken: string }>(`${urlApi('auth')}/api/auth/login`, { email, password }),
+      this.http.post<{ accessToken: string }>(`${urlApi()}/api/auth/login`, { email, password }),
     );
-    await Preferences.set({ key: CLAVE, value: r.accessToken });
+    // Si el almacén seguro falla, la sesión dura mientras la app esté abierta
+    await almacenSeguro.guardar(CLAVE, r.accessToken).catch(() => undefined);
+    this.expirada.set(false);
     this.usar(r.accessToken);
   }
 
   /** Alta pública. El rol no se envía: el servidor pone CIUDADANO. */
   async registrar(nombre: string, email: string, password: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${urlApi('auth')}/api/auth/register`, { nombre, email, password }));
+    await firstValueFrom(this.http.post(`${urlApi()}/api/auth/register`, { nombre, email, password }));
   }
 
   /** Cierra la sesión. La cola de inspecciones pendientes no se toca. */
   async salir(): Promise<void> {
     this.usar(null);
+    await almacenSeguro.borrar(CLAVE);
     await Preferences.remove({ key: CLAVE });
   }
 

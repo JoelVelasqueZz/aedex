@@ -1,21 +1,21 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
-import {
-  AlertController, IonButton, IonContent, IonHeader, IonIcon, IonModal, IonTitle, IonToggle,
-  IonToolbar,
-} from '@ionic/angular';
+import { AlertController, IonContent, IonIcon, IonModal } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, logOutOutline, moonOutline,
-  openOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
+  alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
+  locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
+  sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
 } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
+import { UiAvatar, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
 import { LICENCIAS, VERSION_APP } from '../core/acerca';
-import { Ajustes, Apariencia, RedEnvio, TamanoTexto } from '../core/ajustes';
+import { Ajustes } from '../core/ajustes';
+import { Avisos } from '../core/avisos';
 import { DatosLocales } from '../core/datos-locales';
 import { filasDiagnostico } from '../core/diagnostico';
 import { Demo, OpcionDemo } from '../core/demo/demo';
@@ -27,21 +27,21 @@ import { Tema } from '../core/tema';
 
 const inspecciones = (n: number) => `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
 
+const TONO_PERMISO: Record<string, 'ok' | 'peligro'> = { 'vt-chip--bajo': 'ok', 'vt-chip--critico': 'peligro' };
+
 const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración', CIUDADANO: 'Ciudadanía' };
 
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [
-    Aviso, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonModal, IonTitle,
-    IonToggle, IonToolbar,
-  ],
+  imports: [Aviso, IonContent, IonIcon, IonModal, UiAvatar, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
 export class AjustesPage {
   readonly ajustes = inject(Ajustes);
   readonly tema = inject(Tema);
+  readonly avisos = inject(Avisos);
   readonly demo = inject(Demo);
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
@@ -60,18 +60,19 @@ export class AjustesPage {
   readonly sinEnviar = signal(0);
   readonly aviso = signal<{ tipo: 'ok' | 'error'; icono: string; texto: string } | null>(null);
 
-  readonly apariencias: { valor: Apariencia; texto: string; icono: string }[] = [
-    { valor: 'sistema', texto: 'Sistema', icono: 'phone-portrait-outline' },
-    { valor: 'claro', texto: 'Claro', icono: 'sunny-outline' },
-    { valor: 'oscuro', texto: 'Oscuro', icono: 'moon-outline' },
+  readonly apariencias: OpcionSegmento[] = [
+    { valor: 'sistema', etiqueta: 'Sistema', icono: 'phone-portrait-outline' },
+    { valor: 'claro', etiqueta: 'Claro', icono: 'sunny-outline' },
+    { valor: 'oscuro', etiqueta: 'Oscuro', icono: 'moon-outline' },
   ];
-  readonly tamanos: { valor: TamanoTexto; texto: string }[] = [
-    { valor: 'normal', texto: 'Normal' },
-    { valor: 'grande', texto: 'Grande' },
+  readonly tamanos: OpcionSegmento[] = [
+    { valor: 'normal', etiqueta: 'Normal' },
+    { valor: 'grande', etiqueta: 'Grande' },
+    { valor: 'muy-grande', etiqueta: 'Muy grande' },
   ];
-  readonly envios: { valor: RedEnvio; texto: string; icono: string }[] = [
-    { valor: 'todas', texto: 'Wi-Fi y datos', icono: 'swap-vertical-outline' },
-    { valor: 'wifi', texto: 'Solo Wi-Fi', icono: 'wifi-outline' },
+  readonly envios: OpcionSegmento[] = [
+    { valor: 'todas', etiqueta: 'Wi-Fi y datos', icono: 'swap-vertical-outline' },
+    { valor: 'wifi', etiqueta: 'Solo Wi-Fi', icono: 'wifi-outline' },
   ];
 
   readonly notaApariencia = computed(() =>
@@ -97,14 +98,23 @@ export class AjustesPage {
       ultimoEnvio: this.sincronizador.ultimoEnvio(),
     }),
   );
-  readonly permisosVista = computed(() => [
-    { nombre: 'Cámara', icono: 'camera-outline', estado: TEXTO_PERMISO[this.permisos.camara()] },
-    { nombre: 'Ubicación', icono: 'location-outline', estado: TEXTO_PERMISO[this.permisos.ubicacion()] },
-  ]);
+  readonly vibracionDetalle = computed(
+    () => (this.esCiudadano() ? 'Al guardar un reporte.' : 'Al leer una etiqueta y al guardar una inspección.') + ' La app no emite sonidos.',
+  );
+  readonly permisosVista = computed(() =>
+    [
+      { nombre: 'Cámara', icono: 'camera-outline', estado: TEXTO_PERMISO[this.permisos.camara()] },
+      { nombre: 'Ubicación', icono: 'location-outline', estado: TEXTO_PERMISO[this.permisos.ubicacion()] },
+    ].map((p) => ({ ...p, tono: TONO_PERMISO[p.estado.clase] ?? ('neutro' as const) })),
+  );
 
   async cambiarEnvioAutomatico(activo: boolean): Promise<void> {
     await this.ajustes.poner('envioAutomatico', activo);
     if (activo) await this.sincronizador.sincronizar();
+  }
+
+  ir(ruta: string): void {
+    void this.router.navigateByUrl(ruta);
   }
 
   async salir(): Promise<void> {
@@ -114,8 +124,9 @@ export class AjustesPage {
 
   constructor() {
     addIcons({
-      alertCircle, cameraOutline, checkmarkCircle, chevronForward, helpCircleOutline, locationOutline, logOutOutline,
-      moonOutline, openOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, trashOutline, wifiOutline,
+      alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
+      locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline,
+      speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
     });
   }
 

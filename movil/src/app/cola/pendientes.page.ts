@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
-  AlertController, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
+  AlertController, IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline } from 'ionicons/icons';
@@ -11,12 +11,13 @@ import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
+import { UiSkeleton, UiVacio } from '../ui';
 import { Visitas } from '../core/visitas';
 
 @Component({
   selector: 'app-pendientes',
   imports: [
-    DatePipe, EtiquetaSimulado, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
+    DatePipe, EtiquetaSimulado, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar, UiSkeleton, UiVacio,
   ],
   styles: `
     ul { display: grid; gap: var(--espacio-4); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
@@ -27,23 +28,20 @@ import { Visitas } from '../core/visitas';
     .acciones ion-button { margin: 0; }
     .descartar { --color: var(--sev-critica-texto); }
     h3 { margin: var(--espacio-5) 0 0; font-size: var(--letra-subtitulo); font-weight: 700; }
-    .vacio { padding: var(--espacio-5) var(--espacio-2); text-align: center; }
-    .vacio ion-icon { font-size: var(--icono-l); color: var(--acento-texto); }
-    ion-skeleton-text { height: 16px; border-radius: var(--radio-s); }
   `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
-        <ion-title>Enviar</ion-title>
+        <ion-title>Cola</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content>
       <div class="vt-pagina">
         <ion-button expand="block" fill="outline" routerLink="/historial">Historial y mis números</ion-button>
         @if (!cargado()) {
-          <div class="vt-tarjeta" aria-label="Cargando">
-            <ion-skeleton-text [animated]="true" style="width: 40%" />
-            <ion-skeleton-text [animated]="true" style="width: 70%" />
+          <div class="vt-tarjeta" role="status" aria-label="Cargando">
+            <ui-skeleton ancho="40%" />
+            <ui-skeleton ancho="70%" />
           </div>
         } @else {
           @if (lista().length) {
@@ -91,11 +89,7 @@ import { Visitas } from '../core/visitas';
           }
 
           @if (vacio()) {
-            <div class="vacio">
-              <ion-icon name="checkmark-done-circle-outline" aria-hidden="true" />
-              <h2>Nada por enviar.</h2>
-              <p class="vt-suave">Lo que empieces o no pueda salir se quedará aquí.</p>
-            </div>
+            <ui-vacio ilustracion="cola" titulo="Nada por enviar" texto="Lo que empieces o no pueda salir se quedará aquí." />
           }
 
           @if (enviadas().length) {

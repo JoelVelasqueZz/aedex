@@ -79,9 +79,9 @@ describe('pantallas del ciudadano', () => {
     await f.componentInstance.ionViewWillEnter();
     await f.whenStable();
 
-    const vacio = raiz.querySelector('.vacio')!;
-    expect(vacio.querySelector('ion-icon')).toBeTruthy();
-    const boton = vacio.querySelector<HTMLElement>('ion-button')!;
+    const vacio = raiz.querySelector('.ui-vacio')!;
+    expect(vacio.querySelector('svg')).toBeTruthy();
+    const boton = vacio.querySelector<HTMLElement>('button')!;
     expect(boton.textContent?.trim()).toBe('Hacer mi primer reporte');
     boton.click();
     expect(navegar).toHaveBeenCalledWith('/ciudadano/reportar');

@@ -1,7 +1,8 @@
+
 export const environment = {
   production: true,
-  // Con `adb reverse` (ver README.md) localhost en el teléfono es la PC
-  nativo: { auth: 'http://localhost:8081', tag: 'http://localhost:8082', inspeccion: 'http://localhost:8083', datos: 'http://localhost:8086' },
-  // Gateway, solo para leer GET /api/config (core/simulado.ts)
-  configNativo: 'http://localhost:8080',
+  // Única URL a la que llama la app instalada (Android): el API gateway. En el navegador las rutas
+  // son relativas y las resuelve el proxy. Con `adb reverse tcp:8080 tcp:8080` (ver README.md)
+  // localhost en el teléfono es la PC. Para otro destino, cambiar aquí antes de compilar.
+  gateway: 'http://localhost:8080',
 };

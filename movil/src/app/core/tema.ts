@@ -12,19 +12,32 @@ export interface Sistema {
 export interface Visual {
   oscuro: boolean;
   grande: boolean;
+  muyGrande: boolean;
+  contraste: boolean;
   sinMovimiento: boolean;
 }
 
 /** Lo que se ve, según los ajustes y el sistema. El script de index.html repite esta regla. */
-export function visual(a: Pick<ValoresAjustes, 'apariencia' | 'texto' | 'reducirMovimiento'>, s: Sistema): Visual {
+export function visual(
+  a: Pick<ValoresAjustes, 'apariencia' | 'texto' | 'reducirMovimiento'> & { contraste?: boolean },
+  s: Sistema,
+): Visual {
   return {
     oscuro: a.apariencia === 'oscuro' || (a.apariencia === 'sistema' && s.oscuro),
     grande: a.texto === 'grande',
+    muyGrande: a.texto === 'muy-grande',
+    contraste: a.contraste ?? false,
     sinMovimiento: a.reducirMovimiento ?? s.quieto,
   };
 }
 
-export const CLASES = { oscuro: 'ion-palette-dark', grande: 'vt-texto-grande', sinMovimiento: 'vt-sin-movimiento' } as const;
+export const CLASES = {
+  oscuro: 'ion-palette-dark',
+  grande: 'vt-texto-grande',
+  muyGrande: 'vt-texto-muy-grande',
+  contraste: 'vt-contraste',
+  sinMovimiento: 'vt-sin-movimiento',
+} as const;
 
 /** Configuración global de Ionic (window.Ionic.config); permite cambiarla sin reiniciar. */
 interface ConfigIonic {
@@ -46,6 +59,7 @@ export class Tema {
       {
         apariencia: this.ajustes.apariencia(),
         texto: this.ajustes.texto(),
+        contraste: this.ajustes.contraste(),
         reducirMovimiento: this.ajustes.reducirMovimiento(),
       },
       this.sistema(),

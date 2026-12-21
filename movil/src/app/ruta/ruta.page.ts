@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, effect, inject, signal, untracked, vie
 import { Router, RouterLink } from '@angular/router';
 import {
   IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
-  IonSelect, IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
+  IonSelect, IonSelectOption, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -16,12 +16,13 @@ import { Sincronizador } from '../cola/sincronizador';
 import { distanciaMetros, Posicion } from '../core/geo';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
-import { mensajeError } from '../core/mensajes';
+import { codigoError, mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { NombresZona, Zonas, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
+import { UiBoton, UiSkeleton, UiVacio } from '../ui';
 import { CoberturaSemana } from './cobertura-semana';
 import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
 
@@ -47,7 +48,7 @@ const FILTROS: { valor: EstadoTrampa | ''; texto: string }[] = [
     RotuloDemo,
     CoberturaSemana,
     IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
-    IonSelect, IonSelectOption, IonSkeletonText, IonTitle, IonToolbar,
+    IonSelect, IonSelectOption, IonTitle, IonToolbar, UiBoton, UiSkeleton, UiVacio,
   ],
   templateUrl: 'ruta.page.html',
   styleUrl: 'ruta.page.scss',
@@ -147,7 +148,7 @@ export class RutaPage {
       this.sinConexion.set(sinConexion);
       if (!lista.some((t) => t.zona_id === this.zona())) this.zona.set('');
     } catch (e) {
-      this.error.set(mensajeError(e));
+      this.error.set(`${mensajeError(e)} (${codigoError(e)})`);
     } finally {
       this.cargando.set(false);
     }

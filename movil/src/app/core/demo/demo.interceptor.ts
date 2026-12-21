@@ -11,7 +11,7 @@ const ESPERA_MS = 600;
 /** Modo demostración: va antes del interceptor de sesión y contesta sin salir del teléfono. */
 export const demoInterceptor: HttpInterceptorFn = (req, next) => {
   // La sesión queda fuera: simular sin señal no puede impedir volver a entrar
-  if (!esApiPropia(req.url) || req.url.startsWith(`${urlApi('auth')}/api/auth/`)) return next(req);
+  if (!esApiPropia(req.url) || req.url.startsWith(`${urlApi()}/api/auth/`)) return next(req);
 
   const demo = inject(Demo);
   // La ruta simulada vive en el teléfono: está disponible con o sin señal

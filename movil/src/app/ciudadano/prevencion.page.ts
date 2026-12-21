@@ -74,7 +74,7 @@ export class PrevencionPage {
   /** Ionic la llama cada vez que se abre la pestaña. Sin red, la pantalla queda solo con los consejos. */
   async ionViewWillEnter(): Promise<void> {
     try {
-      const url = `${urlApi('datos')}/api/datos/situacion/ciudadano`;
+      const url = `${urlApi()}/api/datos/situacion/ciudadano`;
       this.situacion.set(await firstValueFrom(this.http.get<Situacion>(url).pipe(timeout(8000))));
     } catch {
       // Es un dato de contexto: no se muestra error ni se borra lo último visto

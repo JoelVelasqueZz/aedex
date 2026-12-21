@@ -53,19 +53,13 @@ En un navegador de escritorio la app se muestra dentro de un marco de teléfono 
 
 El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
 
-### Usar el API gateway (opcional)
+### API gateway (único destino)
 
-Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../servicios/ms0-gateway/README.md):
-
-```powershell
-$env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
-```
-
-Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
+Todo `/api` va al [gateway](../servicios/ms0-gateway/README.md) (puerto 8080); la app ya no llama a los servicios por separado. En el navegador `proxy.conf.js` reenvía a `http://localhost:8080`; para otro destino: `$env:API_GATEWAY = "http://otro:8080"; npx ionic serve`. En Android las URL son absolutas (`environment.gateway`).
 
 ### Etiqueta «SIMULADO»
 
-La app lee `GET /api/config` del gateway al arrancar (puerto 8080; es su **única** llamada al gateway en el modo por defecto) y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
+La app lee `GET /api/config` del gateway al arrancar y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
 
 ## Mapa, historial y búsqueda
 
@@ -82,7 +76,8 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 | Ajuste | Qué hace |
 |---|---|
 | Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
-| Tamaño de texto | Normal o Grande; sube la letra base; la escala de `theme/tokens.css` va en rem |
+| Tamaño de texto | Normal, Grande o Muy grande; multiplica `--escala-letra` en `theme/tokens.css` (va en rem) |
+| Alto contraste | Texto y bordes en negro o blanco puro (clase `vt-contraste`) |
 | Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
 | Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
 | Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
@@ -145,7 +140,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 ### Instalarlo y conectarlo con el backend
 
-Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona), `localhost:8086` (situación del dengue en Prevención), `localhost:8080` (solo la configuración de la etiqueta «SIMULADO») y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+El gateway solo escucha en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8080` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red. **Con el gateway basta un solo `adb reverse`.**
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -158,26 +153,10 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 ```
 
 ```powershell
-& $adb reverse tcp:8081 tcp:8081
-```
-
-```powershell
-& $adb reverse tcp:8082 tcp:8082
-```
-
-```powershell
-& $adb reverse tcp:8083 tcp:8083
-```
-
-```powershell
-& $adb reverse tcp:8086 tcp:8086
-```
-
-```powershell
 & $adb reverse tcp:8080 tcp:8080
 ```
 
-`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Enviar → Sincronizar ahora».
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir el `adb reverse` y pulsar «Enviar → Sincronizar ahora».
 
 Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
 
@@ -204,7 +183,7 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
 - Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
 - Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
-- El token de sesión y la cola se guardan sin cifrar en el almacenamiento de la app.
+- El token de sesión va en el Keystore de Android (`capacitor-secure-storage-plugin`; sin probar en un teléfono todavía; en el navegador queda en `localStorage`, solo para desarrollo). La cola se guarda sin cifrar en el almacenamiento privado de la app; `allowBackup` está en `false`.
 - La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
 - En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
 - La sincronización solo ocurre con la app abierta.

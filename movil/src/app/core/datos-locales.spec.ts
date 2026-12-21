@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Preferences } from '@capacitor/preferences';
 import { IDBFactory } from 'fake-indexeddb';
 import { ColaInspecciones } from '../cola/cola';
+import { almacenSeguro } from './almacen-seguro';
 import { DatosLocales } from './datos-locales';
 
 describe('DatosLocales', () => {
@@ -12,9 +13,11 @@ describe('DatosLocales', () => {
   });
 
   it('borra la caché y las visitas, y deja la cola, la sesión y los ajustes', async () => {
-    for (const key of ['ruta', 'ruta-demo', 'zonas', 'visitas:7', 'token', 'ajustes', 'demo']) {
+    for (const key of ['ruta', 'ruta-demo', 'zonas', 'visitas:7', 'ajustes', 'demo']) {
       await Preferences.set({ key, value: '1' });
     }
+    // El token ya no está en Preferences: vive en el almacén seguro
+    await almacenSeguro.guardar('token', 'jwt-de-prueba');
     const cola = TestBed.inject(ColaInspecciones);
     await cola.agregar({
       id: 'a', usuario: '7', nombre: 'OV-01', creado: 1,
@@ -30,7 +33,8 @@ describe('DatosLocales', () => {
 
     await datos.borrarCacheYEnviados();
 
-    expect((await Preferences.keys()).keys.sort()).toEqual(['ajustes', 'demo', 'token']);
+    expect((await Preferences.keys()).keys.sort()).toEqual(['ajustes', 'demo']);
+    expect(await almacenSeguro.leer('token')).toBe('jwt-de-prueba');
     expect(await datos.resumen()).toEqual({ sinEnviar: 1 });
     // Lo enviado se borra; el borrador es trabajo sin terminar y se queda
     expect(await cola.enviadas('7')).toEqual([]);

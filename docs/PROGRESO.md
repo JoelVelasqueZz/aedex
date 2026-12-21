@@ -317,3 +317,10 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 - Pruebas con un teléfono real: el APK no se ha compilado.
 - **Antes de enero:** actualizar los datos reales y reentrenar; el pronóstico termina en la semana 52 de 2026.
 - Las dos mejoras del cierre por inactividad del [BACKLOG](BACKLOG.md).
+
+## App móvil, Fase A, H5a: revisión de reportes (ms3 y ms0)
+
+- `reportes_ciudadanos` gana campos **opcionales** (`revision`, `canton`, `publicar_foto`); los reportes anteriores siguen siendo válidos sin migrar y cuentan como RECIBIDO. Hay respaldo previo en `docker-data/respaldos/` (fuera de git).
+- Rutas nuevas `/api/inspecciones/revision` (bandeja, resumen, foto, cambio de estado con estado esperado y 409) solo para SUPERVISOR y ADMIN; el gateway las enruta con un prefijo aparte, sin tocar la regla de `/reportes`.
+- Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md).
+- Para que rija en el stack: `docker compose up -d --build inspection-service api-gateway` (el validador se aplica al arrancar inspection-service).

@@ -6,6 +6,7 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, I
 import { addIcons } from 'ionicons';
 import { chevronDown, qrCodeOutline, radioOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
+import { PermisoDenegado, camaraNegada } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from './canales';
@@ -14,7 +15,7 @@ import { vibrarLectura } from '../inspeccion/tacto';
 
 @Component({
   selector: 'app-escanear',
-  imports: [Aviso, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
+  imports: [Aviso, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
   templateUrl: 'escanear.page.html',
   styleUrl: 'escanear.page.scss',
 })
@@ -32,6 +33,8 @@ export class EscanearPage {
   readonly leyendo = signal(false);
   readonly manual = signal(false);
   readonly error = signal('');
+  /** La cámara está bloqueada: en vez de un aviso, la tarjeta que lleva a los ajustes. */
+  readonly camaraBloqueada = signal(false);
   /** Solo los fallos de lectura se pueden reintentar con el mismo canal. */
   readonly reintentable = signal(false);
   url = '';
@@ -42,6 +45,7 @@ export class EscanearPage {
 
   async ionViewWillEnter(): Promise<void> {
     this.error.set('');
+    this.camaraBloqueada.set(false);
     this.url = '';
     this.manual.set(false);
     this.canales.set(await canalesDisponibles(this.registrados));
@@ -64,7 +68,8 @@ export class EscanearPage {
       }
     } catch (e) {
       this.reintentable.set(true);
-      this.error.set(mensajeError(e));
+      if (camaraNegada(e)) this.camaraBloqueada.set(true);
+      else this.error.set(mensajeError(e));
     } finally {
       this.leyendo.set(false);
     }

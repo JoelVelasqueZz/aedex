@@ -87,9 +87,9 @@
         @for (n of [1, 2, 3]; track n) {
           <div class="trampa">
             <span class="datos">
-              <ion-skeleton-text [animated]="true" style="width: 40%; height: 16px" />
-              <ion-skeleton-text [animated]="true" style="width: 70%; height: 16px" />
-              <ion-skeleton-text [animated]="true" style="width: 32%; height: 32px; border-radius: 16px" />
+              <ui-skeleton ancho="40%" />
+              <ui-skeleton ancho="70%" />
+              <ui-skeleton ancho="32%" alto="32px" />
             </span>
           </div>
         }
@@ -115,16 +115,18 @@
             </button>
           </li>
         } @empty {
-          <li class="vacio">
+          <li>
             @if (lista().length) {
-              <p>Ninguna trampa con este filtro.</p>
-              <ion-button fill="outline" (click)="quitarFiltros()">Ver todas</ion-button>
+              <ui-vacio ilustracion="sin-resultados" titulo="Ninguna trampa con este filtro" texto="Prueba con otro estado o quita los filtros.">
+                <button uiBoton variante="secundario" (click)="quitarFiltros()">Ver todas</button>
+              </ui-vacio>
             } @else if (!error()) {
               @if (sinConexion()) {
-                <p>No hay ninguna ruta guardada en este teléfono. Conéctate y vuelve a intentar.</p>
-                <ion-button fill="outline" (click)="cargar()">Reintentar</ion-button>
+                <ui-vacio ilustracion="sin-red" titulo="No hay ruta guardada" texto="No hay ninguna ruta guardada en este teléfono. Conéctate y vuelve a intentar.">
+                  <button uiBoton variante="secundario" (click)="cargar()">Reintentar</button>
+                </ui-vacio>
               } @else {
-                <p>Todavía no hay trampas en tu ruta. Desliza hacia abajo para actualizar.</p>
+                <ui-vacio ilustracion="reportes" titulo="Todavía no hay trampas en tu ruta" texto="Desliza hacia abajo para actualizar." />
               }
             }
           </li>

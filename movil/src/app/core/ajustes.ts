@@ -3,13 +3,15 @@ import { Preferences } from '@capacitor/preferences';
 import { activarTacto } from '../inspeccion/tacto';
 
 export type Apariencia = 'sistema' | 'claro' | 'oscuro';
-export type TamanoTexto = 'normal' | 'grande';
+export type TamanoTexto = 'normal' | 'grande' | 'muy-grande';
 /** Con qué conexión se envían las inspecciones. */
 export type RedEnvio = 'todas' | 'wifi';
 
 export interface ValoresAjustes {
   apariencia: Apariencia;
   texto: TamanoTexto;
+  /** Alto contraste: texto y bordes al máximo. */
+  contraste: boolean;
   /** null: lo que diga el sistema (prefers-reduced-motion). */
   reducirMovimiento: boolean | null;
   vibracion: boolean;
@@ -21,6 +23,7 @@ export interface ValoresAjustes {
 export const PREDETERMINADOS: ValoresAjustes = {
   apariencia: 'sistema',
   texto: 'normal',
+  contraste: false,
   reducirMovimiento: null,
   vibracion: true,
   envio: 'todas',
@@ -43,7 +46,8 @@ export function normalizar(guardado: unknown): ValoresAjustes {
   const p = PREDETERMINADOS;
   return {
     apariencia: uno(g['apariencia'], ['sistema', 'claro', 'oscuro'] as const, p.apariencia),
-    texto: uno(g['texto'], ['normal', 'grande'] as const, p.texto),
+    texto: uno(g['texto'], ['normal', 'grande', 'muy-grande'] as const, p.texto),
+    contraste: uno(g['contraste'], [true, false], p.contraste),
     reducirMovimiento: uno(g['reducirMovimiento'], [true, false, null], p.reducirMovimiento),
     vibracion: uno(g['vibracion'], [true, false], p.vibracion),
     envio: uno(g['envio'], ['todas', 'wifi'] as const, p.envio),
@@ -67,6 +71,7 @@ export class Ajustes {
 
   readonly apariencia = computed(() => this.valores().apariencia);
   readonly texto = computed(() => this.valores().texto);
+  readonly contraste = computed(() => this.valores().contraste);
   readonly reducirMovimiento = computed(() => this.valores().reducirMovimiento);
   readonly vibracion = computed(() => this.valores().vibracion);
   readonly envio = computed(() => this.valores().envio);

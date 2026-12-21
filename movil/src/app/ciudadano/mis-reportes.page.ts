@@ -11,11 +11,12 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { ApiReportes } from './api-reportes';
+import { UiBoton, UiVacio } from '../ui';
 import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
 
 @Component({
   selector: 'app-mis-reportes',
-  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar],
+  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBoton, UiVacio],
   styles: `
     h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
     .vt-tarjeta { margin-bottom: var(--espacio-2); }
@@ -23,9 +24,6 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
     .acciones { display: flex; gap: var(--espacio-2); margin-top: var(--espacio-4); }
     .acciones ion-button { flex: 1; }
     .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
-    .vacio { padding: var(--espacio-7) var(--espacio-2); text-align: center; }
-    .vacio > ion-icon { font-size: var(--icono-l); color: var(--acento-texto); }
-    .vacio p { margin: var(--espacio-2) 0 var(--espacio-4); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -97,11 +95,9 @@ import { OBJETO_REPORTE, Reporte, nombreTipo } from './reporte';
         }
 
         @if (vacio()) {
-          <div class="vacio">
-            <ion-icon name="camera-outline" aria-hidden="true" />
-            <p class="vt-suave">Todavía no has hecho ningún reporte.</p>
-            <ion-button expand="block" (click)="continuar()">Hacer mi primer reporte</ion-button>
-          </div>
+          <ui-vacio ilustracion="reportes" titulo="Aún no hay reportes" texto="Todavía no has hecho ningún reporte.">
+            <button uiBoton principal (click)="continuar()">Hacer mi primer reporte</button>
+          </ui-vacio>
         }
       </div>
     </ion-content>

@@ -1,15 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { urlApi } from './api';
 
 const CLAVE = 'mostrar-etiqueta-simulado';
 
-/** La única llamada de la app que va al gateway; el resto sigue en core/api.ts. */
+/** Configuración de presentación: ruta pública del gateway, sin sesión. */
 export function urlConfig(): string {
-  return `${Capacitor.isNativePlatform() ? environment.configNativo : ''}/api/config`;
+  return `${urlApi()}/api/config`;
 }
 
 /**

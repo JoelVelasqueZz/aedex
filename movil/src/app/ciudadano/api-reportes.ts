@@ -8,7 +8,7 @@ import { Reporte } from './reporte';
 @Injectable({ providedIn: 'root' })
 export class ApiReportes {
   private readonly http = inject(HttpClient);
-  private readonly base = `${urlApi('inspeccion')}/api/inspecciones/reportes`;
+  private readonly base = `${urlApi()}/api/inspecciones/reportes`;
 
   mios(): Promise<Reporte[]> {
     return firstValueFrom(this.http.get<Reporte[]>(`${this.base}/mios`).pipe(timeout(15_000)));

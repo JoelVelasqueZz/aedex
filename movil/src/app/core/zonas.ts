@@ -21,7 +21,7 @@ export class Zonas {
     const clave = this.demo.datos() ? 'zonas-demo' : 'zonas';
     try {
       const zonas = await firstValueFrom(
-        this.http.get<{ id: string; nombre: string }[]>(`${urlApi('tag')}/api/zonas`).pipe(timeout(8000)),
+        this.http.get<{ id: string; nombre: string }[]>(`${urlApi()}/api/zonas`).pipe(timeout(8000)),
       );
       const nombres = Object.fromEntries(zonas.map((z) => [z.id, z.nombre]));
       await Preferences.set({ key: clave, value: JSON.stringify(nombres) });
