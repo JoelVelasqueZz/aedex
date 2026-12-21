@@ -1,3 +1,13 @@
+/** Lo que la app móvil consulta al arrancar (GET /api/config/movil). Todo opcional: lo que falte no bloquea nada. */
+export interface ConfigMovil {
+  versionMinima: string;
+  versionRecomendada: string;
+  mantenimiento: { activo: boolean; mensaje: string; hasta: string };
+  /** Solo 'FUERTE' enciende la tarjeta de El Niño en la app. */
+  elNino: 'NO' | 'FUERTE';
+  contacto: string;
+}
+
 export interface Config {
   port: number;
   jwtSecret: string;
@@ -11,12 +21,33 @@ export interface Config {
   timeoutMs: number;
   /** Solo presentación: false oculta la etiqueta «SIMULADO» en panel y app. */
   mostrarEtiquetaSimulado: boolean;
+  movil: ConfigMovil;
   servicios: { auth: string; tag: string; inspection: string; notification: string; datos: string; ml: string; epi: string };
 }
 
 const ORIGENES =
   'http://127.0.0.1:4200,http://localhost:4200,http://localhost:8100,http://localhost:8088,' +
   'http://127.0.0.1:8088,https://localhost,capacitor://localhost';
+
+const VERSION = /^\d+(\.\d+){0,2}$/;
+
+/** Valores seguros: sin versión mínima, sin mantenimiento, sin aviso de El Niño. */
+export function configMovil(env: NodeJS.ProcessEnv): ConfigMovil {
+  const version = (k: string) => (VERSION.test(env[k]?.trim() ?? '') ? env[k]!.trim() : '0.0.0');
+  const texto = (k: string, max: number) => (env[k] ?? '').trim().slice(0, max);
+  const hasta = new Date(texto('MANTENIMIENTO_HASTA', 40));
+  return {
+    versionMinima: version('APP_VERSION_MINIMA'),
+    versionRecomendada: version('APP_VERSION_RECOMENDADA'),
+    mantenimiento: {
+      activo: env.MANTENIMIENTO_ACTIVO?.trim().toLowerCase() === 'true',
+      mensaje: texto('MANTENIMIENTO_MENSAJE', 280),
+      hasta: Number.isNaN(hasta.getTime()) ? '' : hasta.toISOString(),
+    },
+    elNino: env.EL_NINO_ESTADO?.trim().toUpperCase() === 'FUERTE' ? 'FUERTE' : 'NO',
+    contacto: texto('CONTACTO_APP', 120),
+  };
+}
 
 export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const numero = (k: string, porDefecto: number): number => {
@@ -44,6 +75,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     timeoutMs: numero('GATEWAY_TIMEOUT_MS', 15_000),
     // Solo «false» la apaga: un valor mal escrito la deja puesta
     mostrarEtiquetaSimulado: env.MOSTRAR_ETIQUETA_SIMULADO?.trim().toLowerCase() !== 'false',
+    movil: configMovil(env),
     servicios: {
       auth: url('AUTH_SERVICE_URL', 'http://localhost:8081'),
       tag: url('TAG_SERVICE_URL', 'http://localhost:8082'),

@@ -23,6 +23,8 @@ export const RUTAS: Ruta[] = [
   // Los conteos agregados van antes que sus prefijos generales, que no filtran por rol
   { prefijo: '/api/inspecciones/participacion', servicio: 'inspection', roles: ANALISIS, escritura: ['ADMIN'] },
   { prefijo: '/api/inspecciones/reportes', servicio: 'inspection', roles: ['CIUDADANO'] },
+  // Revisión de reportes: otro prefijo para no ampliar los roles de /reportes (solo CIUDADANO)
+  { prefijo: '/api/inspecciones/revision', servicio: 'inspection', roles: ANALISIS, escritura: ANALISIS },
   { prefijo: '/api/inspecciones', servicio: 'inspection' },
   { prefijo: '/api/trampas/cobertura', servicio: 'inspection', roles: CAMPO, escritura: ['ADMIN'] },
   { prefijo: '/api/trampas', servicio: 'inspection' },

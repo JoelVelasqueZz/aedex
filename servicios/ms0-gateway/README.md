@@ -1,6 +1,6 @@
 # api-gateway
 
-Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol; en `/api/datos`, `/api/ml`, `/api/epi`, `/api/trampas/cobertura`, `/api/inspecciones/participacion` y `/api/inspecciones/reportes` el gateway ya rechaza con 403 los roles que no corresponden.
+Puerta de entrada de la plataforma (NestJS), en `http://127.0.0.1:8080`. No tiene base de datos ni lógica de negocio: enruta, limita y filtra. Cada servicio sigue validando el JWT y el rol; en `/api/datos`, `/api/ml`, `/api/epi`, `/api/trampas/cobertura`, `/api/inspecciones/participacion`, `/api/inspecciones/reportes` y `/api/inspecciones/revision` el gateway ya rechaza con 403 los roles que no corresponden.
 
 ## Rutas
 
@@ -18,11 +18,13 @@ La ruta no se reescribe.
 | `/api/epi` | epi-service (SUPERVISOR o ADMIN) |
 | `/api/inspecciones/participacion` | inspection-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/inspecciones/reportes` | inspection-service (CIUDADANO) |
+| `/api/inspecciones/revision` | inspection-service (SUPERVISOR o ADMIN, también para leer; prefijo aparte para no ampliar los roles de `/reportes`) |
 | `/api/trampas/cobertura` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/health` | el propio gateway (sin token) |
 | `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
+| `GET /api/config/movil` | el propio gateway (sin token): configuración de la app móvil, `{versionMinima, versionRecomendada, mantenimiento:{activo,mensaje,hasta}, elNino, contacto}` |
 
-`/api/config` es de presentación, lleva `Cache-Control: no-cache` y cuenta para el límite general. No debe crecer con nada más sensible. Ver [DISENO.md](../../docs/DISENO.md#etiqueta-simulado).
+`/api/config` es de presentación, lleva `Cache-Control: no-cache` y cuenta para el límite general. No debe crecer con nada más sensible. Ver [DISENO.md](../../docs/DISENO.md#etiqueta-simulado). `/api/config/movil` es aparte para no tocar ese contrato: sale de variables de entorno, lleva los mismos `Cache-Control: no-cache` y límite, y sin variables devuelve valores que no bloquean la app.
 
 ## Qué hace con cada petición
 
@@ -63,6 +65,10 @@ docker compose start redis
 | `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
 | `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
 | `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
+| `APP_VERSION_MINIMA`, `APP_VERSION_RECOMENDADA` | `0.0.0` (formato `1.2.3`; una app instalada menor a la mínima pide actualizar) |
+| `MANTENIMIENTO_ACTIVO`, `MANTENIMIENTO_MENSAJE`, `MANTENIMIENTO_HASTA` | `false`, vacío, vacío (solo «true» enciende la pantalla de mantenimiento; la fecha va en ISO 8601) |
+| `EL_NINO_ESTADO` | `NO` (solo `FUERTE` enciende la tarjeta informativa de El Niño) |
+| `CONTACTO_APP` | vacío (la pantalla Ayuda dice «equipo AEDEX» sin correo) |
 | `MOSTRAR_ETIQUETA_SIMULADO` | `true` (solo `false` oculta la etiqueta «SIMULADO»; en el sitio público, siempre `true`) |
 
 ## Limitaciones

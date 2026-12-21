@@ -33,6 +33,21 @@ class ConfigPublicaController {
   }
 }
 
+/**
+ * Configuración de la app móvil (versión mínima, mantenimiento, El Niño, contacto). Pública y
+ * sin token: la app la lee antes de entrar. No lleva nada por persona.
+ */
+@Controller('api/config/movil')
+class ConfigMovilController {
+  private readonly movil = cargarConfig().movil;
+
+  @Get()
+  @Header('Cache-Control', 'no-cache')
+  leer() {
+    return this.movil;
+  }
+}
+
 class CierreRedis implements OnApplicationShutdown {
   constructor(private readonly redis: Redis) {}
 
@@ -41,7 +56,7 @@ class CierreRedis implements OnApplicationShutdown {
   }
 }
 
-@Module({ controllers: [HealthController, ConfigPublicaController] })
+@Module({ controllers: [HealthController, ConfigPublicaController, ConfigMovilController] })
 class AppModule {}
 
 export async function crearApp(): Promise<INestApplication> {

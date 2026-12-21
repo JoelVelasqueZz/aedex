@@ -1,5 +1,5 @@
 import { CreateIndexesOptions, Db, Document, IndexSpecification } from 'mongodb';
-import { CANALES, ESTADOS, ESTADOS_AGUA, TIPOS, TIPOS_CRIADERO } from '../dominio';
+import { CANALES, CANTONES, ESTADOS, ESTADOS_AGUA, ESTADOS_REVISION, MAXIMO_HISTORIAL, MOTIVOS, TIPOS, TIPOS_CRIADERO } from '../dominio';
 
 const texto = { bsonType: 'string' };
 const fecha = { bsonType: 'date' };
@@ -10,6 +10,19 @@ const punto = {
   properties: {
     type: { enum: ['Point'] },
     coordinates: { bsonType: 'array', minItems: 2, maxItems: 2, items: { bsonType: 'number' } },
+  },
+};
+
+/** Un cambio de revisión. Todo lo de revision es opcional en el reporte: los anteriores siguen siendo válidos. */
+const cambioRevision = {
+  bsonType: 'object',
+  required: ['estado', 'revisor_id', 'en'],
+  additionalProperties: false,
+  properties: {
+    estado: { enum: [...ESTADOS_REVISION] },
+    motivo: { enum: MOTIVOS },
+    revisor_id: { bsonType: ['string', 'null'] },
+    en: fecha,
   },
 };
 
@@ -72,6 +85,21 @@ const VALIDADORES: Record<string, Document> = {
       tipo_criadero: { enum: [...TIPOS_CRIADERO] },
       ubicacion: punto,
       foto: { bsonType: 'objectId' },
+      // Opcionales, añadidos para la revisión por supervisión (ver dominio.ts)
+      canton: { enum: [...CANTONES] },
+      publicar_foto: booleano,
+      revision: {
+        bsonType: 'object',
+        required: ['estado', 'revisor_id', 'actualizado_en', 'historial'],
+        additionalProperties: false,
+        properties: {
+          estado: { enum: [...ESTADOS_REVISION] },
+          motivo: { enum: MOTIVOS },
+          revisor_id: { bsonType: ['string', 'null'] },
+          actualizado_en: fecha,
+          historial: { bsonType: 'array', maxItems: MAXIMO_HISTORIAL, items: cambioRevision },
+        },
+      },
       simulado: booleano,
       creado_en: fecha,
       lote: texto,
@@ -93,7 +121,13 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
     [{ zona_id: 1, timestamp: -1 }],
     [{ timestamp: -1 }, { partialFilterExpression: { sincronizado: false } }],
   ],
-  reportes_ciudadanos: [[{ ubicacion: '2dsphere' }], [{ usuario_id: 1, creado_en: -1 }], [{ creado_en: 1, usuario_id: 1 }]],
+  reportes_ciudadanos: [
+    [{ ubicacion: '2dsphere' }],
+    [{ usuario_id: 1, creado_en: -1 }],
+    [{ creado_en: 1, usuario_id: 1 }],
+    // La bandeja de revisión filtra por estado y lista lo más reciente primero
+    [{ 'revision.estado': 1, creado_en: -1 }],
+  ],
   auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
 };
 
