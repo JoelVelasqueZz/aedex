@@ -66,6 +66,7 @@ La app lee `GET /api/config` del gateway al arrancar y guarda el valor. Si nunca
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
 - **Historial** (desde «Enviar»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
 - **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
+- **Cómo llegar:** botón grande (`componentes/como-llegar.ts`, lógica en `core/como-llegar.ts`) en la ficha de inspección de una ovitrampa, con sus coordenadas en texto debajo, y en el detalle de un reporte para supervisión, con el punto de unos 100 m. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG` (Google Maps en modo ruta o, si no está, el navegador) y, solo en el teléfono, «Abrir en otra app de mapas» con `geo:LAT,LNG`, que deja elegir la app. No usa claves, servicios de pago ni plugins: Capacitor entrega el enlace a Android. Si el reporte tiene ubicación aproximada, avisa antes («Esta ubicación es aproximada, confírmala antes de ir») y deja continuar; sin conexión lo dice y deja abrir igual.
 
 **Cobertura de la semana:** bajo el avance del día, «Hoy» dice cuántas ovitrampas se han visitado esta semana (`GET /api/trampas/cobertura`, contado en el servidor, no en el teléfono). No aparece en el modo demostración.
 
@@ -172,12 +173,12 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 | `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
 | `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
-| `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
+| `src/app/componentes` | Avisos, aviso de conexión único (franja de sincronización), confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
 | `src/app/historial` | Historial propio y «Mis números» |
 | `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
 | `src/app/ciudadano` | Reportar, Mis reportes, Prevención y la barra del ciudadano |
-| `src/app/paginas` | Armazón de las pestañas (Hoy, Mapa, Enviar, Ajustes) y franja de envío |
+| `src/app/paginas` | Armazón de las pestañas, que cambian con el rol (`core/pestanas.ts`): ciudadanía, Inicio, Reportar, Mis reportes y Más; técnico, Hoy, Escanear, Cola y Más (el mapa y el historial están dentro de Más); supervisión y administración, Revisión, Métricas y Más. Encima de la barra va el aviso de conexión único (`componentes/franja-sync.ts`): sin conexión, enviando, por enviar o con error, que se cierra con la X o deslizándolo |
 | `src/theme` | `tokens.css` (colores, espacios y letra, los del panel con un tema claro más contrastado) y `variables.scss` (variables de Ionic). `diseno.test.mjs` comprueba contraste, toques y que no haya valores sueltos |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
@@ -186,6 +187,7 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 
 - **Ubicación sin GPS:** si en unos 12 s no hay ubicación, el reporte ofrece la última ubicación conocida (guardada en el teléfono, redondeada a ~100 m, se borra al eliminar la cuenta) o el centro del cantón elegido. Queda marcado «Ubicación aproximada» en el teléfono y viaja al servidor como `ubicacion_aproximada: true` (opcional; con GPS no se manda). Supervisión lo ve como chip en la bandeja y en el detalle. Corregir con una ubicación nueva de GPS quita la marca. Elegir el punto en un mapa no está: sin conexión no hay teselas; queda para la Fase B (mapa sin conexión).
 - **Decisión (Fase A): la app va fija en vertical** (`android:screenOrientation="portrait"` en la actividad). En horizontal la barra inferior ocupaba más de media pantalla; el diseño adaptable queda para la Fase B.
+- **«Cómo llegar»:** al abrir el mapa, Google (o la app de mapas que se elija) recibe solo las coordenadas del destino. Sin conexión, la app de mapas solo guía si tiene descargado el mapa de la zona. Si no hay ninguna app que abra el enlace `geo:`, Android no avisa y no pasa nada: por eso el botón principal usa el enlace `https`. Que Google Maps abra en modo ruta solo se comprueba en un teléfono.
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
 - Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
 - Las inspecciones de más de 7 días sin enviar las rechaza el servidor.

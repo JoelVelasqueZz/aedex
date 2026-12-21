@@ -26,6 +26,7 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] Ficha de inspección con teclado numérico grande; guardar con vibración.
 - [ ] **Modo avión + desconectar el USB**: registrar 2 inspecciones, cerrar la app, volver, reconectar y «Sincronizar ahora»: sin duplicados.
 - [ ] Historial y Mapa (en Más).
+- [ ] **Cómo llegar:** en la ficha de una ovitrampa (tocarla en Hoy), tarjeta «Ubicación de la ovitrampa» con el botón grande y las coordenadas debajo. Al tocarlo se abre Google Maps con la ruta hacia ese punto. «Abrir en otra app de mapas» muestra el selector de Android. Con `adb reverse --remove-all` (sin conexión) sale el aviso «Estás sin conexión…» y «Abrir igual» abre el mapa.
 - [ ] Más → Avisos: activar «Ovitrampas sin lectura»; al abrir Hoy se programa el aviso de las 8:00.
 
 ## Supervisión
@@ -34,6 +35,7 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] Abrir un reporte nuevo, ver la foto, pasarlo a «En revisión» y luego a «Atendido» con motivo.
 - [ ] Descartar pide un motivo de la lista. Con dos teléfonos sobre el mismo reporte, el segundo ve «Otra persona ya cambió este reporte» y no lo pisa.
 - [ ] Métricas: sin revisar >48 h, últimos 14 días, cantones, índice de ovitrampas con «Simulado».
+- [ ] **Cómo llegar** en el detalle de un reporte (el botón va antes de los cambios de estado, con las coordenadas de unos 100 m debajo): con un reporte con GPS abre la ruta directo; con uno de «Ubicación aproximada» sale primero «Esta ubicación es aproximada, confírmala antes de ir» con Cancelar y Continuar; sin conexión (`adb reverse --remove-all`) sale el aviso y se puede abrir igual.
 
 ## Probar sin conexión (USB y túnel)
 
