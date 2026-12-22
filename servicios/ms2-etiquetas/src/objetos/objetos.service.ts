@@ -4,11 +4,12 @@ import { DataSource, QueryRunner } from 'typeorm';
 import { enTransaccion, filas } from '../db';
 import { EventosService } from '../eventos/eventos.service';
 import { aTexto } from '../geo';
+import { guardarMovimiento } from '../instalacion/movimientos';
 import { CrearObjetoDto, ActualizarObjetoDto, FiltrosObjetoDto } from './objetos.dto';
+import { PUNTO, zonaDe } from './zona-de';
 
 export const COLUMNAS_OBJETO =
-  'id, tipo, nombre, zona_id, estado, ST_AsGeoJSON(ubicacion)::json AS ubicacion, creado_en, actualizado_en';
-const PUNTO = (n: number) => `ST_SetSRID(ST_GeomFromGeoJSON($${n}), 4326)`;
+  'id, tipo, nombre, zona_id, estado, ST_AsGeoJSON(ubicacion)::json AS ubicacion, instalado_en, lote_qr_id, creado_en, actualizado_en';
 
 @Injectable()
 export class ObjetosService {
@@ -54,15 +55,21 @@ export class ObjetosService {
     return objeto;
   }
 
-  async actualizar(id: string, dto: ActualizarObjetoDto) {
+  async actualizar(id: string, dto: ActualizarObjetoDto, usuarioId: string) {
     const objeto = await enTransaccion(this.ds, async (q) => {
       const [actual] = await filas(
         q,
-        `SELECT estado, zona_id, ST_AsGeoJSON(ubicacion) AS ubicacion FROM objeto_campo WHERE id = $1 FOR UPDATE`,
+        `SELECT tipo, estado, zona_id, ST_AsGeoJSON(ubicacion) AS ubicacion FROM objeto_campo WHERE id = $1 FOR UPDATE`,
         [id],
       );
       if (!actual) throw new NotFoundException('El objeto no existe');
       if (actual.estado === 'RETIRADO') throw new ConflictException('Un objeto retirado no se puede modificar');
+      if (dto.ubicacion && actual.tipo === 'OVITRAMPA') {
+        throw new ConflictException('La ubicación de una ovitrampa solo cambia escaneando su QR en el sitio nuevo');
+      }
+      if (actual.estado === 'SIN_INSTALAR' && (dto.zona_id || (dto.estado && dto.estado !== 'RETIRADO'))) {
+        throw new ConflictException('La ovitrampa se instala escaneando su QR en el sitio');
+      }
 
       const punto = dto.ubicacion ? aTexto(dto.ubicacion) : actual.ubicacion;
       const zona =
@@ -74,6 +81,20 @@ export class ObjetosService {
           WHERE id = $1 RETURNING ${COLUMNAS_OBJETO}`,
         [id, dto.nombre ?? null, dto.estado ?? null, zona, punto],
       );
+      if (dto.estado === 'RETIRADO') {
+        await guardarMovimiento(q, {
+          objeto_id: id,
+          tipo: 'RETIRO',
+          ubicacion_anterior: actual.ubicacion,
+          zona_anterior: actual.zona_id,
+          ubicacion: null,
+          zona_id: null,
+          precision_m: null,
+          usuario_id: usuarioId,
+          capturado_en: new Date().toISOString(),
+          capturado_offline: false,
+        });
+      }
       return o;
     });
     await this.eventos.objetoRegistrado(objeto);
@@ -91,12 +112,8 @@ export class ObjetosService {
       if (!r.dentro) throw new BadRequestException('La ubicación está fuera de la zona indicada');
       return zonaId;
     }
-    const [r] = await filas(
-      q,
-      `SELECT id FROM zona WHERE ST_Covers(geom, ${PUNTO(1)}) ORDER BY ST_Area(geom) LIMIT 1`,
-      [punto],
-    );
-    if (!r) throw new BadRequestException('La ubicación no cae en ninguna zona registrada');
-    return r.id;
+    const zona = await zonaDe(q, punto);
+    if (!zona) throw new BadRequestException('La ubicación no cae en ninguna zona registrada');
+    return zona;
   }
 }

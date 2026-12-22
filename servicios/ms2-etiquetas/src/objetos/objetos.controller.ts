@@ -7,7 +7,9 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Peticion } from '../http';
 import { ESCRITURA, LECTURA, Roles } from '../auth/roles';
 import { CrearObjetoDto, ActualizarObjetoDto, FiltrosObjetoDto } from './objetos.dto';
 import { ObjetosService } from './objetos.service';
@@ -36,7 +38,11 @@ export class ObjetosController {
   /** Para "borrar" un objeto se pasa a estado RETIRADO. */
   @Patch(':id')
   @Roles(...ESCRITURA)
-  actualizar(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ActualizarObjetoDto) {
-    return this.objetos.actualizar(id, dto);
+  actualizar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ActualizarObjetoDto,
+    @Req() req: Peticion,
+  ) {
+    return this.objetos.actualizar(id, dto, req.usuario.sub);
   }
 }

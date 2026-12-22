@@ -10,8 +10,13 @@ import { EtiquetasController } from './etiquetas/etiquetas.controller';
 import { EtiquetasService } from './etiquetas/etiquetas.service';
 import { FirmaService } from './etiquetas/firma.service';
 import { EventosService } from './eventos/eventos.service';
+import { InstalacionController } from './instalacion/instalacion.controller';
+import { InstalacionService } from './instalacion/instalacion.service';
+import { LotesController } from './lotes/lotes.controller';
+import { LotesService } from './lotes/lotes.service';
 import { Inicial1765600000000 } from './migraciones/1765600000000-Inicial';
 import { Lote1765700000000 } from './migraciones/1765700000000-Lote';
+import { Instalacion1766400000000 } from './migraciones/1766400000000-Instalacion';
 import { ObjetosController } from './objetos/objetos.controller';
 import { ObjetosService } from './objetos/objetos.service';
 import { ZonasController } from './zonas/zonas.controller';
@@ -41,7 +46,7 @@ export class HealthController {
           database: db.nombre,
           username: db.usuario,
           password: db.clave,
-          migrations: [Inicial1765600000000, Lote1765700000000],
+          migrations: [Inicial1765600000000, Lote1765700000000, Instalacion1766400000000],
           migrationsRun: true,
           synchronize: false,
         };
@@ -54,7 +59,14 @@ export class HealthController {
       }),
     }),
   ],
-  controllers: [HealthController, ZonasController, ObjetosController, EtiquetasController],
+  controllers: [
+    HealthController,
+    ZonasController,
+    LotesController, // antes que ObjetosController: /objetos/lotes no es un /objetos/:id
+    ObjetosController,
+    InstalacionController,
+    EtiquetasController,
+  ],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
     { provide: APP_GUARD, useClass: JwtRolesGuard },
@@ -63,6 +75,8 @@ export class HealthController {
     ZonasService,
     ObjetosService,
     EtiquetasService,
+    LotesService,
+    InstalacionService,
   ],
 })
 export class AppModule {}
