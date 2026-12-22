@@ -65,7 +65,7 @@ App móvil (Ionic + Angular + Capacitor) y panel web (Angular + Leaflet) → API
 
 | Servicio | Stack | Datos |
 |---|---|---|
-| auth-service | Java 21, Spring Boot | PostgreSQL, sesiones en Redis |
+| auth-service | Java 21, Spring Boot | PostgreSQL; corte de sesiones en Redis |
 | tag-service | Node.js, NestJS | PostgreSQL + PostGIS |
 | inspection-service | Node.js, NestJS | MongoDB + GridFS |
 | datos-service | Go | MongoDB (`vectortrack_datos`) |

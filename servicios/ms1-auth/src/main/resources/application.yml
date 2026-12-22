@@ -12,12 +12,24 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  data:
+    redis: # solo para el corte de sesiones; si falla, iniciar sesión sigue funcionando
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:}
+      timeout: 500ms
+      connect-timeout: 500ms
+      repositories:
+        enabled: false
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+  health:
+    redis:
+      enabled: false # una caída de Redis no debe marcar el servicio como enfermo
 
 app:
   jwt:

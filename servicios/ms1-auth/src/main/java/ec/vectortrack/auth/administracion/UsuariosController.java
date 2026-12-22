@@ -21,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsuariosController {
 
     private final AdministracionService administracion;
+    private final CorteSesiones cortes;
 
-    public UsuariosController(AdministracionService administracion) {
+    public UsuariosController(AdministracionService administracion, CorteSesiones cortes) {
         this.administracion = administracion;
+        this.cortes = cortes;
     }
 
     /** Sin `rol` devuelve solo personal: la ciudadanía hay que pedirla. */
@@ -37,10 +39,12 @@ public class UsuariosController {
         return administracion.listar(id(jwt), q, rol, activo, pagina, tamano);
     }
 
+    /** El corte va después de confirmar en PostgreSQL; repetir la petición lo repite. */
     @PatchMapping("/{id}")
-    public UsuariosDtos.UsuarioAdmin cambiar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+    public UsuariosDtos.UsuarioCambiado cambiar(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
             @RequestBody UsuariosDtos.Cambio cambio) {
-        return administracion.cambiar(id(jwt), id, cambio);
+        AdministracionService.Resultado r = administracion.cambiar(id(jwt), id, cambio);
+        return new UsuariosDtos.UsuarioCambiado(r.usuario(), r.corteMs() == null ? null : cortes.cortar(id, r.corteMs()));
     }
 
     @GetMapping("/nombres")

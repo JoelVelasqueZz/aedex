@@ -6,6 +6,7 @@ import ec.vectortrack.auth.usuario.UsuarioRepository;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -20,6 +21,10 @@ public class AdministracionService {
 
     private static final Logger log = LoggerFactory.getLogger(AdministracionService.class);
     private static final Set<Rol> PERSONAL = EnumSet.complementOf(EnumSet.of(Rol.CIUDADANO));
+
+    /** `corteMs`: hasta cuándo dejan de valer sus tokens; `null` si no hay que cortar. */
+    public record Resultado(UsuariosDtos.UsuarioAdmin usuario, Long corteMs) {
+    }
 
     private final UsuarioRepository usuarios;
 
@@ -48,7 +53,7 @@ public class AdministracionService {
      * de uno en uno y, como nadie se quita el rol ni se desactiva a sí mismo, siempre queda un ADMIN activo.
      */
     @Transactional
-    public UsuariosDtos.UsuarioAdmin cambiar(long quien, long id, UsuariosDtos.Cambio cambio) {
+    public Resultado cambiar(long quien, long id, UsuariosDtos.Cambio cambio) {
         if (cambio.activo() == null && cambio.rol() == null) {
             throw error(HttpStatus.BAD_REQUEST, "Indica el estado o el rol");
         }
@@ -76,7 +81,20 @@ public class AdministracionService {
             log.info("usuario {} {} por {}", id, cambio.activo() ? "reactivado" : "desactivado", quien);
             u.cambiarActivo(cambio.activo());
         }
-        return UsuariosDtos.UsuarioAdmin.de(u);
+        boolean corta = id != quien && (cambio.rol() != null || Boolean.FALSE.equals(cambio.activo()));
+        return new Resultado(UsuariosDtos.UsuarioAdmin.de(u), corta ? momentoDeCorte() : null);
+    }
+
+    /**
+     * La hora de ahora, con la fila bloqueada, y espera a que pase ese milisegundo: quien estaba entrando ya
+     * tiene su token (hora menor o igual) y quien espera la fila lo recibirá con una hora mayor.
+     */
+    private static long momentoDeCorte() {
+        long corte = System.currentTimeMillis();
+        while (System.currentTimeMillis() <= corte) {
+            LockSupport.parkNanos(200_000);
+        }
+        return corte;
     }
 
     /** Nombres del personal, también desactivado: el historial lo necesita. La ciudadanía no aparece. */

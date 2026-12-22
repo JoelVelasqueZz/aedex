@@ -17,6 +17,9 @@ const TODOS = ['CIUDADANO', ...CAMPO] as const;
 
 /** Los prefijos son los que ya exponen los servicios: la ruta no se reescribe. */
 export const RUTAS: Ruta[] = [
+  // Supervisión solo recibe id y nombre; la lista con correos y los cambios son de ADMIN
+  { prefijo: '/api/auth/users/nombres', servicio: 'auth', exacta: true, roles: ANALISIS, escritura: [] },
+  { prefijo: '/api/auth/users', servicio: 'auth', roles: ['ADMIN'] },
   { prefijo: '/api/auth', servicio: 'auth' },
   { prefijo: '/api/zonas', servicio: 'tag' },
   { prefijo: '/api/objetos', servicio: 'tag' },

@@ -56,7 +56,8 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(properties = {
         "app.jwt.secret=clave-de-prueba-de-al-menos-32-bytes",
         "app.admin.email=admin@test.ec",
-        "app.admin.password=Admin12345"
+        "app.admin.password=Admin12345",
+        "spring.data.redis.port=1" // sin Redis: el corte se prueba en CorteFlowTest
 })
 @AutoConfigureMockMvc
 @Testcontainers
@@ -213,6 +214,16 @@ class AdministracionFlowTest {
 
         cambiar(admin, id, "{\"activo\":true}").andExpect(status().isOk());
         login("luis@test.ec", CLAVE).andExpect(status().isOk());
+    }
+
+    @Test
+    void siRedisNoRespondeElCambioSeGuardaYSeAvisa() throws Exception {
+        long id = crear("Luis", "luis@test.ec", Rol.TECNICO);
+        cambiar(admin, id, "{\"activo\":false}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.activo").value(false))
+                .andExpect(jsonPath("$.sesion_cortada").value(false));
+        assertThat(activo(id)).isFalse();
+        mvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
     @Test

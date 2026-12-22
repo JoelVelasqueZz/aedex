@@ -23,21 +23,21 @@ public class AuthService {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
-    private final JwtService jwt;
+    private final EmisorTokens tokens;
     private final LimitadorIntentos limitador;
     private final String hashSenuelo;
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt) {
-        this(usuarios, encoder, jwt, new LimitadorIntentos());
+        this(usuarios, encoder, new EmisorTokens(usuarios, jwt), new LimitadorIntentos());
     }
 
     @Autowired
-    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt, LimitadorIntentos limitador) {
+    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, EmisorTokens tokens, LimitadorIntentos limitador) {
         this.limitador = limitador;
         this.usuarios = usuarios;
         this.encoder = encoder;
-        this.jwt = jwt;
+        this.tokens = tokens;
         this.hashSenuelo = encoder.encode("sin-usuario");
     }
 
@@ -66,11 +66,8 @@ public class AuthService {
         if (usuario == null || !coincide) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
         }
-        // Solo con la contraseña correcta: así no revela qué correos existen
-        if (!usuario.isActivo()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta está desactivada");
-        }
-        return new Dtos.Token(jwt.emitir(usuario), "Bearer", jwt.expiraEnSegundos());
+        // Que está desactivada solo se dice con la contraseña correcta: así no revela qué correos existen
+        return tokens.emitir(usuario.getId());
     }
 
     public Dtos.Perfil perfil(Long id) {

@@ -5,6 +5,7 @@ import { rateLimit } from 'express-rate-limit';
 import { ClientRequest } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { Config } from './config';
+import { Cortes, Emision } from './corte';
 import { AlmacenRedis, Contador } from './limite';
 import { buscarRuta, Ruta } from './rutas';
 
@@ -27,11 +28,12 @@ const RUTA_CONFIG = /^\/api\/config(\/movil)?\/?$/i;
 
 const esAcceso = (req: Peticion) => req.method === 'POST' && SIN_TOKEN.includes(req.path);
 
-export function responder(req: Peticion, res: Response, status: number, error: string): void {
+export function responder(req: Peticion, res: Response, status: number, error: string, codigo?: string): void {
   if (res.headersSent) return;
   res.status(status).json({
     statusCode: status,
     error,
+    ...(codigo && { codigo }),
     ...(req.ruta && { servicio: `${req.ruta.servicio}-service` }),
     correlacion: req.correlacion,
   });
@@ -82,16 +84,20 @@ export function limites(config: Config, contador: Contador): Intermediario[] {
 }
 
 /**
- * Primera barrera: rechaza tokens ausentes, falsos o vencidos. La cabecera pasa
- * intacta y cada servicio vuelve a validar el token y el rol.
+ * Primera barrera: rechaza tokens ausentes, falsos, vencidos o anteriores al corte de esa
+ * persona (desactivada o con otro rol). Va 401 y no 403 a propósito: con un 401 la app móvil
+ * pausa su cola; con un 403 la daría por rechazada. La cabecera pasa intacta y cada servicio
+ * vuelve a validar el token y el rol.
  */
-export function token(jwt: JwtService): Intermediario {
+export function token(jwt: JwtService, cortes: Cortes): Intermediario {
   return (req, res, next) => {
     if (!req.ruta || esAcceso(req)) return next();
     const [tipo, valor] = (req.headers.authorization ?? '').split(' ');
     if (tipo !== 'Bearer' || !valor) return responder(req, res, 401, 'Falta el token');
-    jwt.verifyAsync<{ rol?: string }>(valor).then(
-      ({ rol }) => {
+    jwt.verifyAsync<Emision & { rol?: string }>(valor).then(
+      async (claims) => {
+        if (await cortes.cortado(claims)) return responder(req, res, 401, 'Tu cuenta cambió. Entra de nuevo', 'CUENTA_CAMBIADA');
+        const { rol } = claims;
         const lectura = req.method === 'GET' || req.method === 'HEAD';
         const permitidos = lectura ? req.ruta!.roles : (req.ruta!.escritura ?? req.ruta!.roles);
         if (permitidos && !permitidos.includes(rol ?? '')) return responder(req, res, 403, 'Su rol no tiene acceso');

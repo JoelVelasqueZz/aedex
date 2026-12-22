@@ -35,4 +35,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")
     Optional<Usuario> bloquear(Long id);
+
+    /** `FOR SHARE`: espera a quien esté cambiando la fila, pero varias entradas no se estorban. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select u from Usuario u where u.id = :id")
+    Optional<Usuario> leerSinCambios(Long id);
 }
