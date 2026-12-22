@@ -41,24 +41,17 @@ for (const ruta of Object.keys(config)) {
   });
 }
 
-test('API_GATEWAY manda todo /api al gateway; sin ella, cada servicio en su puerto', () => {
+test('todo /api va al gateway (8080); API_GATEWAY cambia el destino', () => {
   const require = createRequire(import.meta.url);
   const cargar = (gateway) => {
     delete require.cache[require.resolve('./proxy.conf.js')];
+    delete process.env.API_HOST;
     if (gateway) process.env.API_GATEWAY = gateway;
     else delete process.env.API_GATEWAY;
     return require('./proxy.conf.js');
   };
-  const destinos = (c) => Object.fromEntries(Object.entries(c).map(([ruta, o]) => [ruta, o.target]));
 
-  assert.deepEqual(Object.keys(cargar('http://localhost:8080')), ['/api']);
-  assert.equal(cargar('http://localhost:8080')['/api'].target, 'http://localhost:8080');
-  assert.deepEqual(destinos(cargar()), {
-    '/api/auth': 'http://localhost:8081',
-    '/api/inspecciones': 'http://localhost:8083',
-    '/api/trampas': 'http://localhost:8083',
-    '/api/zonas': 'http://localhost:8082',
-    '/api/datos': 'http://localhost:8086',
-    '/api/config': 'http://localhost:8080',
-  });
+  assert.deepEqual(Object.keys(cargar()), ['/api']);
+  assert.equal(cargar()['/api'].target, 'http://localhost:8080');
+  assert.equal(cargar('http://otro:9000')['/api'].target, 'http://otro:9000');
 });

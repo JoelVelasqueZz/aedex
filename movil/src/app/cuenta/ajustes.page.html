@@ -1,154 +1,198 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar class="vt-barra">
-    <ion-title>Ajustes</ion-title>
-  </ion-toolbar>
-</ion-header>
-
 <ion-content>
-  <div class="vt-pagina">
-    <h2>Cuenta</h2>
-    <section class="vt-tarjeta">
-      <p class="correo">{{ sesion.usuario()?.email }}</p>
-      <p class="nota vt-suave">{{ rol() }}</p>
-      <ion-button expand="block" fill="outline" class="salir" (click)="salir()">
-        <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+  <header class="ui-cabecera">
+    <div>
+      <h1>Más</h1>
+      <p>Cuenta, apariencia y privacidad</p>
+    </div>
+  </header>
+
+  <div class="ui-pagina">
+    <ui-tarjeta>
+      <div class="ui-identidad">
+        <ui-avatar [nombre]="sesion.usuario()?.email ?? '?'" />
+        <div class="ui-fila__texto">
+          <span class="ui-fila__titulo">{{ sesion.usuario()?.email }}</span>
+          <ui-chip tono="acento" icono="shield-checkmark-outline">{{ rol() }}</ui-chip>
+        </div>
+      </div>
+      <button uiBoton variante="secundario" (click)="salir()">
+        <ion-icon name="log-out-outline" aria-hidden="true" />
         Cerrar sesión
-      </ion-button>
-      <p class="nota vt-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
-    </section>
+      </button>
+      <p class="ui-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
+    </ui-tarjeta>
 
-    <h2 id="t-apariencia">Apariencia</h2>
-    <section class="vt-tarjeta">
-      <div class="vt-segmentos" role="group" aria-labelledby="t-apariencia">
-        @for (o of apariencias; track o.valor) {
-          <button type="button" [attr.aria-pressed]="ajustes.apariencia() === o.valor"
-            (click)="ajustes.poner('apariencia', o.valor)">
-            <ion-icon [name]="o.icono" aria-hidden="true" />{{ o.texto }}
-          </button>
+    <ui-tarjeta lista>
+      <ui-fila icono="notifications-outline" titulo="Avisos" [detalle]="avisos.sinLeer() ? avisos.sinLeer() + (avisos.sinLeer() === 1 ? ' sin leer' : ' sin leer') : 'Sin novedades'" enlace (click)="ir('/avisos')" />
+    </ui-tarjeta>
+
+    @if (!esCiudadano()) {
+      <h2 class="ui-titulo-seccion">Herramientas</h2>
+      <ui-tarjeta lista>
+        <ui-fila icono="map-outline" titulo="Mapa de trampas" detalle="Dónde están tus trampas y cuáles faltan" enlace (click)="ir('/mapa')" />
+        @if (!esSupervision()) {
+          <ui-fila icono="time-outline" titulo="Historial y mis números" detalle="Lo que enviaste y su estado" enlace (click)="ir('/historial')" />
         }
-      </div>
-      <p class="nota vt-suave">{{ notaApariencia() }}</p>
-    </section>
+      </ui-tarjeta>
+    }
 
-    <h2 id="t-texto">Tamaño de texto</h2>
-    <section class="vt-tarjeta">
-      <div class="vt-segmentos" role="group" aria-labelledby="t-texto">
-        @for (o of tamanos; track o.valor) {
-          <button type="button" [attr.aria-pressed]="ajustes.texto() === o.valor"
-            (click)="ajustes.poner('texto', o.valor)">
-            <span class="muestra muestra--{{ o.valor }}" aria-hidden="true">Aa</span>{{ o.texto }}
-          </button>
-        }
-      </div>
-      <p class="nota vt-suave">Se aplica a todas las pantallas.</p>
-    </section>
-
-    <h2>Movimiento y vibración</h2>
-    <section class="vt-tarjeta interruptores">
-      <ion-toggle [checked]="tema.actual().sinMovimiento" (ionChange)="ajustes.poner('reducirMovimiento', $event.detail.checked)">
-        Reducir animaciones
-        <span class="vt-suave">{{ notaMovimiento() }}</span>
-      </ion-toggle>
+    <h2 class="ui-titulo-seccion">Apariencia</h2>
+    <ui-tarjeta>
+      <ui-segmentos etiqueta="Tema" [opciones]="apariencias" [valor]="ajustes.apariencia()" (valorChange)="ajustes.poner('apariencia', $any($event))" />
+      <p class="ui-suave">{{ notaApariencia() }}</p>
+      <ui-segmentos etiqueta="Tamaño de letra" [opciones]="tamanos" [valor]="ajustes.texto()" (valorChange)="ajustes.poner('texto', $any($event))" />
+    </ui-tarjeta>
+    <ui-tarjeta lista>
+      <ui-interruptor titulo="Alto contraste" detalle="Texto y bordes más marcados" icono="contrast-outline" [marcado]="ajustes.contraste()" (marcadoChange)="ajustes.poner('contraste', $event)" />
+      <ui-interruptor titulo="Reducir animaciones" [detalle]="notaMovimiento()" icono="speedometer-outline" [marcado]="tema.actual().sinMovimiento" (marcadoChange)="ajustes.poner('reducirMovimiento', $event)" />
       @if (ajustes.reducirMovimiento() !== null) {
-        <ion-button class="sistema" fill="clear" size="small" (click)="ajustes.poner('reducirMovimiento', null)">
-          Usar lo que diga el sistema
-        </ion-button>
+        <ui-fila titulo="Usar lo que diga el sistema" enlace (click)="ajustes.poner('reducirMovimiento', null)" />
       }
-      <ion-toggle [checked]="ajustes.vibracion()" (ionChange)="ajustes.poner('vibracion', $event.detail.checked)">
-        Vibración
-        <span class="vt-suave">{{ esCiudadano() ? 'Al guardar un reporte.' : 'Al leer una etiqueta y al guardar una inspección.' }} La app no emite sonidos.</span>
-      </ion-toggle>
-    </section>
+      <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" icono="phone-portrait-outline" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
+    </ui-tarjeta>
 
-    <h2 id="t-envio">Sincronización</h2>
-    <section class="vt-tarjeta">
-      <ion-toggle justify="space-between" [checked]="ajustes.envioAutomatico()"
-        (ionChange)="cambiarEnvioAutomatico($event.detail.checked)">
-        Envío automático
-        <span class="nota vt-suave">Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en {{ esCiudadano() ? 'Mis reportes' : 'Enviar' }}.</span>
-      </ion-toggle>
-      <div class="vt-segmentos" role="group" aria-labelledby="t-envio">
-        @for (o of envios; track o.valor) {
-          <button type="button" [attr.aria-pressed]="ajustes.envio() === o.valor"
-            (click)="ajustes.poner('envio', o.valor)">
-            <ion-icon [name]="o.icono" aria-hidden="true" />{{ o.texto }}
-          </button>
-        }
-      </div>
-      <p class="nota vt-suave">
+    <h2 class="ui-titulo-seccion">Uso</h2>
+    <ui-tarjeta>
+      <ui-segmentos etiqueta="Calidad de las fotos" [opciones]="calidades" [valor]="preferencias.calidadFoto()" (valorChange)="preferencias.poner('calidadFoto', $any($event))" />
+      <p class="ui-suave">{{ preferencias.calidadFoto() === 'ahorro' ? 'Fotos más pequeñas (hasta 1024 px): se envían más rápido y gastan menos datos.' : 'Fotos de hasta 1280 px.' }}</p>
+      @if (esCiudadano()) {
+        <ui-fila icono="location-outline" titulo="Mi cantón" [valor]="canton.elegido() ?? 'Sin elegir'" enlace (click)="elegirCanton()" />
+      }
+      @if (esTecnico()) {
+        <ui-segmentos etiqueta="Ovitrampa sin lectura desde" [opciones]="diasOpciones" [valor]="'' + preferencias.diasSinLectura()" (valorChange)="preferencias.poner('diasSinLectura', $any(+$event))" />
+      }
+      @if (esSupervision()) {
+        <ui-segmentos etiqueta="La bandeja abre en" [opciones]="bandejas" [valor]="preferencias.estadoBandeja()" (valorChange)="preferencias.poner('estadoBandeja', $any($event))" />
+      }
+    </ui-tarjeta>
+    @if (esCiudadano()) {
+      <ui-tarjeta lista>
+        <ui-interruptor titulo="No publicar mis fotos" detalle="Se marca por defecto en cada reporte nuevo. Puedes cambiarlo en cada uno." icono="image-outline" [marcado]="preferencias.noPublicarFoto()" (marcadoChange)="preferencias.poner('noPublicarFoto', $event)" />
+      </ui-tarjeta>
+    }
+
+    @if (esCiudadano() || esTecnico()) {
+      <h2 class="ui-titulo-seccion">Avisos en este teléfono</h2>
+    }
+    @if (esCiudadano()) {
+      <app-recordatorio-semanal />
+      <ui-tarjeta lista>
+        <ui-fila icono="time-outline" titulo="Estado de mis reportes" detalle="Próximamente (requiere avisos push)" />
+        <ui-fila icono="time-outline" titulo="Cambio de semáforo" detalle="Próximamente (requiere avisos push)" />
+      </ui-tarjeta>
+    }
+    @if (esTecnico()) {
+      <ui-tarjeta lista>
+        <ui-interruptor titulo="Ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'Un aviso a las 8:00 si hay ovitrampas con más de ' + preferencias.diasSinLectura() + ' días sin lectura. Se calcula al abrir Hoy.' : 'Solo en Android'" icono="notifications-outline" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
+      </ui-tarjeta>
+      @if (sinPermisoAviso()) {
+        <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirNotificaciones()">Sin las notificaciones activadas, AEDEX no puede mostrarte este aviso. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
+      }
+    }
+
+    <h2 class="ui-titulo-seccion">Sincronización</h2>
+    <ui-tarjeta>
+      <ui-segmentos etiqueta="Conexión para enviar" [opciones]="envios" [valor]="ajustes.envio()" (valorChange)="ajustes.poner('envio', $any($event))" />
+      <p class="ui-suave">
         @if (nativo) {
           Con «Solo Wi-Fi», lo que guardes espera en el teléfono hasta que te conectes a una Wi-Fi.
-          «Sincronizar ahora», en {{ esCiudadano() ? 'Mis reportes' : 'Enviar' }}, envía igual con datos móviles.
+          «Sincronizar ahora», en {{ esCiudadano() ? 'Mis reportes' : 'Cola' }}, envía igual con datos móviles.
         } @else {
           En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
         }
       </p>
-    </section>
+    </ui-tarjeta>
+    <ui-tarjeta lista>
+      <ui-interruptor
+        titulo="Envío automático"
+        [detalle]="'Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en ' + (esCiudadano() ? 'Mis reportes' : 'Cola') + '.'"
+        icono="sync-outline"
+        [marcado]="ajustes.envioAutomatico()"
+        (marcadoChange)="cambiarEnvioAutomatico($event)"
+      />
+    </ui-tarjeta>
 
-    <h2>Permisos</h2>
-    <section class="vt-tarjeta">
-      <ul class="permisos">
-        @for (p of permisosVista(); track p.nombre) {
-          <li>
-            <ion-icon class="vt-suave" [name]="p.icono" aria-hidden="true" />
-            <span class="nombre">{{ p.nombre }}</span>
-            <span class="vt-chip {{ p.estado.clase }}"><ion-icon [name]="p.estado.icono" aria-hidden="true" />{{ p.estado.texto }}</span>
-          </li>
-        }
-      </ul>
-      @if (permisos.nativo) {
-        <ion-button expand="block" fill="outline" (click)="abrirSistema()">
-          <ion-icon slot="start" name="open-outline" aria-hidden="true" />
-          Abrir ajustes del sistema
-        </ion-button>
-      } @else {
-        <p class="nota vt-suave">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+    <h2 class="ui-titulo-seccion">Permisos</h2>
+    <ui-tarjeta lista>
+      @for (p of permisosVista(); track p.nombre) {
+        <div class="ui-fila">
+          <span class="ui-fila__icono"><ion-icon [name]="p.icono" aria-hidden="true" /></span>
+          <span class="ui-fila__texto"><span class="ui-fila__titulo">{{ p.nombre }}</span></span>
+          <ui-chip [tono]="p.tono" [icono]="p.estado.icono">{{ p.estado.texto }}</ui-chip>
+        </div>
       }
-    </section>
+      @if (permisos.nativo) {
+        <ui-fila icono="open-outline" titulo="Abrir ajustes del sistema" enlace (click)="abrirSistema()" />
+      } @else {
+        <p class="ui-suave ui-nota">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+      }
+    </ui-tarjeta>
 
     @if (!esCiudadano()) {
-    <h2>Datos guardados</h2>
-    <section class="vt-tarjeta">
-      <p class="cuerpo">
-        Borra la ruta y los nombres de zona descargados y las marcas de lo que ya se envió.
-        @if (sinEnviar()) { <strong>{{ conservadas() }}</strong> }
-      </p>
-      <ion-button expand="block" fill="outline" class="borrar" (click)="borrarDatos()">
-        <ion-icon slot="start" name="trash-outline" aria-hidden="true" />
-        Borrar datos guardados
-      </ion-button>
-    </section>
+      <h2 class="ui-titulo-seccion">Datos guardados</h2>
+      <ui-tarjeta>
+        <p class="ui-texto">
+          Borra la ruta y los nombres de zona descargados y las marcas de lo que ya se envió.
+          @if (sinEnviar()) { <strong>{{ conservadas() }}</strong> }
+        </p>
+        <button uiBoton variante="peligro" (click)="borrarDatos()">
+          <ion-icon name="trash-outline" aria-hidden="true" />
+          Borrar datos guardados
+        </button>
+      </ui-tarjeta>
 
-    <h2>Modo demostración</h2>
-    <section class="vt-tarjeta interruptores">
-      <ion-toggle [checked]="demo.datos()" (ionChange)="cambiarDemo('datos', $event.detail.checked)">
-        Datos de demostración
-        <span class="vt-suave">12 trampas simuladas. No se envían al servidor.</span>
-      </ion-toggle>
-      <ion-toggle [checked]="demo.sinSenal()" (ionChange)="cambiarDemo('sinSenal', $event.detail.checked)">
-        Simular sin señal
-        <span class="vt-suave">Lo que guardes se queda en la cola.</span>
-      </ion-toggle>
-    </section>
-
+      <h2 class="ui-titulo-seccion">Modo demostración</h2>
+      <ui-tarjeta lista>
+        <ui-interruptor titulo="Datos de demostración" detalle="12 trampas simuladas. No se envían al servidor." icono="flask-outline" [marcado]="demo.datos()" (marcadoChange)="cambiarDemo('datos', $event)" />
+        <ui-interruptor titulo="Simular sin señal" detalle="Lo que guardes se queda en la cola." icono="cloud-offline-outline" [marcado]="demo.sinSenal()" (marcadoChange)="cambiarDemo('sinSenal', $event)" />
+      </ui-tarjeta>
     }
 
-    <h2>Diagnóstico</h2>
-    <section class="vt-tarjeta acerca">
-      @for (f of diagnostico(); track f.nombre) {
-        <p class="fila"><span>{{ f.nombre }}</span><strong>{{ f.valor }}</strong></p>
+    <h2 class="ui-titulo-seccion">Mi cuenta y mis datos</h2>
+    <ui-tarjeta lista>
+      <ui-fila icono="person-outline" titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
+      <ui-fila icono="key-outline" titulo="Cambiar contraseña" detalle="Te pide la actual" enlace (click)="cambiarPassword()" />
+      <ui-fila icono="download-outline" titulo="Descargar mis datos" detalle="Un archivo con tu cuenta, tus preferencias{{ esCiudadano() ? ' y tus reportes' : '' }}" enlace (click)="descargarMisDatos()" />
+      <ui-fila icono="server-outline" titulo="Espacio usado en el teléfono" [valor]="espacio() || '—'" />
+    </ui-tarjeta>
+    <p class="ui-suave ui-nota">
+      @if (esCiudadano()) {
+        Para borrar solo un reporte o todos, usa «Mis reportes».
+      } @else {
+        Para cambiar o dar de baja tu cuenta, pide el cambio a quien administra AEDEX.
       }
-    </section>
+    </p>
 
-    <h2>Acerca de</h2>
-    <section class="vt-tarjeta acerca">
-      <button type="button" class="enlace" (click)="licencias.set(true)">
-        Licencias de código abierto <ion-icon name="chevron-forward" aria-hidden="true" />
-      </button>
-      <a class="enlace" routerLink="/privacidad">
-        Política de privacidad (provisional) <ion-icon name="chevron-forward" aria-hidden="true" />
-      </a>
-    </section>
+    @if (esCiudadano()) {
+      <ui-tarjeta lista>
+        <ui-fila icono="trash-outline" tono="peligro" titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes" enlace (click)="eliminarCuenta()" />
+      </ui-tarjeta>
+    }
+
+    <h2 class="ui-titulo-seccion">Ayuda</h2>
+    <ui-tarjeta lista>
+      <ui-fila icono="book-outline" titulo="Cómo usar AEDEX" detalle="Volver a ver la bienvenida" enlace (click)="ir('/bienvenida')" />
+      @if (contacto()) {
+        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
+      } @else {
+        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" detalle="Escribe al equipo AEDEX de tu institución" />
+      }
+    </ui-tarjeta>
+
+    <h2 class="ui-titulo-seccion">Diagnóstico</h2>
+    <ui-tarjeta lista>
+      @for (f of diagnostico(); track f.nombre) {
+        <ui-fila [titulo]="f.nombre" [valor]="f.valor" />
+      }
+    </ui-tarjeta>
+
+    <h2 class="ui-titulo-seccion">Acerca de</h2>
+    <ui-tarjeta lista>
+      <ui-fila icono="information-circle-outline" titulo="Versión" [valor]="version" />
+      <ui-fila icono="library-outline" titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
+      <ui-fila icono="document-text-outline" titulo="Licencias de código abierto" enlace (click)="licencias.set(true)" />
+      <ui-fila icono="shield-checkmark-outline" titulo="Política de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
+    </ui-tarjeta>
   </div>
 
   <div slot="fixed" class="vt-flotantes">
@@ -157,6 +201,26 @@
     }
   </div>
 
+  <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">
+    <ng-template>
+      <div class="vt-hoja__caja">
+        <h2>Fuentes de los datos</h2>
+        <div class="vt-hoja__cuerpo">
+          <p class="ui-texto">Los casos y el clima son datos reales, públicos y agregados por provincia o cantón y semana. AEDEX no tiene ni muestra datos de personas.</p>
+          <ul class="licencias">
+            @for (f of listaFuentes; track f.nombre) {
+              <li><span>{{ f.nombre }}</span><span class="ui-suave">{{ f.aporta }}</span></li>
+            }
+          </ul>
+          <p class="ui-suave">Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. AEDEX no ofrece diagnóstico ni consejo médico.</p>
+        </div>
+        <div class="vt-hoja__pie">
+          <button uiBoton principal (click)="fuentes.set(false)">Cerrar</button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+
   <ion-modal class="vt-hoja" [isOpen]="licencias()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="licencias.set(false)">
     <ng-template>
       <div class="vt-hoja__caja">
@@ -164,13 +228,13 @@
         <div class="vt-hoja__cuerpo">
           <ul class="licencias">
             @for (l of listaLicencias; track l.nombre) {
-              <li><span>{{ l.nombre }}</span><span class="vt-suave">{{ l.licencia }}</span></li>
+              <li><span>{{ l.nombre }}</span><span class="ui-suave">{{ l.licencia }}</span></li>
             }
           </ul>
-          <p class="vt-suave">El texto completo de cada licencia va en el archivo 3rdpartylicenses.txt de la compilación.</p>
+          <p class="ui-suave">El texto completo de cada licencia va en el archivo 3rdpartylicenses.txt de la compilación.</p>
         </div>
         <div class="vt-hoja__pie">
-          <ion-button expand="block" (click)="licencias.set(false)">Cerrar</ion-button>
+          <button uiBoton principal (click)="licencias.set(false)">Cerrar</button>
         </div>
       </div>
     </ng-template>

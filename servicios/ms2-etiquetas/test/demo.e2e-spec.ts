@@ -56,7 +56,7 @@ describe('datos de demostración (e2e)', () => {
       REDIS_PASSWORD: '',
       JWT_SECRET,
       TAG_HMAC_SECRET: 'clave-hmac-de-prueba-de-al-menos-32-bytes',
-      TAG_BASE_URL: 'https://vt.ec/t',
+      TAG_BASE_URL: 'https://vt.ec',
     });
     redis = new Redis({ host: redisC.getHost(), port: redisC.getMappedPort(6379) });
     const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();

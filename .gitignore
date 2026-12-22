@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Node
 node_modules/
@@ -74,3 +75,9 @@ datos-demo/fotos/*
 
 # Referencias de la materia (p. ej. el sílabo, con datos personales del docente)
 docs/referencias/
+
+# Capturas de revisión visual de la app móvil (se regeneran, no se versionan)
+docs/evidencias/movil/
+
+# Copias locales de producción (datos reales de usuarios): nunca al repositorio
+respaldos/

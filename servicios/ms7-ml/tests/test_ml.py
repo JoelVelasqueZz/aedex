@@ -234,3 +234,94 @@ def test_nivel_de_riesgo_y_tendencia():
     assert riesgo.nivel(30, limites, "DENTRO") == "MEDIO"
     assert riesgo.tendencia(40, 60) == "SUBE" and riesgo.tendencia(60, 40) == "BAJA"
     assert riesgo.tendencia(100, 110) == "ESTABLE" and riesgo.tendencia(1, 3) == "ESTABLE"
+
+
+# ---- Semáforo (H3, D3): todas las series son SIMULADAS ----
+
+def _serie_anual(base, ultima, semanas=260, ultimo_preliminar=True):
+    """Años con `base` casos por semana y la última semana con `ultima`. Los 3+ años previos
+    sirven de referencia."""
+    casos = []
+    for i in range(semanas):
+        f = INICIO + i * SEMANA
+        anio, n = semana.de_fecha(f.date())
+        ultimo = i == semanas - 1
+        casos.append({"anio": anio, "semana": n, "fechaInicio": f.isoformat() + "Z",
+                      "estado": "PRELIMINAR" if ultimo and ultimo_preliminar else "OK",
+                      "casos": ultima if ultimo else base + (i % 5)})  # P75 ≈ base + 3, P90 ≈ base + 4
+    return {"casos": casos, "clima": []}
+
+
+def _t(base=20, ultima=20, preliminar=True):
+    return tabla(**_serie_anual(base, ultima, ultimo_preliminar=preliminar))
+
+
+def test_semaforo_niveles_en_los_limites():
+    from app import semaforo
+    assert semaforo.nivel(10, 10, 20) == "VERDE"          # igual al P75: verde
+    assert semaforo.nivel(10.1, 10, 20) == "AMARILLO"
+    assert semaforo.nivel(20, 10, 20) == "AMARILLO"       # igual al P90: amarillo
+    assert semaforo.nivel(20.1, 10, 20) == "NARANJA"
+    assert semaforo.nivel(30, 10, 20) == "NARANJA"        # igual a 1,5 × P90: naranja
+    assert semaforo.nivel(30.1, 10, 20) == "ROJO"
+
+
+def test_semaforo_calculado_con_la_referencia_de_anios_anteriores():
+    from app import semaforo
+    t = _t(base=20, ultima=200)
+    hoy = t.index[-1] + SEMANA
+    s = semaforo.calcular(t, hoy, [], None, None, "ALTO", None)
+    assert s["nivel"] == "ROJO" and s["preliminar"] and s["casos"] == 200
+    assert s["referencia"]["anios"] >= 3 and s["referencia"]["p75"] < s["referencia"]["p90"] < 30
+    assert [r["codigo"] for r in s["razones"]] == ["CASOS_VS_HABITUAL", "PRELIMINAR"]
+    assert s["nivelPanel"] == "ALTO"
+    assert semaforo.calcular(_t(20, 20), hoy, [], None, None, "BAJO", None)["nivel"] == "VERDE"
+
+
+def test_semaforo_sin_datos_suficientes_o_viejos():
+    from app import semaforo
+    corta = tabla(**_serie_anual(20, 20, semanas=60))
+    assert semaforo.calcular(corta, corta.index[-1], [], None, None, "BAJO", None)["nivel"] == "SIN_DATOS"
+    t = _t()
+    lejos = t.index[-1] + 10 * SEMANA
+    s = semaforo.calcular(t, lejos, [], None, None, "BAJO", None)
+    assert s["nivel"] == "SIN_DATOS" and "publicados" in s["motivo"]
+
+
+def test_semaforo_no_lleva_datos_por_persona_ni_diagnostico():
+    from app import semaforo
+    t = _t(20, 200)
+    texto = str(semaforo.calcular(t, t.index[-1] + SEMANA, [], None, None, "ALTO", None)).lower()
+    for prohibido in ("usuario", "email", "diagn", "brote", "sospech", "síntoma"):
+        assert prohibido not in texto
+
+
+def test_semaforo_por_la_api_cualquier_rol_con_sesion():
+    config = Config(jwt_secret=SECRETO, procesos=2, anios_excluidos=())
+    memoria = Memoria()
+    hoy = (INICIO + 281 * SEMANA).date()
+    s = Servicio(config, Datos(), memoria, entrenar=lambda d, c, _: entrenamiento.entrenar(d, c, hoy))
+    s.entrenar()
+    c = TestClient(crear_app(config, memoria, s))
+
+    def cab(rol):
+        t = jwt.encode({"rol": rol, "exp": int(time.time()) + 60}, SECRETO, algorithm="HS256")
+        return {"Authorization": f"Bearer {t}"}
+
+    assert c.get("/api/ml/semaforo").status_code == 401
+    for rol in ("CIUDADANO", "TECNICO", "SUPERVISOR", "ADMIN"):
+        r = c.get("/api/ml/semaforo", headers=cab(rol))
+        assert r.status_code == 200, rol
+    cuerpo = r.json()
+    assert cuerpo["nivel"] in ("VERDE", "AMARILLO", "NARANJA", "ROJO", "SIN_DATOS")
+    assert cuerpo["regla"] and cuerpo["aviso"] and cuerpo["nivelPanel"]
+    assert "desactualizado" in cuerpo  # el test usa datos de 2021 a 2026
+    assert c.get("/api/ml/semaforo?provincia=CARCHI", headers=cab("CIUDADANO")).json()["nivel"] == "SIN_DATOS"
+    assert c.get("/api/ml/semaforo?provincia=MARTE", headers=cab("CIUDADANO")).status_code == 404
+    assert c.get("/api/ml/semaforo?provincia=el-oro", headers=cab("CIUDADANO")).status_code == 422
+    # Los demás endpoints siguen cerrados a un ciudadano
+    assert c.get("/api/ml/pronostico", headers=cab("CIUDADANO")).status_code == 403
+    assert c.get("/api/ml/riesgo", headers=cab("TECNICO")).status_code == 403
+    # Un modelo anterior al semáforo responde 503, no un color inventado
+    memoria.pred[next(iter(memoria.pred))]["EL_ORO"].pop("semaforo")
+    assert c.get("/api/ml/semaforo", headers=cab("CIUDADANO")).status_code == 503

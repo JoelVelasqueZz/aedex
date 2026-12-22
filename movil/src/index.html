@@ -36,6 +36,8 @@
         var quieto = typeof a.reducirMovimiento === 'boolean' ? a.reducirMovimiento : consulta('(prefers-reduced-motion: reduce)');
         raiz.classList.toggle('ion-palette-dark', oscuro);
         raiz.classList.toggle('vt-texto-grande', a.texto === 'grande');
+        raiz.classList.toggle('vt-texto-muy-grande', a.texto === 'muy-grande');
+        raiz.classList.toggle('vt-contraste', a.contraste === true);
         raiz.classList.toggle('vt-sin-movimiento', quieto);
       })();
     </script>

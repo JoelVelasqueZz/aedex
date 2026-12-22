@@ -12,11 +12,21 @@ para reentrenar y publica `forecast.updated` en `eventos:pronosticos`.
 | `GET /health` | — |
 | `GET /api/ml/pronostico?provincia=EL_ORO&semanas=4` | SUPERVISOR, ADMIN, SERVICIO |
 | `GET /api/ml/riesgo` | SUPERVISOR, ADMIN, SERVICIO |
+| `GET /api/ml/semaforo?provincia=EL_ORO` | cualquier rol con sesión (el gateway abre solo esta ruta exacta, de solo lectura) |
 | `GET /api/ml/modelo` | SUPERVISOR, ADMIN, SERVICIO |
 | `POST /api/ml/entrenar` (202; 409 si ya entrena) | ADMIN |
 
 `/riesgo` da por provincia el nivel (BAJO a MUY_ALTO) y, aparte, la tendencia; `/pronostico` incluye
 el error por horizonte. Las reglas están en la ficha.
+
+### Semáforo de la app móvil
+
+`/semaforo` devuelve el nivel de la semana más reciente de la provincia (`VERDE`, `AMARILLO`, `NARANJA`, `ROJO` o `SIN_DATOS`), si es preliminar, las razones como códigos (la app compone los textos), el rango previsto de las próximas semanas y `nivelPanel`. Nunca datos por persona.
+
+- **Regla del proyecto, no un umbral oficial:** compara los casos de la semana con la misma semana (±2) de hasta 14 años anteriores de la propia provincia (mínimo 3 años): verde hasta el P75, amarillo hasta el P90, naranja hasta 1,5 × P90 y rojo por encima.
+- **Relación con el nivel del panel (`/riesgo`):** no son lo mismo. El del panel mira el **pronóstico de la próxima semana**, por 100 000 habitantes, frente a los percentiles 50/75/90 de **todas las provincias**, y no pasa de MEDIO si el canal endémico está dentro o debajo. El semáforo mira lo **ya notificado esta semana** (incluye lo preliminar) frente a la historia de la misma provincia. Por eso pueden diferir, y la respuesta lleva `nivelPanel` para poder explicarlo; la app lo dice en «¿Cómo se relaciona con el panel?».
+- Se calcula al entrenar y se guarda en `predicciones[].semaforo`. Un modelo activo anterior no lo trae: `/semaforo` responde **503** y al arrancar el servicio se reentrena una vez con los mismos datos (o `POST /api/ml/entrenar`).
+- Con más de 6 semanas sin dato nuevo, `desactualizado: true`: la app muestra «sin datos recientes» y no pinta un color.
 
 Variables: ver el bloque de `ml-service` en `.env.example`.
 

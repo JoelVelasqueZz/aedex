@@ -4,6 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from './api';
 import { Demo } from './demo/demo';
+import { Frescura } from './frescura';
 
 export interface Trampa {
   objeto_id: string;
@@ -22,14 +23,16 @@ export const nombreTrampa = (t: Pick<Trampa, 'objeto_id' | 'nombre'>) => t.nombr
 export class Trampas {
   private readonly http = inject(HttpClient);
   private readonly demo = inject(Demo);
+  private readonly frescura = inject(Frescura);
   private clave = () => (this.demo.datos() ? 'ruta-demo' : 'ruta');
 
   async cargar(): Promise<{ lista: Trampa[]; sinConexion: boolean }> {
     try {
       const lista = await firstValueFrom(
-        this.http.get<Trampa[]>(`${urlApi('inspeccion')}/api/trampas`).pipe(timeout(8000)),
+        this.http.get<Trampa[]>(`${urlApi()}/api/trampas`).pipe(timeout(8000)),
       );
       await Preferences.set({ key: this.clave(), value: JSON.stringify(lista) });
+      void this.frescura.marcar();
       return { lista, sinConexion: false };
     } catch (e) {
       // Un rechazo del servidor (401, 403...) no se disimula con la copia guardada

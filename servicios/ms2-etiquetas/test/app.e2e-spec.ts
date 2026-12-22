@@ -43,7 +43,7 @@ describe('tag-service (e2e)', () => {
       REDIS_PASSWORD: '',
       JWT_SECRET,
       TAG_HMAC_SECRET: 'clave-hmac-de-prueba-de-al-menos-32-bytes',
-      TAG_BASE_URL: 'https://vt.ec/t',
+      TAG_BASE_URL: 'https://vt.ec',
     });
     redis = new Redis({ host: redisC.getHost(), port: redisC.getMappedPort(6379) });
 
@@ -87,7 +87,7 @@ describe('tag-service (e2e)', () => {
       .set('Authorization', bearer('ADMIN'))
       .send({ canal: 'NFC' })
       .expect(201);
-    expect(tag.body.url).toBe(`https://vt.ec/t/${objeto.body.id}?s=${tag.body.firma}`);
+    expect(tag.body.url).toBe(`https://vt.ec/${objeto.body.id}?s=${tag.body.firma}`);
     expect(tag.body.url.length).toBeLessThanOrEqual(100);
     expect(Buffer.from(tag.body.qr_png_base64, 'base64').subarray(1, 4).toString()).toBe('PNG');
 

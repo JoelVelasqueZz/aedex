@@ -1,7 +1,7 @@
 import { Injectable, InjectionToken } from '@angular/core';
 import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { Capacitor } from '@capacitor/core';
-import { parsearUrlEtiqueta } from './url';
+import { MENSAJE_FORMATO_ANTERIOR, esFormatoAnterior, parsearUrlEtiqueta } from './url';
 
 export interface Lectura {
   objetoId: string;
@@ -35,7 +35,8 @@ export async function canalesDisponibles(canales: CanalLectura[]): Promise<Canal
   return canales.filter((_, i) => estados[i]);
 }
 
-function lecturaQr(texto: string): Lectura {
+export function lecturaQr(texto: string): Lectura {
+  if (esFormatoAnterior(texto)) throw new Error(MENSAJE_FORMATO_ANTERIOR);
   const etiqueta = parsearUrlEtiqueta(texto);
   if (!etiqueta) throw new Error('Ese código QR no es una etiqueta de AEDEX');
   return { ...etiqueta, canal: 'QR' };

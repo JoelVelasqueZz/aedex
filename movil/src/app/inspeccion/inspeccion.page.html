@@ -14,6 +14,9 @@
       } @else {
         <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ origen().canal }}</span>
       }
+      @if (ultimaLectura(); as u) {
+        <span class="vt-chip"><ion-icon name="time-outline" aria-hidden="true" />Última lectura: {{ u }}</span>
+      }
       @if (completo()) {
         <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
       } @else if (conContenido()) {
@@ -34,6 +37,12 @@
       <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
     }
 
+    @if (destino()) {
+      <ui-tarjeta class="destino" titulo="Ubicación de la ovitrampa">
+        <app-como-llegar [destino]="destino()" rotulo="Coordenadas" [decimales]="5" />
+      </ui-tarjeta>
+    }
+
     <h2 id="titulo-estado">Estado de la trampa</h2>
     <div class="estados" role="group" aria-labelledby="titulo-estado">
       @for (o of opciones; track o.valor) {
@@ -45,12 +54,9 @@
       }
     </div>
 
-    <h2><label for="huevos">Huevos contados</label></h2>
-    <div class="contador">
-      <button type="button" (click)="ajustar(-1)" aria-label="Restar un huevo"><ion-icon name="remove" aria-hidden="true" /></button>
-      <input id="huevos" type="number" min="0" max="100000" inputmode="numeric" placeholder="–" [(ngModel)]="huevos" />
-      <button type="button" (click)="ajustar(1)" aria-label="Sumar un huevo"><ion-icon name="add" aria-hidden="true" /></button>
-    </div>
+    <h2 id="titulo-huevos">Huevos contados</h2>
+    <output class="ui-visor" aria-labelledby="titulo-huevos" aria-live="polite">{{ huevos() === null || huevos() === '' ? '–' : huevos() }}</output>
+    <ui-teclado (tecla)="teclear($event)" />
 
     <h2>Fotos ({{ fotos().length }} de {{ maximoFotos }})</h2>
     <ul class="fotos">

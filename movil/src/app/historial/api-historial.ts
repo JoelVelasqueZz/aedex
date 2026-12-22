@@ -23,7 +23,7 @@ export interface MisNumeros {
 @Injectable({ providedIn: 'root' })
 export class ApiHistorial {
   private readonly http = inject(HttpClient);
-  private readonly base = () => `${urlApi('inspeccion')}/api/inspecciones`;
+  private readonly base = () => `${urlApi()}/api/inspecciones`;
 
   lista(): Promise<InspeccionPropia[]> {
     return firstValueFrom(this.http.get<InspeccionPropia[]>(`${this.base()}?mias=true&tamano=100`).pipe(timeout(8000)));

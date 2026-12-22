@@ -17,6 +17,6 @@ export class ApiInspecciones {
       const extension = foto.tipo.split('/')[1];
       cuerpo.append(reporte ? 'foto' : 'fotos', new Blob([foto.bytes], { type: foto.tipo }), `foto${i + 1}.${extension}`);
     }
-    await firstValueFrom(this.http.post(`${urlApi('inspeccion')}/api/inspecciones${reporte ? '/reportes' : ''}`, cuerpo).pipe(timeout(30_000)));
+    await firstValueFrom(this.http.post(`${urlApi()}/api/inspecciones${reporte ? '/reportes' : ''}`, cuerpo).pipe(timeout(30_000)));
   }
 }

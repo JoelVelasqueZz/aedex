@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { BARRIOS_PORTADA } from '../../core/geobase-portada';
 import { Sesion } from '../../core/sesion';
 import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
@@ -46,7 +46,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
 
 @Component({
   selector: 'app-login',
-  imports: [EtiquetaSimulado, Logo, PieDemo],
+  imports: [EtiquetaSimulado, Logo, PieDemo, RouterLink],
   template: `
     <main class="marco">
       <section class="marca" aria-labelledby="titulo-marca">
@@ -91,6 +91,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
             <p class="aviso error" role="alert">{{ error() }}</p>
           }
           <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
+          <p class="suave privacidad"><a routerLink="/privacidad">Privacidad (versión provisional)</a></p>
         </div>
       </form>
     </main>
@@ -123,6 +124,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     label:first-child { margin: 0; }
     .campos .aviso { margin: var(--espacio-2) 0 0; }
     button { margin: var(--espacio-5) 0 0; }
+    .privacidad { margin: var(--espacio-3) 0 0; text-align: center; font-size: var(--letra-etiqueta); }
 
     @media (max-width: 640px) {
       :host { place-items: start stretch; padding: var(--espacio-5) var(--espacio-4); }

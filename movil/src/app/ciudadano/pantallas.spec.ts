@@ -45,6 +45,7 @@ describe('pantallas del ciudadano', () => {
 
   it('«Enviar reporte» espera al tipo y a la ubicación, y dice qué falta', async () => {
     const f = TestBed.createComponent(ReportarPage);
+    f.componentInstance.paso.set(3); // el envío vive en el último de los tres pasos
     const raiz: HTMLElement = f.nativeElement;
     const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer ion-button')!;
     const falta = () => raiz.querySelector('ion-footer .falta')?.textContent?.trim();
@@ -63,6 +64,7 @@ describe('pantallas del ciudadano', () => {
 
   it('la ubicación denegada se avisa en tono neutro, sin ámbar de advertencia', async () => {
     const f = TestBed.createComponent(ReportarPage);
+    f.componentInstance.paso.set(2); // la ubicación se muestra en el segundo de los tres pasos
     const raiz: HTMLElement = f.nativeElement;
     await f.componentInstance.ubicar();
     await f.whenStable();
@@ -79,9 +81,9 @@ describe('pantallas del ciudadano', () => {
     await f.componentInstance.ionViewWillEnter();
     await f.whenStable();
 
-    const vacio = raiz.querySelector('.vacio')!;
-    expect(vacio.querySelector('ion-icon')).toBeTruthy();
-    const boton = vacio.querySelector<HTMLElement>('ion-button')!;
+    const vacio = raiz.querySelector('.ui-vacio')!;
+    expect(vacio.querySelector('svg')).toBeTruthy();
+    const boton = vacio.querySelector<HTMLElement>('button')!;
     expect(boton.textContent?.trim()).toBe('Hacer mi primer reporte');
     boton.click();
     expect(navegar).toHaveBeenCalledWith('/ciudadano/reportar');

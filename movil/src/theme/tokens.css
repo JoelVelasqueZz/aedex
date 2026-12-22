@@ -1,21 +1,22 @@
 /* Único sitio con colores, radios, sombras, espaciado y letra de la app. Los valores son los
    del panel web (web/src/tokens.css), con más contraste en el tema claro para leer al sol.
-   diseno.test.mjs comprueba estas reglas. */
+   diseno.test.mjs y diseno-semaforo.test.mjs comprueban estas reglas. */
 
 :root {
-  --fondo: #f3f7f6;
+  --fondo: #eef4f3;
   --superficie: #ffffff;
-  --borde: #c9d6d3;
+  --elevada: #f6faf9;
+  --borde: #d3dfdc;
   --borde-control: #5b6b68;
-  --texto: #12201e;
-  --titulo: #0b3b36;
-  --suave: #3f4f4c;
-  --neutro-fondo: #e6eeec;
+  --texto: #10201e;
+  --titulo: #0a3a35;
+  --suave: #3d4f4c;
+  --neutro-fondo: #e3ecea;
 
   --acento: #0f766e;
   --sobre-acento: #ffffff;
   --acento-texto: #0b5f58;
-  --acento-fondo: #dff0ee;
+  --acento-fondo: #d9eeeb;
 
   --peligro: #c62828;
   --sobre-peligro: #ffffff;
@@ -38,6 +39,20 @@
   --sev-baja-texto: #115e59;
   --sev-baja-fondo: #dff0ee;
 
+  /* Semáforo semanal: texto y fondo van juntos (AA); «agua» es el relleno del depósito */
+  --sem-verde-texto: #14532d;
+  --sem-verde-fondo: #dcf1e2;
+  --sem-verde-agua: #1f8a4c;
+  --sem-amarillo-texto: #6b4a00;
+  --sem-amarillo-fondo: #fdf0c4;
+  --sem-amarillo-agua: #e0a400;
+  --sem-naranja-texto: #8a3408;
+  --sem-naranja-fondo: #fee6d3;
+  --sem-naranja-agua: #e8681a;
+  --sem-rojo-texto: #8f1d2c;
+  --sem-rojo-fondo: #fce1e4;
+  --sem-rojo-agua: #c9283e;
+
   /* Visor de la cámara: igual en los dos temas */
   --visor-fondo: #0f1514;
   --visor-marca: #8fa6a3;
@@ -56,9 +71,14 @@
   --mapa-rechazada: #c62828;
   --mapa-yo: #1d4ed8;
 
+  /* Dos radios: controles (12) y tarjetas (20) */
   --radio-s: 12px;
-  --radio-l: 16px;
-  --sombra: 0 1px 2px rgb(11 59 54 / 0.07);
+  --radio-l: 20px;
+  /* Tres niveles de sombra: fila elevada, tarjeta destacada, hoja o menú */
+  --sombra-1: 0 1px 2px rgb(11 59 54 / 0.06);
+  --sombra-2: 0 2px 8px rgb(11 59 54 / 0.08), 0 1px 2px rgb(11 59 54 / 0.06);
+  --sombra-3: 0 12px 32px rgb(11 59 54 / 0.16), 0 2px 6px rgb(11 59 54 / 0.08);
+  --sombra: var(--sombra-1);
 
   /* Escala de 4 px */
   --espacio-1: 4px;
@@ -68,39 +88,56 @@
   --espacio-5: 24px;
   --espacio-6: 32px;
   --espacio-7: 48px;
-  /* Escala de letra: 12, 14, 16, 20, 28 y 40 px (en rem, para «texto grande») */
+  /* Escala de letra: 12, 14, 16, 20, 24, 28 y 40 px (en rem, para «texto grande») */
   --letra-etiqueta: 0.75rem;
   --letra-texto: 0.875rem;
   --letra-subtitulo: 1rem;
   --letra-seccion: 1.25rem;
+  --letra-titulo: 1.5rem;
   --letra-cifra-s: 1.75rem;
   --letra-cifra: 2.5rem;
   --icono-s: 16px;
   --icono: 24px;
   --icono-l: 32px;
   --icono-xl: 96px;
+  /* Pesos: cuerpo, etiquetas y subtítulos, títulos y cifras */
+  --peso-texto: 400;
+  --peso-etiqueta: 600;
+  --peso-titulo: 700;
 
   /* Toques: 48 px como mínimo y 56 px en la acción principal; 8 px entre controles */
   --tactil: 48px;
   --tactil-principal: 56px;
 
-  --fuente-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
+  /* Movimiento: 150 a 250 ms, solo como respuesta a un gesto */
+  --rapido: 150ms;
+  --normal: 220ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Una sola familia, Inter Variable: la jerarquía sale del peso y del tamaño */
+  --fuente-titulo: 'Inter Variable', system-ui, sans-serif;
   --fuente-texto: 'Inter Variable', system-ui, sans-serif;
 }
 
-/* «Texto grande» de Ajustes: la escala está en rem */
+/* «Texto grande» de Ajustes: la escala está en rem y se agranda desde la raíz (en %, para
+   respetar el tamaño de letra del sistema) */
 :root.vt-texto-grande {
   font-size: 118.75%;
+}
+
+:root.vt-texto-muy-grande {
+  font-size: 137.5%;
 }
 
 :root.ion-palette-dark {
   --fondo: #1f1f1e;
   --superficie: #2d2d2c;
-  --borde: rgb(255 255 255 / 0.08);
+  --elevada: #383837;
+  --borde: rgb(255 255 255 / 0.1);
   --borde-control: #8f8f8d;
   --texto: #ececea;
-  --titulo: #ececea;
-  --suave: #b1b1af;
+  --titulo: #f4f4f2;
+  --suave: #b4b4b2;
   --neutro-fondo: #353534;
 
   --acento: #2dd4bf;
@@ -128,5 +165,74 @@
   --sev-baja-texto: #5eead4;
   --sev-baja-fondo: #1d403b;
 
-  --sombra: none;
+  --sem-verde-texto: #9be0b3;
+  --sem-verde-fondo: #1f3a2a;
+  --sem-verde-agua: #46b877;
+  --sem-amarillo-texto: #fcd75a;
+  --sem-amarillo-fondo: #3d3414;
+  --sem-amarillo-agua: #f0bd2c;
+  --sem-naranja-texto: #ffbd8a;
+  --sem-naranja-fondo: #452b19;
+  --sem-naranja-agua: #f58a42;
+  --sem-rojo-texto: #ffb3bd;
+  --sem-rojo-fondo: #4a2229;
+  --sem-rojo-agua: #f0566c;
+
+  /* En oscuro la elevación es una superficie más clara; solo las hojas llevan sombra */
+  --sombra-1: none;
+  --sombra-2: none;
+  --sombra-3: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+/* Alto contraste (Ajustes): texto y bordes al máximo, en los dos temas */
+:root.vt-contraste {
+  --fondo: #ffffff;
+  --superficie: #ffffff;
+  --elevada: #f2f2f2;
+  --borde: #1a1a1a;
+  --borde-control: #000000;
+  --texto: #000000;
+  --titulo: #000000;
+  --suave: #1c2826;
+  --neutro-fondo: #e8e8e8;
+
+  --acento: #0b5f58;
+  --acento-texto: #064a44;
+  --acento-fondo: #cfe8e5;
+
+  --peligro: #a31d1d;
+  --peligro-texto: #7a1212;
+  --ok-texto: #0b3d20;
+  --aviso-texto: #5a2406;
+
+  --sem-verde-texto: #0b3d20;
+  --sem-amarillo-texto: #4d3500;
+  --sem-naranja-texto: #6e2606;
+  --sem-rojo-texto: #6e1220;
+}
+
+:root.vt-contraste.ion-palette-dark {
+  --fondo: #000000;
+  --superficie: #0f0f0f;
+  --elevada: #1a1a1a;
+  --borde: #d9d9d9;
+  --borde-control: #ffffff;
+  --texto: #ffffff;
+  --titulo: #ffffff;
+  --suave: #e6e6e6;
+  --neutro-fondo: #1f1f1f;
+
+  --acento: #5eead4;
+  --acento-texto: #5eead4;
+  --acento-fondo: #0f3a35;
+
+  --peligro: #ff5d78;
+  --peligro-texto: #ffc2cb;
+  --ok-texto: #b8f0c8;
+  --aviso-texto: #ffd76a;
+
+  --sem-verde-texto: #c4f2d4;
+  --sem-amarillo-texto: #ffe58a;
+  --sem-naranja-texto: #ffd0ac;
+  --sem-rojo-texto: #ffd0d6;
 }

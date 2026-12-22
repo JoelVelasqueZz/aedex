@@ -9,7 +9,7 @@ import { GridFSBucket, ObjectId } from 'mongodb';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { CONFIG, Config } from '../config';
-import { Reporte, UUID } from '../dominio';
+import { MAXIMO_HISTORIAL, Reporte, UUID } from '../dominio';
 import { limpiarFoto } from '../inspecciones/limpiar-foto';
 import { BaseDatos } from '../mongo/base-datos';
 import { ParticipacionService } from '../participacion/participacion.service';
@@ -24,13 +24,23 @@ const punto = ({ lat, lng }: { lat: number; lng: number }): Reporte['ubicacion']
   coordinates: [redondear(lng), redondear(lat)],
 });
 
-const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en }: Reporte) => ({
+/** Estados en los que el reporte ya no se puede cambiar. */
+const FINALES = ['ATENDIDO', 'DESCARTADO'];
+
+const salida = ({ _id, tipo_criadero, ubicacion, foto, simulado, creado_en, canton, publicar_foto, ubicacion_aproximada, revision }: Reporte) => ({
   id: _id,
   tipo_criadero,
   ubicacion: { lat: ubicacion.coordinates[1], lng: ubicacion.coordinates[0] },
   tiene_foto: !!foto,
   simulado,
   creado_en,
+  // Los reportes anteriores a la revisión no tienen `revision`: están recibidos
+  estado: revision?.estado ?? 'RECIBIDO',
+  ...(revision?.motivo && { motivo: revision.motivo }),
+  ...(revision && { actualizado_en: revision.actualizado_en }),
+  ...(canton && { canton }),
+  ...(publicar_foto !== undefined && { publicar_foto }),
+  ...(ubicacion_aproximada && { ubicacion_aproximada: true }),
 });
 
 @Injectable()
@@ -73,6 +83,9 @@ export class ReportesService implements OnApplicationShutdown {
         tipo_criadero: dto.tipo_criadero,
         ubicacion: punto(dto.ubicacion),
         ...(fotoId && { foto: fotoId }),
+        ...(dto.canton && { canton: dto.canton }),
+        ...(dto.publicar_foto !== undefined && { publicar_foto: dto.publicar_foto }),
+        ...(dto.ubicacion_aproximada && { ubicacion_aproximada: true }),
         simulado: true, // mientras el sistema use datos de prueba
         creado_en: new Date(),
       };
@@ -98,16 +111,44 @@ export class ReportesService implements OnApplicationShutdown {
    * No toca autor ni fecha, así que la participación (HyperLogLog) no cambia, y no anota la
    * hora de la edición: repetirlo deja el mismo documento.
    */
-  async reemplazar(id: string, { tipo_criadero, ubicacion }: ReemplazoReporteDto, usuarioId: string) {
-    const reporte = UUID.test(id)
-      ? await this.reportes.findOneAndUpdate(
-          { _id: id.toLowerCase(), usuario_id: usuarioId },
-          { $set: { tipo_criadero, ubicacion: punto(ubicacion) } },
-          { returnDocument: 'after' },
-        )
-      : null;
-    if (!reporte) throw new NotFoundException('El reporte no existe');
-    return salida(reporte);
+  async reemplazar(id: string, { tipo_criadero, ubicacion, canton, publicar_foto, ubicacion_aproximada }: ReemplazoReporteDto, usuarioId: string) {
+    if (!UUID.test(id)) throw new NotFoundException('El reporte no existe');
+    const _id = id.toLowerCase();
+    const reporte = await this.reportes.findOneAndUpdate(
+      // Un reporte ya atendido o descartado no se cambia; uno sin revisión (los de antes) sí
+      { _id, usuario_id: usuarioId, 'revision.estado': { $nin: FINALES } },
+      {
+        $set: {
+          tipo_criadero,
+          ubicacion: punto(ubicacion),
+          ...(canton && { canton }),
+          ...(publicar_foto !== undefined && { publicar_foto }),
+          // Solo se guarda cuando es true: al corregir con GPS, la marca se quita
+          ...(ubicacion_aproximada && { ubicacion_aproximada: true }),
+        },
+        ...(!ubicacion_aproximada && { $unset: { ubicacion_aproximada: '' } }),
+      },
+      { returnDocument: 'after' },
+    );
+    if (!reporte) {
+      const existe = await this.reportes.findOne({ _id, usuario_id: usuarioId }, { projection: { _id: 1 } });
+      if (existe) throw new ConflictException('Este reporte ya fue revisado y no se puede cambiar');
+      throw new NotFoundException('El reporte no existe');
+    }
+    if (reporte.revision?.estado !== 'POR_CORREGIR') return salida(reporte);
+
+    // Quien reportó lo corrigió: vuelve a la bandeja como RECIBIDO
+    const ahora = new Date();
+    const devuelto = await this.reportes.findOneAndUpdate(
+      { _id, 'revision.estado': 'POR_CORREGIR' },
+      {
+        $set: { 'revision.estado': 'RECIBIDO', 'revision.revisor_id': null, 'revision.actualizado_en': ahora },
+        $unset: { 'revision.motivo': '' as const },
+        $push: { 'revision.historial': { $each: [{ estado: 'RECIBIDO' as const, revisor_id: null, en: ahora }], $slice: -MAXIMO_HISTORIAL } },
+      },
+      { returnDocument: 'after' },
+    );
+    return salida(devuelto ?? reporte);
   }
 
   /** Uno ajeno responde igual que uno inexistente. */

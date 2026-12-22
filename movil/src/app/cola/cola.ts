@@ -28,6 +28,8 @@ export interface Pendiente {
   nombre: string;
   creado: number;
   datos: DatosInspeccion | DatosReporte;
+  /** Solo en el teléfono (el servidor no lo recibe): el reporte salió sin GPS. */
+  ubicacionAproximada?: 'ULTIMA' | 'CANTON';
   fotos?: FotoGuardada[];
   /** Colas guardadas por versiones anteriores, con una sola foto. */
   foto?: FotoGuardada;
@@ -134,6 +136,13 @@ export class ColaInspecciones {
   async enviadas(usuario: string): Promise<Enviada[]> {
     const todas: Enviada[] = await (await this.bd()).getAll(ENVIADAS);
     return todas.filter((e) => e.usuario === usuario).sort((a, b) => b.enviado - a.enviado);
+  }
+
+  /** Quita solo las constancias de una persona (al borrar su cuenta). */
+  async quitarEnviadas(usuario: string): Promise<void> {
+    const bd = await this.bd();
+    const todas: Enviada[] = await bd.getAll(ENVIADAS);
+    await Promise.all(todas.filter((e) => e.usuario === usuario).map((e) => bd.delete(ENVIADAS, e.id)));
   }
 
   async borrarEnviadas(): Promise<void> {

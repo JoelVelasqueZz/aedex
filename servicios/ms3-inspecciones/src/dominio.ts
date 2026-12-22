@@ -60,6 +60,54 @@ export const TIPOS_CRIADERO = [
 ] as const;
 export type TipoCriadero = (typeof TIPOS_CRIADERO)[number];
 
+/** Los 14 cantones de El Oro, tal como se guardan. */
+export const CANTONES = [
+  'Arenillas', 'Atahualpa', 'Balsas', 'Chilla', 'El Guabo', 'Huaquillas', 'Las Lajas',
+  'Machala', 'Marcabelí', 'Pasaje', 'Piñas', 'Portovelo', 'Santa Rosa', 'Zaruma',
+] as const;
+export type Canton = (typeof CANTONES)[number];
+
+/** Revisión de un reporte por supervisión. Sin `revision`, el reporte está RECIBIDO. */
+export const ESTADOS_REVISION = ['RECIBIDO', 'EN_REVISION', 'ATENDIDO', 'DESCARTADO', 'POR_CORREGIR'] as const;
+export type EstadoRevision = (typeof ESTADOS_REVISION)[number];
+
+/** Motivos predefinidos: no hay texto libre, así que no puede colarse un dato personal. */
+export const MOTIVOS_POR_ESTADO = {
+  POR_CORREGIR: ['TIPO_NO_COINCIDE', 'UBICACION_DUDOSA'],
+  DESCARTADO: ['FOTO_NO_CLARA', 'NO_ES_CRIADERO', 'DUPLICADO', 'FUERA_DE_EL_ORO'],
+  ATENDIDO: ['VISITADO', 'RESUELTO_POR_EL_HOGAR'],
+} as const satisfies Partial<Record<EstadoRevision, readonly string[]>>;
+export const MOTIVOS = Object.values(MOTIVOS_POR_ESTADO).flat() as string[];
+
+/** A qué estados se puede pasar desde cada uno. ATENDIDO y DESCARTADO son finales. */
+export const TRANSICIONES: Record<EstadoRevision, readonly EstadoRevision[]> = {
+  RECIBIDO: ['EN_REVISION', 'ATENDIDO', 'DESCARTADO', 'POR_CORREGIR'],
+  EN_REVISION: ['RECIBIDO', 'ATENDIDO', 'DESCARTADO', 'POR_CORREGIR'],
+  // Quien reportó la corrige con PUT y vuelve a RECIBIDO
+  POR_CORREGIR: ['ATENDIDO', 'DESCARTADO'],
+  ATENDIDO: [],
+  DESCARTADO: [],
+};
+
+export const MAXIMO_HISTORIAL = 20;
+
+export interface CambioRevision {
+  estado: EstadoRevision;
+  motivo?: string;
+  /** Quien revisó (SUPERVISOR o ADMIN), o null cuando lo hizo la persona al corregir su reporte. */
+  revisor_id: string | null;
+  en: Date;
+}
+
+export interface Revision {
+  estado: EstadoRevision;
+  motivo?: string;
+  revisor_id: string | null;
+  actualizado_en: Date;
+  /** Los últimos 20 cambios. */
+  historial: CambioRevision[];
+}
+
 /** Aviso de un ciudadano. Sin nombre ni correo; la ubicación ya llega redondeada. */
 export interface Reporte {
   _id: string;
@@ -67,6 +115,14 @@ export interface Reporte {
   tipo_criadero: TipoCriadero;
   ubicacion: { type: 'Point'; coordinates: [number, number] };
   foto?: import('mongodb').ObjectId;
+  /** Opcional: lo elige la persona en una lista, sin GPS. */
+  canton?: Canton;
+  /** Opcional: «No publicar mi foto» pone false. La foto la ve siempre el equipo de revisión; esto solo frena cualquier uso público futuro. */
+  publicar_foto?: boolean;
+  /** Opcional, ausente = false: la ubicación no vino del GPS (última conocida o centro del cantón). Solo se guarda cuando es true. */
+  ubicacion_aproximada?: boolean;
+  /** Ausente hasta la primera revisión (los reportes anteriores no se migran). */
+  revision?: Revision;
   simulado: boolean;
   creado_en: Date;
 }

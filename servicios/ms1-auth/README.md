@@ -9,7 +9,13 @@ Registro, login con JWT (HS256) y roles `TECNICO`, `SUPERVISOR`, `ADMIN`, `CIUDA
 | POST | `/api/auth/register` | público; el usuario queda como `CIUDADANO` |
 | POST | `/api/auth/login` | público; devuelve `accessToken` |
 | GET | `/api/auth/me` | con JWT |
+| PUT | `/api/auth/me` | con JWT; cambia el nombre (`{nombre}`) |
+| PUT | `/api/auth/me/password` | con JWT; `{passwordActual, passwordNueva}`; 204 |
+| POST | `/api/auth/me/verificar` | con JWT; `{password}`; 204 si es la actual (la app lo usa antes de borrar los reportes) |
+| DELETE | `/api/auth/me` | con JWT; `{password}`; **solo `CIUDADANO`** (el personal pide la baja a la administración); borra la fila del usuario. Repetirlo con la cuenta ya borrada responde 204 |
 | POST | `/api/auth/users` | solo `ADMIN`; crea usuarios con cualquier rol |
+
+**Cuenta propia (D7).** Una contraseña actual incorrecta responde **403** (no 401: la sesión sigue válida), y tras 5 fallos seguidos en 15 minutos por usuario, **429**. El contador vive en memoria del servicio (`LimitadorIntentos`): no toca la base y se reinicia con el servicio. No se registra ninguna contraseña ni token; solo el id en «contraseña cambiada» y «cuenta borrada». Sin cambios de tablas. Límite conocido: el JWT ya emitido sigue siendo válido hasta que vence (60 min), también tras cambiar la contraseña o borrar la cuenta. Los reportes los borra la app antes (`DELETE /api/inspecciones/reportes/mios`) y después llama a `DELETE /api/auth/me`, así el borrado se puede repetir si falla a medias.
 
 ## Variables
 

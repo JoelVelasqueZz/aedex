@@ -70,3 +70,37 @@ describe('Tema', () => {
     expect(raiz.classList.contains(CLASES.oscuro)).toBe(true);
   });
 });
+
+describe('visual: alto contraste y letra muy grande', () => {
+  const base = { apariencia: 'sistema', texto: 'normal', reducirMovimiento: null } as const;
+  const sistema = { oscuro: false, quieto: false };
+
+  it('el alto contraste solo se activa si se elige', () => {
+    expect(visual(base, sistema).contraste).toBe(false);
+    expect(visual({ ...base, contraste: true }, sistema).contraste).toBe(true);
+  });
+
+  it('muy grande no marca también «grande»', () => {
+    const v = visual({ ...base, texto: 'muy-grande' }, sistema);
+    expect(v.muyGrande).toBe(true);
+    expect(v.grande).toBe(false);
+  });
+
+  it('las clases del documento siguen a los ajustes y se quitan al desactivar', async () => {
+    const raiz = document.documentElement;
+    raiz.className = '';
+    TestBed.inject(Tema);
+    const ajustes = TestBed.inject(Ajustes);
+    await ajustes.poner('contraste', true);
+    await ajustes.poner('texto', 'muy-grande');
+    TestBed.tick();
+    expect(raiz.classList.contains(CLASES.contraste)).toBe(true);
+    expect(raiz.classList.contains(CLASES.muyGrande)).toBe(true);
+    expect(raiz.classList.contains(CLASES.grande)).toBe(false);
+    await ajustes.poner('contraste', false);
+    await ajustes.poner('texto', 'normal');
+    TestBed.tick();
+    expect(raiz.classList.contains(CLASES.contraste)).toBe(false);
+    expect(raiz.classList.contains(CLASES.muyGrande)).toBe(false);
+  });
+});

@@ -19,6 +19,13 @@ Por fila: `ovitrampas_leidas`, `ovitrampas_positivas`, `indice_positividad` (IPO
 
 Caché `cache:indicadores:{zona}:{semana}`, TTL `EPI_CACHE_TTL_S` (300 s), borrada al llegar eventos.
 
+## Tendencia del cantón (app móvil)
+`GET /api/epi/canton/semana?canton=Machala` (cualquier rol con sesión; el gateway lo abre solo a esta ruta exacta, el resto de `/api/epi` sigue en SUPERVISOR o ADMIN). El cantón debe ser uno de los 14 de El Oro (400 si no); no distingue mayúsculas ni tildes (`MACHALA`, `pinas`) y la respuesta lleva el nombre oficial.
+Compara las dos últimas **semanas completas** sumando las zonas del cantón (el cantón de una zona es su campo `parroquia`, por convención de la siembra). Devuelve solo `{canton, semana_anterior, semana_actual, lecturas:{anterior,actual}, tendencia, motivo, origen}`: **nunca** índices, zonas ni ovitrampas sueltas.
+- `tendencia` es `SUBE`, `BAJA` o `ESTABLE`, o `null` con `motivo: POCAS_LECTURAS` si alguna de las dos semanas tiene menos de **8 lecturas** o hay menos de 2 ovitrampas.
+- Solo hay flecha si el IPO cambia **15 puntos o más** y las positivas cambian al menos 2; si no, `ESTABLE`.
+- `origen` (`SIMULADO`, `CAMPO`, `MIXTO`) permite que la app rotule los datos de demostración.
+
 ## Ranking por IPO
 `GET /api/epi/ranking?semana=2026-50` (SUPERVISOR o ADMIN; por defecto, la semana actual): `zonas` ordenadas por IPO, con ovitrampas leídas y `origen`, y `sin_lecturas` aparte (nunca como 0 %). `calculado_con` dice si salió de `redis` o de `mongodb`.
 `POST /api/epi/ranking/reconstruir?semana=` (ADMIN) rehace la clave desde MongoDB.

@@ -5,6 +5,9 @@ import ec.vectortrack.auth.usuario.Usuario;
 import ec.vectortrack.auth.usuario.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,9 +23,17 @@ public class AuthService {
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final LimitadorIntentos limitador;
     private final String hashSenuelo;
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt) {
+        this(usuarios, encoder, jwt, new LimitadorIntentos());
+    }
+
+    @Autowired
+    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt, LimitadorIntentos limitador) {
+        this.limitador = limitador;
         this.usuarios = usuarios;
         this.encoder = encoder;
         this.jwt = jwt;
@@ -62,6 +73,70 @@ public class AuthService {
                 .filter(Usuario::isActivo)
                 .map(Dtos.Perfil::de)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
+    }
+
+    public Dtos.Perfil renombrar(Long id, String nombre) {
+        Usuario u = activo(id);
+        u.renombrar(nombre.trim());
+        return Dtos.Perfil.de(usuarios.saveAndFlush(u));
+    }
+
+    public void cambiarPassword(Long id, String actual, String nueva) {
+        if (excedeLimite(nueva)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña es demasiado larga");
+        }
+        Usuario u = activo(id);
+        confirmar(u, actual);
+        if (encoder.matches(nueva, u.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña nueva debe ser distinta de la actual");
+        }
+        u.cambiarPasswordHash(encoder.encode(nueva));
+        usuarios.saveAndFlush(u);
+        log.info("contraseña cambiada, usuario {}", id);
+    }
+
+    /** Comprueba la contraseña sin cambiar nada (la app lo pide antes de borrar los reportes). */
+    public void verificar(Long id, String password) {
+        confirmar(activo(id), password);
+    }
+
+    /**
+     * Borra la cuenta de una persona con rol CIUDADANO. El personal lo pide a la administración.
+     * Se puede repetir: si la cuenta ya no está, responde igual que la primera vez.
+     */
+    public void borrarCuenta(Long id, String rolDelToken, String password) {
+        if (!Rol.CIUDADANO.name().equals(rolDelToken)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El personal pide la baja de su cuenta a la administración");
+        }
+        Usuario u = usuarios.findById(id).orElse(null);
+        if (u == null) {
+            return;
+        }
+        if (u.getRol() != Rol.CIUDADANO) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El personal pide la baja de su cuenta a la administración");
+        }
+        confirmar(u, password);
+        usuarios.deleteById(id);
+        limitador.acierto(id);
+        log.info("cuenta de ciudadanía borrada, usuario {}", id);
+    }
+
+    private Usuario activo(Long id) {
+        return usuarios.findById(id)
+                .filter(Usuario::isActivo)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
+    }
+
+    /** Contraseña actual correcta, con tope de intentos fallidos. Un fallo responde 403, no 401: la sesión sigue. */
+    private void confirmar(Usuario u, String password) {
+        if (limitador.bloqueado(u.getId())) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espera unos minutos");
+        }
+        if (excedeLimite(password) || !encoder.matches(password, u.getPasswordHash())) {
+            limitador.fallo(u.getId());
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Contraseña incorrecta");
+        }
+        limitador.acierto(u.getId());
     }
 
     public static String normalizar(String email) {

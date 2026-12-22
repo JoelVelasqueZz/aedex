@@ -33,6 +33,9 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        // Tendencia del cantón: la única ruta que ve un ciudadano
+                        .requestMatchers(HttpMethod.GET, "/api/epi/canton/semana")
+                        .hasAnyRole("CIUDADANO", "TECNICO", "SUPERVISOR", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/epi/**").hasAnyRole("SUPERVISOR", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/epi/ranking/reconstruir").hasRole("ADMIN")
                         .anyRequest().denyAll())

@@ -14,6 +14,8 @@ import { VerificadorEtiquetas } from './inspecciones/verificador';
 import { BaseDatos } from './mongo/base-datos';
 import { ReportesController } from './reportes/reportes.controller';
 import { ReportesService } from './reportes/reportes.service';
+import { RevisionController } from './reportes/revision.controller';
+import { RevisionService } from './reportes/revision.service';
 import { ParticipacionController } from './participacion/participacion.controller';
 import { ParticipacionService } from './participacion/participacion.service';
 import { CoberturaController } from './trampas/cobertura.controller';
@@ -31,7 +33,8 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     }),
   ],
   controllers: [
-    HealthController, TrampasController, InspeccionesController, ReportesController, GeolabController,
+    // RevisionController antes que InspeccionesController: /api/inspecciones/revision no es un :id
+    HealthController, TrampasController, RevisionController, InspeccionesController, ReportesController, GeolabController,
     CoberturaController, ParticipacionController,
   ],
   providers: [
@@ -46,6 +49,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     PublicadorInspecciones,
     GeolabService,
     ReportesService,
+    RevisionService,
     CoberturaService,
     ParticipacionService,
   ],

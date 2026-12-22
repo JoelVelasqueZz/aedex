@@ -45,3 +45,10 @@ describe('Ajustes', () => {
     expect(ajustes.apariencia()).toBe('sistema');
   });
 });
+
+describe('normalizar: contraste y tamaño muy grande', () => {
+  it('acepta «muy-grande» y el alto contraste, y descarta lo que no es booleano', () => {
+    expect(normalizar({ texto: 'muy-grande', contraste: true })).toMatchObject({ texto: 'muy-grande', contraste: true });
+    expect(normalizar({ contraste: 'sí' }).contraste).toBe(false);
+  });
+});

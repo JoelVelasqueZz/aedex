@@ -41,3 +41,19 @@ describe('sesionInterceptor', () => {
     expect(navegar).toHaveBeenCalledWith('/login');
   });
 });
+
+describe('sesionInterceptor: sesión que termina sola', () => {
+  it('un 401 deja la marca de sesión expirada y no toca la cola de inspecciones', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([sesionInterceptor])), provideHttpClientTesting()],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const sesion = TestBed.inject(Sesion);
+    sesion.usar(tokenDePrueba());
+    expect(sesion.expirada()).toBe(false);
+    TestBed.inject(HttpClient).get('/api/trampas').subscribe({ error: () => undefined });
+    TestBed.inject(HttpTestingController).expectOne('/api/trampas').flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(sesion.expirada()).toBe(true);
+    expect(sesion.usuario()).toBeNull();
+  });
+});

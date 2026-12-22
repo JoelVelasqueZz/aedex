@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { mensajeError } from './mensajes';
+import { codigoError, mensajeError } from './mensajes';
 
 /** El navegador no entrega un Error: es un objeto con `code` y `message`. */
 const errorGps = (code: number) => ({ code, message: 'User denied Geolocation' });
@@ -39,5 +39,13 @@ describe('mensajeError con el servidor', () => {
     expect(http(0)).toBe('No hay conexión con el servidor');
     expect(http(503)).toBe('El servidor tuvo un problema. Inténtalo más tarde');
     expect(http(409, { message: 'La trampa está en estado INACTIVO' })).toBe('La trampa está en estado INACTIVO');
+  });
+});
+
+describe('codigoError', () => {
+  it('da un código corto que se puede decir por teléfono', () => {
+    expect(codigoError(new HttpErrorResponse({ status: 0 }))).toBe('E-RED');
+    expect(codigoError(new HttpErrorResponse({ status: 503 }))).toBe('E-503');
+    expect(codigoError(new Error('x'))).toBe('E-APP');
   });
 });

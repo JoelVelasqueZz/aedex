@@ -116,7 +116,7 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 
 ## No probado
 
-- Compilar el APK (no hay SDK de Android instalado) ni nada en emulador o teléfono: `CapacitorHttp` con `FormData`, permisos, lector nativo, cámara y GPS reales.
+- (Cuando se escribió esto no había SDK de Android; hoy el APK de depuración se compila, ver «Fase A, tanda del 21/12/2026».) Estaba sin probar en un teléfono: `CapacitorHttp` con `FormData`, permisos, lector nativo, cámara y GPS reales.
 - Escaneo de un QR con cámara (el navegador de pruebas la bloquea).
 - En pantalla: cierre de sesión por 401, reintentar o descartar en «Pendientes» (la lógica sí tiene pruebas).
 - Arranque desde cero con volúmenes vacíos; el recorrido usó el stack con datos.
@@ -171,7 +171,7 @@ Capturas en `docs/capturas/fase4b/h6b/`.
 
 Capturas en `docs/capturas/fase4b/h7/`.
 
-**Pendiente:** PIN o biometría (no se implementó: no se puede probar sin teléfono ni APK). **No probado:** el APK, logcat en un teléfono y el arranque en un teléfono.
+**Pendiente:** PIN o biometría (no se implementó). **No probado entonces:** logcat y el arranque en un teléfono (el APK de depuración ya se compila: ver «Fase A, tanda del 21/12/2026»).
 
 ## Fase 4b, Hito 4: mapa, historial y números
 
@@ -187,7 +187,7 @@ Pruebas en Docker: móvil 174 (Vitest) y 18 (node) con `ng build`; panel web 221
 
 **La rama `fase-4b-movil` ya está unida a `main`** (commit `42b2a40`).
 
-**No probado:** APK y teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android). **Pendiente:** PIN o biometría. 
+**No probado entonces:** teléfono real (cámara, GPS, logcat, mapa y caché de teselas en Android); el APK de depuración ya se compila (ver «Fase A, tanda del 21/12/2026»). **Pendiente:** PIN o biometría.
 
 ## Fase 4b, Hito 4b: pulido visual
 
@@ -286,7 +286,7 @@ gateway la publica en `GET /api/config`. Queda siempre el pie «Demo académica�
 Comprobado: pruebas de gateway, panel, app y ms5 (sin cambios), y el stack local con `true` y
 `false`. Capturas en `docs/evidencias/interruptor-simulado/` (sin subir a git).
 
-No probado: Android (el APK no se ha compilado).
+No probado en Android al hacerlo (el APK de depuración se compiló después: ver «Fase A, tanda del 21/12/2026»).
 
 ## Redis con estructuras reales (19/12/2026)
 
@@ -314,6 +314,60 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 
 - Capturas propias para la entrega (Compass y Redis).
 - Ingesta programada de los datos reales (hoy se lanza a mano).
-- Pruebas con un teléfono real: el APK no se ha compilado.
+- Pruebas con un teléfono real: el APK de depuración ya se compila e instala por USB (Samsung SM-A566E); falta recorrer con él la lista de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
 - **Antes de enero:** actualizar los datos reales y reentrenar; el pronóstico termina en la semana 52 de 2026.
 - Las dos mejoras del cierre por inactividad del [BACKLOG](BACKLOG.md).
+
+## App móvil, Fase A, H5a: revisión de reportes (ms3 y ms0)
+
+- `reportes_ciudadanos` gana campos **opcionales** (`revision`, `canton`, `publicar_foto`); los reportes anteriores siguen siendo válidos sin migrar y cuentan como RECIBIDO. Hay respaldo previo en `docker-data/respaldos/` (fuera de git).
+- Rutas nuevas `/api/inspecciones/revision` (bandeja, resumen, foto, cambio de estado con estado esperado y 409) solo para SUPERVISOR y ADMIN; el gateway las enruta con un prefijo aparte, sin tocar la regla de `/reportes`.
+- Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md).
+- Para que rija en el stack: `docker compose up -d --build inspection-service api-gateway` (el validador se aplica al arrancar inspection-service).
+
+## App móvil, Fase A, H5b, H6 y H7: supervisión, configuración y pulido (21/12/2026)
+
+- **Supervisión (H5b):** pestañas Revisión, Métricas y Más (ADMIN usa las mismas); `/` lleva a cada rol a su inicio. Bandeja con filtros por estado, cantón y tipo, foto por blob con token, ubicación aproximada en texto, cambio de estado con motivo de lista cerrada y **409 sin pisar** (muestra lo que dejó la otra persona). Métricas con sparkline propio y el índice de ovitrampas de la provincia (positivas entre leídas; «Simulado» si no es de campo).
+- **Configuración (H6):** preferencias de uso, «Descargar mis datos», espacio usado, ayuda, fuentes y versión; avisos locales (recordatorio semanal y ovitrampas sin lectura; los de estado de reportes y semáforo quedan «Próximamente (requiere avisos push)»).
+- **Cuenta (D7, ms1):** `PUT /api/auth/me` (nombre), `PUT /api/auth/me/password` (pide la actual), `POST /api/auth/me/verificar` y `DELETE /api/auth/me` (solo CIUDADANO, con contraseña; idempotente). Contraseña incorrecta: 403; tras 5 fallos en 15 min por usuario: 429 (contador en memoria). Sin cambios de tablas ni de gateway; ninguna contraseña ni token en logs (hay prueba). La app borra los reportes y después la cuenta. Página pública `/eliminar-cuenta` en el panel web. ms1: 15 pruebas (10 nuevas).
+- **Pulido (H7):** el botón atrás del teléfono retrocede un paso en el reporte; Historial rediseñado con `ui-*`; calidad de foto sin arrastrar la cámara al bundle inicial.
+
+## App móvil, Fase A, H3 y H4: ciudadano y técnico (21/12/2026)
+
+- **Backend nuevo (solo lectura, cada ruta exacta en el gateway):** `GET /api/ml/semaforo` (D3), `GET /api/epi/canton/semana` (D4) y `GET /api/trampas/ultimas-lecturas` (D5). Reglas, mínimos y relación con el nivel del panel en los README de ms7, ms5 y ms3.
+- **Ciudadano:** Inicio con el semáforo (depósito de agua), «¿Por qué este color?», rango rotulado «estimación», «Tu cantón» (lista, sin GPS, SIMULADO) y la tarjeta de El Niño solo si la configuración lo declara; reporte en tres pasos con cantón y «No publicar mi foto»; «Mis reportes» con la línea de estados, el motivo y Corregir (PUT); «Mi patio» con lista semanal, recordatorio inexacto (solo Android, sin alarma exacta: el permiso se quita del manifiesto) y tarjeta para compartir sin ubicación.
+- **Técnico:** «Hoy» con resumen, ovitrampas sin lectura hace más de 7 días, ruta por sector y estado de la cola; teclado numérico grande en la ficha de inspección; Cola con los componentes nuevos. NFC (opcional, experimental) y D6 (sin acceso, dañada, retirada) pasan a la Fase B.
+- Para que rija: `docker compose up -d --build inspection-service api-gateway epi-service ml-service`. ml-service se reentrena solo al arrancar (unos 3 minutos); hasta entonces `/api/ml/semaforo` da 503 y la app muestra «sin datos». Probado contra el stack real el 21/12/2026.
+
+## App móvil, Fase A: tanda del 21/12/2026 (APK en un teléfono real)
+
+Commits `2f4b864` (ms3), `8197850` (app) y `e6c0d13` (docs). El APK de depuración se compila (Android Studio, Gradle) y se instala por USB en un Samsung SM-A566E; el teléfono llega al gateway con `adb reverse tcp:8080 tcp:8080`, que se pierde al reconectar el cable y hay que repetir.
+
+- **`ubicacion_aproximada` de punta a punta.** Si el GPS no responde en unos 12 s, el reporte ofrece la última ubicación conocida o el centro del cantón y queda marcado «Ubicación aproximada» en el teléfono. ms3 acepta el campo **opcional** `ubicacion_aproximada` (solo se guarda cuando es `true`; los reportes anteriores siguen siendo válidos), y supervisión lo ve como chip en la bandeja y en el detalle. Corregir con un GPS nuevo quita la marca.
+- **Aviso de conexión único y descartable.** Sin conexión sale un solo aviso compacto («Sin conexión · 1 reporte guardado»); se cierra con la X o deslizándolo y vuelve si hay otro pendiente o un error de envío. «Lo último guardado» solo aparece en pantallas con datos. «Mis reportes» sin conexión no repite el error de carga.
+- **Vertical bloqueado.** La actividad va con `android:screenOrientation="portrait"`; el diseño horizontal queda para la Fase B. Zona segura y franja de estado únicas.
+- **Permiso de notificaciones sin alarma exacta.** Los recordatorios locales se programan con `isExactNotification: false` y `SCHEDULE_EXACT_ALARM` se quita del manifiesto, así que el sistema pide solo el permiso de notificaciones y no lleva a «Alarmas y recordatorios». Si se deniega, la app lo explica y ofrece «Abrir ajustes».
+- **Descargar mis datos, completo.** El JSON de ciudadanía incluye `recordatorio_semanal`, `mi_patio` y `publicar_foto` en cada reporte, y nada de token ni contraseña.
+- **«Cómo llegar».** Botón en el detalle del reporte (supervisión) y en la ficha de la ovitrampa (técnico), con las coordenadas como texto secundario. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG`; en el teléfono hay además «Abrir en otra app de mapas» (`geo:`). Con ubicación aproximada avisa antes («confírmala antes de ir»); sin conexión avisa y deja abrir igual. Sin claves, sin servicios de pago y sin cambios en el servidor. 31 pruebas nuevas (`core/como-llegar.spec.ts`, `componentes/como-llegar.spec.ts`); suite completa y `ng build` en verde. Verificado en el navegador (390×844, tema oscuro, letra «Muy grande»). **Sin probar en el teléfono:** que Google Maps abra en modo ruta, el selector de `geo:` y el aviso sin conexión en el dispositivo (el APK con este cambio se compiló, pero no había teléfono conectado para instalarlo).
+- **Sin probar en el teléfono:** el recorrido completo de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md) (cámara nativa, Keystore del token, notificaciones, vibración, menú de compartir, «Solo Wi-Fi», botón atrás y barra de estado); la prueba sin conexión con `adb reverse --remove-all`.
+
+## Despliegue en una VM (rama `feature/despliegue`, 21/12/2026)
+
+- Hecho y probado **solo en local**: compose de producción con Caddy y MongoDB con autenticación, IP real en el gateway, scripts de despliegue, administrador, demostración, respaldo y restauración, y la guía [DESPLIEGUE.md](DESPLIEGUE.md).
+- Aviso de privacidad **provisional** en `/privacidad` del panel (sin sesión) y en la app: solo el texto de la foto del reporte del borrador. No cubre la cuenta, la IP, el alojamiento ni los respaldos.
+- App: `npm run build` apunta a `https://aedex.app`; `npm run build:usb` conserva el cable y necesita `gradlew assembleDebug -PaedexUsb` para admitir HTTP.
+- **Sin probar:** Azure, Name.com, certificado real, subida a Blob y el APK de producción en el teléfono.
+- **Recorrido completo (21/12/2026), siguiendo la guía en una VM simulada** (contenedor Ubuntu 24.04, 2 procesadores, 8 GiB, desde volúmenes vacíos): ciudadanía, supervisión, técnico con QR, alertas en vivo, panel, cola sin conexión, descarga y eliminación de cuenta; límites por IP sin poder falsearla con `X-Forwarded-For`; desde fuera solo 80 y 443; actualización, parches, vuelta atrás, respaldo, restauración (sobre los datos y sobre una instalación vacía) y reinicio. Pico de la aplicación: unos 2,5 GiB sin contar caché.
+- gitleaks sobre todo el historial: 11 hallazgos, todos claves de prueba o el marcador de `.env.example`. ZAP baseline: sin fallos. Trivy: subidas de versión en auth, epi, inspecciones, pronóstico y panel; lo que queda está en [BACKLOG.md](BACKLOG.md).
+- Nuevo `scripts/generar-qr.sh`: en producción no había forma de generar un QR.
+- **Pendiente:** unir a `main`.
+
+## Fase B (anotada, sin implementar)
+
+- **Asignación de reportes a técnicos con confirmación de visita en campo.** Hoy «Atendido / Visitado por el equipo» es solo una etiqueta que escribe supervisión. Flujo propuesto: supervisión asigna, el técnico lo ve en «Hoy» con «Cómo llegar», marca «Visitado» en el sitio (ubicación y hora, aviso sin bloquear si está lejos) y esa confirmación pasa el reporte a Atendido. Diseño, estados, rutas, privacidad, riesgos y estimación en [fase-b/ASIGNACION.md](fase-b/ASIGNACION.md); la decisión entre la versión completa y la reducida (~3 días) está pendiente.
+- NFC (opcional, experimental) y D6 (ovitrampa sin acceso, dañada o retirada).
+- Diseño horizontal adaptable (hoy la app va fija en vertical).
+- Mapa sin conexión y elegir el punto del reporte en un mapa.
+- Avisos push: «Estado de mis reportes» y «Cambio de semáforo» (hoy «Próximamente»).
+- PIN o biometría; sesiones activas.
+- Reconocimiento de criaderos en el dispositivo (experimental, sin evidencia validada en fotos de celular), retos y meta del barrio, métricas avanzadas, inglés y kichwa.

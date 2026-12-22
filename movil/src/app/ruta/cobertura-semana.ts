@@ -48,7 +48,7 @@ export class CoberturaSemana {
     let estado: Total | 'sin-conexion' | 'error';
     try {
       const r = await firstValueFrom(
-        this.http.get<{ total: Total }>(`${urlApi('inspeccion')}/api/trampas/cobertura`).pipe(timeout(8000)),
+        this.http.get<{ total: Total }>(`${urlApi()}/api/trampas/cobertura`).pipe(timeout(8000)),
       );
       estado = r.total;
     } catch (e) {

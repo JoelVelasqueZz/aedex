@@ -45,7 +45,9 @@ async def _arranque(app: FastAPI):
     app.state.config, app.state.almacen, app.state.servicio = config, almacen, servicio
     parar = threading.Event()
     threading.Thread(target=eventos.escuchar, args=(redis, servicio, parar), daemon=True).start()
-    if almacen.activo() is None:
+    activo = almacen.activo()
+    # Un modelo anterior al semáforo no lo trae: se reentrena una vez con los mismos datos
+    if activo is None or not activo.get("conSemaforo"):
         servicio.pedir()
     yield
     parar.set()

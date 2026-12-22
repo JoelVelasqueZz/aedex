@@ -16,7 +16,7 @@ Cada servicio es dueño de sus datos: ninguno lee la base de otro, solo usa su A
 |---|---|---|---|
 | PostgreSQL `auth_db` | auth-service | Usuarios y roles | Datos relacionales, pocos y estables, con restricciones (`UNIQUE`, `CHECK`). |
 | PostgreSQL + PostGIS `tag_db` | tag-service | Zonas, objetos de campo y etiquetas | Integridad referencial (zona 1-N objeto 1-N etiqueta) y geometrías validadas. |
-| MongoDB `inspection_db` | inspection-service | `inspecciones`, `trampas` (copia de lectura), `reportes_ciudadanos`, `auditoria`, fotos en GridFS | Documentos autosuficientes (formulario embebido), índices 2dsphere, GridFS y change streams. |
+| MongoDB `inspection_db` | inspection-service | `inspecciones`, `trampas` (copia de lectura), `reportes_ciudadanos` (con su subdocumento `revision`), `auditoria`, fotos en GridFS | Documentos autosuficientes (formulario y revisión embebidos), índices 2dsphere, GridFS y change streams. |
 | MongoDB `notification_db` | notification-service | `alertas`, `positivas` | Índices únicos parciales para no duplicar alertas y TTL para la ventana móvil. |
 | MongoDB `vectortrack_datos` | datos-service | `casos_semanales`, `clima_semanal`, `enos_mensual`, `provincias`, `fuentes`, `ingestas` | Varias fuentes con esquema propio, upsert por clave natural y agregaciones. |
 | MongoDB `vectortrack_epi` | epi-service | `conteos_huevos` (time-series), `zonas` (copia de lectura) | Series de tiempo y aggregation pipelines. |
@@ -245,6 +245,7 @@ db.inspecciones.createIndex({ timestamp: -1 }, { partialFilterExpression: { sinc
 db.reportes_ciudadanos.createIndex({ ubicacion: '2dsphere' })
 db.reportes_ciudadanos.createIndex({ usuario_id: 1, creado_en: -1 })
 db.reportes_ciudadanos.createIndex({ creado_en: 1, usuario_id: 1 })
+db.reportes_ciudadanos.createIndex({ 'revision.estado': 1, creado_en: -1 })   // bandeja de revisión (3.4)
 db.auditoria.createIndex({ creado_en: 1 }, { expireAfterSeconds: 7776000 })   // TTL 90 días
 ```
 
@@ -365,6 +366,76 @@ Este cuenta **inspecciones**, no ovitrampas distintas como el de epi-service. Si
 ![Pipeline de IPO en Compass](evidencias/bd/mongo_pipeline_ipo.png)
 
 *El pipeline de demostración y su vista previa: IPO por zona y semana.*
+
+### 3.4 Revisión de reportes ciudadanos
+
+Supervisión y administración revisan los reportes de criaderos que envía la ciudadanía. Todo vive en la misma colección `reportes_ciudadanos`, con cuatro campos **opcionales** (`ms3 …/dominio.ts`, `…/mongo/esquema.ts`):
+
+| Campo | Tipo | Para qué |
+|---|---|---|
+| `revision` | subdocumento | Estado de la revisión y su historial. **Ausente hasta la primera revisión**: un reporte sin `revision` cuenta como `RECIBIDO`, así que los 98 documentos anteriores siguen siendo válidos sin migrarlos. |
+| `canton` | `enum` de los 14 cantones de El Oro | Lo elige la persona en una lista, sin GPS. Alimenta los filtros y el resumen por cantón. |
+| `publicar_foto` | `bool` | «No publicar mi foto» (`false`). La foto la ve siempre el equipo de revisión; el campo solo frena cualquier uso público futuro. |
+| `ubicacion_aproximada` | `bool` | `true` cuando la ubicación no vino del GPS (última conocida o centro del cantón). **Ausente = false**: solo se escribe cuando es `true`, así que los reportes anteriores y las versiones viejas de la app no cambian. Lo ven SUPERVISOR y ADMIN en `GET /api/inspecciones/revision` (bandeja y detalle) y la persona en `reportes/mios`. El `PUT` también lo acepta: un `PUT` sin el campo, o con `false`, lo quita (`$unset`), p. ej. al corregir con GPS. |
+
+```javascript
+// reportes_ciudadanos.revision (todos los campos del subdocumento, salvo motivo, son obligatorios; no admite otros)
+{
+  estado: 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR',
+  motivo: '…',                    // solo de la lista de abajo; no hay texto libre
+  revisor_id: '42',               // quien revisó; null si la persona corrigió su propio reporte
+  actualizado_en: ISODate('…'),
+  historial: [ { estado, motivo?, revisor_id, en }, … ]   // maxItems: 20 en el validador; $slice: -20 al escribir
+}
+```
+
+**Estados y transiciones.** `ATENDIDO` y `DESCARTADO` son finales.
+
+| Desde | Puede pasar a |
+|---|---|
+| `RECIBIDO` | `EN_REVISION`, `ATENDIDO`, `DESCARTADO`, `POR_CORREGIR` |
+| `EN_REVISION` | `RECIBIDO`, `ATENDIDO`, `DESCARTADO`, `POR_CORREGIR` |
+| `POR_CORREGIR` | `ATENDIDO`, `DESCARTADO`; la persona lo corrige con `PUT` y vuelve a `RECIBIDO` |
+| `ATENDIDO`, `DESCARTADO` | ninguno |
+
+**Motivos** (lista cerrada, para que no se cuele un dato personal): `POR_CORREGIR` lleva `TIPO_NO_COINCIDE` o `UBICACION_DUDOSA`; `DESCARTADO`, `FOTO_NO_CLARA`, `NO_ES_CRIADERO`, `DUPLICADO` o `FUERA_DE_EL_ORO`; `ATENDIDO`, `VISITADO` o `RESUELTO_POR_EL_HOGAR`. `RECIBIDO` y `EN_REVISION` no llevan motivo. El servicio rechaza (400) un motivo que no sea de ese estado.
+
+**Rutas.** Pasan por el gateway con el prefijo propio `/api/inspecciones/revision`, solo SUPERVISOR y ADMIN. Se usó otro prefijo en vez de ampliar los roles de `/api/inspecciones/reportes`, que sigue siendo solo de CIUDADANO. Ninguna respuesta incluye quién reportó.
+
+| Verbo | Endpoint | Operación en MongoDB |
+|---|---|---|
+| GET | `/api/inspecciones/revision` | `find` con filtros `estado`, `canton` y `tipo`, `sort` por `creado_en` descendente y cursor `antes` (páginas de hasta 100) |
+| GET | `/api/inspecciones/revision/resumen` | un `aggregate` con `$facet`: conteos por estado, tipo y cantón, últimos 7 y 14 días, y sin revisar hace más de 48 h |
+| GET | `/api/inspecciones/revision/:id/foto` | descarga de GridFS (`fotos_reportes`) y **registro en `auditoria`** |
+| PATCH | `/api/inspecciones/revision/:id` | `findOneAndUpdate` con `$set`, `$push` con `$slice` y **registro en `auditoria`** |
+
+```js
+// Cambio de estado: solo se aplica si el reporte sigue en el estado que quien revisa estaba viendo
+db.reportes_ciudadanos.findOneAndUpdate(
+  { _id: id, 'revision.estado': estadoEsperado },        // RECIBIDO también acepta documentos sin revision
+  { $set: { 'revision.estado': nuevo, 'revision.revisor_id': revisorId, 'revision.actualizado_en': ahora },
+    $push: { 'revision.historial': { $each: [ { estado: nuevo, motivo, revisor_id: revisorId, en: ahora } ], $slice: -20 } } },
+  { returnDocument: 'after' }
+)
+```
+
+- **Concurrencia:** el cuerpo del `PATCH` lleva `estado_esperado`. Si otra persona ya cambió el reporte, el filtro no encuentra nada y la respuesta es **409** con el `estado_actual`; no se pisa nada. Una transición no permitida también responde 409.
+- **El `PUT` de la ciudadanía** (sección 7.7) ahora responde **409** si el reporte ya está `ATENDIDO` o `DESCARTADO`. Si estaba `POR_CORREGIR`, lo devuelve a `RECIBIDO` y anota el cambio en el historial con `revisor_id: null`. Por eso «foto no clara» descarta en vez de pedir corrección: el `PUT` no cambia la foto.
+- **Auditoría de fotos y cambios:** no hay una colección nueva; se usa `auditoria`, con su TTL de 90 días. Ver una foto escribe `{ accion: 'reporte.foto_vista', usuario_id, detalle: { reporte_id } }` y cada cambio de estado, `{ accion: 'reporte.revisado', usuario_id, detalle: { reporte_id, de, a, motivo? } }`. El registro no guarda al autor del reporte, y un fallo al auditar se anota en el log sin tumbar la operación. Su validador no cambió (`creado_en` y `accion` obligatorios).
+- **Índice:** `{ 'revision.estado': 1, creado_en: -1 }`, para filtrar la bandeja por estado y listar lo más reciente primero.
+
+**Cambio del validador y copia de seguridad.** `aplicarEsquema` ejecuta `collMod` con el `$jsonSchema` nuevo cada vez que arranca `inspection-service`. Los tres primeros campos se añadieron como opcionales, sin `required` nuevo, así que no hizo falta migrar. Antes de aplicarlo se exportó la colección completa (98 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261220-171814.archive` (25 KB; la carpeta `docker-data/` está fuera de git), y se comprobó que la copia se restaura: 98 documentos en una base temporal, ya borrada. Hoy, con el servicio reconstruido, la colección tiene el validador nuevo, 98 documentos y ninguno con `revision` (aún no se ha revisado ninguno). Para volver atrás:
+
+```powershell
+docker cp docker-data\respaldos\reportes_ciudadanos-20261220-171814.archive mongo1:/tmp/r.archive
+docker exec mongo1 mongorestore --port 27018 --archive=/tmp/r.archive --drop --nsInclude 'inspection_db.reportes_ciudadanos'
+```
+
+`mongorestore` recrea también el validador y los índices guardados en la copia (el anterior). Para revisarla antes, se restaura a otra base con `--nsFrom 'inspection_db.reportes_ciudadanos' --nsTo 'vt_prueba.reportes_ciudadanos'`. Un `collMod` posterior al arrancar `inspection-service` vuelve a poner el validador nuevo, así que antes de volver atrás hay que usar la imagen anterior del servicio.
+
+**Campo `ubicacion_aproximada` (21/12/2026).** Cuarto campo opcional, `{ bsonType: 'bool' }` dentro del mismo `$jsonSchema`; no se añadió ningún `required` ni se endureció otra cosa (`additionalProperties: false` ya estaba). Se aplicó con el mismo `collMod` de `aplicarEsquema` al reconstruir `inspection-service`. Antes se exportó la colección (104 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261221-123741.archive` (28 KB) y se comprobó que se restaura: 104 documentos en una base temporal, ya borrada. Hoy la colección sigue con 104 documentos y el validador acepta el campo; el procedimiento para volver atrás es el de arriba, con ese archivo. El gateway no cambió: las rutas y roles de revisión son los mismos.
+
+Pruebas: `ms3 …/test/revision.e2e-spec.ts` (permisos, transiciones, motivos, concurrencia, documentos sin `revision`), `ms3 …/test/ubicacion-aproximada.e2e-spec.ts` (el campo en `POST`, `PUT`, `mios` y revisión; ausente = false; el validador de Mongo) y, en el gateway, `roles-revision.e2e-spec.ts`.
 
 ## 4. PostgreSQL
 
@@ -609,12 +680,13 @@ Todas las rutas pasan por el gateway (puerto 8080) y exigen JWT.
 | GET | `/api/trampas`, `/api/trampas/cercanas` | `find`; `$near` |
 | POST | `/api/inspecciones/reportes` | `insertOne` en `reportes_ciudadanos` |
 | GET | `/api/inspecciones/reportes/mios` | `find` y `sort` |
-| PUT | `/api/inspecciones/reportes/:id` | `findOneAndUpdate` con `$set` (solo el propio, sin `upsert`); reemplaza `tipo_criadero` y `ubicacion` |
+| PUT | `/api/inspecciones/reportes/:id` | `findOneAndUpdate` con `$set` (solo el propio, sin `upsert`); reemplaza `tipo_criadero` y `ubicacion`, y acepta `canton` y `publicar_foto`; 409 si ya está `ATENDIDO` o `DESCARTADO` |
 | DELETE | `/api/inspecciones/reportes/:id` | `findOneAndDelete` (solo el propio) |
 | DELETE | `/api/inspecciones/reportes/mios` | Borra todos los propios, uno a uno |
+| GET, PATCH | `/api/inspecciones/revision`, `/resumen`, `/:id/foto`, `/:id` (SUPERVISOR y ADMIN) | Ver la sección 3.4 |
 | GET | `/api/notificaciones`, `/api/notificaciones/umbrales` (ms4) | `find` y `countDocuments` en `alertas`; umbrales de la configuración |
 
-El `PUT` (`ms3 …/reportes/reportes.service.ts`) permite al ciudadano corregir un reporte suyo. Es un reemplazo completo de lo editable: exige los dos campos y rechaza cualquier otro (400).
+El `PUT` (`ms3 …/reportes/reportes.service.ts`) permite al ciudadano corregir un reporte suyo. Es un reemplazo completo de lo editable: exige `tipo_criadero` y `ubicacion` (más `canton` y `publicar_foto`, opcionales) y rechaza cualquier otro campo (400).
 
 ```js
 db.reportes_ciudadanos.findOneAndUpdate(

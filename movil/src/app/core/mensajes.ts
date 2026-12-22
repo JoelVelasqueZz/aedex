@@ -30,3 +30,12 @@ export function mensajeError(e: unknown): string {
   if (typeof code === 'number' && UBICACION[code]) return UBICACION[code];
   return typeof message === 'string' ? message : String(e);
 }
+
+/**
+ * Código corto para decir por teléfono o en un mensaje: «E-RED» sin conexión, «E-503» si el
+ * servidor respondió con ese estado, «E-APP» si falló dentro de la app.
+ */
+export function codigoError(e: unknown): string {
+  if (e instanceof HttpErrorResponse) return e.status === 0 ? 'E-RED' : `E-${e.status}`;
+  return 'E-APP';
+}

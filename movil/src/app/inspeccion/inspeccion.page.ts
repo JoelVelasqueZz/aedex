@@ -7,10 +7,11 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
-  add, alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, remove, sunny,
-  warning, water,
+  alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
+  timeOutline, warning, water,
 } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
+import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { FranjaSync } from '../componentes/franja-sync';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
@@ -18,7 +19,7 @@ import { Sincronizador } from '../cola/sincronizador';
 import { Ajustes } from '../core/ajustes';
 import { Demo } from '../core/demo/demo';
 import { esDemo } from '../core/demo/demo-datos';
-import { distanciaMetros } from '../core/geo';
+import { Posicion, distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
@@ -26,7 +27,10 @@ import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
 import { vibrarExito } from './tacto';
-import { Borrador, Gps, ajustarHuevos, chipUbicacion, validarBorrador } from './formulario';
+import { Borrador, Gps, chipUbicacion, validarBorrador } from './formulario';
+import { UiTarjeta } from '../ui';
+import { Tecla, UiTeclado, teclear } from './teclado';
+import { Lecturas, diasDesde, textoUltima } from '../core/lecturas';
 
 interface FotoVista extends FotoGuardada {
   url: string;
@@ -35,8 +39,8 @@ interface FotoVista extends FotoGuardada {
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner,
-    IonTextarea, IonTitle, IonToolbar,
+    Aviso, ComoLlegarBloque, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
+    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiTarjeta, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
   styleUrl: 'inspeccion.page.scss',
@@ -51,6 +55,7 @@ export class InspeccionPage {
   private readonly demo = inject(Demo);
   private readonly visitas = inject(Visitas);
   private readonly ajustes = inject(Ajustes);
+  private readonly lecturas = inject(Lecturas);
   private readonly alertas = inject(AlertController);
 
   // Del enlace: /inspeccion/:objetoId?canal=&firma=
@@ -69,6 +74,18 @@ export class InspeccionPage {
     if (!g || !t) return null;
     const [lng, lat] = t.ubicacion.coordinates;
     return Math.round(distanciaMetros(g, { lat, lng }));
+  });
+  /** Dónde está la ovitrampa, para «Cómo llegar». Sin la trampa en la ruta guardada, no hay destino. */
+  readonly destino = computed<Posicion | null>(() => {
+    const t = this.trampa();
+    if (!t) return null;
+    const [lng, lat] = t.ubicacion.coordinates;
+    return { lat, lng };
+  });
+  /** «Hace 9 días»: solo si la lista de lecturas ya se bajó en Hoy y esta trampa está en ella. */
+  readonly ultimaLectura = computed(() => {
+    const l = this.lecturas.lista().find((x) => x.objeto_id.toLowerCase() === this.objetoId().toLowerCase());
+    return l ? textoUltima(diasDesde(l.ultima_lectura, new Date())) : '';
   });
   readonly estado = signal<Borrador['estado']>(undefined);
   readonly fotos = signal<FotoVista[]>([]);
@@ -115,8 +132,8 @@ export class InspeccionPage {
 
   constructor() {
     addIcons({
-      add, alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, remove, sunny,
-      warning, water,
+      alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
+      timeOutline, warning, water,
     });
     effect(() => {
       const contenido = this.contenido();
@@ -124,12 +141,16 @@ export class InspeccionPage {
     });
   }
 
-  ajustar(paso: number): void {
-    this.huevos.set(ajustarHuevos(this.huevos(), paso));
+  /** Una tecla del teclado grande: el conteo siempre es un entero de 0 a 100 000. */
+  teclear(tecla: Tecla): void {
+    const h = this.huevos();
+    this.huevos.set(teclear(h === null || h === '' ? null : Number(h), tecla));
   }
 
   async ionViewWillEnter(): Promise<void> {
     this.limpiar();
+    // La fecha de la última lectura es un dato extra: si no llega, la ficha se ve igual
+    if (!this.lecturas.lista().length) void this.lecturas.cargar();
     this.trampa.set(await this.trampas.buscar(this.objetoId()));
     await this.recuperar();
     this.listo.set(true);

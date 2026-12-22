@@ -1,9 +1,8 @@
-// `ng build` usa environment.prod.ts en la configuración de producción.
+// `ng serve` y las pruebas. `ng build` usa environment.prod.ts (o environment.usb.ts con build:usb).
 export const environment = {
   production: false,
-  // Solo la usa la app instalada (Android): en el navegador las rutas son
-  // relativas y las resuelve el proxy de proxy.conf.js. Ver README.md.
-  nativo: { auth: 'http://localhost:8081', tag: 'http://localhost:8082', inspeccion: 'http://localhost:8083', datos: 'http://localhost:8086' },
-  // Gateway, solo para leer GET /api/config (core/simulado.ts)
-  configNativo: 'http://localhost:8080',
+  // Única URL a la que llama la app instalada (Android): el API gateway. En el navegador las rutas
+  // son relativas y las resuelve el proxy. Con `adb reverse tcp:8080 tcp:8080` (ver README.md)
+  // localhost en el teléfono es la PC. Para otro destino, cambiar aquí antes de compilar.
+  gateway: 'http://localhost:8080',
 };

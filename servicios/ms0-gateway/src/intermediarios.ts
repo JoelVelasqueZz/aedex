@@ -23,7 +23,7 @@ type Intermediario = (req: Peticion, res: Response, next: NextFunction) => void;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIN_TOKEN = ['/api/auth/login', '/api/auth/register'];
 /** La contesta el propio gateway; con las variantes que Express también acepta. */
-const RUTA_CONFIG = /^\/api\/config\/?$/i;
+const RUTA_CONFIG = /^\/api\/config(\/movil)?\/?$/i;
 
 const esAcceso = (req: Peticion) => req.method === 'POST' && SIN_TOKEN.includes(req.path);
 

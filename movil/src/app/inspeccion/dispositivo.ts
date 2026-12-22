@@ -1,6 +1,7 @@
 import { Camera } from '@capacitor/camera';
 import { Geolocation } from '@capacitor/geolocation';
 import { Gps } from './formulario';
+import { calidadActual } from './calidad-foto';
 
 export const MAXIMO_FOTO = 5 * 1024 * 1024;
 
@@ -14,7 +15,7 @@ async function tipoReal(foto: Blob): Promise<string> {
 }
 
 export const MAXIMO_FOTOS = 4;
-const LADO_MAXIMO = 1280;
+
 
 export function reducir(ancho: number, alto: number, maximo: number): { ancho: number; alto: number } {
   const factor = Math.min(1, maximo / Math.max(ancho, alto));
@@ -25,12 +26,12 @@ export function reducir(ancho: number, alto: number, maximo: number): { ancho: n
 async function comprimir(original: Blob): Promise<Blob> {
   try {
     const imagen = await createImageBitmap(original, { imageOrientation: 'from-image' });
-    const { ancho, alto } = reducir(imagen.width, imagen.height, LADO_MAXIMO);
+    const { ancho, alto } = reducir(imagen.width, imagen.height, calidadActual().lado);
     const lienzo = document.createElement('canvas');
     lienzo.width = ancho;
     lienzo.height = alto;
     lienzo.getContext('2d')!.drawImage(imagen, 0, 0, ancho, alto);
-    const menor = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.7));
+    const menor = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', calidadActual().calidad));
     return menor && menor.size < original.size ? menor : original;
   } catch {
     return original;
@@ -38,7 +39,7 @@ async function comprimir(original: Blob): Promise<Blob> {
 }
 
 export async function tomarFoto(): Promise<Blob> {
-  const { webPath } = await Camera.takePhoto({ quality: 70, targetWidth: LADO_MAXIMO, targetHeight: LADO_MAXIMO, correctOrientation: true });
+  const { webPath } = await Camera.takePhoto({ quality: Math.round(calidadActual().calidad * 100), targetWidth: calidadActual().lado, targetHeight: calidadActual().lado, correctOrientation: true });
   const foto = await comprimir(await (await fetch(webPath!)).blob());
   if (foto.size > MAXIMO_FOTO) throw new Error('La foto pesa más de 5 MB; elija una más pequeña');
   return new Blob([foto], { type: await tipoReal(foto) });

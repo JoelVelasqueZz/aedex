@@ -1,118 +1,113 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import {
-  AlertController, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { Router } from '@angular/router';
+import { AlertController, IonContent, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline } from 'ionicons/icons';
+import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
+import { UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
 import { Visitas } from '../core/visitas';
 
 @Component({
   selector: 'app-pendientes',
-  imports: [
-    DatePipe, EtiquetaSimulado, RouterLink, IonButton, IonContent, IonHeader, IonIcon, IonSkeletonText, IonSpinner, IonTitle, IonToolbar,
-  ],
+  imports: [DatePipe, EtiquetaSimulado, IonContent, IonSpinner, UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio],
   styles: `
-    ul { display: grid; gap: var(--espacio-4); margin: var(--espacio-4) 0 0; padding: 0; list-style: none; }
-    h2 { margin: 0; font-size: var(--letra-subtitulo); font-weight: 700; overflow-wrap: anywhere; }
-    p { margin: var(--espacio-2) 0 0; font-size: var(--letra-texto); }
-    .motivo { font-size: var(--letra-subtitulo); }
-    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); margin-top: var(--espacio-4); }
-    .acciones ion-button { margin: 0; }
-    .descartar { --color: var(--sev-critica-texto); }
-    h3 { margin: var(--espacio-5) 0 0; font-size: var(--letra-subtitulo); font-weight: 700; }
-    .vacio { padding: var(--espacio-5) var(--espacio-2); text-align: center; }
-    .vacio ion-icon { font-size: var(--icono-l); color: var(--acento-texto); }
-    ion-skeleton-text { height: 16px; border-radius: var(--radio-s); }
+    .lista { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); }
+    .motivo { margin: 0; }
+    .nombre { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
+    .marcas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
   `,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar class="vt-barra">
-        <ion-title>Enviar</ion-title>
-      </ion-toolbar>
-    </ion-header>
     <ion-content>
-      <div class="vt-pagina">
-        <ion-button expand="block" fill="outline" routerLink="/historial">Historial y mis números</ion-button>
+      <header class="ui-cabecera">
+        <div>
+          <h1>Cola</h1>
+          <p>Lo que falta enviar y lo que ya salió</p>
+        </div>
+      </header>
+      <div class="ui-pagina">
         @if (!cargado()) {
-          <div class="vt-tarjeta" aria-label="Cargando">
-            <ion-skeleton-text [animated]="true" style="width: 40%" />
-            <ion-skeleton-text [animated]="true" style="width: 70%" />
-          </div>
+          <ui-tarjeta role="status" aria-label="Cargando">
+            <ui-skeleton ancho="40%" />
+            <ui-skeleton ancho="70%" />
+          </ui-tarjeta>
         } @else {
           @if (lista().length) {
-          <ion-button expand="block" (click)="sincronizar()" [disabled]="sincronizador.enviando()">
-            @if (sincronizador.enviando()) { <ion-spinner name="dots" /> } @else { Sincronizar ahora }
-          </ion-button>
-          <ul>
-            @for (p of lista(); track p.id) {
-              <li class="vt-tarjeta">
-                <h2>{{ p.nombre }}</h2>
-                <p class="vt-suave">{{ p.creado | date: 'dd/MM HH:mm' }}, {{ cuantasFotos(p) }}</p>
-                @if (p.estado === 'rechazada') {
-                  <p>
-                    <span class="vt-chip vt-chip--critico"><ion-icon name="alert-circle" aria-hidden="true" />Rechazada</span>
-                  </p>
-                  <p class="motivo">{{ p.motivo }}</p>
-                  <div class="acciones">
-                    <ion-button (click)="corregir(p)">Corregir</ion-button>
-                    <ion-button fill="outline" (click)="reintentar(p)">Reintentar</ion-button>
-                    <ion-button fill="outline" class="descartar" (click)="descartar(p)">Descartar</ion-button>
-                  </div>
-                } @else {
-                  <p><span class="vt-chip vt-chip--medio"><ion-icon name="time-outline" aria-hidden="true" />Lista para enviar</span></p>
-                }
-              </li>
-            }
-          </ul>
+            <button uiBoton principal type="button" (click)="sincronizar()" [disabled]="sincronizador.enviando()">
+              @if (sincronizador.enviando()) { <ion-spinner name="dots" /> } @else { Sincronizar ahora }
+            </button>
+            <ul class="lista">
+              @for (p of lista(); track p.id) {
+                <li>
+                  <ui-tarjeta>
+                    <p class="nombre">{{ p.nombre }}</p>
+                    <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}, {{ cuantasFotos(p) }}</p>
+                    @if (p.estado === 'rechazada') {
+                      <div class="marcas"><ui-chip tono="peligro" icono="alert-circle">Rechazada</ui-chip></div>
+                      <p class="ui-texto motivo">{{ p.motivo }}</p>
+                      <div class="acciones">
+                        <button uiBoton type="button" (click)="corregir(p)">Corregir</button>
+                        <button uiBoton variante="secundario" type="button" (click)="reintentar(p)">Reintentar</button>
+                      </div>
+                      <button uiBoton variante="peligro" type="button" (click)="descartar(p)">Descartar</button>
+                    } @else {
+                      <div class="marcas"><ui-chip tono="aviso" icono="time-outline">Lista para enviar</ui-chip></div>
+                    }
+                  </ui-tarjeta>
+                </li>
+              }
+            </ul>
           }
 
           @if (borradores().length) {
-            <h3>Borradores</h3>
-            <ul>
+            <h2 class="ui-titulo-seccion">Borradores</h2>
+            <ul class="lista">
               @for (b of borradores(); track b.objetoId) {
-                <li class="vt-tarjeta">
-                  <h2>{{ b.nombre }}</h2>
-                  <p class="vt-suave">Guardado el {{ b.actualizado | date: 'dd/MM HH:mm' }}</p>
-                  <p><span class="vt-chip"><ion-icon name="create-outline" aria-hidden="true" />Borrador</span></p>
-                  <div class="acciones">
-                    <ion-button (click)="continuar(b)">Continuar</ion-button>
-                    <ion-button fill="outline" class="descartar" (click)="descartarBorrador(b)">Descartar</ion-button>
-                  </div>
+                <li>
+                  <ui-tarjeta>
+                    <p class="nombre">{{ b.nombre }}</p>
+                    <p class="ui-texto ui-suave">Guardado el {{ b.actualizado | date: 'dd/MM HH:mm' }}</p>
+                    <div class="marcas"><ui-chip icono="create-outline">Borrador</ui-chip></div>
+                    <div class="acciones">
+                      <button uiBoton type="button" (click)="continuar(b)">Continuar</button>
+                      <button uiBoton variante="peligro" type="button" (click)="descartarBorrador(b)">Descartar</button>
+                    </div>
+                  </ui-tarjeta>
                 </li>
               }
             </ul>
           }
 
           @if (vacio()) {
-            <div class="vacio">
-              <ion-icon name="checkmark-done-circle-outline" aria-hidden="true" />
-              <h2>Nada por enviar.</h2>
-              <p class="vt-suave">Lo que empieces o no pueda salir se quedará aquí.</p>
-            </div>
+            <ui-vacio ilustracion="cola" titulo="Nada por enviar" texto="Lo que empieces o no pueda salir se quedará aquí." />
           }
 
           @if (enviadas().length) {
-            <h3>Enviadas</h3>
-            <ul>
+            <h2 class="ui-titulo-seccion">Enviadas</h2>
+            <ul class="lista">
               @for (e of enviadas(); track e.id) {
-                <li class="vt-tarjeta">
-                  <h2>{{ e.nombre }}</h2>
-                  <p>
-                    <span class="vt-chip vt-chip--bajo"><ion-icon name="checkmark-circle" aria-hidden="true" />Enviada</span>
-                    @if (demo.datos()) { <app-etiqueta-simulado [icono]="false" /> }
-                  </p>
-                  <p class="vt-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
+                <li>
+                  <ui-tarjeta>
+                    <p class="nombre">{{ e.nombre }}</p>
+                    <div class="marcas">
+                      <ui-chip tono="ok" icono="checkmark-circle">Enviada</ui-chip>
+                      @if (demo.datos()) { <app-etiqueta-simulado [icono]="false" /> }
+                    </div>
+                    <p class="ui-texto ui-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
+                  </ui-tarjeta>
                 </li>
               }
             </ul>
           }
+
+          <ui-tarjeta lista>
+            <ui-fila icono="stats-chart-outline" titulo="Historial y mis números" detalle="Lo que has inspeccionado" enlace (click)="irHistorial()" />
+          </ui-tarjeta>
         }
       </div>
     </ion-content>
@@ -133,7 +128,7 @@ export class PendientesPage {
   readonly cargado = signal(false);
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, timeOutline });
+    addIcons({ alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline });
     // Se refresca cuando el envío en segundo plano cambia los contadores
     effect(() => {
       this.sincronizador.pendientes();
@@ -145,6 +140,10 @@ export class PendientesPage {
 
   async ionViewWillEnter(): Promise<void> {
     await this.cargar();
+  }
+
+  irHistorial(): void {
+    void this.router.navigateByUrl('/historial');
   }
 
   private async cargar(): Promise<void> {

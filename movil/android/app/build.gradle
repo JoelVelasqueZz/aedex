@@ -15,6 +15,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"
+        // HTTP sin cifrar solo para el flujo de cable: ./gradlew assembleDebug -PaedexUsb
+        manifestPlaceholders = [cleartext: project.hasProperty("aedexUsb").toString()]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -53,25 +53,20 @@ En un navegador de escritorio la app se muestra dentro de un marco de teléfono 
 
 El navegador comparte las cookies de `localhost` entre todos los puertos, así que la app recibe las de otros proyectos. El proxy no las reenvía (las APIs usan token), porque auth-service rechaza con 400 las cabeceras de más de 8 KB. Tras cambiar `proxy.conf.js`, reiniciar `ionic serve`. Si las cookies pasan de 16 KB, el que rechaza es el propio servidor de desarrollo (431): borrar los datos del sitio `localhost` o usar una ventana privada.
 
-### Usar el API gateway (opcional)
+### API gateway (único destino)
 
-Por defecto el proxy llama a cada servicio en su puerto. Con `API_GATEWAY` manda todo `/api` al [gateway](../servicios/ms0-gateway/README.md):
-
-```powershell
-$env:API_GATEWAY = "http://localhost:8080"; npx ionic serve
-```
-
-Para volver al modo normal, `Remove-Item Env:API_GATEWAY` y reiniciar. La app no cambia: solo el destino del proxy.
+Todo `/api` va al [gateway](../servicios/ms0-gateway/README.md) (puerto 8080); la app ya no llama a los servicios por separado. En el navegador `proxy.conf.js` reenvía a `http://localhost:8080`; para otro destino: `$env:API_GATEWAY = "http://otro:8080"; npx ionic serve`. En Android las URL son absolutas (`environment.gateway`).
 
 ### Etiqueta «SIMULADO»
 
-La app lee `GET /api/config` del gateway al arrancar (puerto 8080; es su **única** llamada al gateway en el modo por defecto) y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
+La app lee `GET /api/config` del gateway al arrancar y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
 
 ## Mapa, historial y búsqueda
 
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
 - **Historial** (desde «Enviar»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
 - **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
+- **Cómo llegar:** botón grande (`componentes/como-llegar.ts`, lógica en `core/como-llegar.ts`) en la ficha de inspección de una ovitrampa, con sus coordenadas en texto debajo, y en el detalle de un reporte para supervisión, con el punto de unos 100 m. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG` (Google Maps en modo ruta o, si no está, el navegador) y, solo en el teléfono, «Abrir en otra app de mapas» con `geo:LAT,LNG`, que deja elegir la app. No usa claves, servicios de pago ni plugins: Capacitor entrega el enlace a Android. Si el reporte tiene ubicación aproximada, avisa antes («Esta ubicación es aproximada, confírmala antes de ir») y deja continuar; sin conexión lo dice y deja abrir igual.
 
 **Cobertura de la semana:** bajo el avance del día, «Hoy» dice cuántas ovitrampas se han visitado esta semana (`GET /api/trampas/cobertura`, contado en el servidor, no en el teléfono). No aparece en el modo demostración.
 
@@ -82,14 +77,19 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 | Ajuste | Qué hace |
 |---|---|
 | Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
-| Tamaño de texto | Normal o Grande; sube la letra base; la escala de `theme/tokens.css` va en rem |
+| Tamaño de texto | Normal, Grande o Muy grande; multiplica `--escala-letra` en `theme/tokens.css` (va en rem) |
+| Alto contraste | Texto y bordes en negro o blanco puro (clase `vt-contraste`) |
 | Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
 | Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
 | Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
 | Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
+| Uso | Calidad de las fotos (normal 1280 px / ahorro 1024 px), cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
+| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas) y espacio usado. El personal pide la baja a la administración |
+| Avisos en este teléfono | Ciudadanía: recordatorio semanal (activar, día y momento) y, sin interruptor, «Estado de mis reportes» y «Cambio de semáforo» como «Próximamente (requiere avisos push)». Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, programadas con `isExactNotification: false` (si no, el plugin lleva a «Alarmas y recordatorios», donde el permiso está bloqueado porque `SCHEDULE_EXACT_ALARM` se quitó a propósito). Solo se pide el permiso de notificaciones; si se deniega, la app lo explica y ofrece «Abrir ajustes» (los de notificaciones de la app) |
+| Ayuda | Volver a ver la bienvenida y escribir al contacto que publica el gateway (`CONTACTO_APP`) |
 | Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
 | Modo demostración | Datos simulados y «sin señal» simulado |
-| Acerca de | Versión (de `package.json`), licencias y política de privacidad provisional (`/privacidad`) |
+| Acerca de | Versión (de `package.json`), fuentes de los datos, licencias y política de privacidad provisional (`/privacidad`) |
 
 **Barra de estado en Android.** La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
 
@@ -124,8 +124,10 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
    ```
 
    ```powershell
-   npm run build
+   npm run build:usb
    ```
+
+   `build:usb` es para probar con el cable (`http://localhost:8080`). `npm run build` apunta a **producción** (`https://aedex.app`; ver [DESPLIEGUE.md](../docs/DESPLIEGUE.md#12-la-app-del-teléfono)).
 
    Luego `cap sync`, que copia la web al proyecto Android. Con Node 24 o superior:
 
@@ -140,12 +142,12 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
    ```
 
 4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `movil/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
-5. **Compilar**: menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
+5. **Compilar** para el cable exige `-PaedexUsb` (sin eso el APK no admite HTTP y no llega a la PC): `cd android; .\gradlew.bat assembleDebug -PaedexUsb`. Desde Android Studio, añadir `-PaedexUsb` en *Settings → Build, Execution, Deployment → Compiler → Command-line Options*, y quitarlo antes de compilar para producción. Después, menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
 6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Instalarlo y conectarlo con el backend
 
-Los servicios solo escuchan en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8081`, `localhost:8082` (nombres de zona), `localhost:8086` (situación del dengue en Prevención), `localhost:8080` (solo la configuración de la etiqueta «SIMULADO») y `localhost:8083` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red.
+El gateway solo escucha en `127.0.0.1` de la PC, y la app compilada con `build:usb` apunta a `localhost:8080` (`src/environments/environment.usb.ts`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red. **Con el gateway basta un solo `adb reverse`.**
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -158,28 +160,12 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 ```
 
 ```powershell
-& $adb reverse tcp:8081 tcp:8081
-```
-
-```powershell
-& $adb reverse tcp:8082 tcp:8082
-```
-
-```powershell
-& $adb reverse tcp:8083 tcp:8083
-```
-
-```powershell
-& $adb reverse tcp:8086 tcp:8086
-```
-
-```powershell
 & $adb reverse tcp:8080 tcp:8080
 ```
 
-`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir los `adb reverse` y pulsar «Enviar → Sincronizar ahora».
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir el `adb reverse` y pulsar «Enviar → Sincronizar ahora».
 
-Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
+Hay dos destinos: `npm run build` (producción, `environment.prod.ts`) y `npm run build:usb` (la PC por cable, `environment.usb.ts`); tras cualquiera, `cap sync` (paso 3). El HTTP sin TLS solo se permite en una compilación de depuración hecha con `-PaedexUsb`.
 
 ## Estructura
 
@@ -189,22 +175,25 @@ Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.t
 | `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
 | `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
-| `src/app/componentes` | Avisos, franja de sincronización, confirmación y rótulo de demostración |
+| `src/app/componentes` | Avisos, aviso de conexión único (franja de sincronización), confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
 | `src/app/historial` | Historial propio y «Mis números» |
 | `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
 | `src/app/ciudadano` | Reportar, Mis reportes, Prevención y la barra del ciudadano |
-| `src/app/paginas` | Armazón de las pestañas (Hoy, Mapa, Enviar, Ajustes) y franja de envío |
+| `src/app/paginas` | Armazón de las pestañas, que cambian con el rol (`core/pestanas.ts`): ciudadanía, Inicio, Reportar, Mis reportes y Más; técnico, Hoy, Escanear, Cola y Más (el mapa y el historial están dentro de Más); supervisión y administración, Revisión, Métricas y Más. Encima de la barra va el aviso de conexión único (`componentes/franja-sync.ts`): sin conexión, enviando, por enviar o con error, que se cierra con la X o deslizándolo |
 | `src/theme` | `tokens.css` (colores, espacios y letra, los del panel con un tema claro más contrastado) y `variables.scss` (variables de Ionic). `diseno.test.mjs` comprueba contraste, toques y que no haya valores sueltos |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 
 ## Limitaciones
 
+- **Ubicación sin GPS:** si en unos 12 s no hay ubicación, el reporte ofrece la última ubicación conocida (guardada en el teléfono, redondeada a ~100 m, se borra al eliminar la cuenta) o el centro del cantón elegido. Queda marcado «Ubicación aproximada» en el teléfono y viaja al servidor como `ubicacion_aproximada: true` (opcional; con GPS no se manda). Supervisión lo ve como chip en la bandeja y en el detalle. Corregir con una ubicación nueva de GPS quita la marca. Elegir el punto en un mapa no está: sin conexión no hay teselas; queda para la Fase B (mapa sin conexión).
+- **Decisión (Fase A): la app va fija en vertical** (`android:screenOrientation="portrait"` en la actividad). En horizontal la barra inferior ocupaba más de media pantalla; el diseño adaptable queda para la Fase B.
+- **«Cómo llegar»:** al abrir el mapa, Google (o la app de mapas que se elija) recibe solo las coordenadas del destino. Sin conexión, la app de mapas solo guía si tiene descargado el mapa de la zona. Si no hay ninguna app que abra el enlace `geo:`, Android no avisa y no pasa nada: por eso el botón principal usa el enlace `https`. Que Google Maps abra en modo ruta solo se comprueba en un teléfono.
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
 - Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
 - Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
-- El token de sesión y la cola se guardan sin cifrar en el almacenamiento de la app.
+- El token de sesión va en el Keystore de Android (`capacitor-secure-storage-plugin`; sin probar en un teléfono todavía; en el navegador queda en `localStorage`, solo para desarrollo). La cola se guarda sin cifrar en el almacenamiento privado de la app; `allowBackup` está en `false`.
 - La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
 - En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
 - La sincronización solo ocurre con la app abierta.

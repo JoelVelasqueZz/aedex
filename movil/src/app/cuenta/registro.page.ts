@@ -2,12 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import {
-  IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
+import { UiBoton, UiCampo, UiTarjeta } from '../ui';
 
 const CORREO = /^\S+@\S+\.\S+$/;
 
@@ -21,10 +20,7 @@ const RECHAZOS: Record<number, string> = {
 /** Registro público: auth-service crea siempre una cuenta CIUDADANO. */
 @Component({
   selector: 'app-registro',
-  imports: [
-    Aviso, FormsModule, RouterLink,
-    IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar,
-  ],
+  imports: [Aviso, FormsModule, RouterLink, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBoton, UiCampo, UiTarjeta],
   styles: `
     form { display: grid; gap: var(--espacio-4); }
     p { margin: 0; line-height: 1.5; }
@@ -37,17 +33,17 @@ const RECHAZOS: Record<number, string> = {
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="vt-pagina">
-        <form class="vt-tarjeta" (ngSubmit)="crear()" novalidate>
-          <p class="vt-suave">Para reportar criaderos de mosquitos.</p>
-          <ion-input fill="outline" label="Nombre" labelPlacement="stacked" name="nombre" autocomplete="name" [maxlength]="120" [(ngModel)]="nombre" />
-          <ion-input fill="outline" label="Correo" labelPlacement="stacked" type="email" name="email" autocomplete="username" [maxlength]="160" [(ngModel)]="email" />
-          <ion-input fill="outline" label="Contraseña" labelPlacement="stacked" type="password" name="password" autocomplete="new-password" helperText="Entre 8 y 72 caracteres." [(ngModel)]="password" />
-          <p class="vt-suave">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
-          <ion-button type="submit" expand="block" [disabled]="enviando()">
-            @if (enviando()) { <ion-spinner name="dots" /> } @else { Crear cuenta }
-          </ion-button>
-        </form>
+      <div class="ui-pagina">
+        <ui-tarjeta>
+          <form (ngSubmit)="crear()" novalidate>
+            <p class="ui-suave">Para reportar criaderos de mosquitos.</p>
+            <ui-campo etiqueta="Nombre" autocompletar="name" [(valor)]="nombre" />
+            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [(valor)]="email" />
+            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="new-password" ayuda="Entre 8 y 72 caracteres." [(valor)]="password" />
+            <p class="ui-suave">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
+            <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear cuenta' }}</button>
+          </form>
+        </ui-tarjeta>
       </div>
       <div slot="fixed" class="vt-flotantes">
         @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }

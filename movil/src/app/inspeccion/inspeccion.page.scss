@@ -3,6 +3,7 @@ h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitu
 .chips { flex-wrap: wrap; gap: var(--espacio-2); }
 .ubicacion { justify-content: space-between; gap: var(--espacio-2); }
 .ubicacion ion-spinner { width: 16px; height: 16px; }
+.destino { margin-top: var(--espacio-3); }
 
 .estados { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-4); }
 button { font-family: var(--ion-font-family); color: var(--ion-text-color); background: var(--superficie); }

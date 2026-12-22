@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AEDEX (antes «VectorTrack El Oro»; los nombres técnicos conservan `vectortrack`). Lema: «Vigilancia del dengue en El Oro».
 
-Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, `servicios/ms6-datos` (Fase 5: datos reales, en Go), el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz y el APK no se ha compilado). El pronóstico es `servicios/ms7-ml` (`ml-service`, Python). Los indicadores de ovitrampas son `servicios/ms5-epi` (`epi-service`, Java); ver [docs/PROGRESO.md](docs/PROGRESO.md).
+Proyecto académico (Programación Móvil + Bases de datos no estructuradas): vigilancia del dengue con NFC, IA y microservicios. Hechos: docker-compose (MongoDB rs0, Redis, PostgreSQL + PostGIS), `servicios/ms1-auth` (Fase 1), `servicios/ms2-etiquetas` (Fase 2, paso 1), `servicios/ms3-inspecciones`, `servicios/ms4-notificaciones`, `servicios/ms6-datos` (Fase 5: datos reales, en Go), el gateway `servicios/ms0-gateway`, el panel web `web` y la app de campo `movil` (Fase 3; NFC solo tiene la interfaz; el APK de depuración se compila y se instala en un teléfono Android por USB, ver `movil/README.md` y `docs/PRUEBA-MOVIL.md`). El pronóstico es `servicios/ms7-ml` (`ml-service`, Python). Los indicadores de ovitrampas son `servicios/ms5-epi` (`epi-service`, Java); ver [docs/PROGRESO.md](docs/PROGRESO.md).
 
 [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md) explica cómo se ordenan carpetas y paquetes y qué no se renombra.
 
@@ -38,8 +38,9 @@ docker compose exec datos-service datos-service ingest todas
 docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm test && npx ng build"
 # app móvil en el navegador (http://localhost:8100), con el Node del equipo
 cd movil; npm install; npx ionic serve
-# copiar la web al proyecto Android (desde la raíz; antes, ng build)
-docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx ng build && npx cap sync android"
+# copiar la web al proyecto Android para probar por cable (desde la raíz). build:usb → gateway local, y el APK
+# se compila con -PaedexUsb; `npm run build` apunta a producción (https://aedex.app)
+docker run --rm -v "${PWD}/movil:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npm run build:usb && npx cap sync android"
 # panel web: desarrollo (http://127.0.0.1:4200, con el Node del equipo; requiere el stack levantado)
 cd web; npm install; npm start
 # panel web: pruebas (node:test de diseño y proxy, y Angular) y compilación; una sola de Angular: npx ng test --no-watch --include <spec>
@@ -91,6 +92,7 @@ Reglas que atraviesan todos los servicios:
 
 `movil` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](movil/README.md).
 
+- El despliegue (compose de producción, Caddy, scripts) está en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 - En el navegador las rutas `/api/*` son relativas y las resuelve `proxy.conf.js` (auth-service no tiene CORS); en Android van a URL absolutas con `CapacitorHttp`. El proxy **no reenvía cookies**: `localhost` las comparte entre puertos y Tomcat rechaza con 400 las cabeceras de más de 8 KB.
 - El marco de teléfono del final de `src/global.scss` es solo para navegadores de escritorio (`html.plt-desktop`). Con él, los desplegables van como `action-sheet`: un `popover` sale descolocado.
 - Limitaciones conocidas: en [docs/PROGRESO.md](docs/PROGRESO.md).
