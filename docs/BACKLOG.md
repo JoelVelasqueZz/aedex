@@ -16,11 +16,11 @@
 
 ## Instalación de ovitrampas por QR: pendiente de verificar
 
-No darlo por hecho: **no se ha probado** en un teléfono.
+Probado en producción el 22/12/2026 con la APK de producción en un teléfono: instalar por QR (precisión 11,8 m), rechazo a 46 m («máximo 30 m») y aceptación entre 7 y 15 m.
 
-- [ ] El servidor rechaza una inspección a más de 30 m de una ovitrampa instalada por QR (hay pruebas automáticas; falta en campo).
+No darlo por hecho: lo siguiente **no se ha probado**.
+
 - [ ] La hoja de etiquetas impresa: que cada QR mida unos 40 mm y se lea desde el papel.
-- [ ] La APK de producción con el flujo nuevo, contra el servidor ya actualizado.
 - [ ] La vuelta atrás a la versión anterior después de haber instalado trampas (ver [DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-instalación-por-qr)).
 
 Límites conocidos:
@@ -30,6 +30,7 @@ Límites conocidos:
 
 ## App de campo
 
+- [ ] La app muestra «Todo enviado a las 13:30» a la vez que «1 inspección rechazada». Visto el 22/12/2026 en producción, en un teléfono.
 - [ ] La cola muestra una instalación hecha sin red con el identificador («Trampa b82ce188») en vez del código (OV-0002), **también después de enviada**. El nombre se fija al encolar (`instalacion.page.ts`), cuando el teléfono no sabe el código (el QR solo lleva identificador y firma), y «Enviadas» copia ese mismo nombre (`sincronizador.ts`) aunque el servidor ya lo haya respondido. Visto el 22/12/2026 en un teléfono.
 - [ ] Sin conexión, «Hoy» apila dos avisos y el rojo «No se pudo enviar. Se reintentará solo» alarma sin motivo: no se perdió nada. Visto el 22/12/2026 en un teléfono. Causa probable (sin comprobar): el teléfono tiene red pero no llega al servidor, así que la app no se considera sin conexión y muestra a la vez el error de la ruta y el del envío.
 - [ ] Parpadeo de color entre la pantalla de inicio y la app: un instante en negro (tema oscuro) o en blanco (tema claro) antes del primer pintado. Visto el 22/12/2026 en el emulador con Android 15, en arranque en frío. Poner `android:windowBackground` en `AppTheme.NoActionBar` no lo cambia. Causa probable (sin comprobar): la vista web antes de pintar la página. No se comparó con la APK anterior a los iconos nuevos. En una sola de las pasadas en oscuro se vio además un fotograma claro, que no se repitió.

@@ -379,5 +379,6 @@ Una ovitrampa ya no nace con coordenadas escritas a mano: supervisión imprime e
 - **Hecho:** estados, lotes, instalación, reubicación e historial (tag-service); 14 zonas cantonales de respaldo (OpenStreetMap, no oficiales); PDF de etiquetas; `instalada_en` (inspection-service); página Ovitrampas en el panel; instalar, reubicar y cola sin señal en la app.
 - **Pruebas:** tag-service 113 (PDF decodificado y firmas comprobadas), gateway 132, panel 318 más 19 de diseño y proxy, app 501 más 44 de reglas; recorrido por el gateway con sesiones reales.
 - **Probado en un teléfono (APK de cable, backend local):** instalar con red, instalar sin red y sincronizar, inspección por QR, mapa, «Cómo llegar» y reubicar con historial.
-- **Sin probar:** el rechazo a más de 30 m en campo, la hoja impresa en papel, la APK de producción, producción y la vuelta atrás.
+- **En producción (22/12/2026, `main` `ce2507d`):** servidor actualizado con `desplegar.sh`, 14 zonas cantonales cargadas y lote `OV-0001`…`OV-0003` generado desde el panel. Con la APK de producción en un teléfono: instalación por QR (11,8 m de precisión), inspección rechazada a 46 m y aceptadas entre 7 y 15 m.
+- **Sin probar:** la hoja impresa en papel y la vuelta atrás.
 - Fallos vistos y no corregidos: en [BACKLOG.md](BACKLOG.md).
