@@ -167,6 +167,18 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 Hay dos destinos: `npm run build` (producción, `environment.prod.ts`) y `npm run build:usb` (la PC por cable, `environment.usb.ts`); tras cualquiera, `cap sync` (paso 3). El HTTP sin TLS solo se permite en una compilación de depuración hecha con `-PaedexUsb`.
 
+## Icono y pantalla de inicio
+
+La marca es la del panel (`web/src/app/ui/logo.ts`): un hexágono con un punto. Las fuentes del icono están en `assets/`. La pantalla de inicio no usa imágenes: es `res/drawable/splash_icono.xml` con los colores de `res/values/splash_colors.xml` y `res/values-night/`. El favicon y los iconos del panel (`web/public/`) usan el mismo trazo y los mismos colores.
+
+Para regenerar el icono de Android tras cambiar las fuentes (desde `movil/`):
+
+```powershell
+docker run --rm -v "${PWD}:/app" -w /app node:24-alpine npx --yes @capacitor/assets@4.0.0 generate --android
+```
+
+La herramienta deja además restos que aquí se quitan: reformatea `AndroidManifest.xml` (revertir), crea `mipmap-ldpi/` y los `ic_launcher_background.png`, y cambia `mipmap-anydpi-v26/*.xml` para usarlos (el fondo es el color `ic_launcher_background`).
+
 ## Estructura
 
 | Carpeta | Contenido |

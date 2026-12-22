@@ -6,7 +6,7 @@ Cada paso termina con una **comprobación**. No pasar al siguiente hasta que sal
 
 > **Cobro:** para dejar de pagar el cómputo hay que **apagar la VM desde el portal de Azure** (botón *Stop*, estado *Stopped (deallocated)*). Con `sudo shutdown` dentro de la VM **se sigue cobrando**.
 
-**Qué está probado y qué no.** En diciembre de 2026 se siguió esta guía en una máquina simulada (un contenedor Ubuntu 24.04 con 2 procesadores y 8 GiB, con `localhost` en lugar de `aedex.app`): Docker, el clon, el `.env`, el primer arranque, la carga de datos, las cuentas, los QR, la actualización, los parches, la vuelta atrás, el respaldo, la restauración sobre los mismos datos y sobre una instalación vacía, y un reinicio. **No se han ejecutado nunca** la creación de la VM, el NSG, `swapon`, `ufw`, el DNS de Name.com, la clave de GitHub, el certificado de Let's Encrypt, la subida a Blob (`azcopy` solo se instaló) ni, desde fuera, el paso 11 contra la dirección real. Los nombres de los botones pueden variar un poco.
+**Qué está probado y qué no.** En diciembre de 2026 la guía se ensayó primero en una máquina simulada (un contenedor Ubuntu 24.04 con 2 procesadores y 8 GiB, con `localhost` en lugar de `aedex.app`) y después se siguió en Azure hasta el paso 10: VM en West US 3, NSG, swap y `ufw`, DNS en Name.com, clave de GitHub, `https://aedex.app` con certificado de Let's Encrypt, datos reales cargados, cuentas y datos de demostración, y un respaldo real subido a Azure Blob. Detener e iniciar la VM desde el portal también se probó. **En la VM real todavía no se han ejecutado** la actualización, los parches, la vuelta atrás, la restauración (tampoco bajando la copia desde Blob) ni el paso 11. Los nombres de los botones pueden variar un poco.
 
 **Dónde se escribe cada comando:** los bloques `powershell` se ejecutan en tu PC; los `bash`, dentro de la VM por SSH.
 
@@ -34,7 +34,7 @@ Después: [Uso diario](#uso-diario), [Si algo falla](#si-algo-falla) y el [Plan 
 - Tienes: la suscripción *Azure for Students*, acceso a Name.com y a GitHub, y 1Password.
 - En tu PC hay `ssh`, `scp` y `nslookup` (vienen con Windows 11).
 
-Coste orientativo (East US 2, pago por uso): una B2ms cuesta unos 0,083 USD por hora, **unos 61 USD al mes encendida siempre**; el disco y la IP se cobran aparte. Los 100 USD de crédito dan como mucho para un mes y medio sin apagarla.
+Coste (West US 3, pago por uso, precios del portal en diciembre de 2026): una `Standard_D2s_v4` cuesta 0,096 USD por hora, **unos 70 USD al mes encendida siempre**, y unos 83 USD con el disco y la IP. Apagada, el disco y la IP siguen costando unos 13 USD al mes. Los 100 USD de crédito dan para unas 5 semanas sin apagarla.
 
 **Comprobación:**
 
@@ -64,11 +64,9 @@ Copia esa única línea (es la parte pública).
 
 *Azure for Students* limita las regiones y los tamaños. En el portal, buscar **Policy → Authoring → Assignments → Allowed resource deployment regions** y mirar qué regiones permite. Elegir una de esas.
 
-Tamaños con 2 vCPU y 8 GiB, en orden de preferencia:
+La VM de producción está en **West US 3** con **`Standard_D2s_v4`** (2 vCPU y 8 GiB). En esta suscripción las regiones permitidas eran `westus2`, `westus3`, `chilecentral`, `belgiumcentral` y `denmarkeast`, y en West US 3 los tamaños de la serie B no se podían elegir.
 
-1. `Standard_B2ms`
-2. `Standard_B2as_v2` o `Standard_B2s_v2` (serie B más nueva; la B2ms se retira en noviembre de 2028)
-3. `Standard_D2s_v5` (algo más cara: unos 70 USD al mes)
+Para otra VM, con 2 vCPU y 8 GiB: `Standard_D2s_v4`, o un tamaño equivalente que la suscripción permita.
 
 No sirven los de 1 o 4 GiB (`B2ts`, `B2ats`, `B2ls`, `B2als`). No elegir tamaños Arm (llevan una «p», como `B2ps`): no se ha probado. Si todos salen en gris («not available for subscription»), probar otra región permitida; a las cuentas de estudiante no se les amplía la cuota.
 
@@ -372,7 +370,33 @@ Después, dentro de la cuenta: **Data storage → Containers → + Container**, 
 
 1. **VM → Security → Identity → System assigned → On → Save.**
 2. Abrir el contenedor `respaldos` → **Access control (IAM) → Add → Add role assignment**.
-3. Rol **Storage Blob Data Contributor**; en *Members*, *Managed identity* → la VM `aedex-vm`.
+3. Rol propio **AEDEX respaldos sin borrar**; en *Members*, *Managed identity* → la VM `aedex-vm`.
+
+El rol se crea una sola vez, antes de asignarlo: grupo `aedex` → **Access control (IAM) → Add → Add custom role → Start from JSON**, con este contenido (poner el id de la suscripción):
+
+```json
+{
+  "properties": {
+    "roleName": "AEDEX respaldos sin borrar",
+    "description": "Sube y lee respaldos en Blob. No puede borrar.",
+    "assignableScopes": ["/subscriptions/<id-de-suscripcion>/resourceGroups/aedex"],
+    "permissions": [
+      {
+        "actions": ["Microsoft.Storage/storageAccounts/blobServices/containers/read"],
+        "notActions": [],
+        "dataActions": [
+          "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read",
+          "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write",
+          "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/add/action"
+        ],
+        "notDataActions": []
+      }
+    ]
+  }
+}
+```
+
+No se usa *Storage Blob Data Contributor* porque también permite borrar: con el rol propio, quien entre en la VM no puede borrar las copias (sí podría sobrescribirlas; para eso está el borrado temporal del paso 10.1). Las antiguas las borra la regla de retención (10.4).
 
 Asignarlo **en el contenedor**, no en la cuenta ni en la suscripción: la VM solo puede tocar ese contenedor. El rol puede tardar unos minutos en aplicarse. Si la suscripción no te deja asignar roles, saltar a «Sin Azure Blob».
 
@@ -400,17 +424,21 @@ cmp /tmp/prueba.txt /tmp/prueba.bajada.txt && echo "SUBIDA Y BAJADA OK"
 
 ### 10.4 Primer respaldo real
 
+Rellenar la línea `AZURE_BLOB_URL=` del `.env` del servidor (`generar-env.sh` la crea vacía; si falta, añadirla). Es solo la dirección del contenedor: sin claves ni SAS, porque la VM entra con su identidad.
+
 ```bash
 nano .env    # AZURE_BLOB_URL=https://<cuenta>.blob.core.windows.net/respaldos
 bash scripts/respaldo.sh
 azcopy list "$URL"
 ```
 
-Actualizar la copia del `.env` en 1Password (paso 6).
+**Al cambiar el `.env`, la copia de 1Password queda vieja:** volver a subirlo y comparar el SHA-256 como en el [paso 6](#6-crear-el-env-y-guardarlo).
 
 **Comprobación:** el script termina con `Subido a Azure Blob.` y `azcopy list` muestra los 13 archivos de la carpeta con fecha.
 
 **Retención:** en la cuenta → **Data management → Lifecycle management → Add a rule**: borrar los blobs modificados hace más de 14 días, con el filtro de prefijo `respaldos/`. En la VM se conservan 7 copias.
+
+**Coste (estimado, todavía sin factura):** la primera copia, del 22/12/2026, ocupa 122 572 492 bytes (13 archivos; casi el 90 % es la caché de datos descargados). A 0,0184 USD por GiB al mes (precio público en West US 3 ese día), con un respaldo diario, 14 días de retención y 7 de borrado temporal son unos 0,05 USD al mes, sin contar las operaciones. Sube si crecen los datos. No hay respaldo programado: se ejecuta a mano o desde `desplegar.sh`.
 
 **Sin Azure Blob:** dejar `AZURE_BLOB_URL` vacío y bajar las copias a tu PC después de cada respaldo:
 
