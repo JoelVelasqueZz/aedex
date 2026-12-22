@@ -10,6 +10,8 @@ import { EtiquetasController } from './etiquetas/etiquetas.controller';
 import { EtiquetasService } from './etiquetas/etiquetas.service';
 import { FirmaService } from './etiquetas/firma.service';
 import { EventosService } from './eventos/eventos.service';
+import { ImpresionController } from './impresion/impresion.controller';
+import { ImpresionService } from './impresion/impresion.service';
 import { InstalacionController } from './instalacion/instalacion.controller';
 import { InstalacionService } from './instalacion/instalacion.service';
 import { LotesController } from './lotes/lotes.controller';
@@ -65,6 +67,7 @@ export class HealthController {
     LotesController, // antes que ObjetosController: /objetos/lotes no es un /objetos/:id
     ObjetosController,
     InstalacionController,
+    ImpresionController,
     EtiquetasController,
   ],
   providers: [
@@ -77,6 +80,7 @@ export class HealthController {
     EtiquetasService,
     LotesService,
     InstalacionService,
+    ImpresionService,
   ],
 })
 export class AppModule {}
