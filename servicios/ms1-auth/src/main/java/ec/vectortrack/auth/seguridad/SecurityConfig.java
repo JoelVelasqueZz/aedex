@@ -40,7 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/actuator/health", "/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/users").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/auth/users/nombres").hasAnyRole("SUPERVISOR", "ADMIN")
+                        .requestMatchers("/api/auth/users", "/api/auth/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .build();

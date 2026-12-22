@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -62,8 +63,12 @@ public class AuthService {
         // Se compara siempre, para no delatar por tiempo si el email existe
         String hash = usuario == null ? hashSenuelo : usuario.getPasswordHash();
         boolean coincide = !excedeLimite(password) && encoder.matches(password, hash);
-        if (usuario == null || !usuario.isActivo() || !coincide) {
+        if (usuario == null || !coincide) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
+        }
+        // Solo con la contraseña correcta: así no revela qué correos existen
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta está desactivada");
         }
         return new Dtos.Token(jwt.emitir(usuario), "Bearer", jwt.expiraEnSegundos());
     }
@@ -75,12 +80,15 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
     }
 
+    /** En una transacción: leer y guardar por separado volvería a escribir `activo` y `rol` antiguos. */
+    @Transactional
     public Dtos.Perfil renombrar(Long id, String nombre) {
         Usuario u = activo(id);
         u.renombrar(nombre.trim());
         return Dtos.Perfil.de(usuarios.saveAndFlush(u));
     }
 
+    @Transactional
     public void cambiarPassword(Long id, String actual, String nueva) {
         if (excedeLimite(nueva)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña es demasiado larga");
