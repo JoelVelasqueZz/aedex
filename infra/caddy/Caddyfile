@@ -16,6 +16,14 @@
 	}
 }
 
+# La redirección automática a HTTPS no admite cabeceras: se declara para que lleve la misma.
+# Let's Encrypt puede seguir validando por HTTP: Caddy atiende su desafío antes que esta regla.
+http://{$DOMINIO} {
+	header X-Robots-Tag "noindex, nofollow"
+	header -Server
+	redir https://{host}{uri} 308
+}
+
 {$DOMINIO} {
 	# Sin registro de accesos. Para investigar un incidente (docs/DESPLIEGUE.md), descomentar
 	# y recargar; va a los registros del contenedor (rotan solos) y no a los respaldos.
@@ -23,6 +31,10 @@
 	# 	output stdout
 	# 	format json
 	# }
+
+	# Proyecto académico: que los buscadores no lo indexen. Va aparte del bloque de abajo, que es
+	# diferido, para que también salga en los errores que genera Caddy (502 mientras algo arranca).
+	header X-Robots-Tag "noindex, nofollow"
 
 	header {
 		# «>» sustituye la cabecera que ya traiga el servicio, sin duplicarla.

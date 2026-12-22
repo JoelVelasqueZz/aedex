@@ -432,7 +432,7 @@ Desde tu PC, no desde la VM.
 curl.exe -sI https://aedex.app
 ```
 
-Tiene `strict-transport-security`, `x-content-type-options`, `referrer-policy` y `content-security-policy`, y **no** tiene `server`.
+Tiene `strict-transport-security`, `x-content-type-options`, `referrer-policy`, `content-security-policy` y `x-robots-tag: noindex, nofollow` (la aplicación no debe salir en buscadores; `https://aedex.app/robots.txt` responde `Disallow: /`), y **no** tiene `server`.
 
 ```powershell
 curl.exe -sI http://aedex.app
