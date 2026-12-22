@@ -32,6 +32,16 @@ Total: 18 243 816. La misma población se usa para todos los años de la serie.
 **No se usa** OPS PLISA: solo da cifras nacionales, redundantes con OpenDengue, y su licencia
 es CC BY-NC.
 
+## Límites cantonales (OpenStreetMap)
+
+Los usa tag-service como zonas de respaldo; no intervienen en las series de casos ni de clima.
+
+- **Fuente y licencia:** © colaboradores de OpenStreetMap, [ODbL 1.0](https://www.openstreetmap.org/copyright). El archivo derivado, `servicios/ms2-etiquetas/src/cantones/limites.ts`, conserva esa licencia y el id de cada relación.
+- **Descarga:** 22/12/2026, una petición a `nominatim.openstreetmap.org/lookup` con las 14 relaciones (378 962 bytes, sha256 `b692992a59a8aec9bd4b84e844d7a83fccf594270a4f295a9a79ac10ef115690`).
+- **Comprobado con PostGIS:** los 14 polígonos son válidos, no se solapan y no dejan huecos entre ellos. Ninguno se corrigió a mano. Santa Rosa incluye el archipiélago de Jambelí.
+- **Simplificación:** tolerancia de 0,0002°, tramo a tramo, para que los vecinos sigan encajando. De unos 15 000 puntos a 6 237; desviación máxima de unos 23 m.
+- **Límite que hay que declarar:** **no son los límites oficiales**. Cerca de un borde, el cantón asignado puede ser el vecino.
+
 ## Qué se versiona
 
 En el repositorio solo está el CSV extraído de la gaceta (`servicios/ms6-datos/datos/`).

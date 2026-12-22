@@ -34,6 +34,16 @@ Valida el JWT de auth-service con el mismo `JWT_SECRET` (HS256), sin consultar s
 
 Se publican después de guardar. Si Redis falla, la operación queda guardada y el error se registra en el log (sin outbox todavía).
 
+## Zonas cantonales
+
+```powershell
+docker compose exec tag-service node dist/cantones/cli.js
+```
+
+Crea o pone al día las 14 zonas `canton-…`, el respaldo donde no hay una zona más pequeña, y publica `zona.updated` de cada una. Se puede repetir: no duplica, y responde `{ creadas, actualizadas, sin_cambios }`. Deshace los cambios hechos a mano en esas 14 zonas.
+
+Límites de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap, ODbL). **No son oficiales**; ver [FUENTES.md](../../docs/fase5/FUENTES.md#límites-cantonales-openstreetmap).
+
 ## Datos de demostración
 
 `node dist/demo/cli.js sembrar|borrar|estado` (lo usa `scripts/datos-demo.ps1`; ver [DATOS-DEMO.md](../../docs/DATOS-DEMO.md)). Lo sembrado lleva `lote` en `zona` y `objeto_campo`, y los eventos lo repiten; `borrar` publica `demo.borrado` en `eventos:zonas`.

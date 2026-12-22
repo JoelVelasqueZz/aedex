@@ -7,6 +7,7 @@
 
 - [ ] **Prioridad alta:** línea de tiempo semanal con histograma en el mapa.
 - [ ] **Antes de la defensa, en una rama aparte:** el mapa base no pasa a OpenStreetMap cuando Stadia rechaza las teselas. Visto el 22/12/2026 en `https://aedex.app/mapa` sin el dominio autorizado: se veían las imágenes «401 Invalid Authentication» y no salía el aviso de respaldo. Causa probable (sin comprobar): el 401 trae una imagen válida, así que Leaflet lanza `tileload` y no `tileerror`, que es lo único que cuenta `fondo()` (`web/src/app/features/mapa/dibujo.ts`). Empezar por una prueba que reproduzca ese caso (401 con imagen) y falle, y después corregirlo.
+- [ ] **Hito H6 (instalación por QR):** que «Sin lecturas» del Resumen muestre solo zonas con ovitrampas. Con las 14 zonas cantonales, en la semana 51 de 2026 pasaría de 5 a 19 nombres.
 - [ ] Paleta de comandos (Ctrl K).
 - [ ] Cierre por inactividad: que mover el ratón cuente como actividad, con límite de frecuencia, para que la sesión no se cierre mientras se proyectan las Alertas.
 - [ ] Cierre por inactividad: al hacer clic en el fondo del diálogo el foco sale de él; corregirlo para que Escape y Tab sigan funcionando.

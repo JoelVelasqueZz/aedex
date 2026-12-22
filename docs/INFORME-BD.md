@@ -492,6 +492,8 @@ Los tipos, estados y canales se restringen con `CHECK` (`OVITRAMPA`, `PUNTO_CRIT
 
 *`tag_db`: `zona` 1-N `objeto_campo` 1-N `etiqueta`, más la tabla `migrations` de TypeORM.*
 
+**Limitación de las zonas cantonales.** Las 14 zonas `canton-…` son una referencia aproximada de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL), **no los límites oficiales**. Cerca de un borde, la asignación de cantón puede ser errónea. Ver [ARQUITECTURA.md](ARQUITECTURA.md), sección 4.
+
 ## 5. Cómo reproducir las evidencias
 
 Con el stack levantado (`docker compose up -d --build`), los datos de demostración se siembran con:
@@ -507,6 +509,7 @@ Requisitos y detalle en [DATOS-DEMO.md](DATOS-DEMO.md). Guía de las capturas de
 - **Simulados:** las inspecciones y los conteos de huevos de la demostración, con `lote: "datos-demo"`. En `conteos_huevos` llevan `origen: "SIMULADO"` y en `inspection_db`, `simulado: true`. No describen la situación real de ningún lugar.
 - **Simulados:** toda la base `vectortrack_geolab` (`source: "SIMULADO"`) y los reportes ciudadanos de la demostración.
 - **Reales:** los casos semanales de dengue (OpenDengue y MSP), con su fuente y licencia; ver [fase5/FUENTES.md](fase5/FUENTES.md). El clima y el índice de El Niño también provienen de fuentes públicas.
+- **Reales, pero no oficiales:** los límites cantonales de `tag_db`, tomados de OpenStreetMap (ODbL).
 - Puede haber registros de pruebas manuales anteriores **sin** la marca `lote`; el borrado de la demostración no los toca.
 
 ## 7. Correspondencia con el sílabo

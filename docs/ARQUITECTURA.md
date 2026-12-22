@@ -105,6 +105,10 @@ etiqueta(id, objeto_id, canal, uid_fisico,           -- canal: NFC | QR
 Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 ```
 
+**Zonas cantonales de respaldo.** Los 14 cantones de El Oro están también como zonas (`canton-machala`, `canton-pinas`…), para que una ovitrampa instalada fuera de las zonas pequeñas tenga una. Si un punto cae en varias zonas, se elige la de menor área, así que las pequeñas siempre ganan.
+
+**Limitación: no son límites oficiales.** Los polígonos salen de OpenStreetMap (© colaboradores de OpenStreetMap, [ODbL](https://www.openstreetmap.org/copyright)), los dibujan voluntarios y están simplificados, con hasta unos 23 m de diferencia respecto al original. Cerca de un borde, una ovitrampa puede quedar asignada al cantón vecino. Sirven para agrupar lecturas, no como referencia legal ni catastral. Procedencia y comprobaciones: [fase5/FUENTES.md](fase5/FUENTES.md#límites-cantonales-openstreetmap).
+
 ### Cómo se enlazan sin compartir base
 
 - tag-service publica `tag.registered` (con `objeto_id`, `nombre`, `tipo` [`OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`], `estado`, el `zona_id` de la trampa y su ubicación) cuando crea o cambia una trampa. inspection-service lo consume y mantiene en MongoDB un **modelo de lectura** (colección `trampas`, que guarda `nombre`, `tipo`, `estado` y `zona_id`) con ubicación en formato GeoJSON, para consultar sin llamar a PostgreSQL; el `nombre` permite mostrar la ruta del día sin llamar a tag-service (los eventos anteriores a este campo se aceptan sin él, y un `PATCH` del objeto lo completa).
