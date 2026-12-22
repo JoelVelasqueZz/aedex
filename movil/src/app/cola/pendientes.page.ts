@@ -59,6 +59,9 @@ import { Visitas } from '../core/visitas';
                         <button uiBoton variante="secundario" type="button" (click)="reintentar(p)">Reintentar</button>
                       </div>
                       <button uiBoton variante="peligro" type="button" (click)="descartar(p)">Descartar</button>
+                    } @else if (sincronizador.esperaRol(p)) {
+                      <div class="marcas"><ui-chip icono="time-outline">En espera</ui-chip></div>
+                      <p class="ui-texto motivo">Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.</p>
                     } @else {
                       <div class="marcas"><ui-chip tono="aviso" icono="time-outline">Lista para enviar</ui-chip></div>
                     }

@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { ApiCuenta } from '../core/cuenta';
 import { IDBFactory } from 'fake-indexeddb';
+import { ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Preferencias } from '../core/preferencias';
 import { Sesion } from '../core/sesion';
@@ -169,5 +170,35 @@ describe('Más: mis datos y preferencias', () => {
     const texto = (t.nativeElement as HTMLElement).textContent!;
     expect(texto).not.toContain('Eliminar mi cuenta');
     expect(texto).toContain('pide el cambio a quien administra AEDEX');
+  });
+
+  describe('fila «Cola»', () => {
+    const ver = async (rol: string, sinEnviar: number, conBorrador = false) => {
+      const f = montar(rol);
+      TestBed.inject(Sincronizador).propias = async () => Array.from({ length: sinEnviar }, () => ({}) as Pendiente);
+      if (conBorrador) {
+        await TestBed.inject(ColaInspecciones).guardarBorrador({ usuario: '9', objetoId: 'o', nombre: 'OV', actualizado: 1, canal: 'QR', huevos: null, observaciones: '', fotos: [] });
+      }
+      await f.componentInstance.ionViewWillEnter();
+      await f.whenStable();
+      return [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('ui-fila')].find((e) => e.querySelector('.ui-fila__titulo')?.textContent === 'Cola');
+    };
+
+    it('supervisión la ve si tiene algo guardado, y lleva a la cola', async () => {
+      const fila = (await ver('SUPERVISOR', 2, true))!;
+      expect(fila.textContent).toContain('2 sin enviar · 1 borrador');
+      fila.querySelector('button')!.click();
+      expect(irA).toHaveBeenCalledWith('/pendientes');
+    });
+
+    it('un borrador solo también cuenta', async () => {
+      expect((await ver('ADMIN', 0, true))!.textContent).toContain('1 borrador');
+    });
+
+    it('sin nada guardado no sale, y el técnico ya la tiene en su barra', async () => {
+      expect(await ver('SUPERVISOR', 0)).toBeUndefined();
+      TestBed.resetTestingModule();
+      expect(await ver('TECNICO', 2)).toBeUndefined();
+    });
   });
 });

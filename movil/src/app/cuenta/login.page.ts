@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
+import { DatosLocales } from '../core/datos-locales';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
@@ -29,8 +30,16 @@ import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
         <p>Vigilancia del dengue en El Oro</p>
       </header>
       <div class="ui-pagina">
-        @if (sesion.expirada()) {
-          <ui-banner tono="alerta" titulo="Tu sesión terminó">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
+        @if (desactivada() !== null) {
+          <ui-banner tono="error" titulo="Tu cuenta está desactivada">
+            Habla con administración.
+            @if (desactivada(); as n) {
+              Hay {{ n }} {{ n === 1 ? 'registro sin enviar guardado' : 'registros sin enviar guardados' }} en este teléfono.
+              No desinstales la app ni borres sus datos.
+            }
+          </ui-banner>
+        } @else if (sesion.expirada()) {
+          <ui-banner tono="alerta" [titulo]="sesion.cambiada() ? 'Tu cuenta cambió' : 'Tu sesión terminó'">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
         }
         <ui-tarjeta>
           <form (ngSubmit)="entrar()">
@@ -51,21 +60,28 @@ import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
 export class LoginPage {
   readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
+  private readonly datos = inject(DatosLocales);
   email = '';
   password = '';
   readonly enviando = signal(false);
   readonly error = signal('');
+  /** Cuántos registros hay sin enviar en el teléfono, si el servidor dijo que la cuenta está desactivada. */
+  readonly desactivada = signal<number | null>(null);
 
   async entrar(): Promise<void> {
     if (!this.email || !this.password) return this.error.set('Escribe el correo y la contraseña');
     this.enviando.set(true);
     this.error.set('');
+    this.desactivada.set(null);
     try {
       await this.sesion.entrar(this.email.trim(), this.password);
       this.password = '';
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (e) {
-      const rechazado = e instanceof HttpErrorResponse && e.status === 401;
+      const estado = e instanceof HttpErrorResponse ? e.status : 0;
+      // Solo pasa con la contraseña correcta. La cola no se toca: se envía al reactivar la cuenta
+      if (estado === 403) return this.desactivada.set((await this.datos.resumen()).sinEnviar);
+      const rechazado = estado === 401;
       this.error.set(rechazado ? 'Correo o contraseña incorrectos' : mensajeError(e));
     } finally {
       this.enviando.set(false);

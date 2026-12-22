@@ -37,6 +37,8 @@ export class Sesion {
   token: string | null = null;
   /** La sesión terminó sola (token vencido o rechazado): el login lo explica. */
   readonly expirada = signal(false);
+  /** Terminó porque administración desactivó la cuenta o le cambió el rol. */
+  readonly cambiada = signal(false);
 
   /**
    * Lee el token del almacén seguro. Las versiones anteriores lo guardaban en Preferences (sin
@@ -67,6 +69,7 @@ export class Sesion {
     // Si el almacén seguro falla, la sesión dura mientras la app esté abierta
     await almacenSeguro.guardar(CLAVE, r.accessToken).catch(() => undefined);
     this.expirada.set(false);
+    this.cambiada.set(false);
     this.usar(r.accessToken);
   }
 

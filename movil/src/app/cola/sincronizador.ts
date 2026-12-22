@@ -125,6 +125,11 @@ export class Sincronizador {
     await this.contar();
   }
 
+  /** tag-service solo acepta instalaciones de un técnico: con otro rol esperan, sin marcarse rechazadas. */
+  esperaRol(p: Pendiente): boolean {
+    return esInstalacion(p.datos) && this.sesion.usuario()?.rol !== 'TECNICO';
+  }
+
   /** Las del usuario actual. */
   async propias(): Promise<Pendiente[]> {
     const usuario = this.sesion.usuario()?.id;
@@ -149,12 +154,17 @@ export class Sincronizador {
       do {
         this.otraVez = false;
         for (const p of await this.propias()) {
-          if (p.estado !== 'pendiente') continue;
+          if (p.estado !== 'pendiente' || this.esperaRol(p)) continue;
           if (!forzar && esReporte(p.datos) && this.limitado(p.usuario)) {
             this.fallo.set('limite');
             continue;
           }
-          if (!(await this.enviar(p))) return;
+          const { token } = this.sesion;
+          if (await this.enviar(p)) continue;
+          // Si se entró de nuevo mientras salía con el token anterior, se empieza otra vez con el actual
+          if (this.fallo() || !this.sesion.token || this.sesion.token === token) return;
+          this.otraVez = true;
+          break;
         }
       } while (this.otraVez);
     } finally {

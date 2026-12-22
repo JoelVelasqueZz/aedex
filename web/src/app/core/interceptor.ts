@@ -14,8 +14,8 @@ export const sesionInterceptor: HttpInterceptorFn = (req, next) => {
   const conToken = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(conToken).pipe(
     catchError((e: HttpErrorResponse) => {
-      // Una respuesta tardía del token anterior no cierra la sesión recién abierta
-      if (e.status === 401 && token === sesion.token) sesion.expirar(motivoDe401(e.error));
+      // Ni una respuesta tardía del token anterior ni una petición que salió sin token cierran la sesión
+      if (e.status === 401 && token && token === sesion.token) sesion.expirar(motivoDe401(e.error));
       return throwError(() => e);
     }),
   );
