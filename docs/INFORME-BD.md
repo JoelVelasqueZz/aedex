@@ -465,13 +465,15 @@ CREATE TABLE usuario (
 
 ### 4.2 `tag_db` (PostGIS)
 
-Migraciones con **TypeORM**, que se ejecutan al arrancar (`migrationsRun: true`, `synchronize: false`): `1765600000000-Inicial.ts` y `1765700000000-Lote.ts`. La extensión PostGIS la instala `infra/postgres/init-dbs.sh`.
+Migraciones con **TypeORM**, que se ejecutan al arrancar (`migrationsRun: true`, `synchronize: false`): `1765600000000-Inicial.ts`, `1765700000000-Lote.ts` y `1766400000000-Instalacion.ts`. La extensión PostGIS la instala `infra/postgres/init-dbs.sh`.
 
 | Tabla | Clave primaria | Clave foránea | Geometría |
 |---|---|---|---|
 | `zona` | `id VARCHAR(64)` | — | `geom geometry(Polygon, 4326)`, `CHECK (ST_IsValid(geom))` |
 | `objeto_campo` | `id UUID` | `zona_id → zona(id)` | `ubicacion geometry(Point, 4326)` |
 | `etiqueta` | `id UUID` | `objeto_id → objeto_campo(id)` | — |
+| `lote_qr` | `id UUID` (del panel) | — | — |
+| `movimiento_objeto` | `id UUID` (del teléfono) | `objeto_id → objeto_campo(id)`, en cascada | `ubicacion`, `ubicacion_anterior` |
 
 ```sql
 CREATE INDEX zona_geom_idx ON zona USING GIST (geom);
@@ -486,11 +488,23 @@ ALTER TABLE zona ADD COLUMN lote VARCHAR(32);
 ALTER TABLE objeto_campo ADD COLUMN lote VARCHAR(32);
 ```
 
-Los tipos, estados y canales se restringen con `CHECK` (`OVITRAMPA`, `PUNTO_CRITICO`, `VIVIENDA`; `ACTIVO`, `INACTIVO`, `RETIRADO`; `NFC`, `QR`).
+Los tipos, estados y canales se restringen con `CHECK` (`OVITRAMPA`, `PUNTO_CRITICO`, `VIVIENDA`; `SIN_INSTALAR`, `ACTIVO`, `INACTIVO`, `RETIRADO`; `NFC`, `QR`).
+
+`Instalacion.ts` permite que una ovitrampa exista sin ubicación y lo limita con un `CHECK` que depende del estado, de modo que la base (no solo el código) impide una trampa activa sin lugar:
+
+```sql
+CHECK (CASE estado
+  WHEN 'SIN_INSTALAR' THEN tipo = 'OVITRAMPA' AND ubicacion IS NULL AND zona_id IS NULL
+  WHEN 'RETIRADO'     THEN (ubicacion IS NULL) = (zona_id IS NULL)
+  ELSE ubicacion IS NOT NULL AND zona_id IS NOT NULL
+END)
+```
+
+El historial (`movimiento_objeto`) guarda la zona como texto, sin clave foránea, para no impedir el borrado de zonas. La instalación bloquea la fila (`SELECT … FOR UPDATE`): con dos teléfonos a la vez gana uno. En MongoDB, el validador de `trampas` suma `instalada_en` opcional.
 
 ![ERD de tag_db](evidencias/bd/pg_tag_db_erd.png)
 
-*`tag_db`: `zona` 1-N `objeto_campo` 1-N `etiqueta`, más la tabla `migrations` de TypeORM.*
+*`tag_db` antes de la instalación por QR: `zona` 1-N `objeto_campo` 1-N `etiqueta`, más la tabla `migrations` de TypeORM. La imagen no incluye `lote_qr` ni `movimiento_objeto`.*
 
 **Limitación de las zonas cantonales.** Las 14 zonas `canton-…` son una referencia aproximada de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL), **no los límites oficiales**. Cerca de un borde, la asignación de cantón puede ser errónea. Ver [ARQUITECTURA.md](ARQUITECTURA.md), sección 4.
 

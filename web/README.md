@@ -2,7 +2,7 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
+Hecho: entrada, navegación por rol, Ovitrampas, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
 
 Página pública sin sesión: `/eliminar-cuenta` (explica cómo borrar la cuenta desde la app; no pide ni recibe datos).
 
@@ -50,6 +50,12 @@ cd web; npm test; npx ng build
 ## Pronóstico
 
 Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, preliminares con marcador hueco y punteado, pronóstico de 4 semanas con intervalo del 80 %, lluvia y ONI, además de riesgo, tendencia, error por horizonte y la «Situación actual» del país. El Niño se presenta como contexto. Los componentes de `features/pronostico/vista/` no usan sesión ni servicios, para reutilizarlos en una vista pública (propuesta en [PROPUESTAS.md](../docs/fase5/PROPUESTAS.md)).
+
+## Ovitrampas
+
+- Tabla con filtros por código, estado y lote de QR, y totales por estado.
+- **Generar etiquetas QR:** de 1 a 100, con nota; descarga el PDF (12 por hoja). Se pide con el token en la cabecera, nunca en la URL.
+- **Ficha:** estado, zona, coordenadas, historial de instalación y reubicaciones, «Reimprimir QR», «Ver en el mapa» y «Retirar ovitrampa» (final, con confirmación). El panel no instala ni mueve: eso se hace en el sitio con la app.
 
 ## Alertas
 

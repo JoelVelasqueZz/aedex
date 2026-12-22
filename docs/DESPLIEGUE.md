@@ -336,27 +336,20 @@ También existen `resembrar` (fechas de la semana actual) y `borrar` (solo el lo
 
 ### 9.1 QR de las ovitrampas
 
-Los QR se generan **en el servidor**: los de desarrollo no valen aquí, porque la firma sale del `.env`. No hay pantalla para esto; se usa un script que pide una cuenta de administración o supervisión:
+Los QR se generan **en el servidor**: los de desarrollo no valen aquí, porque la firma sale del `.env`.
 
-```bash
-bash scripts/generar-qr.sh "SIM-MACHALA-CENTRO-05"
-```
+1. Cargar las 14 zonas cantonales de respaldo (una vez; se puede repetir). Sin ellas, instalar fuera de las zonas pequeñas responde que la ubicación no cae en ninguna zona:
+   ```bash
+   docker compose exec tag-service node dist/cantones/cli.js
+   ```
+2. En el panel, con una cuenta de supervisión o administración: **Ovitrampas → Generar etiquetas QR**, descargar el PDF e imprimirlo al 100 % (sin «ajustar a la página»), en papel adhesivo impermeable o plastificado.
+3. Colocar la ovitrampa, escanear su QR con la app de técnico y tocar **Instalar aquí** junto a ella. Ese es su lugar oficial.
 
-**El servidor rechaza una inspección a más de 30 m de la ovitrampa.** Las de demostración están en puntos inventados, así que para probar con el teléfono se registra una donde estés (latitud y longitud, como las da Google Maps al mantener pulsado el punto):
+**Comprobación:** la ovitrampa pasa a «Instalada» en el panel, sale en el mapa de la app y un segundo escaneo abre la inspección.
 
-```bash
-bash scripts/generar-qr.sh "Demo aula" -3.2604 -79.9554
-```
+**El servidor rechaza una inspección a más de 30 m de la ovitrampa** y no instala con una precisión del GPS peor que `INSTALACION_PRECISION_MAX_M` (15 m).
 
-El punto tiene que caer dentro de una zona registrada; si no, responde «La ubicación no cae en ninguna zona registrada». Con solo los datos de demostración, las zonas son las 18 simuladas.
-
-Traer la imagen a tu PC para imprimirla o mostrarla en pantalla:
-
-```powershell
-scp -i "$env:USERPROFILE\.ssh\aedex_vm" "azureuser@<IP>:qr-*.png" .
-```
-
-**Comprobación:** al escanearlo con la app de campo abre el formulario de esa ovitrampa y la distancia es menor de 30 m.
+`bash scripts/generar-qr.sh` sigue sirviendo para registrar una ovitrampa con coordenadas escritas a mano (demostraciones) o para sacar el PNG de una que ya existe.
 
 ## 10. Respaldos en Azure Blob
 
@@ -510,6 +503,8 @@ Las primeras responden `400` y las últimas `429`.
 
 Desde tu PC, después de que `https://aedex.app` responda. `npm run build` ya apunta a `https://aedex.app`.
 
+Si la última compilación fue para el cable (`build:usb` y `-PaedexUsb`), el proyecto Android conserva esa web: repetir **los tres pasos** de abajo (`npm run build`, `cap sync` y `gradlew` sin la opción).
+
 **Si el teléfono tiene la app de desarrollo (por cable):** comparte identificador con esta. Antes de instalar, enviar o descartar lo pendiente y **desinstalarla**; si no, su cola se enviaría a producción.
 
 ```powershell
@@ -547,6 +542,20 @@ New-Item -ItemType Directory -Force C:\Users\Public\gtmp | Out-Null; $env:TEMP =
 ```
 
 **Comprobación** (con datos móviles, sin cable): entrar con la cuenta de técnico; escanear un QR **generado en el servidor** (9.1); tomar una foto; registrar una inspección con GPS y verla en el panel. NFC no: es de la Fase B. Los mapas y la ubicación piden permiso la primera vez.
+
+## Actualizar a la instalación por QR
+
+Para una instalación que ya estaba en marcha. **El servidor va antes que la app:** la APK nueva contra el servidor viejo deja las instalaciones reintentándose sin fin.
+
+1. Unir `feature/instalacion-qr` a `main`.
+2. Encender la VM desde el portal y comprobar `docker compose ps`.
+3. `cd ~/aedex && bash scripts/desplegar.sh`. Respalda, compila y levanta. La migración de `tag_db` y el validador de `trampas` se aplican solos al arrancar. El `.env` no hay que tocarlo: `INSTALACION_PRECISION_MAX_M` vale 15 si no está.
+4. Cargar las zonas cantonales y generar los QR (paso 9.1).
+5. Instalar la APK de producción (paso 12).
+
+**Comprobación:** `docker compose ps` todo `healthy`; el panel muestra «Ovitrampas» con las de demostración como instaladas; una etiqueta nueva se instala desde el teléfono con datos móviles.
+
+**Vuelta atrás.** Es el caso A del [plan](#plan-para-volver-atrás) (no hace falta deshacer la migración), con un aviso **no probado**: la versión anterior vuelve a poner un validador que no admite `instalada_en`, así que las trampas instaladas con la nueva no se podrían actualizar. Antes de volver atrás, quitar ese campo en la base de inspecciones (`db.trampas.updateMany({}, {$unset: {instalada_en: ''}})`) o restaurar la copia previa (caso B), que pierde lo registrado después.
 
 ## Uso diario
 

@@ -6,7 +6,7 @@ Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y
 
 ## Estado
 
-Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), [epi-service](servicios/ms5-epi/README.md), `datos-service` (datos reales, en Go), `ml-service` (pronóstico), el [panel web](web/README.md) y la [app de campo](movil/README.md). La fase 5 (datos, pronóstico e indicadores) está en la rama `fase-5-ia`, todavía sin unir a `main`. Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
+Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), [epi-service](servicios/ms5-epi/README.md), `datos-service` (datos reales, en Go), `ml-service` (pronóstico), el [panel web](web/README.md) y la [app de campo](movil/README.md). La fase 5 (datos, pronóstico e indicadores) está en la rama `fase-5-ia`, todavía sin unir a `main`. Las ovitrampas se instalan escaneando su QR ([cómo funciona](docs/ARQUITECTURA.md#instalación-de-ovitrampas-por-qr)). Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
 
 ## Estructura
 

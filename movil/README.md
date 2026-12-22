@@ -61,6 +61,13 @@ Todo `/api` va al [gateway](../servicios/ms0-gateway/README.md) (puerto 8080); l
 
 La app lee `GET /api/config` del gateway al arrancar y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
 
+## Instalar y reubicar ovitrampas
+
+Al leer un QR, la app decide: trampa conocida, abre la inspección; sin instalar, abre **Instalar** (técnico); sin conexión y desconocida, pregunta si se acaba de colocar.
+
+- **Instalar** mide el GPS de 10 a 30 s, se queda con la mejor lectura y exige la precisión del servidor (la última recibida, o 15 m). Funciona sin señal: queda en la cola y, hasta enviarse, esa trampa no se puede inspeccionar.
+- **Reubicar** (solo supervisión): «Más» → «Escanear ovitrampa» → «Reubicar aquí». Exige conexión.
+
 ## Mapa, historial y búsqueda
 
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
@@ -186,6 +193,7 @@ La herramienta deja además restos que aquí se quitan: reformatea `AndroidManif
 | `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, ajustes, tema, permisos y borrado de datos. `core/demo/`: modo demostración |
 | `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
+| `src/app/instalacion` | Pantalla de instalar y reubicar, medidor del GPS y límite de precisión |
 | `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
 | `src/app/componentes` | Avisos, aviso de conexión único (franja de sincronización), confirmación y rótulo de demostración |
 | `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |

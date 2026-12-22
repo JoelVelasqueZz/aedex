@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Genera el QR de una ovitrampa con las claves de esta máquina (los de desarrollo no valen aquí).
+# Para ovitrampas nuevas usa el panel (Ovitrampas → Generar etiquetas QR): se instalan al escanearlas.
 #   bash scripts/generar-qr.sh <nombre>                        # ovitrampa que ya existe
 #   bash scripts/generar-qr.sh <nombre> <latitud> <longitud>   # la registra en ese punto
 # Pide una cuenta de administración o supervisión. El PNG queda en ~/qr-<nombre>.png.

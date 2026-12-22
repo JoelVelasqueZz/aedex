@@ -29,6 +29,17 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] **Cómo llegar:** en la ficha de una ovitrampa (tocarla en Hoy), tarjeta «Ubicación de la ovitrampa» con el botón grande y las coordenadas debajo. Al tocarlo se abre Google Maps con la ruta hacia ese punto. «Abrir en otra app de mapas» muestra el selector de Android. Con `adb reverse --remove-all` (sin conexión) sale el aviso «Estás sin conexión…» y «Abrir igual» abre el mapa.
 - [ ] Más → Avisos: activar «Ovitrampas sin lectura»; al abrir Hoy se programa el aviso de las 8:00.
 
+## Instalación de ovitrampas
+
+Generar antes un lote en el panel (Ovitrampas → Generar etiquetas QR) e imprimirlo al 100 %.
+
+- [ ] La hoja: cada QR mide unos 40 mm y se lee desde el papel.
+- [ ] Instalar con red; con precisión peor que 15 m dice los metros y no deja seguir.
+- [ ] Instalar sin conexión (quitar el túnel), volver y sincronizar: sale una sola vez.
+- [ ] Segundo escaneo: abre la inspección. Mapa y «Cómo llegar».
+- [ ] Inspeccionar a más de 30 m: el servidor la rechaza.
+- [ ] Supervisor: Más → Escanear ovitrampa → «Reubicar aquí»; el historial del panel muestra ambos lugares.
+
 ## Supervisión
 
 - [ ] Entrar con la cuenta de supervisor: abre en **Revisión** (3 pestañas).
