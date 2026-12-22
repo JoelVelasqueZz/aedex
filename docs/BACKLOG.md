@@ -15,6 +15,7 @@
 
 ## App de campo
 
+- [ ] Sin red, la cola muestra una instalación pendiente con el identificador («Instalación de Trampa d5f90dc8») en vez del código OV: el QR solo lleva el identificador y la firma, y el código lo sabe el servidor. Visto el 22/12/2026 en el navegador.
 - [ ] Parpadeo de color entre la pantalla de inicio y la app: un instante en negro (tema oscuro) o en blanco (tema claro) antes del primer pintado. Visto el 22/12/2026 en el emulador con Android 15, en arranque en frío. Poner `android:windowBackground` en `AppTheme.NoActionBar` no lo cambia. Causa probable (sin comprobar): la vista web antes de pintar la página. No se comparó con la APK anterior a los iconos nuevos. En una sola de las pasadas en oscuro se vio además un fotograma claro, que no se repitió.
 
 ## Fase 4c (requiere backend)
