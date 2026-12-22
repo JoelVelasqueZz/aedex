@@ -6,7 +6,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "test": "ng test --no-watch && node --test proxy.conf.test.mjs diseno.test.mjs diseno-semaforo.test.mjs zona-segura.test.mjs orientacion.test.mjs capacitor.test.mjs textos.test.mjs"
+    "build:usb": "ng build --configuration production,usb",
+    "test": "ng test --no-watch && node --test proxy.conf.test.mjs diseno.test.mjs diseno-semaforo.test.mjs zona-segura.test.mjs orientacion.test.mjs capacitor.test.mjs textos.test.mjs entornos.test.mjs"
   },
   "private": true,
   "dependencies": {

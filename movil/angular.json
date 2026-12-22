@@ -69,6 +69,12 @@
               ],
               "outputHashing": "all"
             },
+            "usb": {
+              "fileReplacements": [
+                { "replace": "src/environments/environment.ts", "with": "src/environments/environment.usb.ts" },
+                { "replace": "src/app/rutas-dev.ts", "with": "src/app/rutas-dev.prod.ts" }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

@@ -1,8 +1,6 @@
-
+// `npm run build`: la app instalada habla con el servidor publicado, siempre por HTTPS.
 export const environment = {
   production: true,
-  // Única URL a la que llama la app instalada (Android): el API gateway. En el navegador las rutas
-  // son relativas y las resuelve el proxy. Con `adb reverse tcp:8080 tcp:8080` (ver README.md)
-  // localhost en el teléfono es la PC. Para otro destino, cambiar aquí antes de compilar.
-  gateway: 'http://localhost:8080',
+  // Única URL a la que llama la app instalada (Android): el API gateway, detrás de Caddy.
+  gateway: 'https://aedex.app',
 };

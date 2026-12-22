@@ -41,6 +41,13 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
             </ul>
             <p>Puedes borrar un reporte, o todos, en «Mis reportes»: se borran también sus fotos. Y puedes eliminar tu cuenta en «Más»: se borran la cuenta y todos tus reportes. Más información en la página «Eliminar tu cuenta» del panel web.</p>
           }
+          @if (ciudadano) {
+            <!-- Texto de docs/BORRADOR-PRIVACIDAD.md: no ampliarlo sin ampliar antes el borrador -->
+            <h2>La foto de tu reporte</h2>
+            <p>La foto de tu reporte la ve el equipo técnico y de supervisión de AEDEX, para comprobar el criadero. No mostramos tu nombre ni tu correo junto a la foto.</p>
+            <p>Si activas <strong>No publicar mi foto</strong>, la foto sigue siendo visible para el equipo técnico y de supervisión, porque la necesitan para revisar el reporte. Lo que cambia es que nunca se usará en ningún lugar público (por ejemplo, un informe o una página abierta).</p>
+            <p>Puedes borrar un reporte, y su foto, cuando quieras desde «Mis reportes».</p>
+          }
           @if (campo) {
           <h2>Qué se guarda</h2>
           <ul>
