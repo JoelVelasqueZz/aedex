@@ -12,3 +12,6 @@ gradlew text eol=lf
 
 # Hooks de git: sh no admite finales CRLF
 .githooks/* text eol=lf
+
+# Se montan en contenedores Linux
+infra/** text eol=lf

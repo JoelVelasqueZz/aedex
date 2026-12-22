@@ -1,0 +1,192 @@
+# Producción: SOBRESCRIBE a docker-compose.yml. Ver docs/DESPLIEGUE.md.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# En la VM, .env lleva COMPOSE_FILE con los dos archivos y basta `docker compose`.
+# Proyecto `aedex`: volúmenes propios, nunca toca los del stack de desarrollo.
+# Solo Caddy publica puertos; `!reset` quita los que se heredan de docker-compose.yml.
+name: aedex
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-interno: &interno
+  ports: !reset []
+  container_name: !reset null
+  restart: unless-stopped
+  logging: *logs
+
+# MongoDB con keyFile (autenticación entre nodos y de clientes). La clave llega por
+# variable y se escribe dentro del contenedor, legible solo por el usuario mongodb.
+x-mongo-prod: &mongo-prod
+  ports: !reset []
+  container_name: !reset null
+  restart: unless-stopped
+  logging: *logs
+  mem_limit: 768m
+  entrypoint: ["bash", "-c"]
+
+x-mongo-salud: &mongo-salud
+  # Cada comprobación arranca mongosh y gasta CPU: espaciada una vez sano
+  interval: 30s
+  timeout: 10s
+  retries: 5
+  start_period: 60s
+  start_interval: 5s
+
+x-mongo-arranque: &mongo-arranque |
+  set -e
+  [ -n "$$MONGO_KEYFILE" ] || { echo "falta MONGO_KEYFILE" >&2; exit 1; }
+  printf '%s' "$$MONGO_KEYFILE" > /etc/mongo-keyfile
+  chown mongodb:mongodb /etc/mongo-keyfile
+  chmod 400 /etc/mongo-keyfile
+  unset MONGO_KEYFILE
+  exec docker-entrypoint.sh mongod --replSet rs0 --port "$$MONGO_PUERTO" --bind_ip_all \
+    --keyFile /etc/mongo-keyfile --wiredTigerCacheSizeGB 0.25
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *logs
+    mem_limit: 256m
+    environment:
+      DOMINIO: ${DOMINIO:?falta DOMINIO en .env}
+    ports:
+      - "${HTTP_PUERTO:-80}:80"
+      - "${HTTPS_PUERTO:-443}:443"
+    volumes:
+      # La carpeta, no el archivo: así `caddy reload` ve los cambios
+      - ./infra/caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api-gateway: { condition: service_started }
+      panel-web: { condition: service_started }
+
+  mongo1:
+    <<: *mongo-prod
+    command: [*mongo-arranque]
+    environment:
+      MONGO_PUERTO: 27018
+      MONGO_KEYFILE: ${MONGO_KEYFILE:?falta MONGO_KEYFILE en .env}
+      # Solo en el primer arranque, con el volumen vacío; mongo2 y mongo3 copian los usuarios
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?falta MONGO_ROOT_USER en .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?falta MONGO_ROOT_PASSWORD en .env}
+    healthcheck: *mongo-salud
+
+  mongo2:
+    <<: *mongo-prod
+    command: [*mongo-arranque]
+    environment:
+      MONGO_PUERTO: 27019
+      MONGO_KEYFILE: ${MONGO_KEYFILE}
+    healthcheck: *mongo-salud
+
+  mongo3:
+    <<: *mongo-prod
+    command: [*mongo-arranque]
+    environment:
+      MONGO_PUERTO: 27020
+      MONGO_KEYFILE: ${MONGO_KEYFILE}
+    healthcheck: *mongo-salud
+
+  # Inicia rs0 y crea o actualiza los usuarios de mínimo privilegio (infra/mongo/init-prod.js)
+  mongo-init:
+    logging: *logs
+    mem_limit: 256m
+    command: ["mongosh", "--host", "mongo1", "--port", "27018", "--quiet", "--file", "/scripts/init-prod.js"]
+    volumes: ["./infra/mongo/init-prod.js:/scripts/init-prod.js:ro"]
+    environment:
+      MONGO_ROOT_USER: ${MONGO_ROOT_USER}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_MS3_PASSWORD: ${MONGO_MS3_PASSWORD:?falta MONGO_MS3_PASSWORD en .env}
+      MONGO_MS4_PASSWORD: ${MONGO_MS4_PASSWORD:?falta MONGO_MS4_PASSWORD en .env}
+      MONGO_MS5_PASSWORD: ${MONGO_MS5_PASSWORD:?falta MONGO_MS5_PASSWORD en .env}
+      MONGO_MS6_PASSWORD: ${MONGO_MS6_PASSWORD:?falta MONGO_MS6_PASSWORD en .env}
+      MONGO_MS7_PASSWORD: ${MONGO_MS7_PASSWORD:?falta MONGO_MS7_PASSWORD en .env}
+      MONGO_RESPALDO_PASSWORD: ${MONGO_RESPALDO_PASSWORD:?falta MONGO_RESPALDO_PASSWORD en .env}
+      INSPECTION_DB_NAME: ${INSPECTION_DB_NAME:-inspection_db}
+      GEOLAB_DB_NAME: ${GEOLAB_DB_NAME:-vectortrack_geolab}
+      NOTIFICATION_DB_NAME: ${NOTIFICATION_DB_NAME:-notification_db}
+      EPI_DB_NAME: ${EPI_DB_NAME:-vectortrack_epi}
+      DATOS_DB_NAME: ${DATOS_DB_NAME:-vectortrack_datos}
+      ML_DB_NAME: ${ML_DB_NAME:-vectortrack_ml}
+
+  redis:
+    <<: *interno
+    mem_limit: 256m
+
+  postgres:
+    <<: *interno
+    mem_limit: 512m
+
+  postgres-init:
+    logging: *logs
+    mem_limit: 256m
+
+  auth-service:
+    <<: *interno
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      # El primer ADMIN se crea aparte: su contraseña no queda en .env
+      ADMIN_EMAIL: ""
+      ADMIN_PASSWORD: ""
+
+  tag-service:
+    <<: *interno
+    mem_limit: 256m
+    environment:
+      # La URL grabada admite 100 caracteres: la base, 17 como máximo (https://aedex.app justo entra)
+      TAG_BASE_URL: ${TAG_BASE_URL:-https://${DOMINIO}}
+
+  inspection-service:
+    <<: *interno
+    mem_limit: 384m
+    environment:
+      INSPECTION_MONGO_URI: mongodb://ms3:${MONGO_MS3_PASSWORD}@mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0&authSource=admin
+      # Caddy y gateway
+      TRUST_PROXY_HOPS: 2
+      REPORTES_LIMITE_IP_DIA: ${REPORTES_LIMITE_IP_DIA:-30}
+
+  notification-service:
+    <<: *interno
+    mem_limit: 256m
+    environment:
+      NOTIFICATION_MONGO_URI: mongodb://ms4:${MONGO_MS4_PASSWORD}@mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0&authSource=admin
+
+  epi-service:
+    <<: *interno
+    mem_limit: 768m
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx384m
+      EPI_MONGO_URI: mongodb://ms5:${MONGO_MS5_PASSWORD}@mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0&authSource=admin
+
+  datos-service:
+    <<: *interno
+    mem_limit: 512m
+    environment:
+      DATOS_MONGO_URI: mongodb://ms6:${MONGO_MS6_PASSWORD}@mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0&authSource=admin
+
+  ml-service:
+    <<: *interno
+    mem_limit: 2g
+    environment:
+      ML_MONGO_URI: mongodb://ms7:${MONGO_MS7_PASSWORD}@mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0&authSource=admin
+      ML_PROCESOS: ${ML_PROCESOS:-2}
+
+  api-gateway:
+    <<: *interno
+    mem_limit: 256m
+    environment:
+      TRUST_PROXY_HOPS: 1
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${DOMINIO},https://localhost,capacitor://localhost}
+      MOSTRAR_ETIQUETA_SIMULADO: "true"
+
+  panel-web:
+    <<: *interno
+    mem_limit: 128m
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,56 @@
+# Única puerta a Internet: termina HTTPS y reparte entre el gateway y el panel.
+# DOMINIO=aedex.app pide el certificado a Let's Encrypt; DOMINIO=localhost usa uno interno.
+{
+	# Los errores que registra Caddy no llevan IP ni cabeceras
+	log default {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+		}
+	}
+}
+
+{$DOMINIO} {
+	# Sin registro de accesos. Para investigar un incidente (docs/DESPLIEGUE.md), descomentar
+	# y recargar; va a los registros del contenedor (rotan solos) y no a los respaldos.
+	# log {
+	# 	output stdout
+	# 	format json
+	# }
+
+	header {
+		# «>» sustituye la cabecera que ya traiga el servicio, sin duplicarla.
+		# La CSP la ponen nginx (panel) y Helmet (API).
+		>Strict-Transport-Security "max-age=31536000"
+		>X-Content-Type-Options "nosniff"
+		# Stadia Maps autoriza el dominio por el Referer: no usar no-referrer
+		>Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-Via
+	}
+
+	# Sin text/event-stream: las alertas en vivo no se comprimen ni se retienen
+	encode zstd gzip {
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type text/csv*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type application/geo+json*
+			header Content-Type image/svg+xml*
+		}
+	}
+
+	handle /api/* {
+		reverse_proxy api-gateway:3000
+	}
+
+	handle {
+		reverse_proxy panel-web:8080
+	}
+}
