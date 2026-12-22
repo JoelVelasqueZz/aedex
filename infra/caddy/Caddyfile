@@ -1,6 +1,10 @@
 # Única puerta a Internet: termina HTTPS y reparte entre el gateway y el panel.
 # DOMINIO=aedex.app pide el certificado a Let's Encrypt; DOMINIO=localhost usa uno interno.
 {
+	# Solo TCP: el 443/udp no se publica, así que no se anuncia HTTP/3
+	servers {
+		protocols h1 h2
+	}
 	# Los errores que registra Caddy no llevan IP ni cabeceras
 	log default {
 		format filter {
