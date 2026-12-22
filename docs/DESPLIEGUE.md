@@ -1,0 +1,529 @@
+# Despliegue en una máquina virtual de Azure (https://aedex.app)
+
+Los 14 contenedores de `docker-compose.yml`, más Caddy, en una sola VM Linux. Solo Caddy publica puertos (80 y 443): `/api/*` va al gateway y el resto al panel.
+
+Cada paso termina con una **comprobación**. No pasar al siguiente hasta que salga bien.
+
+**Qué está probado y qué no.** Los scripts, la primera carga, el respaldo y la restauración se ensayaron en local con el compose de producción. **Los pasos de Azure, Name.com, GitHub y la subida a Blob no se han ejecutado nunca**: están escritos a partir de la documentación (diciembre de 2026). Los nombres de los botones pueden variar un poco.
+
+**Dónde se escribe cada comando:** los bloques `powershell` se ejecutan en tu PC; los `bash`, dentro de la VM por SSH.
+
+| Paso | Qué se hace |
+|---|---|
+| [0](#0-antes-de-empezar) | Antes de empezar |
+| [1](#1-crear-la-vm) | Crear la VM |
+| [2](#2-cortafuegos) | Cortafuegos |
+| [3](#3-preparar-el-sistema) | Swap, actualizaciones y Docker |
+| [4](#4-clonar-el-repositorio) | Clonar el repositorio |
+| [5](#5-dns-en-namecom) | DNS |
+| [6](#6-crear-el-env-y-guardarlo) | `.env` y 1Password |
+| [7](#7-primer-arranque) | Primer arranque |
+| [8](#8-primera-carga-de-datos) | Datos reales y pronóstico |
+| [9](#9-cuentas-y-datos-de-demostración) | Cuentas y demostración |
+| [10](#10-respaldos-en-azure-blob) | Respaldos |
+| [11](#11-comprobaciones-desde-fuera) | Comprobaciones desde fuera |
+
+Después: [Uso diario](#uso-diario) y [Si algo falla](#si-algo-falla).
+
+## 0. Antes de empezar
+
+- El trabajo de las ramas está unido a `main` y subido a GitHub. La VM clona `main`: si no está ahí, no existe.
+- Tienes: la suscripción *Azure for Students*, acceso a Name.com y a GitHub, y 1Password.
+- En tu PC hay `ssh`, `scp` y `nslookup` (vienen con Windows 11).
+
+Coste orientativo (East US 2, pago por uso): una B2ms cuesta unos 0,083 USD por hora, **unos 61 USD al mes encendida siempre**; el disco y la IP se cobran aparte. Los 100 USD de crédito dan como mucho para un mes y medio sin apagarla.
+
+**Comprobación:**
+
+```powershell
+git log origin/main --oneline -3
+```
+
+Deben aparecer los commits del despliegue.
+
+## 1. Crear la VM
+
+### 1.1 Llave SSH
+
+La llave privada se queda en tu PC. Pon una frase de contraseña cuando la pida.
+
+```powershell
+ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\aedex_vm"
+```
+
+```powershell
+Get-Content "$env:USERPROFILE\.ssh\aedex_vm.pub"
+```
+
+Copia esa única línea (es la parte pública).
+
+### 1.2 Región y tamaño
+
+*Azure for Students* limita las regiones y los tamaños. En el portal, buscar **Policy → Authoring → Assignments → Allowed resource deployment regions** y mirar qué regiones permite. Elegir una de esas.
+
+Tamaños con 2 vCPU y 8 GiB, en orden de preferencia:
+
+1. `Standard_B2ms`
+2. `Standard_B2as_v2` o `Standard_B2s_v2` (serie B más nueva; la B2ms se retira en noviembre de 2028)
+3. `Standard_D2s_v5` (algo más cara: unos 70 USD al mes)
+
+No sirven los de 1 o 4 GiB (`B2ts`, `B2ats`, `B2ls`, `B2als`). No elegir tamaños Arm (llevan una «p», como `B2ps`): no se ha probado. Si todos salen en gris («not available for subscription»), probar otra región permitida; a las cuentas de estudiante no se les amplía la cuota.
+
+### 1.3 Crear
+
+**Virtual machines → Create → Azure virtual machine.**
+
+| Campo | Valor |
+|---|---|
+| Resource group | nuevo, `aedex` |
+| Virtual machine name | `aedex-vm` |
+| Region | una permitida |
+| Image | **Ubuntu Server 24.04 LTS** x64 |
+| Size | ver 1.2 |
+| Authentication type | SSH public key |
+| Username | `azureuser` |
+| SSH public key source | Use existing public key (pegar la línea de 1.1) |
+| Public inbound ports | SSH (22) |
+
+En **Disks**: *OS disk size* 64 GiB, tipo Premium SSD (o Standard SSD para gastar menos).
+
+En **Networking**: en *Public IP*, **Create new** con *Assignment* = **Static** y SKU Standard. Si la IP fuera dinámica, cambiaría al apagar la VM y el dominio dejaría de apuntar a ella.
+
+**Review + create → Create.** Anotar la IP pública.
+
+**Comprobación:**
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\aedex_vm" azureuser@<IP>
+```
+
+La primera vez pregunta si confías en el equipo: responder `yes`. Dentro:
+
+```bash
+nproc; free -h; df -h /
+```
+
+Deben salir 2 procesadores, unos 7,7 GiB de memoria y un disco de unos 60 GB.
+
+### 1.4 Apagado y alerta de gasto
+
+- **Apagar cuando no se use:** botón **Stop** del portal. El estado debe quedar en **Stopped (deallocated)**: así no se cobra el cómputo (el disco y la IP sí). **`sudo shutdown` dentro de la VM no sirve**: queda en «Stopped» y se sigue cobrando. Opcional: **VM → Operations → Auto-shutdown** para apagarla cada noche.
+- **Presupuesto:** intentar **Cost Management → Budgets → Add** (por ejemplo 100 USD, avisos al 50 % y 80 %). La documentación de Microsoft indica que *Azure for Students* **no es compatible** con Cost Management, así que puede que no deje.
+- **Saldo:** revisarlo a mano cada semana en el portal de *Azure sponsorships* (`https://www.microsoftazuresponsorships.com/Balance`) o en **Education** dentro del portal. Poner un recordatorio en el calendario.
+
+**Comprobación:** sabes cuánto crédito queda y dónde mirarlo.
+
+## 2. Cortafuegos
+
+En la VM → **Networking → Network settings** → reglas de entrada del *Network security group* (NSG). Deben quedar solo estas tres:
+
+| Puerto | Origen | Protocolo |
+|---|---|---|
+| 22 | **My IP address** | TCP |
+| 80 | Any | TCP |
+| 443 | Any | TCP |
+
+Editar la regla SSH que creó el asistente para cambiar su origen, y añadir las de 80 y 443.
+
+**Si cambia tu IP** (pasa con muchas conexiones de casa), el SSH dejará de entrar: volver a esa regla y elegir *My IP address* otra vez. Si aun así no entras, **VM → Operations → Run command → RunShellScript** ejecuta comandos sin SSH.
+
+**Comprobación:** el SSH del paso 1 sigue funcionando, y la lista no tiene ninguna regla con el puerto 22 abierto a *Any*.
+
+## 3. Preparar el sistema
+
+### 3.1 Swap de 4 GB
+
+```bash
+sudo fallocate -l 4G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+**Comprobación:** `free -h` muestra `Swap: 4.0Gi`.
+
+### 3.2 Actualizaciones automáticas y cortafuegos del sistema
+
+```bash
+sudo apt-get update && sudo apt-get upgrade -y
+cat /etc/apt/apt.conf.d/20auto-upgrades
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+```
+
+`ufw allow OpenSSH` va **antes** de `ufw enable`, o te quedas fuera. Docker publica sus puertos saltándose `ufw`: la protección real es el NSG y que solo Caddy publique.
+
+**Comprobación:** `20auto-upgrades` tiene `Unattended-Upgrade "1"`; `sudo ufw status` muestra `active` con los tres puertos; puedes abrir **otra** sesión SSH antes de cerrar la actual.
+
+### 3.3 Docker
+
+```bash
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker $USER
+exit
+```
+
+Volver a entrar por SSH (para que el grupo `docker` tenga efecto; quien esté en ese grupo equivale a administrador).
+
+**Comprobación:**
+
+```bash
+docker run --rm hello-world && docker compose version
+```
+
+Sale «Hello from Docker!» y Compose 2.24 o posterior.
+
+## 4. Clonar el repositorio
+
+Una **clave de despliegue** permite a la VM leer este repositorio y nada más.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/aedex_deploy -N "" -C aedex-vm
+cat ~/.ssh/aedex_deploy.pub
+```
+
+En GitHub: repositorio → **Settings → Deploy keys → Add deploy key**, pegar la línea y **dejar sin marcar** *Allow write access*.
+
+```bash
+printf 'Host github.com\n  IdentityFile ~/.ssh/aedex_deploy\n  IdentitiesOnly yes\n' >> ~/.ssh/config
+chmod 600 ~/.ssh/config
+ssh -T git@github.com
+```
+
+La primera vez muestra la huella de GitHub. Aceptar **solo** si es `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (ED25519). Después:
+
+```bash
+git clone git@github.com:JoelVelasqueZz/vectortrack-el-oro.git aedex
+cd aedex
+```
+
+**Comprobación:** `git log --oneline -1` muestra el último commit de `main` y `ls scripts/desplegar.sh docker-compose.prod.yml` los encuentra.
+
+## 5. DNS en Name.com
+
+**Antes de arrancar Caddy.** Si el dominio no apunta a la VM, no habrá certificado, y Let's Encrypt limita los intentos fallidos.
+
+**My Domains → aedex.app → Manage DNS Records.** El dominio debe usar los servidores de nombres de Name.com.
+
+1. Borrar los registros que ya existan con el *Host* vacío (A, ANAME o redirección de estacionamiento).
+2. Añadir: **Type** `A`, **Host** vacío, **Answer** la IP de la VM, **TTL** `300`.
+3. No añadir registro `AAAA`.
+
+**Comprobación** (repetir hasta que las dos respondan solo con la IP de la VM; puede tardar):
+
+```powershell
+nslookup aedex.app 1.1.1.1
+```
+
+```powershell
+nslookup aedex.app 8.8.8.8
+```
+
+## 6. Crear el `.env` y guardarlo
+
+En la VM, dentro de `aedex`:
+
+```bash
+bash scripts/generar-env.sh aedex.app
+nano .env
+```
+
+En `nano`, revisar `CONTACTO_APP` (correo que aparece en la Ayuda de la app; puede quedar vacío). Guardar con `Ctrl+O`, salir con `Ctrl+X`. **No tocar las contraseñas.**
+
+**El `.env` no entra en los respaldos.** Sin él no se puede restaurar y los QR impresos dejan de valer. Traer una copia a tu PC:
+
+```powershell
+scp -i "$env:USERPROFILE\.ssh\aedex_vm" azureuser@<IP>:aedex/.env "$env:TEMP\aedex.env"
+```
+
+En 1Password, crear un elemento «AEDEX .env producción» y adjuntar ese archivo. Después borrar la copia:
+
+```powershell
+Remove-Item "$env:TEMP\aedex.env"
+```
+
+**Comprobación (obligatoria).** En la VM:
+
+```bash
+sha256sum .env
+```
+
+En tu PC, **descargar de 1Password** el adjunto a `$env:TEMP\copia.env`, comparar y borrar:
+
+```powershell
+Get-FileHash -Algorithm SHA256 "$env:TEMP\copia.env"; Remove-Item "$env:TEMP\copia.env"
+```
+
+Las dos sumas deben ser iguales (mayúsculas o minúsculas no importan). Si cambias el `.env` más adelante, repetir. **El despliegue no está terminado sin esto.**
+
+**Nunca volver a generar el `.env` con datos ya creados:** MongoDB y PostgreSQL conservan las contraseñas del primer arranque.
+
+## 7. Primer arranque
+
+La compilación tarda (no está medida en esta VM). Usar `tmux` para que un corte del SSH no la interrumpa: si se corta, volver a entrar y `tmux attach -t aedex`.
+
+```bash
+tmux new -s aedex
+cd ~/aedex
+bash scripts/desplegar.sh --primera-vez
+```
+
+Comprueba el `.env` y que solo Caddy publique puertos, compila de uno en uno, levanta todo y prueba la API y el panel por HTTPS. Deja **`ml-service` detenido** a propósito.
+
+**Comprobación:** termina con `Desplegado: https://aedex.app`, y `docker compose ps` muestra todo `healthy` (Caddy solo `Up`).
+
+## 8. Primera carga de datos
+
+**Respetar el orden.**
+
+1. `ml-service` detenido (ya lo está; si no, `docker compose stop ml-service`).
+2. Cargar los datos reales (unos 10 minutos). Las 6 fuentes deben terminar con `resultado=OK`; si alguna falla, repetir el comando.
+   ```bash
+   docker compose exec datos-service datos-service ingest todas
+   ```
+3. Arrancar `ml-service` y esperar a que entrene (unos minutos).
+   ```bash
+   docker compose start ml-service
+   docker compose logs -f ml-service    # hasta ver «modelo … activado»; salir con Ctrl+C
+   ```
+
+**Comprobación:**
+
+```bash
+bash scripts/verificar-pronostico.sh
+```
+
+Debe responder `SÍ: modelo …, riesgo …`. Con `NO:`, esperar a que termine el entrenamiento en curso y repetir. No seguir hasta que responda `SÍ`.
+
+**Por qué este orden.** Si `ml-service` entrena mientras se cargan las fuentes, puede activar un modelo hecho sin las gacetas, en el que El Oro queda «sin datos», y conservarlo (anotado en [BACKLOG.md](BACKLOG.md)). Al **actualizar los datos** más adelante, seguir el mismo orden.
+
+## 9. Cuentas y datos de demostración
+
+```bash
+bash scripts/crear-admin.sh
+```
+
+Pide correo y contraseña (entre 12 y 72 caracteres) sin mostrarla. No queda en el historial, en `.env`, en los registros ni en la configuración de Docker. Guardarla en 1Password.
+
+Entrar en `https://aedex.app` con esa cuenta y, en **Usuarios**, crear las demás, incluida la de un **técnico**. No usar `demo-inspeccion.ps1`: sus contraseñas están en el repositorio.
+
+```bash
+bash scripts/datos-demo.sh sembrar     # pide la cuenta del técnico; necesita el paso 8
+bash scripts/datos-demo.sh estado
+```
+
+**Comprobación:** `estado` muestra 83 ovitrampas y unas 840 inspecciones, y el Resumen del panel tiene cifras. Los datos de demostración van marcados como **SIMULADOS**.
+
+También existen `resembrar` (fechas de la semana actual) y `borrar` (solo el lote de demostración). Los QR se vuelven a generar en el servidor: los impresos en desarrollo no valen aquí.
+
+## 10. Respaldos en Azure Blob
+
+### 10.1 Cuenta y contenedor
+
+Portal → **Storage accounts → Create**: resource group `aedex`, nombre único en minúsculas (por ejemplo `aedexresp` más unos números), la misma región, *Performance* Standard, *Redundancy* LRS. En **Advanced**, dejar **desactivado** *Allow enabling anonymous access on individual containers*. En **Data protection**, activar el borrado temporal (*soft delete*) de blobs.
+
+Después, dentro de la cuenta: **Data storage → Containers → + Container**, nombre `respaldos`, acceso **Private**.
+
+### 10.2 Identidad de la VM con el rol mínimo
+
+1. **VM → Security → Identity → System assigned → On → Save.**
+2. Abrir el contenedor `respaldos` → **Access control (IAM) → Add → Add role assignment**.
+3. Rol **Storage Blob Data Contributor**; en *Members*, *Managed identity* → la VM `aedex-vm`.
+
+Asignarlo **en el contenedor**, no en la cuenta ni en la suscripción: la VM solo puede tocar ese contenedor. El rol puede tardar unos minutos en aplicarse. Si la suscripción no te deja asignar roles, saltar a «Sin Azure Blob».
+
+### 10.3 Instalar azcopy y probar la subida
+
+```bash
+curl -sSL -O https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+sudo dpkg -i packages-microsoft-prod.deb
+rm packages-microsoft-prod.deb
+sudo apt-get update && sudo apt-get install -y azcopy
+```
+
+Probar con un archivo sin importancia (cambiar `<cuenta>`):
+
+```bash
+export AZCOPY_AUTO_LOGIN_TYPE=MSI
+URL="https://<cuenta>.blob.core.windows.net/respaldos"
+echo "prueba $(date -u)" > /tmp/prueba.txt
+azcopy copy /tmp/prueba.txt "$URL/prueba.txt"
+azcopy copy "$URL/prueba.txt" /tmp/prueba.bajada.txt
+cmp /tmp/prueba.txt /tmp/prueba.bajada.txt && echo "SUBIDA Y BAJADA OK"
+```
+
+**Comprobación:** sale `SUBIDA Y BAJADA OK` y el archivo se ve en el contenedor en el portal. Un error `403` suele ser el rol sin aplicar (esperar 10 minutos) o puesto en otro sitio.
+
+### 10.4 Primer respaldo real
+
+```bash
+nano .env    # AZURE_BLOB_URL=https://<cuenta>.blob.core.windows.net/respaldos
+bash scripts/respaldo.sh
+azcopy list "$URL"
+```
+
+Actualizar la copia del `.env` en 1Password (paso 6).
+
+**Comprobación:** el script termina con `Subido a Azure Blob.` y `azcopy list` muestra los 13 archivos de la carpeta con fecha.
+
+**Retención:** en la cuenta → **Data management → Lifecycle management → Add a rule**: borrar los blobs modificados hace más de 14 días, con el filtro de prefijo `respaldos/`. En la VM se conservan 7 copias.
+
+**Sin Azure Blob:** dejar `AZURE_BLOB_URL` vacío y bajar las copias a tu PC después de cada respaldo:
+
+```powershell
+scp -r -i "$env:USERPROFILE\.ssh\aedex_vm" azureuser@<IP>:aedex/respaldos "$env:USERPROFILE\aedex-respaldos"
+```
+
+Las copias llevan datos de usuarios: tratarlas como privadas.
+
+## 11. Comprobaciones desde fuera
+
+Desde tu PC, no desde la VM.
+
+**HTTPS y candado:** abrir `https://aedex.app` en el navegador. Candado sin avisos y certificado emitido por Let's Encrypt.
+
+**Cabeceras y redirección:**
+
+```powershell
+curl.exe -sI https://aedex.app
+```
+
+Tiene `strict-transport-security`, `x-content-type-options`, `referrer-policy` y `content-security-policy`, y **no** tiene `server`.
+
+```powershell
+curl.exe -sI http://aedex.app
+```
+
+Responde `308` hacia `https://`.
+
+```powershell
+curl.exe -s -w " %{http_code}" https://aedex.app/api/zonas
+```
+
+Responde `401` (sin sesión no se entrega nada).
+
+**Puertos:**
+
+```powershell
+foreach ($p in 22,80,443,3000,5432,6379,8080,8081,27017,27018,27019,27020) { "{0}: {1}" -f $p, (Test-NetConnection aedex.app -Port $p -WarningAction SilentlyContinue).TcpTestSucceeded }
+```
+
+Solo `22`, `80` y `443` deben dar `True`. Repetirlo desde otra red (los datos del teléfono compartidos): el `22` debe dar `False`. Si tienes `nmap`, contra **tu propia** IP: `nmap -Pn -p- <IP>`.
+
+**Permisos por rol** (con la cuenta de técnico; la contraseña se escribe en la ventana que aparece):
+
+```powershell
+$c = Get-Credential -Message "Cuenta de tecnico"
+$cuerpo = [Text.Encoding]::UTF8.GetBytes((@{ email = $c.UserName; password = $c.GetNetworkCredential().Password } | ConvertTo-Json))
+$t = (Invoke-RestMethod -Method Post https://aedex.app/api/auth/login -ContentType 'application/json' -Body $cuerpo).accessToken
+try { Invoke-WebRequest https://aedex.app/api/inspecciones/revision -Headers @{ Authorization = "Bearer $t" } -UseBasicParsing | Out-Null; 'FALLO: no dio 403' } catch { [int]$_.Exception.Response.StatusCode }
+Remove-Variable c, cuerpo, t
+```
+
+Debe escribir `403`.
+
+**Límite de peticiones** (deja tu IP sin poder entrar durante un minuto):
+
+```powershell
+1..12 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code} " -X POST https://aedex.app/api/auth/login -H "content-type: application/json" -d '{}' }
+```
+
+Las primeras responden `400` y las últimas `429`.
+
+**Teléfono:** con datos móviles, abrir `https://aedex.app`, entrar y ver el Resumen.
+
+**Antes de compartir la dirección fuera del equipo:** el aviso de privacidad debe estar publicado.
+
+## Uso diario
+
+**Actualizar** (tras unir cambios a `main`):
+
+```bash
+cd ~/aedex && bash scripts/desplegar.sh
+```
+
+Respalda, hace `git pull --ff-only`, compila, levanta y recarga Caddy. Si la subida a Azure falla, se detiene antes de actualizar.
+
+**Apagar y encender la VM:** al encender, los contenedores arrancan solos. Esperar unos minutos y comprobar con `docker compose ps`; si algo no está `healthy`, `docker compose up -d`. Si `ml-service` estaba detenido a mano, sigue detenido.
+
+**Respaldar antes de una presentación:** `bash scripts/respaldo.sh`.
+
+### Restaurar
+
+Hace falta el mismo `.env` del que salió la copia. **Borra los datos actuales.**
+
+```bash
+bash scripts/restaurar.sh respaldos/<fecha>
+```
+
+Pide escribir `restaurar`, restaura y compara los conteos antes de volver a arrancar los servicios. Si no coinciden, los deja detenidos y muestra las diferencias.
+
+Para traer una copia desde Blob:
+
+```bash
+AZCOPY_AUTO_LOGIN_TYPE=MSI azcopy copy "https://<cuenta>.blob.core.windows.net/respaldos/<fecha>" respaldos/ --recursive
+```
+
+En una **VM nueva**: pasos 1 a 4, apuntar el DNS a la nueva IP, copiar el `.env` de 1Password a `~/aedex/.env` (`chmod 600 .env`), `bash scripts/desplegar.sh --sin-respaldo`, traer la copia y restaurar.
+
+### Investigar un incidente: registro de accesos
+
+Caddy no registra accesos, para no guardar direcciones IP. Para activarlo temporalmente:
+
+1. En `infra/caddy/Caddyfile`, quitar el `#` de las cuatro líneas del bloque `log`.
+2. `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile` (no corta el servicio).
+3. `docker compose logs -f caddy`.
+4. Al terminar: `git checkout -- infra/caddy/Caddyfile`, repetir la recarga y `docker compose up -d --force-recreate caddy` para borrar los registros con IP.
+
+## Si algo falla
+
+| Paso | Síntoma | Qué mirar | Cómo volver atrás |
+|---|---|---|---|
+| 1 | No deja crear la VM | Región permitida (Policy) y tamaño disponible | Probar otra región u otro tamaño de 1.2 |
+| 2 | El SSH no conecta | ¿Cambió tu IP? ¿La VM está encendida? | Editar la regla 22; *Run command* |
+| 2 o 3 | Te bloqueó `ufw` | *Run command*: `ufw status` | *Run command*: `ufw disable` |
+| 4 | `Permission denied (publickey)` | La clave pública en *Deploy keys* y `~/.ssh/config` | Borrar la clave en GitHub y repetir el paso |
+| 5 | `nslookup` da otra IP | Registros sobrantes en Name.com; esperar el TTL | Corregir el registro `A` |
+| 7 | Falla una compilación | El mensaje; `df -h` (disco) y `free -h` (memoria) | Repetir `desplegar.sh --primera-vez --sin-pull --sin-respaldo`: retoma lo ya compilado |
+| 7 | «la API no responde por HTTPS» | `docker compose logs caddy`, el DNS (paso 5) y las reglas 80/443 | Corregir y `docker compose restart caddy`. No reiniciar en bucle: Let's Encrypt limita los fallos |
+| 7 | `mongo-init` falla o un servicio se reinicia | `docker compose logs mongo-init` y el del servicio. ¿Se cambió el `.env` después del primer arranque? | Volver al `.env` de 1Password |
+| 8 | Una fuente no da `OK` | El mensaje de `ingest` (la fuente puede estar caída) | Repetir más tarde; no duplica datos |
+| 8 | `verificar-pronostico.sh` dice `NO` | `docker compose logs ml-service` | Esperar; repetir la ingesta y `docker compose restart ml-service` |
+| 10 | `403` al subir | El rol y dónde está asignado | Usar `scp` mientras tanto |
+| Actualizar | La versión nueva falla | `docker compose logs` | Ver abajo |
+
+**Volver a la versión anterior:**
+
+```bash
+git log --oneline -5
+git switch --detach <commit-bueno>
+bash scripts/desplegar.sh --sin-pull
+```
+
+Si además se dañaron los datos, restaurar el respaldo que hizo `desplegar.sh` antes de actualizar. Para volver a seguir `main`: `git switch main`.
+
+**Empezar de cero, solo si todavía no hay datos que conservar:** `docker volume ls` para ver qué se va a perder y `docker compose down -v`. Borra bases, certificados y cuentas.
+
+**Antes de un cambio grande:** en el portal, disco del sistema → **Create snapshot**. Borrar la instantánea cuando ya no haga falta, porque se cobra.
+
+## Notas
+
+- **Etiquetas:** la URL grabada es `https://aedex.app/{uuid}?s={firma}` y admite 100 caracteres: la base puede tener 17 como máximo. La app rechaza el formato anterior (`…/t/{uuid}`) pidiendo imprimir el QR nuevo.
+- **Muchas personas en una misma red** salen por una sola IP y pueden chocar con 10 inicios de sesión por minuto o 30 reportes al día: subir `RATE_LIMIT_LOGIN_POR_MIN` y `REPORTES_LIMITE_IP_DIA` en `.env` y `docker compose up -d`.
+- **Mapa:** autorizar `aedex.app` en Stadia Maps ([MAPA.md](MAPA.md)); sin ello usa OpenStreetMap.
