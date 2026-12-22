@@ -40,3 +40,13 @@ Lo que Ajustes, Alertas e Inspecciones no pueden hacer solo con el panel:
 ## ml-service: activación de modelos (pendiente, requiere permiso)
 
 Visto el 21/12/2026 en una instalación nueva: se activó un modelo entrenado antes de cargar las gacetas, con El Oro `SIN_DATOS`, y el siguiente, que sí lo pronosticaba, quedó «guardado sin activar». `mejora` (`servicios/ms7-ml/app/entrenamiento.py`) compara solo las filas compartidas y no mira cuántas provincias tienen pronóstico. Mientras no se corrija, seguir el orden de carga de [DESPLIEGUE.md](DESPLIEGUE.md) y comprobar con `scripts/verificar-pronostico.sh`.
+
+## Seguridad de las imágenes (visto el 21/12/2026 con Trivy 0.76.2)
+
+Ninguno se usa tal como está montado; revisar al volver a escanear.
+
+- [ ] Spring Boot 3.5 ya no publica parches gratuitos. Quedan dos críticas de `spring-webmvc` 6.2 (`XsltView` y SSE, que auth y epi no usan) que solo se arreglan en Spring 7: migrar ms1 y ms5 a Spring Boot 4.
+- [ ] Driver `mongodb` 6 en ms3 y ms4: la crítica afecta solo a `mongodb+srv`. El 7 rompe las pruebas con Jest.
+- [ ] `nginx` del panel: la versión la fija `nginxinc/nginx-unprivileged`; las críticas son de correo, HTTP/2 y HTTP/3, y solo recibe HTTP/1.1 de Caddy. Se cierra al subir la imagen base.
+- [ ] Sin efecto: `tar` del `npm` incluido en las imágenes Node (no se ejecuta), `pebble` en las imágenes Java y paquetes de Debian sin arreglo publicado en ml-service.
+- [ ] Altas con arreglo que no se subieron: `pgjdbc` 42.7.11 en ms1 (solo con TLS, que la red interna no usa), `golang.org/x/net` en ms6 (solo habla con fuentes públicas) y las de `caddy:2-alpine`, que es la imagen más reciente.

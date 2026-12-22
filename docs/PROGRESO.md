@@ -357,7 +357,10 @@ Commits `2f4b864` (ms3), `8197850` (app) y `e6c0d13` (docs). El APK de depuraci�
 - Aviso de privacidad **provisional** en `/privacidad` del panel (sin sesión) y en la app: solo el texto de la foto del reporte del borrador. No cubre la cuenta, la IP, el alojamiento ni los respaldos.
 - App: `npm run build` apunta a `https://aedex.app`; `npm run build:usb` conserva el cable y necesita `gradlew assembleDebug -PaedexUsb` para admitir HTTP.
 - **Sin probar:** Azure, Name.com, certificado real, subida a Blob y el APK de producción en el teléfono.
-- **Pendiente:** recorrido completo desde cero, gitleaks sobre el historial y ZAP contra el stack local; unir a `main`.
+- **Recorrido completo (21/12/2026), siguiendo la guía en una VM simulada** (contenedor Ubuntu 24.04, 2 procesadores, 8 GiB, desde volúmenes vacíos): ciudadanía, supervisión, técnico con QR, alertas en vivo, panel, cola sin conexión, descarga y eliminación de cuenta; límites por IP sin poder falsearla con `X-Forwarded-For`; desde fuera solo 80 y 443; actualización, parches, vuelta atrás, respaldo, restauración (sobre los datos y sobre una instalación vacía) y reinicio. Pico de la aplicación: unos 2,5 GiB sin contar caché.
+- gitleaks sobre todo el historial: 11 hallazgos, todos claves de prueba o el marcador de `.env.example`. ZAP baseline: sin fallos. Trivy: subidas de versión en auth, epi, inspecciones, pronóstico y panel; lo que queda está en [BACKLOG.md](BACKLOG.md).
+- Nuevo `scripts/generar-qr.sh`: en producción no había forma de generar un QR.
+- **Pendiente:** unir a `main`.
 
 ## Fase B (anotada, sin implementar)
 

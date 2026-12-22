@@ -6,7 +6,7 @@ Cada paso termina con una **comprobación**. No pasar al siguiente hasta que sal
 
 > **Cobro:** para dejar de pagar el cómputo hay que **apagar la VM desde el portal de Azure** (botón *Stop*, estado *Stopped (deallocated)*). Con `sudo shutdown` dentro de la VM **se sigue cobrando**.
 
-**Qué está probado y qué no.** Los scripts, la primera carga, el respaldo y la restauración se ensayaron en local con el compose de producción. **Los pasos de Azure, Name.com, GitHub y la subida a Blob no se han ejecutado nunca**: están escritos a partir de la documentación (diciembre de 2026). Los nombres de los botones pueden variar un poco.
+**Qué está probado y qué no.** En diciembre de 2026 se siguió esta guía en una máquina simulada (un contenedor Ubuntu 24.04 con 2 procesadores y 8 GiB, con `localhost` en lugar de `aedex.app`): Docker, el clon, el `.env`, el primer arranque, la carga de datos, las cuentas, los QR, la actualización, los parches, la vuelta atrás, el respaldo, la restauración sobre los mismos datos y sobre una instalación vacía, y un reinicio. **No se han ejecutado nunca** la creación de la VM, el NSG, `swapon`, `ufw`, el DNS de Name.com, la clave de GitHub, el certificado de Let's Encrypt, la subida a Blob (`azcopy` solo se instaló) ni, desde fuera, el paso 11 contra la dirección real. Los nombres de los botones pueden variar un poco.
 
 **Dónde se escribe cada comando:** los bloques `powershell` se ejecutan en tu PC; los `bash`, dentro de la VM por SSH.
 
@@ -26,7 +26,7 @@ Cada paso termina con una **comprobación**. No pasar al siguiente hasta que sal
 | [11](#11-comprobaciones-desde-fuera) | Comprobaciones desde fuera |
 | [12](#12-la-app-del-teléfono) | La app del teléfono |
 
-Después: [Uso diario](#uso-diario) y [Si algo falla](#si-algo-falla).
+Después: [Uso diario](#uso-diario), [Si algo falla](#si-algo-falla) y el [Plan para volver atrás](#plan-para-volver-atrás).
 
 ## 0. Antes de empezar
 
@@ -279,7 +279,7 @@ Las dos sumas deben ser iguales (mayúsculas o minúsculas no importan). Si camb
 
 ## 7. Primer arranque
 
-La compilación tarda (no está medida en esta VM). Usar `tmux` para que un corte del SSH no la interrumpa: si se corta, volver a entrar y `tmux attach -t aedex`.
+La compilación tarda: en el ensayo, con 2 procesadores, unos 16 minutos (una VM de la serie B sin créditos de CPU puede tardar bastante más). Usar `tmux` para que un corte del SSH no la interrumpa: si se corta, volver a entrar y `tmux attach -t aedex`.
 
 ```bash
 tmux new -s aedex
@@ -287,7 +287,7 @@ cd ~/aedex
 bash scripts/desplegar.sh --primera-vez
 ```
 
-Comprueba el `.env` y que solo Caddy publique puertos, compila de uno en uno, levanta todo y prueba la API y el panel por HTTPS. Deja **`ml-service` detenido** a propósito.
+Comprueba el `.env` y que solo Caddy publique puertos, compila de uno en uno, levanta todo y prueba la API y el panel por HTTPS. Deja **`ml-service` detenido** a propósito. Alcanza a arrancar unos segundos antes de detenerse, así que en sus registros queda un error `max() iterable argument is empty`: es que todavía no hay datos.
 
 **Comprobación:** termina con `Desplegado: https://aedex.app`, y `docker compose ps` muestra todo `healthy` (Caddy solo `Up`).
 
@@ -300,11 +300,12 @@ Comprueba el `.env` y que solo Caddy publique puertos, compila de uno en uno, le
    ```bash
    docker compose exec datos-service datos-service ingest todas
    ```
-3. Arrancar `ml-service` y esperar a que entrene (unos minutos).
+3. Arrancar `ml-service` y esperar a que entrene (unos 5 minutos).
    ```bash
    docker compose start ml-service
-   docker compose logs -f ml-service    # hasta ver «modelo … activado»; salir con Ctrl+C
+   docker compose logs -f --since 1m ml-service    # hasta ver «modelo … activado»; salir con Ctrl+C
    ```
+   `--since` deja fuera el error del primer arranque del paso 7.
 
 **Comprobación:**
 
@@ -333,7 +334,31 @@ bash scripts/datos-demo.sh estado
 
 **Comprobación:** `estado` muestra 83 ovitrampas y unas 840 inspecciones, y el Resumen del panel tiene cifras. Los datos de demostración van marcados como **SIMULADOS**.
 
-También existen `resembrar` (fechas de la semana actual) y `borrar` (solo el lote de demostración). Los QR se vuelven a generar en el servidor: los impresos en desarrollo no valen aquí.
+También existen `resembrar` (fechas de la semana actual) y `borrar` (solo el lote de demostración).
+
+### 9.1 QR de las ovitrampas
+
+Los QR se generan **en el servidor**: los de desarrollo no valen aquí, porque la firma sale del `.env`. No hay pantalla para esto; se usa un script que pide una cuenta de administración o supervisión:
+
+```bash
+bash scripts/generar-qr.sh "SIM-MACHALA-CENTRO-05"
+```
+
+**El servidor rechaza una inspección a más de 30 m de la ovitrampa.** Las de demostración están en puntos inventados, así que para probar con el teléfono se registra una donde estés (latitud y longitud, como las da Google Maps al mantener pulsado el punto):
+
+```bash
+bash scripts/generar-qr.sh "Demo aula" -3.2604 -79.9554
+```
+
+El punto tiene que caer dentro de una zona registrada; si no, responde «La ubicación no cae en ninguna zona registrada». Con solo los datos de demostración, las zonas son las 18 simuladas.
+
+Traer la imagen a tu PC para imprimirla o mostrarla en pantalla:
+
+```powershell
+scp -i "$env:USERPROFILE\.ssh\aedex_vm" "azureuser@<IP>:qr-*.png" .
+```
+
+**Comprobación:** al escanearlo con la app de campo abre el formulario de esa ovitrampa y la distancia es menor de 30 m.
 
 ## 10. Respaldos en Azure Blob
 
@@ -493,7 +518,7 @@ Si Gradle falla con `Unable to establish loopback connection`, usar una carpeta 
 New-Item -ItemType Directory -Force C:\Users\Public\gtmp | Out-Null; $env:TEMP = $env:TMP = "C:\Users\Public\gtmp"; $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:/Users/Public/gtmp"
 ```
 
-**Comprobación** (con datos móviles, sin cable): entrar con la cuenta de técnico; escanear un QR **generado en el servidor**; tomar una foto; registrar una inspección con GPS y verla en el panel. NFC no: es de la Fase B. Los mapas y la ubicación piden permiso la primera vez.
+**Comprobación** (con datos móviles, sin cable): entrar con la cuenta de técnico; escanear un QR **generado en el servidor** (9.1); tomar una foto; registrar una inspección con GPS y verla en el panel. NFC no: es de la Fase B. Los mapas y la ubicación piden permiso la primera vez.
 
 ## Uso diario
 
@@ -505,7 +530,13 @@ cd ~/aedex && bash scripts/desplegar.sh
 
 Respalda, hace `git pull --ff-only`, compila, levanta y recarga Caddy. Si la subida a Azure falla, se detiene antes de actualizar.
 
-**Apagar y encender la VM:** al encender, los contenedores arrancan solos. Esperar unos minutos y comprobar con `docker compose ps`; si algo no está `healthy`, `docker compose up -d`. Si `ml-service` estaba detenido a mano, sigue detenido.
+**Apagar y encender la VM:** al encender, los contenedores arrancan solos (la IP estática se conserva). Esperar unos minutos y comprobar con `docker compose ps`; si algo no está `healthy`, `docker compose up -d`. Si `ml-service` estaba detenido a mano, sigue detenido.
+
+**Parches de seguridad (una vez al mes):** `desplegar.sh` reutiliza las imágenes base ya descargadas. Para traer las nuevas (el panel además se reconstruye sin caché, porque instala los parches de Alpine al compilarse):
+
+```bash
+cd ~/aedex && docker compose build --pull && docker compose build --no-cache panel-web && docker compose pull caddy && bash scripts/desplegar.sh
+```
 
 **Respaldar antes de una presentación:** `bash scripts/respaldo.sh`.
 
@@ -527,7 +558,7 @@ Para traer una copia desde Blob:
 AZCOPY_AUTO_LOGIN_TYPE=MSI azcopy copy "https://<cuenta>.blob.core.windows.net/respaldos/<fecha>" respaldos/ --recursive
 ```
 
-En una **VM nueva**: pasos 1 a 4, apuntar el DNS a la nueva IP, copiar el `.env` de 1Password a `~/aedex/.env` (`chmod 600 .env`), `bash scripts/desplegar.sh --sin-respaldo`, traer la copia y restaurar.
+En una **VM nueva**: pasos 1 a 4, apuntar el DNS a la nueva IP, copiar el `.env` de 1Password a `~/aedex/.env` (`chmod 600 .env`), `bash scripts/desplegar.sh --sin-respaldo`, traer la copia (desde Blob, antes los pasos 10.2 y 10.3; si no, con `scp` desde tu PC) y restaurar.
 
 ### Investigar un incidente: registro de accesos
 
@@ -539,6 +570,30 @@ Caddy no registra accesos, para no guardar direcciones IP. Para activarlo tempor
 4. Al terminar: `git checkout -- infra/caddy/Caddyfile`, repetir la recarga y `docker compose up -d --force-recreate caddy` para borrar los registros con IP.
 
 ## Si algo falla
+
+### Qué mirar, en orden
+
+Dentro de la VM, en `~/aedex`. Ninguno de estos comandos cambia nada.
+
+1. **¿Qué está caído?** `docker compose ps -a`. Todo debe decir `healthy` (Caddy solo `Up`); `mongo-init` y `postgres-init`, `Exited (0)`.
+2. **¿Qué dice ese servicio?** `docker compose logs --since 15m <servicio>`. Leer el **primer** error, no el último.
+3. **¿Falta disco?** `df -h /`. Si pasa del 80 %: `docker builder prune` borra la caché de compilación y `docker image prune` las imágenes que ya no se usan. **Nunca `docker system prune --volumes`**: borra las bases.
+4. **¿Falta memoria?** `free -h` y `sudo dmesg | grep -i "out of memory"`. Qué gasta cada uno: `docker stats --no-stream`.
+5. **¿Falla solo desde fuera?** En la VM: `curl -s -o /dev/null -w "%{http_code}\n" --resolve aedex.app:443:127.0.0.1 https://aedex.app/api/config`. Si ahí da `200` y desde tu PC no, es el DNS (`nslookup`, paso 5), la regla 80/443 del NSG o que la VM está apagada.
+6. **¿Certificado?** `docker compose logs caddy | grep -i -E "certificate|acme|error" | tail -20`.
+
+Antes de tocar datos, `bash scripts/respaldo.sh`.
+
+| Lo que se ve | Causa probable | Qué hacer |
+|---|---|---|
+| La web da `502` | El gateway o el panel todavía arrancan, o están caídos | `docker compose ps`; `docker compose up -d` |
+| `429 Demasiadas peticiones` | Límite por IP: 10 entradas o 300 peticiones por minuto | Esperar un minuto; para una red compartida, ver *Notas* |
+| El mapa se ve distinto (OpenStreetMap) | `aedex.app` no está autorizado en Stadia Maps | Ver *Notas* |
+| El pronóstico dice «sin datos» | `ml-service` no terminó de entrenar o falta la ingesta | `bash scripts/verificar-pronostico.sh`; paso 8 |
+| La app dice que no hay conexión | El APK es el de cable, o la VM está apagada | Abrir `https://aedex.app` en el teléfono; paso 12 |
+| Al escanear: «Fuera de la geocerca» | El teléfono está a más de 30 m de la ovitrampa | Paso 9.1 |
+
+### Por paso
 
 | Paso | Síntoma | Qué mirar | Cómo volver atrás |
 |---|---|---|---|
@@ -553,21 +608,36 @@ Caddy no registra accesos, para no guardar direcciones IP. Para activarlo tempor
 | 8 | Una fuente no da `OK` | El mensaje de `ingest` (la fuente puede estar caída) | Repetir más tarde; no duplica datos |
 | 8 | `verificar-pronostico.sh` dice `NO` | `docker compose logs ml-service` | Esperar; repetir la ingesta y `docker compose restart ml-service` |
 | 10 | `403` al subir | El rol y dónde está asignado | Usar `scp` mientras tanto |
-| Actualizar | La versión nueva falla | `docker compose logs` | Ver abajo |
+| Actualizar | La versión nueva falla | `docker compose logs` | *Plan para volver atrás*, caso A |
 
-**Volver a la versión anterior:**
+## Plan para volver atrás
+
+Elegir según lo que se rompió. En los tres primeros casos no se pierde la VM.
+
+**Antes de un cambio grande:** `bash scripts/respaldo.sh` y, en el portal, disco del sistema → **Create snapshot** (borrarla cuando ya no haga falta, porque se cobra).
+
+**A. La versión nueva falla, los datos están bien.** Volver al código anterior:
 
 ```bash
+cd ~/aedex
 git log --oneline -5
 git switch --detach <commit-bueno>
 bash scripts/desplegar.sh --sin-pull
 ```
 
-Si además se dañaron los datos, restaurar el respaldo que hizo `desplegar.sh` antes de actualizar. Para volver a seguir `main`: `git switch main`.
+`--sin-pull` es obligatorio: sin rama no hay de dónde traer. Para volver a seguir `main` cuando esté arreglado: `git switch main` y `bash scripts/desplegar.sh`.
+
+**B. Además se dañaron los datos.** Tras el paso A, restaurar la copia que se hizo justo antes de actualizar (`ls respaldos/`: la fecha está en UTC). **No es la más reciente**: el paso A hace otra, ya con los datos dañados. Se pierde lo registrado después de la copia.
+
+```bash
+bash scripts/restaurar.sh respaldos/<fecha>
+```
+
+**C. Se cambió algo en `.env` y dejó de arrancar.** Volver a poner el `.env` de 1Password y `docker compose up -d`.
+
+**D. La VM no responde o quedó inservible.** Restaurar la instantánea del disco, o crear una VM nueva (ver *Restaurar*). Si la IP cambia, actualizar el registro `A` del paso 5.
 
 **Empezar de cero, solo si todavía no hay datos que conservar:** `docker volume ls` para ver qué se va a perder y `docker compose down -v`. Borra bases, certificados y cuentas.
-
-**Antes de un cambio grande:** en el portal, disco del sistema → **Create snapshot**. Borrar la instantánea cuando ya no haga falta, porque se cobra.
 
 ## Notas
 
