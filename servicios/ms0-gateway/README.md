@@ -67,6 +67,7 @@ docker compose start redis
 | `DATOS_SERVICE_URL`, `ML_SERVICE_URL`, `EPI_SERVICE_URL` | `http://localhost:8086`, `8087`, `8085` (en compose, los nombres internos) |
 | `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
 | `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
+| `TRUST_PROXY_HOPS` | 0. Proxys de confianza delante (en producción 1, Caddy): los límites usan la IP real del cliente. Con 0 se ignora `X-Forwarded-For`. No subirlo sin un proxy delante: cualquiera podría falsificar su IP |
 | `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
 | `APP_VERSION_MINIMA`, `APP_VERSION_RECOMENDADA` | `0.0.0` (formato `1.2.3`; una app instalada menor a la mínima pide actualizar) |
 | `MANTENIMIENTO_ACTIVO`, `MANTENIMIENTO_MENSAJE`, `MANTENIMIENTO_HASTA` | `false`, vacío, vacío (solo «true» enciende la pantalla de mantenimiento; la fecha va en ISO 8601) |

@@ -1,5 +1,6 @@
 import { Controller, Get, Header, INestApplication, Module, OnApplicationShutdown } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { JwtService } from '@nestjs/jwt';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -62,13 +63,15 @@ class AppModule {}
 export async function crearApp(): Promise<INestApplication> {
   const config = cargarConfig();
   const redis = await crearRedis(config);
-  const app = await NestFactory.create(
+  const app = await NestFactory.create<NestExpressApplication>(
     { module: AppModule, providers: [{ provide: CierreRedis, useValue: new CierreRedis(redis) }] },
     // El cuerpo no se lee aquí: pasa tal cual al servicio
     { bodyParser: false, abortOnError: false },
   );
   const jwt = new JwtService({ secret: config.jwtSecret, verifyOptions: { algorithms: ['HS256'] } });
 
+  // Con 0 (por defecto) req.ip es quien se conecta y X-Forwarded-For se ignora
+  app.set('trust proxy', config.saltosProxy);
   app.use(registro());
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['X-Total-Count', 'X-Correlation-Id'], maxAge: 600 }));
