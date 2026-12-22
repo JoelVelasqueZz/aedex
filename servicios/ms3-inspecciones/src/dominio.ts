@@ -17,6 +17,8 @@ export interface Trampa {
   estado: string;
   zona_id: string;
   ubicacion: Punto;
+  /** Primer escaneo en el sitio. Falta en las que se registraron con coordenadas. */
+  instalada_en?: Date;
   actualizado_en: Date;
 }
 

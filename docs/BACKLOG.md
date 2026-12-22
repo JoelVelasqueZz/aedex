@@ -5,15 +5,33 @@
 
 ## Panel web
 
+- [ ] El historial de una ovitrampa muestra «Usuario 4» en vez del nombre: tag-service solo guarda `usuario_id` (`movimiento_objeto`) y el panel no lo traduce (`ficha-ovitrampa.ts`). Los nombres son de auth-service: resolverlo por su API, sin leer su base. Visto el 22/12/2026.
 - [ ] **Prioridad alta:** línea de tiempo semanal con histograma en el mapa.
 - [ ] **Antes de la defensa, en una rama aparte:** el mapa base no pasa a OpenStreetMap cuando Stadia rechaza las teselas. Visto el 22/12/2026 en `https://aedex.app/mapa` sin el dominio autorizado: se veían las imágenes «401 Invalid Authentication» y no salía el aviso de respaldo. Causa probable (sin comprobar): el 401 trae una imagen válida, así que Leaflet lanza `tileload` y no `tileerror`, que es lo único que cuenta `fondo()` (`web/src/app/features/mapa/dibujo.ts`). Empezar por una prueba que reproduzca ese caso (401 con imagen) y falle, y después corregirlo.
+- [x] **Hito H6 (instalación por QR):** «Sin lecturas» del Resumen muestra solo zonas con ovitrampas activas, según la cobertura.
 - [ ] Paleta de comandos (Ctrl K).
 - [ ] Cierre por inactividad: que mover el ratón cuente como actividad, con límite de frecuencia, para que la sesión no se cierre mientras se proyectan las Alertas.
 - [ ] Cierre por inactividad: al hacer clic en el fondo del diálogo el foco sale de él; corregirlo para que Escape y Tab sigan funcionando.
 - [ ] Fase 4c: cambiar contraseña y ver las sesiones activas desde Ajustes (requiere auth-service).
 
+## Instalación de ovitrampas por QR: pendiente de verificar
+
+No darlo por hecho: **no se ha probado** en un teléfono.
+
+- [ ] El servidor rechaza una inspección a más de 30 m de una ovitrampa instalada por QR (hay pruebas automáticas; falta en campo).
+- [ ] La hoja de etiquetas impresa: que cada QR mida unos 40 mm y se lea desde el papel.
+- [ ] La APK de producción con el flujo nuevo, contra el servidor ya actualizado.
+- [ ] La vuelta atrás a la versión anterior después de haber instalado trampas (ver [DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-instalación-por-qr)).
+
+Límites conocidos:
+
+- [ ] `GET /api/trampas` entrega como máximo 500 trampas activas: con más, la app y el mapa no las ven todas.
+- [ ] Si Redis falla al instalar, la trampa queda guardada pero inspection-service no se entera (no hay outbox). Un `PATCH` vacío del objeto la vuelve a publicar.
+
 ## App de campo
 
+- [ ] La cola muestra una instalación hecha sin red con el identificador («Trampa b82ce188») en vez del código (OV-0002), **también después de enviada**. El nombre se fija al encolar (`instalacion.page.ts`), cuando el teléfono no sabe el código (el QR solo lleva identificador y firma), y «Enviadas» copia ese mismo nombre (`sincronizador.ts`) aunque el servidor ya lo haya respondido. Visto el 22/12/2026 en un teléfono.
+- [ ] Sin conexión, «Hoy» apila dos avisos y el rojo «No se pudo enviar. Se reintentará solo» alarma sin motivo: no se perdió nada. Visto el 22/12/2026 en un teléfono. Causa probable (sin comprobar): el teléfono tiene red pero no llega al servidor, así que la app no se considera sin conexión y muestra a la vez el error de la ruta y el del envío.
 - [ ] Parpadeo de color entre la pantalla de inicio y la app: un instante en negro (tema oscuro) o en blanco (tema claro) antes del primer pintado. Visto el 22/12/2026 en el emulador con Android 15, en arranque en frío. Poner `android:windowBackground` en `AppTheme.NoActionBar` no lo cambia. Causa probable (sin comprobar): la vista web antes de pintar la página. No se comparó con la APK anterior a los iconos nuevos. En una sola de las pasadas en oscuro se vio además un fotograma claro, que no se repitió.
 
 ## Fase 4c (requiere backend)

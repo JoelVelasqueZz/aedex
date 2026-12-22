@@ -1,7 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import * as QRCode from 'qrcode';
 import { DataSource } from 'typeorm';
+import { CONFIG, Config } from '../config';
 import { enTransaccion, esDuplicado, filas } from '../db';
 import { COLUMNAS_OBJETO } from '../objetos/objetos.service';
 import { FirmaService } from './firma.service';
@@ -14,6 +15,7 @@ export class EtiquetasService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly firma: FirmaService,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
 
   /** Nueva etiqueta del objeto; la anterior del mismo canal queda inactiva. */
@@ -73,8 +75,15 @@ export class EtiquetasService {
     return this.respuesta(etiqueta);
   }
 
-  /** Válida si la firma corresponde, el objeto no está retirado y tiene una etiqueta activa. */
+  /**
+   * Válida si la firma corresponde, el objeto no está retirado y tiene una etiqueta activa.
+   * El límite de precisión va siempre: la app lo guarda para instalar sin señal.
+   */
   async verificar(dto: VerificarDto) {
+    return { ...(await this.comprobar(dto)), precision_max_m: this.config.precisionMaxM };
+  }
+
+  private async comprobar(dto: VerificarDto) {
     if (!this.firma.verificar(dto.objeto_id, dto.firma)) return { valida: false, objeto: null };
     const [o] = await enTransaccion(this.ds, (q) =>
       filas(

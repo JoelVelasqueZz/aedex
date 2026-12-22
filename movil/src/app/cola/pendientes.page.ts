@@ -7,7 +7,7 @@ import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
-import { BorradorGuardado, ColaInspecciones, esReporte, Enviada, Pendiente, fotosDe } from './cola';
+import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
 import { Visitas } from '../core/visitas';
@@ -46,12 +46,16 @@ import { Visitas } from '../core/visitas';
                 <li>
                   <ui-tarjeta>
                     <p class="nombre">{{ p.nombre }}</p>
-                    <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}, {{ cuantasFotos(p) }}</p>
+                    <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}{{ detalle(p) }}</p>
                     @if (p.estado === 'rechazada') {
                       <div class="marcas"><ui-chip tono="peligro" icono="alert-circle">Rechazada</ui-chip></div>
                       <p class="ui-texto motivo">{{ p.motivo }}</p>
                       <div class="acciones">
-                        <button uiBoton type="button" (click)="corregir(p)">Corregir</button>
+                        @if (instalacion(p)) {
+                          <button uiBoton type="button" (click)="volverAMedir(p)">Volver a medir</button>
+                        } @else {
+                          <button uiBoton type="button" (click)="corregir(p)">Corregir</button>
+                        }
                         <button uiBoton variante="secundario" type="button" (click)="reintentar(p)">Reintentar</button>
                       </div>
                       <button uiBoton variante="peligro" type="button" (click)="descartar(p)">Descartar</button>
@@ -154,6 +158,23 @@ export class PendientesPage {
     this.cargado.set(true);
   }
 
+  instalacion(p: Pendiente): boolean {
+    return esInstalacion(p.datos);
+  }
+
+  /** Una instalación no lleva fotos: no se cuentan. */
+  detalle(p: Pendiente): string {
+    return esInstalacion(p.datos) ? '' : `, ${this.cuantasFotos(p)}`;
+  }
+
+  /** La rechazada sigue en la cola hasta que se guarde la medición nueva, que la reemplaza. */
+  async volverAMedir(p: Pendiente): Promise<void> {
+    if (!esInstalacion(p.datos)) return;
+    await this.router.navigate(['/instalacion', p.datos.objeto_id], {
+      queryParams: { firma: p.datos.firma, nombre: p.nombre.replace(/^Instalación de /, '') },
+    });
+  }
+
   cuantasFotos(p: Pendiente): string {
     const n = fotosDe(p).length;
     return n === 0 ? 'sin fotos' : n === 1 ? '1 foto' : `${n} fotos`;
@@ -165,7 +186,7 @@ export class PendientesPage {
 
   async corregir(p: Pendiente): Promise<void> {
     // Solo cabe un borrador por trampa: antes de pisar uno, se pregunta
-    if (esReporte(p.datos)) return; // los reportes ciudadanos tienen su propia pantalla
+    if (!esInspeccion(p.datos)) return; // reportes e instalaciones tienen su propia pantalla
     const previo = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
     if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${p.nombre} que se reemplazará por la rechazada.`))) return;
     await this.visitas.quitar(p.usuario, p.id);
@@ -192,7 +213,10 @@ export class PendientesPage {
   }
 
   async descartar(p: Pendiente): Promise<void> {
-    if (!(await this.confirmarDescarte(`Se borrará la inspección de ${p.nombre} y sus fotos.`))) return;
+    const mensaje = esInstalacion(p.datos)
+      ? `Se borrará del teléfono: ${p.nombre}. La ovitrampa seguirá sin instalar.`
+      : `Se borrará la inspección de ${p.nombre} y sus fotos.`;
+    if (!(await this.confirmarDescarte(mensaje))) return;
     await this.visitas.quitar(p.usuario, p.id);
     await this.sincronizador.descartar(p.id);
     await this.cargar();

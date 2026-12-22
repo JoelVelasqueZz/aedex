@@ -15,7 +15,7 @@ import { distanciaMetros, Posicion } from '../core/geo';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { fechaCorta } from '../core/frescura';
-import { Lecturas, sinLectura, textoHace } from '../core/lecturas';
+import { Lecturas, sinLectura, textoAtraso } from '../core/lecturas';
 import { Preferencias } from '../core/preferencias';
 import { AvisoSinLectura } from './aviso-sin-lectura';
 import { codigoError, mensajeError } from '../core/mensajes';
@@ -130,7 +130,7 @@ export class RutaPage {
         objeto_id: l.objeto_id,
         nombre: nombreTrampa({ objeto_id: l.objeto_id, nombre: l.nombre ?? undefined }),
         zona: nombreZona(this.nombres(), l.zona_id),
-        hace: textoHace(l.dias),
+        hace: textoAtraso(l),
       })),
   );
 

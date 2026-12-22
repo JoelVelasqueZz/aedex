@@ -6,7 +6,7 @@ import { addIcons } from 'ionicons';
 import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline } from 'ionicons/icons';
 import { filter } from 'rxjs';
 import { EstadoFranja, estadoFranja } from '../cola/estado-sync';
-import { Sincronizador } from '../cola/sincronizador';
+import { ContenidoCola, Sincronizador } from '../cola/sincronizador';
 import { Frescura, fechaCorta } from '../core/frescura';
 import { Red } from '../core/red';
 import { ROL_CIUDADANO, Sesion } from '../core/sesion';
@@ -52,6 +52,7 @@ export class DescarteAviso {
 })
 export class FranjaSync {
   private readonly cola = inject(Sincronizador);
+  private readonly contenido = inject(ContenidoCola);
   private readonly red = inject(Red);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -73,6 +74,7 @@ export class FranjaSync {
         rechazadas: this.cola.rechazadas(),
         fallo: this.cola.fallo(),
         ciudadano: rol === ROL_CIUDADANO,
+        conInstalaciones: this.contenido.conInstalaciones(),
         // La hora del último envío la dice ConfirmacionEnvio
         ultimoEnvio: null,
         ahora: 0,

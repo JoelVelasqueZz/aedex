@@ -40,6 +40,9 @@
     @if (destino()) {
       <ui-tarjeta class="destino" titulo="Ubicación de la ovitrampa">
         <app-como-llegar [destino]="destino()" rotulo="Coordenadas" [decimales]="5" />
+        @if (puedeReubicar()) {
+          <button uiBoton variante="secundario" type="button" (click)="reubicar()">Reubicar aquí</button>
+        }
       </ui-tarjeta>
     }
 

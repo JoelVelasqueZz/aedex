@@ -64,7 +64,7 @@ Foco visible, etiquetas en todos los controles, `prefers-reduced-motion`, transi
 
 ## Composición
 
-- **Barra:** logo, cuatro pestañas con icono, cantón (menú), tema (botón) y usuario.
+- **Barra:** logo, seis pestañas con icono (sin icono bajo 1220 px; se pliega bajo 940), cantón (menú), tema (botón) y usuario.
 - **Mapa:** lienzo a pantalla completa. Riel a la derecha con un panel a la vez (Capas se abre solo la primera visita), ficha a la derecha, leyenda compacta abajo. En móvil, riel abajo y paneles como hoja inferior.
 - **Resumen:** ancho máximo de 1200 px y cuadrícula de 4, 2×2 (bajo 1150 px) o 1 columna (bajo 560 px): etiqueta, cifra, cambio frente a la semana anterior y fuente.
 - **Gráficos:** SVG propio dentro de `ui/tarjeta-grafico`: etiqueta mono, descripción en una frase, dibujo, fuente con «SIMULADO» y «Ver como tabla». Series neutras en teal, distinguidas por la forma del punto; las barras de severidad usan sus tokens y el chip.

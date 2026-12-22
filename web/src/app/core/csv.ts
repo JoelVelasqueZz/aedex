@@ -16,7 +16,10 @@ export const csvTabla = (cabecera: string[], filas: (string | number)[][], simul
 /** En un objeto para poder sustituirlo en las pruebas. */
 export const descargas = {
   guardar(nombre: string, contenido: string, tipo = 'text/csv;charset=utf-8'): void {
-    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    this.archivo(nombre, new Blob([contenido], { type: tipo }));
+  },
+  archivo(nombre: string, contenido: Blob): void {
+    const url = URL.createObjectURL(contenido);
     const a = document.createElement('a');
     a.href = url;
     a.download = nombre;
@@ -26,3 +29,4 @@ export const descargas = {
 };
 
 export const descargar = (nombre: string, contenido: string, tipo?: string) => descargas.guardar(nombre, contenido, tipo);
+export const descargarArchivo = (nombre: string, contenido: Blob) => descargas.archivo(nombre, contenido);

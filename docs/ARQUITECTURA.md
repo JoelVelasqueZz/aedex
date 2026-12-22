@@ -35,7 +35,7 @@ Postgres    Postgres    MongoDB     MongoDB      MongoDB          Redis
 
 ### Flujo de una inspección
 
-- El técnico escanea la etiqueta. La app lee el UUID y la firma y captura GPS y hora. Sin señal, guarda en el teléfono y sincroniza después.
+- Una ovitrampa nueva se instala en el primer escaneo (ver [Instalación por QR](#instalación-de-ovitrampas-por-qr)). Desde entonces, el técnico escanea la etiqueta. La app lee el UUID y la firma y captura GPS y hora. Sin señal, guarda en el teléfono y sincroniza después.
 - El gateway valida el JWT y enruta a **inspection-service**, que confirma con **tag-service** que la firma es válida y comprueba la geocerca en MongoDB.
 - Guarda el documento en MongoDB (foto en GridFS) y publica `inspection.created` en un Redis Stream.
 - **epi-service** guarda la lectura, recalcula la zona y actualiza el ranking en Redis. inspection-service marca la ovitrampa como visitada en la semana. **notification-service** genera la alerta y la empuja al panel por Pub/Sub y SSE. (ml-service no lee inspecciones: se reentrena cuando datos-service publica casos nuevos.)
@@ -99,11 +99,44 @@ Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo
 usuario(id, nombre, rol, zona_id, activo)
 zona(id, nombre, parroquia, geom)                    -- polígono PostGIS
 objeto_campo(id UUID, tipo, nombre, zona_id,         -- OVITRAMPA | PUNTO_CRITICO | VIVIENDA
-             ubicacion geom, estado)                 -- estado: ACTIVO | INACTIVO | RETIRADO
+             ubicacion geom, estado,                 -- estado: SIN_INSTALAR | ACTIVO | INACTIVO | RETIRADO
+             instalado_en, lote_qr_id)               -- sin ubicación ni zona mientras SIN_INSTALAR
+lote_qr(id, cantidad, nota, creado_por, creado_en)   -- tanda de etiquetas impresas
+movimiento_objeto(id, objeto_id, tipo,               -- INSTALACION | REUBICACION | RETIRO
+             ubicacion_anterior, ubicacion, precision_m, usuario_id, capturado_en, …)
 etiqueta(id, objeto_id, canal, uid_fisico,           -- canal: NFC | QR
          firma, bloqueada, activa)
 Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 ```
+
+**Zonas cantonales de respaldo.** Los 14 cantones de El Oro están también como zonas (`canton-machala`, `canton-pinas`…), para que una ovitrampa instalada fuera de las zonas pequeñas tenga una. Si un punto cae en varias zonas, se elige la de menor área, así que las pequeñas siempre ganan.
+
+**Limitación: no son límites oficiales.** Los polígonos salen de OpenStreetMap (© colaboradores de OpenStreetMap, [ODbL](https://www.openstreetmap.org/copyright)), los dibujan voluntarios y están simplificados, con hasta unos 23 m de diferencia respecto al original. Cerca de un borde, una ovitrampa puede quedar asignada al cantón vecino. Sirven para agrupar lecturas, no como referencia legal ni catastral. Procedencia y comprobaciones: [fase5/FUENTES.md](fase5/FUENTES.md#límites-cantonales-openstreetmap).
+
+### Instalación de ovitrampas por QR
+
+Supervisión imprime las etiquetas **antes** de saber dónde irá cada ovitrampa; la ubicación oficial es el GPS de quien la coloca.
+
+| En pantalla | En la base | Cómo se llega |
+|---|---|---|
+| Sin instalar | `SIN_INSTALAR` | Al generar el lote. No se publica: inspection-service no la conoce. |
+| Instalada | `ACTIVO` | Primer escaneo del técnico. |
+| Fuera de servicio | `INACTIVO` | Supervisión. |
+| Retirada | `RETIRADO` | Final; también para un QR perdido o nunca usado. |
+
+«Reubicada» no es un estado sino un hecho del historial (`movimiento_objeto`): la trampa sigue instalada y las inspecciones anteriores conservan su ubicación.
+
+| Ruta (tag-service) | Rol |
+|---|---|
+| `POST`, `GET /api/objetos/lotes`; `GET …/lotes/:id/qr.pdf`, `GET /api/objetos/:id/qr.pdf` | SUPERVISOR, ADMIN |
+| `POST /api/objetos/:id/instalacion` | TECNICO |
+| `POST /api/objetos/:id/reubicacion`, `GET /api/objetos/:id/movimientos` | SUPERVISOR, ADMIN |
+
+- El cuerpo lleva un UUID del teléfono (repetirlo no duplica), la firma de la etiqueta, el GPS con su precisión y la hora de captura. El usuario y el rol salen del token.
+- Precisión máxima `INSTALACION_PRECISION_MAX_M` (15 m). La app recibe el valor en `POST /api/etiquetas/verificar` y lo guarda para trabajar sin señal; manda el servidor.
+- Una trampa ya instalada nunca se pisa: otro envío responde 409. Con dos a la vez gana uno (`SELECT … FOR UPDATE`). `PATCH` ya no acepta `ubicacion` en ovitrampas.
+- Instalar no crea una inspección: contaría como lectura de 0 huevos.
+- `tag.registered` lleva `instalada_en`, que `trampas` guarda para contar «sin lectura» desde la instalación.
 
 ### Cómo se enlazan sin compartir base
 
@@ -361,10 +394,11 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 ### App de campo
 
 1. Login contra auth-service; solo entran `TECNICO`, `SUPERVISOR` y `ADMIN`.
-2. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
-3. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
-4. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), hasta 4 fotos y GPS; el formulario a medias se guarda solo como borrador. Al confirmar el envío, la inspección pasa por una cola en IndexedDB con su UUID.
-5. Se envía al confirmar, al volver la red o a mano (solo a mano con «Envío automático» apagado). Un rechazo (400, 403, 409, 413 o 422) queda en «Enviar» con su motivo y se puede corregir; los errores de red y 5xx se reintentan con espera creciente.
+2. Instalar (técnico) y reubicar (supervisión, con conexión) al escanear una ovitrampa; la instalación pasa por la misma cola que las inspecciones.
+3. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
+4. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
+5. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), hasta 4 fotos y GPS; el formulario a medias se guarda solo como borrador. Al confirmar el envío, la inspección pasa por una cola en IndexedDB con su UUID.
+6. Se envía al confirmar, al volver la red o a mano (solo a mano con «Envío automático» apagado). Un rechazo (400, 403, 409, 413 o 422) queda en «Enviar» con su motivo y se puede corregir; los errores de red y 5xx se reintentan con espera creciente.
 
 En el navegador la app llega a las API por el proxy del servidor de desarrollo, que no reenvía cookies; en Android usa `CapacitorHttp`. En un navegador de escritorio se dibuja dentro de un marco de teléfono (solo apariencia).
 

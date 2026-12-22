@@ -37,6 +37,7 @@ const VALIDADORES: Record<string, Document> = {
       estado: { enum: ESTADOS },
       zona_id: texto,
       ubicacion: punto,
+      instalada_en: fecha,
       actualizado_en: fecha,
     },
   },

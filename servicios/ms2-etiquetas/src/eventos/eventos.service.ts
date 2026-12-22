@@ -24,8 +24,10 @@ export class EventosService implements OnModuleDestroy {
     this.redis.on('error', (e) => this.log.warn(`Redis: ${e.message}`));
   }
 
-  objetoRegistrado(o: Record<string, any>): Promise<void> {
-    return this.publicar(STREAM_TAGS, {
+  /** Sin ubicación no hay evento: quien copia las trampas solo conoce las que están en el campo. */
+  async objetoRegistrado(o: Record<string, any>): Promise<void> {
+    if (!o.ubicacion) return;
+    await this.publicar(STREAM_TAGS, {
       evento: 'tag.registered',
       objeto_id: o.id,
       nombre: o.nombre,
@@ -34,6 +36,7 @@ export class EventosService implements OnModuleDestroy {
       estado: o.estado,
       ubicacion: JSON.stringify(o.ubicacion),
       timestamp: new Date(o.actualizado_en).toISOString(),
+      ...(o.instalado_en && { instalada_en: new Date(o.instalado_en).toISOString() }),
       ...(o.lote && { lote: o.lote }),
     });
   }

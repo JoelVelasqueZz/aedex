@@ -29,3 +29,11 @@ Texto propuesto para quien reporta, cuando exista:
 > El equipo técnico solo ve la ubicación aproximada (unos 100 m) de los reportes que le asignan, nunca tu nombre ni tu correo, y cada vez que la consulta queda un registro durante 90 días. La foto solo la ve si no marcaste **No publicar mi foto**.
 
 Esto **cambia** el texto de arriba: hoy el «equipo técnico» ve la foto aunque se haya marcado «No publicar mi foto» (el servidor solo lo comprueba para supervisión). Hay que corregir ambos textos juntos cuando se implemente.
+
+## Ubicación del equipo al instalar ovitrampas (ya implementado)
+
+Al instalar o reubicar una ovitrampa, tag-service guarda el punto GPS, su precisión, la hora y el identificador de la cuenta que lo hizo. Lo ven supervisión y administración en el historial. No hay plazo de borrado: el historial se conserva mientras exista la ovitrampa.
+
+Texto propuesto para el equipo:
+
+> Cuando instalas o mueves una ovitrampa, guardamos su ubicación, la hora y tu cuenta, para saber dónde está y quién la colocó. Lo ve supervisión. No seguimos tu ubicación en otro momento.

@@ -11,6 +11,8 @@ export interface UltimaLectura {
   nombre: string | null;
   zona_id: string;
   ultima_lectura: string | null;
+  /** Solo en las instaladas con su QR: desde cuándo está en su sitio. */
+  instalada_en?: string;
 }
 
 /** Días sin lectura a partir de los cuales una ovitrampa pide atención (se podrá cambiar en Ajustes). */
@@ -25,14 +27,14 @@ export function diasDesde(iso: string | null, ahora: Date): number | null {
 }
 
 export interface SinLectura extends UltimaLectura {
-  /** null: nunca leída. */
+  /** Desde la última lectura o, si no hay, desde que se instaló; null si no se sabe. */
   dias: number | null;
 }
 
 /** Las que llevan más de `dias` sin lectura: primero las nunca leídas y luego las más antiguas. */
 export function sinLectura(lista: readonly UltimaLectura[], dias: number, ahora: Date): SinLectura[] {
   return lista
-    .map((l) => ({ ...l, dias: diasDesde(l.ultima_lectura, ahora) }))
+    .map((l) => ({ ...l, dias: diasDesde(l.ultima_lectura ?? l.instalada_en ?? null, ahora) }))
     .filter((l) => l.dias === null || l.dias > dias)
     .sort((a, b) => (b.dias ?? Infinity) - (a.dias ?? Infinity) || a.objeto_id.localeCompare(b.objeto_id));
 }
@@ -42,6 +44,10 @@ export function textoHace(dias: number | null): string {
   if (dias === 0) return 'Leída hoy';
   return dias === 1 ? 'Hace 1 día' : `Hace ${dias} días`;
 }
+
+/** Lo mismo para la lista «Sin lectura»: una instalada y nunca leída cuenta desde su instalación. */
+export const textoAtraso = (l: SinLectura): string =>
+  l.ultima_lectura === null && l.dias !== null ? `Instalada ${textoUltima(l.dias)}, nunca leída` : textoHace(l.dias);
 
 /** Para dentro de una frase: «hoy», «hace 9 días», «nunca». */
 export const textoUltima = (dias: number | null): string => (dias === null ? 'nunca' : dias === 0 ? 'hoy' : dias === 1 ? 'hace 1 día' : `hace ${dias} días`);

@@ -9,7 +9,7 @@ import {
   alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
   locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
   sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-  imageOutline, serverOutline, helpCircleOutline, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline,
+  imageOutline, serverOutline, helpCircleOutline, scan, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline,
 } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -178,7 +178,7 @@ export class AjustesPage {
 
   constructor() {
     addIcons({
-      imageOutline, serverOutline, helpCircleOutline, alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
+      imageOutline, serverOutline, helpCircleOutline, scan, alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
       locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline,
       speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
       downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline,

@@ -371,3 +371,13 @@ Commits `2f4b864` (ms3), `8197850` (app) y `e6c0d13` (docs). El APK de depuraci�
 - Avisos push: «Estado de mis reportes» y «Cambio de semáforo» (hoy «Próximamente»).
 - PIN o biometría; sesiones activas.
 - Reconocimiento de criaderos en el dispositivo (experimental, sin evidencia validada en fotos de celular), retos y meta del barrio, métricas avanzadas, inglés y kichwa.
+
+## Instalación de ovitrampas por QR (rama `feature/instalacion-qr`, 22/12/2026)
+
+Una ovitrampa ya no nace con coordenadas escritas a mano: supervisión imprime etiquetas sin ubicación y el primer escaneo la instala con el GPS del técnico. Diseño en [ARQUITECTURA.md](ARQUITECTURA.md#instalación-de-ovitrampas-por-qr).
+
+- **Hecho:** estados, lotes, instalación, reubicación e historial (tag-service); 14 zonas cantonales de respaldo (OpenStreetMap, no oficiales); PDF de etiquetas; `instalada_en` (inspection-service); página Ovitrampas en el panel; instalar, reubicar y cola sin señal en la app.
+- **Pruebas:** tag-service 113 (PDF decodificado y firmas comprobadas), gateway 132, panel 318 más 19 de diseño y proxy, app 501 más 44 de reglas; recorrido por el gateway con sesiones reales.
+- **Probado en un teléfono (APK de cable, backend local):** instalar con red, instalar sin red y sincronizar, inspección por QR, mapa, «Cómo llegar» y reubicar con historial.
+- **Sin probar:** el rechazo a más de 30 m en campo, la hoja impresa en papel, la APK de producción, producción y la vuelta atrás.
+- Fallos vistos y no corregidos: en [BACKLOG.md](BACKLOG.md).
