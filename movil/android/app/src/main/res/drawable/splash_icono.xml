@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La marca de web/src/app/ui/logo.ts, centrada con margen: Android recorta en círculo -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+    <group
+        android:translateX="10"
+        android:translateY="10">
+        <path
+            android:pathData="M12,2.5L20.2,7.25v9.5L12,21.5L3.8,16.75v-9.5z"
+            android:strokeColor="@color/splash_marca"
+            android:strokeWidth="2"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M12,12m-3.25,0a3.25,3.25 0,1 0,6.5 0a3.25,3.25 0,1 0,-6.5 0"
+            android:fillColor="@color/splash_marca" />
+    </group>
+</vector>
