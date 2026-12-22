@@ -1,7 +1,7 @@
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { Alerta } from './alertas-api';
 import { Config } from './config';
-import { Sesion } from './sesion';
+import { Sesion, motivoDe401 } from './sesion';
 
 export type EstadoFlujo = 'conectando' | 'abierto' | 'reconectando' | 'cerrado';
 
@@ -108,13 +108,19 @@ export class FlujoAlertas {
     let conectadoAntes = false;
     this.actual.set('conectando');
     while (!corte.aborted) {
-      if (!this.sesion.token || this.sesion.vencida()) return this.cerrar();
+      const { token } = this.sesion;
+      if (!token || this.sesion.vencida()) return this.cerrar();
       try {
-        const cabeceras: Record<string, string> = { Accept: 'text/event-stream', Authorization: `Bearer ${this.sesion.token}` };
+        const cabeceras: Record<string, string> = { Accept: 'text/event-stream', Authorization: `Bearer ${token}` };
         if (this.ultimoId) cabeceras['Last-Event-ID'] = this.ultimoId;
         const r = await fetch(this.config.api('/api/notificaciones/stream'), { headers: cabeceras, signal: corte, cache: 'no-store' });
         if (corte.aborted) return void r.body?.cancel().catch(() => {});
-        if (r.status === 401) return this.sesion.expirar();
+        if (r.status === 401) {
+          const cuerpo = await r.json().catch(() => null);
+          // Si mientras tanto se entró de nuevo, se reconecta con el token actual
+          if (token === this.sesion.token) return this.sesion.expirar(motivoDe401(cuerpo));
+          continue;
+        }
         if (r.status === 403) return this.cerrar();
         if (r.ok && r.body) {
           this.actual.set('abierto');

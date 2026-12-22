@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import Redis from 'ioredis';
 import { cargarConfig } from './config';
+import { Cortes } from './corte';
 import { limites, registro, tamano, token } from './intermediarios';
 import { Contador, crearRedis } from './limite';
 import { proxy } from './proxy';
@@ -75,7 +76,7 @@ export async function crearApp(): Promise<INestApplication> {
   app.use(registro());
   app.use(helmet());
   app.use(cors({ origin: config.corsOrigins, exposedHeaders: ['X-Total-Count', 'X-Correlation-Id'], maxAge: 600 }));
-  app.use(...limites(config, new Contador(redis)), token(jwt), tamano(config.maxBodyBytes), proxy(config));
+  app.use(...limites(config, new Contador(redis)), token(jwt, new Cortes(redis)), tamano(config.maxBodyBytes), proxy(config));
   app.enableShutdownHooks();
   return app;
 }

@@ -5,12 +5,12 @@
 
 ## Panel web
 
-- [ ] El historial de una ovitrampa muestra «Usuario 4» en vez del nombre: tag-service solo guarda `usuario_id` (`movimiento_objeto`) y el panel no lo traduce (`ficha-ovitrampa.ts`). Los nombres son de auth-service: resolverlo por su API, sin leer su base. Visto el 22/12/2026.
+- [x] El historial de una ovitrampa muestra el nombre y no «Usuario 4»: se pide a auth-service (`GET /api/auth/users/nombres`, solo id y nombre). Si falla, queda «Usuario N».
 - [ ] **Prioridad alta:** línea de tiempo semanal con histograma en el mapa.
 - [ ] **Antes de la defensa, en una rama aparte:** el mapa base no pasa a OpenStreetMap cuando Stadia rechaza las teselas. Visto el 22/12/2026 en `https://aedex.app/mapa` sin el dominio autorizado: se veían las imágenes «401 Invalid Authentication» y no salía el aviso de respaldo. Causa probable (sin comprobar): el 401 trae una imagen válida, así que Leaflet lanza `tileload` y no `tileerror`, que es lo único que cuenta `fondo()` (`web/src/app/features/mapa/dibujo.ts`). Empezar por una prueba que reproduzca ese caso (401 con imagen) y falle, y después corregirlo.
 - [x] **Hito H6 (instalación por QR):** «Sin lecturas» del Resumen muestra solo zonas con ovitrampas activas, según la cobertura.
 - [ ] Paleta de comandos (Ctrl K).
-- [ ] Cierre por inactividad: que mover el ratón cuente como actividad, con límite de frecuencia, para que la sesión no se cierre mientras se proyectan las Alertas.
+- [x] Cierre por inactividad: mover el ratón cuenta como actividad (como mucho una vez por segundo). Un panel proyectado sin que nadie toque el ratón se cierra igual a los 15 minutos.
 - [ ] Cierre por inactividad: al hacer clic en el fondo del diálogo el foco sale de él; corregirlo para que Escape y Tab sigan funcionando.
 - [ ] Fase 4c: cambiar contraseña y ver las sesiones activas desde Ajustes (requiere auth-service).
 
@@ -47,9 +47,29 @@ Lo que Ajustes, Alertas e Inspecciones no pueden hacer solo con el panel:
 - [ ] `GET /api/notificaciones`: filtros `regla`, `desde`, `hasta` y varias severidades a la vez (hoy tipo y fechas se filtran en el navegador sobre las 1.000 más recientes).
 - [ ] `GET /api/inspecciones`: parámetro `orden` (fecha, tipo, huevos, zona); hoy solo por fecha descendente.
 
+## Gestión de usuarios: límites conocidos
+
+- [ ] Una conexión de alertas en vivo ya abierta sigue hasta que venza el token o se reconecte, aunque la cuenta se desactive.
+- [ ] Si Redis no responde al desactivar a alguien, su token vale hasta 60 minutos; el panel lo avisa y permite reintentar.
+- [ ] No hay registro consultable de quién desactivó o cambió el rol a quién: solo queda en los logs de auth-service, con ids.
+
+## Etapa posterior: refresh token
+
+Un token de acceso de 10 a 15 minutos y uno de refresco opaco, de un solo uso, que rota en cada renovación. Se guarda solo su hash; reutilizar uno viejo revoca toda la familia. En el panel iría en una cookie `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`; en la app, en el Keystore.
+
+**Qué aporta:** el token largo queda fuera del alcance de un XSS (hoy el panel lo tiene en `sessionStorage`), el técnico no vuelve a entrar cada hora y se pueden listar y cerrar sesiones.
+
+**Costo:** toca las cuatro piezas y es más grande que toda la gestión de usuarios.
+
+- auth-service: almacén de sesiones (tabla con migración, o `sesion:{id}` en Redis), `/refresh`, `/logout`, detección de reutilización y limpieza.
+- Gateway: hoy borra todas las cookies; tendría que dejar pasar una sola en `/api/auth`, con su límite y protección CSRF.
+- Panel y app: renovar una sola vez ante varios 401 simultáneos, sin perder peticiones ni duplicar envíos de la cola.
+- Operación: APK nueva obligatoria antes de acortar el token; las viejas pedirían entrar cada 15 minutos.
+- Riesgo principal: con mala señal, perder la respuesta de una renovación parece un robo y cierra la sesión; necesita un margen de gracia.
+
 ## Extras (sin implementar, por orden de prioridad)
 
-1. Refresh token rotativo
+1. Refresh token rotativo (ver arriba)
 2. 2FA (TOTP y aprobación con número)
 3. Login con Google
 4. Módulo ciudadano

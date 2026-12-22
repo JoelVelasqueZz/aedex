@@ -6,6 +6,7 @@ import { dia, fechaHora } from '../../core/fechas';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { PanelLateral } from '../../ui/panel-lateral';
+import { UsuariosApi } from '../usuarios/usuarios-api';
 import { ESTADOS } from './estados';
 import { Lote, Movimiento, Ovitrampa, OvitrampasApi, Punto } from './ovitrampas-api';
 
@@ -94,6 +95,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 })
 export class FichaOvitrampa {
   private readonly api = inject(OvitrampasApi);
+  private readonly usuarios = inject(UsuariosApi);
   private readonly router = inject(Router);
 
   readonly trampa = input.required<Ovitrampa>();
@@ -109,6 +111,7 @@ export class FichaOvitrampa {
   protected readonly confirmando = signal(false);
   protected readonly ocupado = signal(false);
   protected readonly error = signal('');
+  private readonly nombres = signal<ReadonlyMap<number, string>>(new Map());
   private turno = 0;
 
   protected readonly movimientos = computed(() => {
@@ -138,9 +141,23 @@ export class FichaOvitrampa {
     this.historial.set('cargando');
     try {
       const lista = await this.api.movimientos(this.trampa().id);
-      if (turno === this.turno) this.historial.set(lista);
+      if (turno !== this.turno) return;
+      this.historial.set(lista);
+      void this.nombrar(lista);
     } catch {
       if (turno === this.turno) this.historial.set('error');
+    }
+  }
+
+  /** Los nombres llegan después y nunca bloquean la ficha: sin ellos se ve «Usuario N». */
+  private async nombrar(lista: Movimiento[]): Promise<void> {
+    const ids = [...new Set(lista.map((m) => m.usuario_id))].filter((id) => !this.nombres().has(id));
+    if (!ids.length) return;
+    try {
+      const nuevos = await this.usuarios.nombres(ids);
+      this.nombres.update((n) => new Map([...n, ...nuevos.map((u) => [u.id, u.nombre] as const)]));
+    } catch {
+      // servidor anterior o sin conexión
     }
   }
 
@@ -151,7 +168,7 @@ export class FichaOvitrampa {
   protected detalle(m: Movimiento): string {
     const nombre = this.zona();
     return [
-      `Usuario ${m.usuario_id}`,
+      this.nombres().get(m.usuario_id) ?? `Usuario ${m.usuario_id}`,
       m.tipo === 'REUBICACION' && `De ${nombre(m.zona_anterior)} a ${nombre(m.zona_id)}`,
       m.tipo === 'REUBICACION' && m.ubicacion_anterior && `antes en ${this.coordenadas(m.ubicacion_anterior)}`,
       m.precision_m !== null && `precisión de ${numero.format(m.precision_m)} m`,

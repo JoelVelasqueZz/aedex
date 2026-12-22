@@ -382,3 +382,16 @@ Una ovitrampa ya no nace con coordenadas escritas a mano: supervisión imprime e
 - **En producción (22/12/2026, `main` `ce2507d`):** servidor actualizado con `desplegar.sh`, 14 zonas cantonales cargadas y lote `OV-0001`…`OV-0003` generado desde el panel. Con la APK de producción en un teléfono: instalación por QR (11,8 m de precisión), inspección rechazada a 46 m y aceptadas entre 7 y 15 m.
 - **Sin probar:** la hoja impresa en papel y la vuelta atrás.
 - Fallos vistos y no corregidos: en [BACKLOG.md](BACKLOG.md).
+
+## Sesión del panel y gestión de usuarios (rama `feature/sesion-usuarios`, 22/12/2026)
+
+Recargar el panel ya no pide entrar, y administración puede listar, desactivar y cambiar de rol a las personas. Sin migraciones ni variables nuevas.
+
+- **Sesión del panel:** token y hora de la última actividad en `sessionStorage`; recargar no alarga los 15 minutos, mover el ratón cuenta y cerrar sesión cierra también las pestañas duplicadas. Riesgo frente a XSS y límites de la CSP en el [README del panel](../web/README.md).
+- **auth-service:** lista con búsqueda, activar, desactivar y cambiar rol. Nadie se toca a sí mismo y siempre queda un ADMIN activo, también con dos cambios simultáneos.
+- **Corte del token:** `auth:corte:{id}` en Redis y 401 en el gateway. Evidencia en [corte-redis.md](evidencias/sesion-usuarios/corte-redis.md).
+- **Panel:** página Usuarios y nombres en el historial de cada ovitrampa, sin correos para supervisión.
+- **App:** la cola de quien es desactivado o cambia de rol se conserva y sale al reactivarlo. Tabla de casos en el [README de la app](../movil/README.md#cuenta-desactivada-o-con-otro-rol).
+- **Pruebas:** auth-service 49, gateway 149, panel 363 más 19 de diseño y proxy, app 516 más 44 de reglas. Recorrido en el navegador contra el stack local y ensayo del corte con el compose de producción.
+- **Sin probar:** la app en un teléfono (la nueva y las ya instaladas), un equipo suspendido de verdad y el despliegue en la VM.
+- **Pendiente:** unir a `main`, desplegar ([pasos](DESPLIEGUE.md#actualizar-a-la-gestión-de-usuarios)) y generar la APK. El refresh token queda descrito como etapa posterior en [BACKLOG.md](BACKLOG.md#etapa-posterior-refresh-token).

@@ -102,6 +102,19 @@ Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegid
 
 El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
 
+## Cuenta desactivada o con otro rol
+
+La cola se guarda por usuario en IndexedDB; ni cerrar sesión, ni un 401, ni la desactivación la tocan.
+
+| Caso | Qué se ve | Qué pasa con lo guardado |
+|---|---|---|
+| Desactivada | En la siguiente petición, el login con «Tu cuenta cambió»; al intentar entrar, «Tu cuenta está desactivada» y cuántos registros hay sin enviar en el teléfono (de todas las cuentas que lo usen) | Intacto, sin enviar. Sin señal se puede seguir capturando |
+| Reactivada | Entra normal | Sale solo, si no pasaron 7 días desde la captura |
+| Pasa a supervisión o administración | Entra con su rol nuevo; «Más» muestra una fila «Cola» mientras haya algo guardado | Las inspecciones salen. Las instalaciones quedan «En espera»: tag-service solo las acepta de un técnico |
+| Vuelve a ser técnico | Entra normal | Las instalaciones salen solas |
+
+Pasados los 7 días el servidor las rechaza, pero siguen en el teléfono: se puede subir `MAX_DIAS_OFFLINE` un tiempo en el servidor y pulsar «Reintentar». Desinstalar la app o borrar sus datos elimina la cola sin remedio.
+
 ## Ciudadanía
 
 Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Prevención abre con una tarjeta sobre la situación del dengue en el país, sin cifras (`/api/datos/situacion/ciudadano`); sin conexión no se muestra. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.

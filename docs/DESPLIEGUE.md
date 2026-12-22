@@ -557,6 +557,34 @@ Para una instalación que ya estaba en marcha. **El servidor va antes que la app
 
 **Vuelta atrás.** Es el caso A del [plan](#plan-para-volver-atrás) (no hace falta deshacer la migración), con un aviso **no probado**: la versión anterior vuelve a poner un validador que no admite `instalada_en`, así que las trampas instaladas con la nueva no se podrían actualizar. Antes de volver atrás, quitar ese campo en la base de inspecciones (`db.trampas.updateMany({}, {$unset: {instalada_en: ''}})`) o restaurar la copia previa (caso B), que pierde lo registrado después.
 
+## Actualizar a la gestión de usuarios
+
+Sin migraciones ni variables nuevas: `REDIS_PASSWORD` ya está en `.env`. El servidor y la APK son compatibles en cualquier orden; mejor primero el servidor, con `bash scripts/desplegar.sh`.
+
+**Comprobar que auth-service alcanza Redis.** En la VM (`redis-cli` ya tiene la clave dentro del contenedor; no hay que escribirla):
+
+```bash
+docker compose logs auth-service | grep -i "redis"
+```
+
+Debe decir `Redis disponible para el corte de sesiones`. Después, en el panel, desactivar una **cuenta de prueba** (no debe salir el aviso de «hasta 60 minutos») y mirar:
+
+```bash
+docker compose exec redis redis-cli --scan --pattern 'auth:corte:*'
+```
+
+Sale `auth:corte:<id>`. Con ese id:
+
+```bash
+docker compose exec redis redis-cli TTL auth:corte:<id>
+```
+
+Da hasta 3900 segundos. Al terminar, reactivar la cuenta.
+
+**Si dice `Redis no responde`:** el resto funciona, pero un desactivado conserva su acceso hasta 60 minutos. Mirar `docker compose ps redis` y que `docker compose exec auth-service printenv REDIS_HOST` diga `redis` (no imprimir `REDIS_PASSWORD`).
+
+**Vuelta atrás.** Caso A del [plan](#plan-para-volver-atrás), sin restaurar datos. Los desactivados siguen sin poder entrar y los roles se mantienen; los cortes caducan solos. Se pierde la pantalla para reactivar: a mano, `UPDATE usuario SET activo = true WHERE email = '…';` en `auth_db`.
+
 ## Uso diario
 
 **Actualizar** (tras unir cambios a `main`):

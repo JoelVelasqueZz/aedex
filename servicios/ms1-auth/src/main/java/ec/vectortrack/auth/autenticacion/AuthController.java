@@ -1,5 +1,6 @@
 package ec.vectortrack.auth.autenticacion;
 
+import ec.vectortrack.auth.administracion.AdministracionService;
 import ec.vectortrack.auth.seguridad.SecurityConfig;
 import ec.vectortrack.auth.usuario.Rol;
 import jakarta.validation.Valid;
@@ -20,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService auth;
+    private final AdministracionService administracion;
 
-    public AuthController(AuthService auth) {
+    public AuthController(AuthService auth, AdministracionService administracion) {
         this.auth = auth;
+        this.administracion = administracion;
     }
 
     /** Registro público: siempre CIUDADANO, el rol no se puede elegir. */
@@ -66,10 +69,11 @@ public class AuthController {
         auth.borrarCuenta(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("rol"), c.password());
     }
 
-    /** Solo ADMIN (ver SecurityConfig). */
+    /** Solo ADMIN (ver SecurityConfig), y que lo siga siendo en la base. */
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
-    public Dtos.Perfil crearUsuario(@Valid @RequestBody Dtos.NuevoUsuario n) {
+    public Dtos.Perfil crearUsuario(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Dtos.NuevoUsuario n) {
+        administracion.exigirAdmin(Long.parseLong(jwt.getSubject()));
         return auth.crear(n.nombre(), n.email(), n.password(), n.rol());
     }
 }

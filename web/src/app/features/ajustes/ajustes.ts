@@ -7,7 +7,7 @@ import { Sesion } from '../../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../../core/tema';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { CAPAS, Capa } from '../mapa/tipos';
-import { ROLES_ALTA } from '../usuarios/usuarios';
+import { ROLES_PERSONAL } from '../usuarios/roles';
 
 /** La comprueba test/tema-inicial.test.mjs contra package.json. */
 const VERSION = '0.1.0';
@@ -181,7 +181,7 @@ export class Ajustes {
   protected readonly cantones = CANTONES;
   protected readonly capas = CAPAS;
   protected readonly severidades = SEVERIDADES.map((id) => ({ id, nombre: SEVERIDAD[id] }));
-  protected readonly rol = computed(() => ROLES_ALTA.find((r) => r.valor === this.usuario()?.rol)?.nombre ?? this.usuario()?.rol);
+  protected readonly rol = computed(() => ROLES_PERSONAL.find((r) => r.valor === this.usuario()?.rol)?.nombre ?? this.usuario()?.rol);
 
   protected readonly iniciales = computed(() => iniciales(this.usuario()?.email ?? ''));
   protected readonly importado = signal(false);

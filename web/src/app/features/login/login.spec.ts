@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { Sesion } from '../../core/sesion';
 import { token } from '../../testing/pruebas';
 import { Login } from './login';
 
@@ -63,6 +64,23 @@ describe('Login', () => {
     await enviar(estado, {});
     expect(el('[role=alert]').textContent).toContain(mensaje);
     expect(destino).not.toHaveBeenCalled();
+  });
+
+  it('una cuenta desactivada lo dice, sin culpar a la contraseña', async () => {
+    await crear();
+    await enviar(403, { detail: 'Tu cuenta está desactivada' });
+    expect(el('[role=alert]').textContent).toContain('Tu cuenta está desactivada. Habla con administración.');
+  });
+
+  it('tras un corte explica por qué hay que entrar otra vez, hasta que se entra', async () => {
+    await crear();
+    expect(el('[role=status]')).toBeNull();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(Sesion).expirar('Tu cuenta cambió. Entra de nuevo.');
+    await vista.whenStable();
+    expect(el('[role=status]').textContent).toContain('Tu cuenta cambió. Entra de nuevo.');
+    await enviar(200, { accessToken: token() });
+    expect(TestBed.inject(Sesion).motivo()).toBe('');
   });
 
   it('no envía con campos vacíos', async () => {

@@ -9,8 +9,9 @@ import {
   alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
   locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
   sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-  imageOutline, serverOutline, helpCircleOutline, scan, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline,
+  imageOutline, serverOutline, helpCircleOutline, scan, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
 } from 'ionicons/icons';
+import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
 import { UiAvatar, UiBanner, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
@@ -60,6 +61,7 @@ export class AjustesPage {
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
   private readonly sincronizador = inject(Sincronizador);
+  private readonly cola = inject(ColaInspecciones);
   private readonly red = inject(Red);
   private readonly alertas = inject(AlertController);
   private readonly hojas = inject(ActionSheetController);
@@ -90,6 +92,8 @@ export class AjustesPage {
   readonly version = VERSION_APP;
   readonly licencias = signal(false);
   readonly sinEnviar = signal(0);
+  /** Lo propio que espera en la cola; supervisión no tiene esa pestaña. Vacío si no hay nada. */
+  readonly enCola = signal('');
   readonly aviso = signal<{ tipo: 'ok' | 'error'; icono: string; texto: string } | null>(null);
 
   readonly apariencias: OpcionSegmento[] = [
@@ -181,7 +185,7 @@ export class AjustesPage {
       imageOutline, serverOutline, helpCircleOutline, scan, alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
       locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline,
       speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-      downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline,
+      downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
     });
   }
 
@@ -351,5 +355,10 @@ export class AjustesPage {
 
   private async contar(): Promise<void> {
     this.sinEnviar.set((await this.datos.resumen()).sinEnviar);
+    const usuario = this.sesion.usuario()?.id;
+    if (!this.esSupervision() || !usuario) return this.enCola.set('');
+    const n = (await this.sincronizador.propias()).length;
+    const b = (await this.cola.borradores(usuario)).length;
+    this.enCola.set([n && `${n} sin enviar`, b && `${b} ${b === 1 ? 'borrador' : 'borradores'}`].filter(Boolean).join(' · '));
   }
 }

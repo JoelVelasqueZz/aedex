@@ -147,7 +147,7 @@ export class Shell {
   }
 
   protected salir(): void {
-    this.sesion.usar(null);
+    this.sesion.salir();
     void this.router.navigateByUrl('/login');
   }
 }

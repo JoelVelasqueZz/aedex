@@ -1,0 +1,142 @@
+<div class="contenido">
+  <app-encabezado-pagina titulo="Usuarios" sobretitulo="Administración">
+    <button type="button" class="principal" (click)="creando.set(true)">Nuevo usuario</button>
+  </app-encabezado-pagina>
+
+  <section class="panel filtros" aria-label="Filtros">
+    <div>
+      <label class="sobretitulo" for="buscar">Nombre o correo</label>
+      <input #buscar id="buscar" type="search" autocomplete="off" maxlength="160" (input)="escribir(buscar.value)" />
+    </div>
+    <div>
+      <label class="sobretitulo" for="grupo">Cuentas</label>
+      <select #grupo id="grupo" (change)="filtrar({ rol: $any(grupo.value) })">
+        <option value="">Personal</option>
+        <option value="CIUDADANO">Ciudadanía</option>
+      </select>
+    </div>
+    @if (filtros().rol !== 'CIUDADANO') {
+      <div>
+        <label class="sobretitulo" for="rol-filtro">Rol</label>
+        <select #rol id="rol-filtro" (change)="filtrar({ rol: $any(rol.value) })">
+          <option value="">Todos</option>
+          @for (r of roles; track r.valor) {
+            <option [value]="r.valor">{{ r.nombre }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div>
+      <label class="sobretitulo" for="estado">Estado</label>
+      <select #estado id="estado" (change)="filtrar({ activo: $any(estado.value) })">
+        <option value="">Todos</option>
+        <option value="true">Activas</option>
+        <option value="false">Desactivadas</option>
+      </select>
+    </div>
+  </section>
+
+  @if (hecho()) {
+    <p class="aviso ok" role="status">{{ hecho() }}</p>
+  }
+  @if (sinCortar(); as p) {
+    <div class="aviso medio" role="alert">
+      <span>El cambio de {{ p.usuario.nombre }} está guardado, pero su sesión abierta no se pudo cerrar: puede seguir con el acceso anterior hasta 60 minutos.</span>
+      <button type="button" [disabled]="ocupado()" (click)="aplicar(p.usuario, p.cambio)">Reintentar el corte</button>
+    </div>
+  }
+  @if (error()) {
+    <p class="aviso error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="panel" aria-labelledby="t-tabla">
+    <h2 id="t-tabla" class="sobretitulo">Por nombre</h2>
+    @if (datos() === 'cargando') {
+      <app-esqueleto [lineas]="8" />
+    } @else if (datos() === 'error') {
+      <app-estado-error mensaje="No se pudieron cargar los usuarios." (reintentar)="cargar()" />
+    } @else {
+      @if (items().length) {
+        <div class="marco" tabindex="0" role="region" aria-label="Tabla de usuarios">
+          <table>
+            <caption class="solo-lectores">Usuarios, ordenados por nombre</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Correo</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of items(); track u.id) {
+                <tr [class.elegida]="pendiente()?.usuario?.id === u.id">
+                  <td>{{ u.nombre }}</td>
+                  <td>{{ u.email }}</td>
+                  <td>{{ nombreRol(u.rol) }}</td>
+                  <td><span class="marca" [class.activa]="u.activo" aria-hidden="true"></span>{{ u.activo ? 'Activa' : 'Desactivada' }}</td>
+                  <td>
+                    @if (esYo(u)) {
+                      <span class="suave">Tú</span>
+                    } @else {
+                      <div class="acciones">
+                        @if (u.activo) {
+                          <button type="button" [disabled]="ocupado()" (click)="pedir(u, 'desactivar')">Desactivar</button>
+                        } @else {
+                          <button type="button" [disabled]="ocupado()" (click)="aplicar(u, { activo: true })">Activar</button>
+                        }
+                        @if (u.rol !== 'CIUDADANO') {
+                          <button type="button" [disabled]="ocupado()" (click)="pedir(u, 'rol')">Cambiar rol</button>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+                @if (pendiente(); as p) {
+                  @if (p.usuario.id === u.id) {
+                    <tr class="confirmar">
+                      <td colspan="5">
+                        <div #caja role="group" tabindex="-1" [attr.aria-label]="(p.tipo === 'rol' ? 'Cambiar el rol de ' : 'Desactivar a ') + u.nombre" (keydown.escape)="pendiente.set(null)">
+                          @if (p.tipo === 'desactivar') {
+                            <p>{{ u.nombre }} saldrá de su sesión y no podrá entrar hasta que reactives la cuenta.</p>
+                            @if (u.rol !== 'CIUDADANO') {
+                              <p>Si tiene registros sin enviar en su teléfono, no podrá enviarlos hasta que lo reactives. Pídele que sincronice antes: pasados 7 días de la captura el servidor no los acepta.</p>
+                            }
+                            <button type="button" class="principal" [disabled]="ocupado()" (click)="aplicar(u, { activo: false })">Sí, desactivar</button>
+                          } @else {
+                            <label for="rol-nuevo">Nuevo rol de {{ u.nombre }}</label>
+                            <select #nuevo id="rol-nuevo">
+                              @for (r of rolesPara(u); track r.valor) {
+                                <option [value]="r.valor">{{ r.nombre }}</option>
+                              }
+                            </select>
+                            <p>Saldrá de su sesión y tendrá que entrar de nuevo.</p>
+                            @if (u.rol === 'TECNICO') {
+                              <p>Las inspecciones que tenga sin enviar en su teléfono se enviarán igual, pero las instalaciones de ovitrampas solo las envía un técnico. Pídele que sincronice antes.</p>
+                            }
+                            <button type="button" class="principal" [disabled]="ocupado()" (click)="aplicar(u, { rol: $any(nuevo.value) })">Cambiar el rol</button>
+                          }
+                          <button type="button" [disabled]="ocupado()" (click)="pendiente.set(null)">Cancelar</button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-estado-vacio titulo="Nadie coincide" texto="Cambia la búsqueda o los filtros." />
+      }
+      <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" (cambiar)="ir($event)" />
+    }
+  </section>
+</div>
+
+@if (creando()) {
+  <app-panel-lateral titulo="Nuevo usuario" (cerrar)="creando.set(false)">
+    <app-alta-usuario (alta)="cargar()" />
+  </app-panel-lateral>
+}

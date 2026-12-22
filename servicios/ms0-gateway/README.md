@@ -8,6 +8,8 @@ La ruta no se reescribe.
 
 | Prefijo | Servicio |
 |---|---|
+| `/api/auth/users/nombres` (ruta exacta) | auth-service (SUPERVISOR o ADMIN; solo lectura) |
+| `/api/auth/users` | auth-service (ADMIN) |
 | `/api/auth` | auth-service |
 | `/api/zonas`, `/api/objetos`, `/api/etiquetas` | tag-service |
 | `/api/inspecciones`, `/api/trampas`, `/api/geolab` | inspection-service |
@@ -32,6 +34,7 @@ La ruta no se reescribe.
 ## Qué hace con cada petición
 
 - **JWT:** salvo `POST /api/auth/login` y `/api/auth/register`, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
+- **Corte de sesiones** (401 con `codigo: "CUENTA_CAMBIADA"`): lee `auth:corte:{id}` en Redis y rechaza los tokens emitidos hasta ese milisegundo. Lo anota auth-service al desactivar a alguien o cambiarle el rol.
 - **CORS:** solo los orígenes de `CORS_ORIGINS`. Expone `X-Total-Count` y `X-Correlation-Id`.
 - **Cabeceras de seguridad:** Helmet.
 - **Límite de peticiones** (429): por minuto e IP, en Redis (`ratelimit:general:{ip}` y `ratelimit:login:{ip}`).
@@ -41,7 +44,7 @@ La ruta no se reescribe.
 
 ## Si Redis cae
 
-El gateway **no se cae**: deja pasar las peticiones sin limitar (fail-open), escribe una sola vez `Redis no responde: límite de peticiones desactivado` y, cuando Redis vuelve, se reconecta solo y escribe `límite de peticiones restablecido` con la primera petición.
+El gateway **no se cae**: deja pasar las peticiones sin limitar y sin mirar el corte de sesiones (fail-open), escribe una sola vez `Redis no responde: límite de peticiones desactivado` y, cuando Redis vuelve, se reconecta solo y escribe `límite de peticiones restablecido` con la primera petición.
 
 Demostración (afecta a todo el stack mientras Redis está parado):
 

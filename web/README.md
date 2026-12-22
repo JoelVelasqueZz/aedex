@@ -2,7 +2,7 @@
 
 Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administración: habla solo con el API gateway.
 
-Hecho: entrada, navegación por rol, Ovitrampas, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y alta de usuarios (solo ADMIN).
+Hecho: entrada, navegación por rol, Ovitrampas, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y Usuarios (solo ADMIN).
 
 Página pública sin sesión: `/eliminar-cuenta` (explica cómo borrar la cuenta desde la app; no pide ni recibe datos).
 
@@ -85,7 +85,12 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 ## Sesión y roles
 
 - Entran SUPERVISOR y ADMIN; TECNICO y CIUDADANO ven «Sin acceso» y su token se descarta. El backend aplica las mismas reglas (403).
-- El token vive solo en memoria: recargar pide entrar otra vez. Avisa 2 minutos antes de vencer.
+- **Sesión:** el token y la hora de la última actividad quedan en `sessionStorage` (`aedex-sesion`), nunca en `localStorage`. Recargar conserva la sesión y la pantalla; cerrar la pestaña la termina. Avisa 2 minutos antes de vencer el token (60 min).
+- **Inactividad:** se cierra a los 15 minutos, con aviso en el último. Recargar no cuenta como actividad ni alarga la cuenta; mover el ratón sí (como mucho un registro por segundo; el puntero quieto no cuenta). «Cerrar sesión» cierra también las pestañas duplicadas.
+- **Corte de sesión:** si administración desactiva a alguien o le cambia el rol, su siguiente petición recibe un 401 con `codigo: "CUENTA_CAMBIADA"` y el login dice «Tu cuenta cambió. Entra de nuevo». Un 401 tardío del token anterior no cierra la sesión nueva.
+- **Usuarios** (solo ADMIN): lista con búsqueda por nombre o correo y filtros de cuentas, rol y estado; crear, activar, desactivar y cambiar el rol. Desactivar y cambiar el rol piden confirmación. La fila propia no tiene acciones y la ciudadanía no cambia de rol; auth-service impone las mismas reglas. Si Redis no responde, avisa de que la sesión abierta puede seguir hasta 60 minutos y deja reintentar.
+- **Nombres en el historial:** la ficha de una ovitrampa pide solo id y nombre (`/api/auth/users/nombres`), nunca correos. Si no llegan, muestra «Usuario N».
+- **Riesgo:** un script inyectado (XSS) podría leer el token de `sessionStorage`. Lo frenan la CSP de `nginx.conf.template` (`script-src 'self'` y `connect-src 'self'`) y no usar `innerHTML` ni `bypassSecurityTrust*`: no añadirlos. La CSP no cubre una dependencia de npm comprometida ni `ng serve`, que no la lleva.
 
 ## Configuración
 
@@ -94,7 +99,7 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 ## Límites conocidos
 
 - Detrás de nginx todos los navegadores comparten el límite de peticiones del gateway.
-- En desarrollo, la primera vez que se abre el mapa Vite puede recargar la página (y pedir entrar otra vez).
+- En desarrollo, la primera vez que se abre el mapa Vite puede recargar la página.
 - En desarrollo, al guardar cambios del mapa la recarga en caliente lo deja en blanco hasta recargar la página.
 - Sin red, el flujo puede tardar hasta un minuto en darse por caído; el rótulo de Alertas usa además el aviso del navegador.
 - El filtro por tipo y fechas de Alertas no ve más allá de las 1.000 más recientes.

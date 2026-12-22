@@ -11,11 +11,14 @@ export const sesionInterceptor: HttpInterceptorFn = (req, next) => {
   const login = `${urlApi()}/api/auth/login`;
   if (!esApiPropia(req.url) || req.url === login) return next(req);
 
-  const conToken = sesion.token ? req.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } }) : req;
+  const { token } = sesion;
+  const conToken = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
   return next(conToken).pipe(
     catchError((e: HttpErrorResponse) => {
-      if (e.status === 401) {
+      // Ni una respuesta tardía del token anterior ni una petición que salió sin token cierran la sesión
+      if (e.status === 401 && token && token === sesion.token) {
         sesion.expirada.set(true);
+        sesion.cambiada.set(e.error?.codigo === 'CUENTA_CAMBIADA');
         void sesion.salir();
         void router.navigateByUrl('/login');
       }

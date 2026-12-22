@@ -29,6 +29,8 @@ public class JwtService {
                 .claim("email", usuario.getEmail())
                 .claim("rol", usuario.getRol().name())
                 .issuedAt(ahora)
+                // `iat` solo tiene segundos: el corte de sesiones necesita más precisión
+                .claim("emitido_ms", ahora.toEpochMilli())
                 .expiresAt(ahora.plus(vigencia))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();

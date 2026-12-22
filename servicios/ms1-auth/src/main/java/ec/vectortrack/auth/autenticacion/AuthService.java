@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -22,21 +23,21 @@ public class AuthService {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder encoder;
-    private final JwtService jwt;
+    private final EmisorTokens tokens;
     private final LimitadorIntentos limitador;
     private final String hashSenuelo;
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt) {
-        this(usuarios, encoder, jwt, new LimitadorIntentos());
+        this(usuarios, encoder, new EmisorTokens(usuarios, jwt), new LimitadorIntentos());
     }
 
     @Autowired
-    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, JwtService jwt, LimitadorIntentos limitador) {
+    public AuthService(UsuarioRepository usuarios, PasswordEncoder encoder, EmisorTokens tokens, LimitadorIntentos limitador) {
         this.limitador = limitador;
         this.usuarios = usuarios;
         this.encoder = encoder;
-        this.jwt = jwt;
+        this.tokens = tokens;
         this.hashSenuelo = encoder.encode("sin-usuario");
     }
 
@@ -62,10 +63,11 @@ public class AuthService {
         // Se compara siempre, para no delatar por tiempo si el email existe
         String hash = usuario == null ? hashSenuelo : usuario.getPasswordHash();
         boolean coincide = !excedeLimite(password) && encoder.matches(password, hash);
-        if (usuario == null || !usuario.isActivo() || !coincide) {
+        if (usuario == null || !coincide) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
         }
-        return new Dtos.Token(jwt.emitir(usuario), "Bearer", jwt.expiraEnSegundos());
+        // Que está desactivada solo se dice con la contraseña correcta: así no revela qué correos existen
+        return tokens.emitir(usuario.getId());
     }
 
     public Dtos.Perfil perfil(Long id) {
@@ -75,12 +77,15 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
     }
 
+    /** En una transacción: leer y guardar por separado volvería a escribir `activo` y `rol` antiguos. */
+    @Transactional
     public Dtos.Perfil renombrar(Long id, String nombre) {
         Usuario u = activo(id);
         u.renombrar(nombre.trim());
         return Dtos.Perfil.de(usuarios.saveAndFlush(u));
     }
 
+    @Transactional
     public void cambiarPassword(Long id, String actual, String nueva) {
         if (excedeLimite(nueva)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña es demasiado larga");

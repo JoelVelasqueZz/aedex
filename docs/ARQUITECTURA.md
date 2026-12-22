@@ -291,9 +291,19 @@ Redis guarda dos clases de cosas: **mensajería y contadores**, que solo existen
 | `activos:ciudadanos:union:{semana}` | HyperLogLog | 60 s | Destino temporal de `PFMERGE` para el total de 4 semanas. |
 | `cache:indicadores:{zona}:{semana}` | String JSON | `EPI_CACHE_TTL_S` (300 s) | epi-service: indicadores del panel. Se borra al llegar un evento. |
 | `ratelimit:general:{ip}`, `ratelimit:login:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
+| `auth:corte:{usuarioId}` | String (ms desde 1970, Lua) | vida del token + 5 min (65 min) | auth-service: al desactivar a alguien o cambiarle el rol. api-gateway la lee en cada petición y responde 401 a los tokens emitidos hasta ese momento. |
 | `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador (Lua) | hasta acabar el día | inspection-service: reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
 
 `{semana}` es la semana epidemiológica (`AAAA-SS`: de domingo a sábado, hora de Ecuador; la semana 1 es la que contiene el 4 de enero). **No es la semana ISO.** La misma regla está en epi-service (`SemanaEpi`), inspection-service (`semana.ts`) y el panel (`core/semana.ts`). Dos cálculos usan otra semana: «Mis números» de la app (desde el lunes) y la alerta de zona reincidente de notification-service (`semanaIso`).
+
+### Corte de sesiones
+
+El JWT dura 60 minutos y cada servicio lo valida sin consultar nada. Para que desactivar a alguien o cambiarle el rol valga enseguida, auth-service anota `auth:corte:{usuarioId}` después de confirmar en PostgreSQL y el gateway compara esa hora con `emitido_ms` del token (con `iat` si el token es anterior a este dato).
+
+- **Entrar justo después funciona, también en el mismo segundo.** Todo va en milisegundos. El login relee la fila con `FOR SHARE` y el cambio toma su hora con la fila bloqueada (`FOR UPDATE`): un token lleva el rol viejo y queda cortado, o el nuevo y vale.
+- **Es 401 y no 403**, con `codigo: "CUENTA_CAMBIADA"`: con un 401 la app móvil pausa su cola; con un 403 la daría por rechazada.
+- **Redis caído:** el gateway deja pasar y lo registra una vez. Si falla al anotar, el cambio se guarda igual y la respuesta lleva `sesion_cortada: false`; repetir la petición repite el corte.
+- **Límites:** una conexión SSE ya abierta sigue hasta que se reconecta; los puertos directos 8081-8087 (solo en desarrollo) no pasan por el gateway.
 
 ### Streams y Pub/Sub
 
@@ -332,14 +342,14 @@ La cobertura de una semana pasada se compara con las ovitrampas activas **de hoy
 
 | Idea anterior | Estado |
 |---|---|
-| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service no usa Redis. |
+| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service solo usa Redis para el corte de sesiones. |
 | Búsqueda geográfica con claves geo (`geo:trampas`) | No se usa: la resuelve MongoDB con índices `2dsphere`. |
 | Bitmap de cumplimiento (`cumplimiento:{fecha}`) | No implementado. |
 | Lista de ruta del técnico (`ruta:{tecnicoId}:{fecha}`) | No implementado: «Hoy» muestra todas las ovitrampas activas. |
 
 ### Privacidad: IP e id de usuario en el disco
 
-Las claves `ratelimit:*:{ip}`, `reportes:ip:{ip}:{fecha}` y `reportes:u:{usuarioId}:{fecha}` vencen en memoria, pero Redis persiste con AOF (`appendfsync everysec`) y RDB: la IP y el id de usuario **siguen en los archivos del disco después del TTL**, hasta que el AOF se reescribe y la instantánea se reemplaza. Propuesta, **sin implementar**: usar en la clave un HMAC de la IP (y del id) con una clave del servidor, rotada cada cierto tiempo. El límite funcionaría igual y el disco no tendría la IP. Las claves derivadas de esta sección no llevan IP ni id de usuario.
+Las claves `ratelimit:*:{ip}`, `reportes:ip:{ip}:{fecha}`, `reportes:u:{usuarioId}:{fecha}` y `auth:corte:{usuarioId}` vencen en memoria, pero Redis persiste con AOF (`appendfsync everysec`) y RDB: la IP y el id de usuario **siguen en los archivos del disco después del TTL**, hasta que el AOF se reescribe y la instantánea se reemplaza. Propuesta, **sin implementar**: usar en la clave un HMAC de la IP (y del id) con una clave del servidor, rotada cada cierto tiempo. El límite funcionaría igual y el disco no tendría la IP. Las claves derivadas de esta sección no llevan IP ni id de usuario.
 
 ### Comandos de referencia
 
@@ -375,6 +385,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | HyperLogLog | Ciudadanos distintos que reportan | `PFCOUNT` y `MEMORY USAGE`. |
 | Caché con TTL | Indicadores del panel | Tiempos con y sin caché. |
 | Streams, consumer groups, Pub/Sub | Eventos y alertas | Mensaje enviado, confirmado y reprocesado. |
+| Clave con TTL como marca de corte | Sesiones de usuarios desactivados o con otro rol | `GET`, `TTL` y el 401 del gateway. |
 | Rate limiting con Lua atómico | Gateway y reportes ciudadanos | Resultados de cada comando. |
 | Persistencia AOF y RDB | Contenedor Redis | Reinicio sin pérdida de datos. |
 
