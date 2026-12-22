@@ -1,0 +1,27 @@
+OK    lote de 3 sin instalar: OV-0025, OV-0026, OV-0027
+OK    el técnico entra en Hoy
+OK    OV-0025 sin instalar abre Instalar
+OK    con 40 m dice los metros y no deja seguir
+OK    el botón está bloqueado
+OK    con 9 m la ubicación sirve
+OK    pide confirmación
+OK    el servidor la tiene instalada en su GPS (sim-machala-centro)
+OK    y llega a /api/trampas
+OK    el segundo escaneo abre la inspección
+OK    el técnico no ve «Reubicar aquí»
+OK    sin red, OV-0026 pregunta
+OK    mide sin red
+OK    escanearla antes de enviar lo dice
+OK    está en la cola
+OK    el servidor aún no la tiene
+OK    al volver la señal sale sola
+OK    una sola vez y marcada como capturada sin red
+OK    el mapa de la app lista OV-0025 y OV-0013
+OK    supervisión tiene «Escanear ovitrampa» en Más
+OK    a supervisión le explica que falta instalar
+OK    la ficha ofrece «Reubicar aquí»
+OK    dice a cuántos metros está del lugar anterior
+OK    guarda la nueva ubicación
+OK    el historial guarda el lugar anterior
+OK    vuelve a Más
+OK    consola sin errores

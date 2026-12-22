@@ -1,0 +1,33 @@
+Recorrido por el gateway local (http://127.0.0.1:8080), 2026-12-22T16:56:46.412Z
+Datos de PRUEBA. Lote 0249165b-dbe9-443e-9f3b-d92514fdc9b8: OV-0013 y OV-0014
+
+OK    sesiones reales de TECNICO y SUPERVISOR por el gateway
+OK    crear lote sin sesión -> HTTP 401
+OK    crear lote como técnico -> HTTP 403 «No tiene permiso para esta operación»
+OK    crear lote de 2 como supervisor -> HTTP 201
+OK    repetir el mismo lote -> HTTP 200
+OK    repetir no crea trampas nuevas
+OK    el listado de lotes dice 2 sin instalar
+OK    PDF como técnico -> HTTP 403 «No tiene permiso para esta operación»
+OK    PDF del lote: 6389 bytes, attachment; filename="aedex-qr-lote-0249165b.pdf"
+OK    PDF de una sola etiqueta
+OK    verificar la etiqueta impresa: valida=true, precision_max_m=15
+OK    sin instalar no aparece en /api/trampas
+OK    instalar como supervisor -> HTTP 403 «No tiene permiso para esta operación»
+OK    instalar con firma falsa -> HTTP 403 «La etiqueta no es válida»
+OK    instalar con 22 m de precisión -> HTTP 422 «La ubicación tiene una precisión de 22 m y se necesitan 15 m o menos»
+OK    instalar OV-0013 como técnico (zona sim-machala-centro) -> HTTP 201
+OK    repetir el mismo envío -> HTTP 200
+OK    instalarla otra vez en otro sitio -> HTTP 409 «Ya está instalada desde el 22/12/2026»
+OK    cambiar la ubicación a mano -> HTTP 409 «La ubicación de una ovitrampa solo cambia escaneando su QR en el sitio nuevo»
+OK    llega a ms3 y a la lista del mapa: OV-0013, ACTIVO, sim-machala-centro
+OK    ultimas-lecturas trae instalada_en
+OK    reubicar como técnico -> HTTP 403 «No tiene permiso para esta operación»
+OK    reubicar como supervisor -> HTTP 201
+OK    reubicar conserva la fecha de instalación
+OK    el mapa recibe la ubicación nueva
+OK    historial como técnico -> HTTP 403 «No tiene permiso para esta operación»
+OK    historial: REUBICACION por usuario 5, INSTALACION por usuario 4
+OK    retirar OV-0014, nunca instalada -> HTTP 200
+OK    reimprimir una retirada -> HTTP 409 «Está retirado o no tiene una etiqueta QR activa»
+OK    instalar una retirada -> HTTP 409 «La ovitrampa está retirada»

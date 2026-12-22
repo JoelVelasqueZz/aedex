@@ -1,0 +1,87 @@
+H1 · esquema de tag_db tras la migración Instalacion1766400000000 (local, 2026-12-22)
+
+    lote    | estado | trampas 
+------------+--------+---------
+ datos-demo | ACTIVO |      83
+ (sin lote) | ACTIVO |       2
+(2 rows)
+
+                                  Table "public.objeto_campo"
+     Column     |           Type           | Collation | Nullable |           Default           
+----------------+--------------------------+-----------+----------+-----------------------------
+ id             | uuid                     |           | not null | gen_random_uuid()
+ tipo           | character varying(20)    |           | not null | 
+ nombre         | character varying(120)   |           | not null | 
+ zona_id        | character varying(64)    |           |          | 
+ ubicacion      | geometry(Point,4326)     |           |          | 
+ estado         | character varying(12)    |           | not null | 'ACTIVO'::character varying
+ creado_en      | timestamp with time zone |           | not null | now()
+ actualizado_en | timestamp with time zone |           | not null | now()
+ lote           | character varying(32)    |           |          | 
+ instalado_en   | timestamp with time zone |           |          | 
+ lote_qr_id     | uuid                     |           |          | 
+Indexes:
+    "objeto_campo_pkey" PRIMARY KEY, btree (id)
+    "objeto_campo_lote_qr_idx" btree (lote_qr_id) WHERE lote_qr_id IS NOT NULL
+    "objeto_campo_ubicacion_idx" gist (ubicacion)
+    "objeto_campo_zona_idx" btree (zona_id)
+Check constraints:
+    "objeto_campo_estado_check" CHECK (estado::text = ANY (ARRAY['SIN_INSTALAR'::character varying, 'ACTIVO'::character varying, 'INACTIVO'::character varying, 'RETIRADO'::character varying]::text[]))
+    "objeto_campo_tipo_check" CHECK (tipo::text = ANY (ARRAY['OVITRAMPA'::character varying, 'PUNTO_CRITICO'::character varying, 'VIVIENDA'::character varying]::text[]))
+    "objeto_campo_ubicacion_check" CHECK (
+CASE estado
+    WHEN 'SIN_INSTALAR'::text THEN tipo::text = 'OVITRAMPA'::text AND ubicacion IS NULL AND zona_id IS NULL
+    WHEN 'RETIRADO'::text THEN (ubicacion IS NULL) = (zona_id IS NULL)
+    ELSE ubicacion IS NOT NULL AND zona_id IS NOT NULL
+END)
+Foreign-key constraints:
+    "objeto_campo_lote_qr_id_fkey" FOREIGN KEY (lote_qr_id) REFERENCES lote_qr(id)
+    "objeto_campo_zona_id_fkey" FOREIGN KEY (zona_id) REFERENCES zona(id)
+Referenced by:
+    TABLE "etiqueta" CONSTRAINT "etiqueta_objeto_id_fkey" FOREIGN KEY (objeto_id) REFERENCES objeto_campo(id)
+    TABLE "movimiento_objeto" CONSTRAINT "movimiento_objeto_objeto_id_fkey" FOREIGN KEY (objeto_id) REFERENCES objeto_campo(id) ON DELETE CASCADE
+
+                         Table "public.lote_qr"
+   Column   |           Type           | Collation | Nullable | Default 
+------------+--------------------------+-----------+----------+---------
+ id         | uuid                     |           | not null | 
+ cantidad   | integer                  |           | not null | 
+ nota       | character varying(120)   |           |          | 
+ creado_por | bigint                   |           | not null | 
+ creado_en  | timestamp with time zone |           | not null | now()
+Indexes:
+    "lote_qr_pkey" PRIMARY KEY, btree (id)
+Check constraints:
+    "lote_qr_cantidad_check" CHECK (cantidad >= 1 AND cantidad <= 100)
+Referenced by:
+    TABLE "objeto_campo" CONSTRAINT "objeto_campo_lote_qr_id_fkey" FOREIGN KEY (lote_qr_id) REFERENCES lote_qr(id)
+
+                             Table "public.movimiento_objeto"
+       Column       |           Type           | Collation | Nullable |      Default      
+--------------------+--------------------------+-----------+----------+-------------------
+ id                 | uuid                     |           | not null | gen_random_uuid()
+ objeto_id          | uuid                     |           | not null | 
+ tipo               | character varying(12)    |           | not null | 
+ ubicacion_anterior | geometry(Point,4326)     |           |          | 
+ zona_anterior      | character varying(64)    |           |          | 
+ ubicacion          | geometry(Point,4326)     |           |          | 
+ zona_id            | character varying(64)    |           |          | 
+ precision_m        | double precision         |           |          | 
+ usuario_id         | bigint                   |           | not null | 
+ capturado_en       | timestamp with time zone |           | not null | 
+ registrado_en      | timestamp with time zone |           | not null | now()
+ capturado_offline  | boolean                  |           | not null | false
+Indexes:
+    "movimiento_objeto_pkey" PRIMARY KEY, btree (id)
+    "movimiento_objeto_idx" btree (objeto_id, registrado_en DESC)
+Check constraints:
+    "movimiento_objeto_check" CHECK (
+CASE tipo
+    WHEN 'RETIRO'::text THEN ubicacion IS NULL AND zona_id IS NULL
+    ELSE ubicacion IS NOT NULL AND zona_id IS NOT NULL AND precision_m IS NOT NULL
+END)
+    "movimiento_objeto_precision_m_check" CHECK (precision_m > 0::double precision)
+    "movimiento_objeto_tipo_check" CHECK (tipo::text = ANY (ARRAY['INSTALACION'::character varying, 'REUBICACION'::character varying, 'RETIRO'::character varying]::text[]))
+Foreign-key constraints:
+    "movimiento_objeto_objeto_id_fkey" FOREIGN KEY (objeto_id) REFERENCES objeto_campo(id) ON DELETE CASCADE
+
