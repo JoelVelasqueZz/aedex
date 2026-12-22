@@ -582,6 +582,19 @@ Dentro de la VM, en `~/aedex`. Ninguno de estos comandos cambia nada.
 5. **¿Falla solo desde fuera?** En la VM: `curl -s -o /dev/null -w "%{http_code}\n" --resolve aedex.app:443:127.0.0.1 https://aedex.app/api/config`. Si ahí da `200` y desde tu PC no, es el DNS (`nslookup`, paso 5), la regla 80/443 del NSG o que la VM está apagada.
 6. **¿Certificado?** `docker compose logs caddy | grep -i -E "certificate|acme|error" | tail -20`.
 
+**Si Caddy no consigue el certificado de Let's Encrypt:**
+
+1. Mirar sus registros (comando de arriba) y leer el primer error.
+2. Comprobar lo más habitual: que el DNS apunte a la VM (paso 5) y que el NSG tenga abiertos 80 y 443 (paso 2).
+3. Si eso está bien, la salida es quitar del `infra/caddy/Caddyfile` el bloque `http://{$DOMINIO} { … }` y recargar:
+   ```bash
+   nano infra/caddy/Caddyfile
+   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+   ```
+   Caddy vuelve a redirigir a HTTPS por su cuenta. **Se pierde la cabecera `noindex` en la redirección**; las respuestas por HTTPS la siguen llevando.
+
+No reiniciar en bucle: Let's Encrypt limita los intentos fallidos. El cambio hecho en la VM impide que `desplegar.sh` actualice si el `Caddyfile` cambia en `main`: llevarlo también al repositorio o deshacerlo antes con `git checkout -- infra/caddy/Caddyfile`.
+
 Antes de tocar datos, `bash scripts/respaldo.sh`.
 
 | Lo que se ve | Causa probable | Qué hacer |
