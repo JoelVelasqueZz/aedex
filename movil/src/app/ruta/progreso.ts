@@ -1,4 +1,4 @@
-import { Pendiente, esReporte } from '../cola/cola';
+import { Pendiente, esInspeccion } from '../cola/cola';
 
 export type EstadoTrampa = 'PENDIENTE' | 'VISITADA' | 'RECHAZADA';
 
@@ -13,7 +13,7 @@ export function estadoTrampa(
   ahora = new Date(),
 ): EstadoTrampa {
   const id = objetoId.toLowerCase();
-  const suyas = cola.filter((p) => !esReporte(p.datos) && p.datos.objeto_id.toLowerCase() === id);
+  const suyas = cola.filter((p) => esInspeccion(p.datos) && p.datos.objeto_id.toLowerCase() === id);
   if (suyas.some((p) => p.estado === 'rechazada')) return 'RECHAZADA';
   const deHoy = suyas.some((p) => new Date(p.creado).toDateString() === ahora.toDateString());
   return deHoy || visitadas.has(id) ? 'VISITADA' : 'PENDIENTE';

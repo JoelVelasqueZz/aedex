@@ -15,6 +15,16 @@ export interface Trampa {
   ubicacion: { type: 'Point'; coordinates: [number, number] };
 }
 
+/** Lo que tag-service devuelve de un objeto de campo; sin instalar no tiene zona ni ubicación. */
+export interface ObjetoCampo {
+  id: string;
+  nombre: string | null;
+  tipo: string;
+  estado: string;
+  zona_id: string | null;
+  ubicacion: { type: string; coordinates: number[] } | null;
+}
+
 export const nombreTrampa = (t: Pick<Trampa, 'objeto_id' | 'nombre'>) => t.nombre || `Trampa ${t.objeto_id.slice(0, 8)}`;
 
 
@@ -43,6 +53,19 @@ export class Trampas {
 
   async guardadas(): Promise<Trampa[]> {
     return JSON.parse((await Preferences.get({ key: this.clave() })).value ?? '[]');
+  }
+
+  /** Añade o actualiza una trampa en la ruta guardada, sin esperar a la próxima descarga. */
+  async recordar(o: ObjetoCampo): Promise<void> {
+    if (o.estado !== 'ACTIVO' || !o.ubicacion || !o.zona_id) return;
+    const id = o.id.toLowerCase();
+    const [lng, lat] = o.ubicacion.coordinates;
+    const nueva: Trampa = {
+      objeto_id: id, tipo: o.tipo, estado: o.estado, zona_id: o.zona_id, ubicacion: { type: 'Point', coordinates: [lng, lat] },
+      ...(o.nombre && { nombre: o.nombre }),
+    };
+    const lista: Trampa[] = JSON.parse((await Preferences.get({ key: 'ruta' })).value ?? '[]');
+    await Preferences.set({ key: 'ruta', value: JSON.stringify([...lista.filter((t) => t.objeto_id !== id), nueva]) });
   }
 
   /** Todas las que el teléfono ha guardado, reales y de demostración, para poner nombre a lo del servidor. */

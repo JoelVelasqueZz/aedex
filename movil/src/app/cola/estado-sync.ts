@@ -8,6 +8,8 @@ export interface DatosSync {
   fallo: 'envio' | 'rechazo' | 'limite' | null;
   /** Cambia «inspecciones» por «reportes». */
   ciudadano?: boolean;
+  /** Hay instalaciones entre lo guardado: se dice «registros». */
+  conInstalaciones?: boolean;
   ultimoEnvio: number | null;
   ahora: number;
 }
@@ -23,9 +25,13 @@ export interface EstadoSync {
 export const DURACION_LISTO = 5000;
 
 const cuantas = (d: DatosSync, n: number) =>
-  d.ciudadano ? `${n} ${n === 1 ? 'reporte' : 'reportes'}` : `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
+  d.ciudadano
+    ? `${n} ${n === 1 ? 'reporte' : 'reportes'}`
+    : d.conInstalaciones
+      ? `${n} ${n === 1 ? 'registro' : 'registros'}`
+      : `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
 /** «guardada», «rechazados»… según lo que se cuente. */
-const concordar = (d: DatosSync, n: number, raiz: string) => raiz + (d.ciudadano ? 'o' : 'a') + (n === 1 ? '' : 's');
+const concordar = (d: DatosSync, n: number, raiz: string) => raiz + (d.ciudadano || d.conInstalaciones ? 'o' : 'a') + (n === 1 ? '' : 's');
 
 /** Qué decir sobre la sincronización; null cuando no hay nada que contar. */
 export function estadoSync(d: DatosSync): EstadoSync | null {

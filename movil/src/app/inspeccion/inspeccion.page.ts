@@ -20,6 +20,7 @@ import { Ajustes } from '../core/ajustes';
 import { Demo } from '../core/demo/demo';
 import { esDemo } from '../core/demo/demo-datos';
 import { Posicion, distanciaMetros } from '../core/geo';
+import { ROLES_SUPERVISION } from '../core/guards';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
@@ -28,7 +29,7 @@ import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
 import { vibrarExito } from './tacto';
 import { Borrador, Gps, chipUbicacion, validarBorrador } from './formulario';
-import { UiTarjeta } from '../ui';
+import { UiBoton, UiTarjeta } from '../ui';
 import { Tecla, UiTeclado, teclear } from './teclado';
 import { Lecturas, diasDesde, textoUltima } from '../core/lecturas';
 
@@ -40,7 +41,7 @@ interface FotoVista extends FotoGuardada {
   selector: 'app-inspeccion',
   imports: [
     Aviso, ComoLlegarBloque, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
-    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiTarjeta, UiTeclado,
+    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiBoton, UiTarjeta, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
   styleUrl: 'inspeccion.page.scss',
@@ -93,6 +94,14 @@ export class InspeccionPage {
   readonly envioAutomatico = inject(Ajustes).envioAutomatico;
   /** Cómo se llegó a la trampa: el enlace o, si se retoma un borrador, lo que se leyó entonces. */
   readonly origen = signal<{ canal: DatosInspeccion['canal']; firma?: string }>({ canal: 'MANUAL' });
+  /** Solo supervisión, con el QR delante: la firma demuestra que está junto a la trampa. */
+  readonly puedeReubicar = computed(
+    () =>
+      ROLES_SUPERVISION.includes(this.sesion.usuario()?.rol ?? '') &&
+      this.origen().canal !== 'MANUAL' &&
+      !!this.origen().firma &&
+      this.trampa()?.tipo === 'OVITRAMPA',
+  );
   /** Solo entonces se autoguarda: antes, el formulario vacío pisaría el borrador. */
   private readonly listo = signal(false);
   /** Tras el primer «Guardar» los errores de los campos se recalculan al corregirlos. */
@@ -159,6 +168,10 @@ export class InspeccionPage {
 
   ionViewWillLeave(): void {
     this.listo.set(false);
+  }
+
+  async reubicar(): Promise<void> {
+    await this.router.navigate(['/instalacion', this.objetoId()], { queryParams: { firma: this.origen().firma, nombre: this.titulo() } });
   }
 
   elegirEstado(valor: Borrador['estado']): void {

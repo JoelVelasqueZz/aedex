@@ -14,6 +14,11 @@ export const routes: Routes = [
     canActivate: [rolGuard],
     loadComponent: () => import('./inspeccion/inspeccion.page').then((m) => m.InspeccionPage),
   },
+  {
+    path: 'instalacion/:objetoId',
+    canActivate: [rolGuard],
+    loadComponent: () => import('./instalacion/instalacion.page').then((m) => m.InstalacionPage),
+  },
   // Pública: se puede leer antes de iniciar sesión
   { path: 'privacidad', loadComponent: () => import('./cuenta/privacidad.page').then((m) => m.PrivacidadPage) },
   {

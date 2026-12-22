@@ -1,6 +1,6 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="vt-barra">
-    <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" text="" aria-label="Volver" /></ion-buttons>
+    <ion-buttons slot="start"><ion-back-button [defaultHref]="volver()" text="" aria-label="Volver" /></ion-buttons>
     <ion-title>Leer etiqueta</ion-title>
   </ion-toolbar>
 </ion-header>
@@ -20,14 +20,14 @@
       @if (leyendo()) { <span class="barrido" aria-hidden="true"></span> }
     </div>
     <p class="guia" role="status">
-      {{ leyendo() ? 'Buscando el código. Mantén el teléfono quieto.' : 'Apunta al código QR de la trampa' }}
+      {{ consultando() ? 'Comprobando la etiqueta…' : leyendo() ? 'Buscando el código. Mantén el teléfono quieto.' : 'Apunta al código QR de la trampa' }}
     </p>
 
     @for (c of canales(); track c.canal) {
       @if (leyendo()) {
         <ion-button expand="block" fill="outline" (click)="cancelar()">Cancelar</ion-button>
       } @else {
-        <ion-button expand="block" (click)="leer(c)">{{ c.titulo }}</ion-button>
+        <ion-button expand="block" (click)="leer(c)" [disabled]="consultando()">{{ c.titulo }}</ion-button>
       }
     }
 
@@ -52,6 +52,9 @@
   </div>
 
   <div slot="fixed" class="vt-flotantes">
+    @if (aviso(); as a) {
+      <app-aviso tipo="alerta" icono="warning" [texto]="a.texto" [accion]="a.accion" [cerrable]="true" (actuar)="verCola()" (cerrar)="aviso.set(null)" />
+    }
     @if (error()) {
       <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" [cerrable]="true" (actuar)="reintentar()" (cerrar)="error.set('')" />
     }

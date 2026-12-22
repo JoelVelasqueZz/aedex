@@ -7,7 +7,7 @@ import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { ApiInspecciones } from './api-inspecciones';
 import { OBJETO_REPORTE } from '../ciudadano/reporte';
-import { ColaInspecciones, Pendiente, esReporte, fotosDe } from './cola';
+import { ColaInspecciones, Pendiente, esInstalacion, esReporte, fotosDe } from './cola';
 
 /** El servidor la rechazó por su contenido: repetirla tal cual no sirve. */
 const RECHAZOS = [400, 403, 409, 413, 415, 422];
@@ -15,6 +15,12 @@ const ESPERA_INICIAL = 5_000;
 const ESPERA_MAXIMA = 5 * 60_000;
 /** Tras el límite diario de reportes: insistir antes no sirve. */
 const ESPERA_LIMITE = 60 * 60_000;
+
+/** Si en la cola hay instalaciones: los avisos dicen entonces «registros» y no «inspecciones». */
+@Injectable({ providedIn: 'root' })
+export class ContenidoCola {
+  readonly conInstalaciones = signal(false);
+}
 
 /**
  * Vacía la cola en orden de captura. Reenviar es seguro porque el id de cada
@@ -27,6 +33,7 @@ export class Sincronizador {
   private readonly sesion = inject(Sesion);
   private readonly red = inject(Red);
   private readonly ajustes = inject(Ajustes);
+  private readonly contenido = inject(ContenidoCola);
 
   readonly pendientes = signal(0);
   readonly rechazadas = signal(0);
@@ -88,7 +95,8 @@ export class Sincronizador {
   /** Una rechazada vuelve a ser borrador para corregirla en el formulario. */
   async corregir(id: string): Promise<void> {
     const p = await this.cola.buscar(id);
-    if (!p) return;
+    // Una instalación no tiene formulario: se vuelve a medir en su pantalla
+    if (!p || esInstalacion(p.datos)) return;
     if (esReporte(p.datos)) {
       await this.cola.guardarBorrador({
         usuario: p.usuario, objetoId: OBJETO_REPORTE, nombre: p.nombre, actualizado: Date.now(), canal: 'MANUAL',
@@ -125,6 +133,7 @@ export class Sincronizador {
 
   async contar(): Promise<void> {
     const propias = await this.propias();
+    this.contenido.conInstalaciones.set(propias.some((p) => esInstalacion(p.datos)));
     this.pendientes.set(propias.filter((p) => p.estado === 'pendiente').length);
     this.rechazadas.set(propias.filter((p) => p.estado === 'rechazada').length);
   }

@@ -15,6 +15,16 @@ export interface DatosInspeccion {
   capturada_offline: boolean;
 }
 
+/** Lo que espera tag-service al instalar o reubicar una ovitrampa; `objeto_id` va en la ruta. */
+export interface DatosInstalacion {
+  id: string;
+  objeto_id: string;
+  firma: string;
+  gps: Required<Gps>;
+  capturado_en: string;
+  capturado_offline: boolean;
+}
+
 /** Bytes y no Blob: se guardan igual en todos los WebView. */
 export interface FotoGuardada {
   bytes: ArrayBuffer;
@@ -27,7 +37,7 @@ export interface Pendiente {
   usuario: string;
   nombre: string;
   creado: number;
-  datos: DatosInspeccion | DatosReporte;
+  datos: DatosInspeccion | DatosReporte | DatosInstalacion;
   /** Solo en el teléfono (el servidor no lo recibe): el reporte salió sin GPS. */
   ubicacionAproximada?: 'ULTIMA' | 'CANTON';
   fotos?: FotoGuardada[];
@@ -39,6 +49,8 @@ export interface Pendiente {
 }
 
 export const esReporte = (d: Pendiente['datos']): d is DatosReporte => 'tipo_criadero' in d;
+export const esInstalacion = (d: Pendiente['datos']): d is DatosInstalacion => 'capturado_en' in d;
+export const esInspeccion = (d: Pendiente['datos']): d is DatosInspeccion => !esReporte(d) && !esInstalacion(d);
 
 export const fotosDe = (p: Pick<Pendiente, 'fotos' | 'foto'>): FotoGuardada[] => p.fotos ?? (p.foto ? [p.foto] : []);
 
