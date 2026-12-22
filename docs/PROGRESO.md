@@ -351,6 +351,14 @@ Commits `2f4b864` (ms3), `8197850` (app) y `e6c0d13` (docs). El APK de depuraci�
 - **«Cómo llegar».** Botón en el detalle del reporte (supervisión) y en la ficha de la ovitrampa (técnico), con las coordenadas como texto secundario. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG`; en el teléfono hay además «Abrir en otra app de mapas» (`geo:`). Con ubicación aproximada avisa antes («confírmala antes de ir»); sin conexión avisa y deja abrir igual. Sin claves, sin servicios de pago y sin cambios en el servidor. 31 pruebas nuevas (`core/como-llegar.spec.ts`, `componentes/como-llegar.spec.ts`); suite completa y `ng build` en verde. Verificado en el navegador (390×844, tema oscuro, letra «Muy grande»). **Sin probar en el teléfono:** que Google Maps abra en modo ruta, el selector de `geo:` y el aviso sin conexión en el dispositivo (el APK con este cambio se compiló, pero no había teléfono conectado para instalarlo).
 - **Sin probar en el teléfono:** el recorrido completo de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md) (cámara nativa, Keystore del token, notificaciones, vibración, menú de compartir, «Solo Wi-Fi», botón atrás y barra de estado); la prueba sin conexión con `adb reverse --remove-all`.
 
+## Despliegue en una VM (rama `feature/despliegue`, 21/12/2026)
+
+- Hecho y probado **solo en local**: compose de producción con Caddy y MongoDB con autenticación, IP real en el gateway, scripts de despliegue, administrador, demostración, respaldo y restauración, y la guía [DESPLIEGUE.md](DESPLIEGUE.md).
+- Aviso de privacidad **provisional** en `/privacidad` del panel (sin sesión) y en la app: solo el texto de la foto del reporte del borrador. No cubre la cuenta, la IP, el alojamiento ni los respaldos.
+- App: `npm run build` apunta a `https://aedex.app`; `npm run build:usb` conserva el cable y necesita `gradlew assembleDebug -PaedexUsb` para admitir HTTP.
+- **Sin probar:** Azure, Name.com, certificado real, subida a Blob y el APK de producción en el teléfono.
+- **Pendiente:** recorrido completo desde cero, gitleaks sobre el historial y ZAP contra el stack local; unir a `main`.
+
 ## Fase B (anotada, sin implementar)
 
 - **Asignación de reportes a técnicos con confirmación de visita en campo.** Hoy «Atendido / Visitado por el equipo» es solo una etiqueta que escribe supervisión. Flujo propuesto: supervisión asigna, el técnico lo ve en «Hoy» con «Cómo llegar», marca «Visitado» en el sitio (ubicación y hora, aviso sin bloquear si está lejos) y esa confirmación pasa el reporte a Atendido. Diseño, estados, rutas, privacidad, riesgos y estimación en [fase-b/ASIGNACION.md](fase-b/ASIGNACION.md); la decisión entre la versión completa y la reducida (~3 días) está pendiente.

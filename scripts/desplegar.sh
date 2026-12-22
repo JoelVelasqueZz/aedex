@@ -60,6 +60,7 @@ principal() {
   api /api/config -f >/dev/null || morir "la API no responde por HTTPS (¿DNS, certificado? docker compose logs caddy)"
   api / -f >/dev/null || morir "el panel no responde por HTTPS"
   echo "Desplegado: https://$(valor DOMINIO)"
+  echo "Cobro: para no pagar, apaga la VM desde el portal de Azure (Stop), no con shutdown."
   if [ "$primera" = si ]; then echo "ml-service queda DETENIDO: carga los datos y arráncalo (docs/DESPLIEGUE.md)."; fi
 }
 

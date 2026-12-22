@@ -5,7 +5,7 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 ## Antes
 
 1. Stack levantado en la PC (`docker compose up -d`), con ml-service ya reentrenado (unos 3 minutos tras arrancar).
-2. Teléfono con *Depuración por USB*, conectado. Instalar y conectar con el gateway (ver [movil/README.md](../movil/README.md#instalarlo-y-conectarlo-con-el-backend)): `adb install -r …app-debug.apk` y `adb reverse tcp:8080 tcp:8080` (se repite cada vez que se desconecta el cable).
+2. Teléfono con *Depuración por USB*, conectado. El APK para esta lista es el **de cable**: `npm run build:usb`, `cap sync` y `gradlew assembleDebug -PaedexUsb` (el de `npm run build` apunta a producción, ver [DESPLIEGUE.md](DESPLIEGUE.md#12-la-app-del-teléfono)). Instalar y conectar con el gateway (ver [movil/README.md](../movil/README.md#instalarlo-y-conectarlo-con-el-backend)): `adb install -r …app-debug.apk` y `adb reverse tcp:8080 tcp:8080` (se repite cada vez que se desconecta el cable).
 3. Cuentas de demostración: las de `scripts/demo-inspeccion.ps1` (técnico y supervisor). La de ciudadanía se crea desde «Crear cuenta» en la app.
 
 ## Ciudadanía

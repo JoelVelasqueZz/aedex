@@ -124,8 +124,10 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
    ```
 
    ```powershell
-   npm run build
+   npm run build:usb
    ```
+
+   `build:usb` es para probar con el cable (`http://localhost:8080`). `npm run build` apunta a **producción** (`https://aedex.app`; ver [DESPLIEGUE.md](../docs/DESPLIEGUE.md#12-la-app-del-teléfono)).
 
    Luego `cap sync`, que copia la web al proyecto Android. Con Node 24 o superior:
 
@@ -140,12 +142,12 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
    ```
 
 4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `movil/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
-5. **Compilar**: menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
+5. **Compilar** para el cable exige `-PaedexUsb` (sin eso el APK no admite HTTP y no llega a la PC): `cd android; .\gradlew.bat assembleDebug -PaedexUsb`. Desde Android Studio, añadir `-PaedexUsb` en *Settings → Build, Execution, Deployment → Compiler → Command-line Options*, y quitarlo antes de compilar para producción. Después, menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
 6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Instalarlo y conectarlo con el backend
 
-El gateway solo escucha en `127.0.0.1` de la PC, y la app de Android apunta a `localhost:8080` (`src/environments/`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red. **Con el gateway basta un solo `adb reverse`.**
+El gateway solo escucha en `127.0.0.1` de la PC, y la app compilada con `build:usb` apunta a `localhost:8080` (`src/environments/environment.usb.ts`). Con `adb reverse`, ese `localhost` del teléfono o del emulador es la PC, sin abrir puertos a la red. **Con el gateway basta un solo `adb reverse`.**
 
 En el teléfono: activar *Opciones de desarrollador → Depuración por USB* y conectarlo. Luego:
 
@@ -163,7 +165,7 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 
 `adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir el `adb reverse` y pulsar «Enviar → Sincronizar ahora».
 
-Para usar otro servidor, cambiar las URL en `src/environments/environment.prod.ts` y repetir `npm run build` y `cap sync` (paso 3). El HTTP sin TLS solo se permite en la compilación de depuración (`android/app/src/debug/AndroidManifest.xml`); una versión publicada necesita HTTPS.
+Hay dos destinos: `npm run build` (producción, `environment.prod.ts`) y `npm run build:usb` (la PC por cable, `environment.usb.ts`); tras cualquiera, `cap sync` (paso 3). El HTTP sin TLS solo se permite en una compilación de depuración hecha con `-PaedexUsb`.
 
 ## Estructura
 

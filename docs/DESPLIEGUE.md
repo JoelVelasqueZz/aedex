@@ -4,6 +4,8 @@ Los 14 contenedores de `docker-compose.yml`, más Caddy, en una sola VM Linux. S
 
 Cada paso termina con una **comprobación**. No pasar al siguiente hasta que salga bien.
 
+> **Cobro:** para dejar de pagar el cómputo hay que **apagar la VM desde el portal de Azure** (botón *Stop*, estado *Stopped (deallocated)*). Con `sudo shutdown` dentro de la VM **se sigue cobrando**.
+
 **Qué está probado y qué no.** Los scripts, la primera carga, el respaldo y la restauración se ensayaron en local con el compose de producción. **Los pasos de Azure, Name.com, GitHub y la subida a Blob no se han ejecutado nunca**: están escritos a partir de la documentación (diciembre de 2026). Los nombres de los botones pueden variar un poco.
 
 **Dónde se escribe cada comando:** los bloques `powershell` se ejecutan en tu PC; los `bash`, dentro de la VM por SSH.
@@ -22,6 +24,7 @@ Cada paso termina con una **comprobación**. No pasar al siguiente hasta que sal
 | [9](#9-cuentas-y-datos-de-demostración) | Cuentas y demostración |
 | [10](#10-respaldos-en-azure-blob) | Respaldos |
 | [11](#11-comprobaciones-desde-fuera) | Comprobaciones desde fuera |
+| [12](#12-la-app-del-teléfono) | La app del teléfono |
 
 Después: [Uso diario](#uso-diario) y [Si algo falla](#si-algo-falla).
 
@@ -448,7 +451,49 @@ Las primeras responden `400` y las últimas `429`.
 
 **Teléfono:** con datos móviles, abrir `https://aedex.app`, entrar y ver el Resumen.
 
-**Antes de compartir la dirección fuera del equipo:** el aviso de privacidad debe estar publicado.
+**Privacidad:** `https://aedex.app/privacidad` responde sin sesión y dice «Versión provisional». Solo explica la foto de un reporte ([BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md)): **no** cubre la cuenta, la dirección IP, el alojamiento en Azure ni los respaldos. Decidir si basta antes de compartir la dirección fuera del equipo.
+
+## 12. La app del teléfono
+
+Desde tu PC, después de que `https://aedex.app` responda. `npm run build` ya apunta a `https://aedex.app`.
+
+**Si el teléfono tiene la app de desarrollo (por cable):** comparte identificador con esta. Antes de instalar, enviar o descartar lo pendiente y **desinstalarla**; si no, su cola se enviaría a producción.
+
+```powershell
+cd movil; npm install; npm run build
+```
+
+Copiar la web al proyecto Android (Capacitor pide Node 24, por eso con Docker):
+
+```powershell
+docker run --rm -v "${PWD}:/app" -v vectortrack-mobile-node-modules:/app/node_modules -w /app node:24-alpine sh -c "npm ci && npx cap sync android"
+```
+
+`npm ci` reinstala ese volumen: si tienes el servidor `vectortrack-movil` encendido, reinícialo después.
+
+Compilar, con las variables solo en esta sesión:
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; $env:ANDROID_HOME = "C:\Android\Sdk"; $env:ANDROID_SDK_ROOT = "C:\Android\Sdk"
+```
+
+```powershell
+cd android; .\gradlew.bat assembleDebug
+```
+
+**Sin** `-PaedexUsb`: el APK no admite tráfico sin cifrar. Instalar:
+
+```powershell
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r --no-streaming app\build\outputs\apk\debug\app-debug.apk
+```
+
+Si Gradle falla con `Unable to establish loopback connection`, usar una carpeta temporal corta en esa sesión y repetir:
+
+```powershell
+New-Item -ItemType Directory -Force C:\Users\Public\gtmp | Out-Null; $env:TEMP = $env:TMP = "C:\Users\Public\gtmp"; $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:/Users/Public/gtmp"
+```
+
+**Comprobación** (con datos móviles, sin cable): entrar con la cuenta de técnico; escanear un QR **generado en el servidor**; tomar una foto; registrar una inspección con GPS y verla en el panel. NFC no: es de la Fase B. Los mapas y la ubicación piden permiso la primera vez.
 
 ## Uso diario
 
@@ -463,6 +508,8 @@ Respalda, hace `git pull --ff-only`, compila, levanta y recarga Caddy. Si la sub
 **Apagar y encender la VM:** al encender, los contenedores arrancan solos. Esperar unos minutos y comprobar con `docker compose ps`; si algo no está `healthy`, `docker compose up -d`. Si `ml-service` estaba detenido a mano, sigue detenido.
 
 **Respaldar antes de una presentación:** `bash scripts/respaldo.sh`.
+
+**Al terminar de usarla:** apagar la VM **desde el portal**, no con `shutdown` (se sigue cobrando).
 
 ### Restaurar
 
