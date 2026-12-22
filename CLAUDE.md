@@ -103,7 +103,7 @@ Reglas que atraviesan todos los servicios:
 
 - Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Pronóstico (línea de tiempo y situación actual), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.
-- El token vive solo en memoria: recargar pide entrar otra vez. Las alertas en vivo son SSE leídas con `fetch` (`EventSource` no admite `Authorization`); el token nunca va en la URL.
+- El token vive en `sessionStorage` (nunca en `localStorage`) junto con la hora de la última actividad: recargar conserva la sesión, pero no alarga los 15 minutos de inactividad. Las alertas en vivo son SSE leídas con `fetch` (`EventSource` no admite `Authorization`); el token nunca va en la URL.
 
 ## Hooks de git
 
