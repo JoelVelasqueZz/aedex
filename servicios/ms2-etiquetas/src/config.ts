@@ -1,7 +1,7 @@
 export const CONFIG = Symbol('CONFIG');
 
 /** Corta para que la URL grabada en el NFC no pase de 100 caracteres. */
-export const BASE_URL_POR_DEFECTO = 'https://vt.ec/t';
+export const BASE_URL_POR_DEFECTO = 'https://vt.ec';
 
 export interface Config {
   port: number;

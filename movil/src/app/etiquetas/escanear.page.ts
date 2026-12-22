@@ -10,7 +10,7 @@ import { PermisoDenegado, camaraNegada } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
 import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from './canales';
-import { parsearUrlEtiqueta } from './url';
+import { MENSAJE_FORMATO_ANTERIOR, esFormatoAnterior, parsearUrlEtiqueta } from './url';
 import { vibrarLectura } from '../inspeccion/tacto';
 
 @Component({
@@ -87,7 +87,7 @@ export class EscanearPage {
     const etiqueta = parsearUrlEtiqueta(this.url);
     if (!etiqueta) {
       this.reintentable.set(false);
-      return this.error.set('Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?\u2060s=».');
+      return this.error.set(esFormatoAnterior(this.url) ? MENSAJE_FORMATO_ANTERIOR : 'Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?\u2060s=».');
     }
     this.error.set('');
     // Es el contenido del QR escrito a mano, así que cuenta como canal QR

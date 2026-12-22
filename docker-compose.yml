@@ -147,7 +147,7 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
       TAG_HMAC_SECRET: ${TAG_HMAC_SECRET:?falta TAG_HMAC_SECRET en .env}
-      TAG_BASE_URL: ${TAG_BASE_URL:-https://vt.ec/t}
+      TAG_BASE_URL: ${TAG_BASE_URL:-https://vt.ec}
     ports: ["127.0.0.1:8082:3000"]
     depends_on:
       postgres-init: { condition: service_completed_successfully }
