@@ -8,6 +8,10 @@ COPY public public
 RUN npx ng build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine
+# La imagen base tarda en recoger los parches de Alpine (la versión de nginx la fija ella)
+USER root
+RUN apk upgrade --no-cache
+USER 101
 # Valores por defecto de la plantilla; se cambian con variables de entorno.
 # Stadia Maps sirve sin clave en localhost y 127.0.0.1. Las claves nunca van aquí.
 ENV GATEWAY_HOST=api-gateway:3000 \
