@@ -1,12 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Usuarios } from './usuarios';
+import { AltaUsuario } from './alta-usuario';
 
 describe('Usuarios (alta, solo ADMIN)', () => {
   const preparar = async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const vista = TestBed.createComponent(Usuarios);
+    const vista = TestBed.createComponent(AltaUsuario);
     await vista.whenStable();
     const el = vista.nativeElement as HTMLElement;
     const poner = (id: string, valor: string) => {

@@ -87,6 +87,9 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
           <input #email id="email" type="email" autocomplete="username" required />
           <label for="password">Contraseña</label>
           <input #clave id="password" type="password" autocomplete="current-password" required />
+          @if (motivo() && !error()) {
+            <p class="aviso medio" role="status">{{ motivo() }}</p>
+          }
           @if (error()) {
             <p class="aviso error" role="alert">{{ error() }}</p>
           }
@@ -144,6 +147,7 @@ export class Login {
   protected readonly proporcion = `${CAJA.ancho} / ${CAJA.alto}`;
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
+  protected readonly motivo = this.sesion.motivo;
   /** Ruta a la que volver (?volver=). */
   readonly volver = input<string>();
   protected readonly error = signal('');
@@ -162,6 +166,8 @@ export class Login {
       this.error.set(
         estado === 401 || estado === 400
           ? 'Correo o contraseña incorrectos.'
+          : estado === 403
+            ? 'Tu cuenta está desactivada. Habla con administración.'
           : estado === 429
             ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
             : 'No se pudo conectar con el servidor. Comprueba que el gateway esté en marcha.',

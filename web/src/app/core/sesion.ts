@@ -39,6 +39,10 @@ export function decodificarToken(token: string): Usuario | null {
   }
 }
 
+/** Lo que dice el login cuando el gateway corta la sesión (401 con `codigo: "CUENTA_CAMBIADA"`). */
+export const motivoDe401 = (cuerpo: unknown): string =>
+  (cuerpo as { codigo?: string } | null)?.codigo === 'CUENTA_CAMBIADA' ? 'Tu cuenta cambió. Entra de nuevo.' : '';
+
 /** Lo guardado, sin validar. */
 function leer(): { token?: unknown; actividad?: unknown } {
   try {
@@ -61,6 +65,7 @@ export class Sesion {
   private readonly actual = signal<Usuario | null>(null);
   private readonly aviso = signal(false);
   private readonly inactiva = signal(false);
+  private readonly porque = signal('');
   private temporizadores: ReturnType<typeof setTimeout>[] = [];
   private temporizadoresInactividad: ReturnType<typeof setTimeout>[] = [];
   /** Hora de la última actividad real. */
@@ -75,6 +80,8 @@ export class Sesion {
   readonly porVencer = this.aviso.asReadonly();
   /** `true` mientras se muestra el aviso de cierre por inactividad. */
   readonly porInactividad = this.inactiva.asReadonly();
+  /** Por qué se cerró la sesión, para decirlo en el login. */
+  readonly motivo = this.porque.asReadonly();
   token: string | null = null;
 
   constructor() {
@@ -138,6 +145,7 @@ export class Sesion {
     this.token = usuario ? token : null;
     this.actividad = usuario ? actividad : 0;
     this.actual.set(usuario);
+    this.porque.set('');
     if (!usuario) return;
     this.escuchar(usuario.id);
     this.programarInactividad();
@@ -225,9 +233,10 @@ export class Sesion {
   }
 
   /** Cierra la sesión y lleva al login, que devolverá a la pantalla actual. */
-  expirar(): void {
+  expirar(motivo = ''): void {
     const volver = this.router.url;
     this.usar(null);
+    this.porque.set(motivo);
     void this.router.navigate(['/login'], { queryParams: { volver } });
   }
 }

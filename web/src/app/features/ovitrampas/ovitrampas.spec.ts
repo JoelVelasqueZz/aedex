@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
 import * as csv from '../../core/csv';
 import { Ovitrampas } from './ovitrampas';
+import { UsuariosApi } from '../usuarios/usuarios-api';
 import { Lote, Movimiento, Ovitrampa } from './ovitrampas-api';
 
 const API = 'http://127.0.0.1:8080/api';
@@ -65,6 +66,8 @@ describe('Ovitrampas', () => {
     await listas(trampas, lotes);
   };
   const abrir = async (codigo: string, movimientos: Movimiento[] = []) => {
+    // Sin nombres: se ve el texto de respaldo
+    vi.spyOn(TestBed.inject(UsuariosApi), 'nombres').mockResolvedValue([]);
     await pulsar(todos('tbody .abrir').find((b) => texto(b) === codigo)!);
     const id = [VIEJA, NUEVA, INSTALADA, RETIRADA].find((t) => t.nombre === codigo)!.id;
     api.expectOne(`${API}/objetos/${id}/movimientos`).flush(movimientos);
@@ -296,6 +299,35 @@ describe('Ovitrampas', () => {
       api.expectOne({ method: 'PATCH', url: `${API}/objetos/t2` }).flush({ message: 'Un objeto retirado no se puede modificar' }, { status: 409, statusText: 'x' });
       await asentar();
       expect(texto(panel()!)).toContain('Un objeto retirado no se puede modificar');
+    });
+
+    describe('nombres del historial', () => {
+      const NOMBRES = `${API}/auth/users/nombres?ids=5,4`;
+      const conMovimientos = async () => {
+        await cargar();
+        await pulsar(todos('tbody .abrir')[0]);
+        api.expectOne(`${API}/objetos/t2/movimientos`).flush([mov('REUBICACION', { usuario_id: 5 }), mov('INSTALACION'), mov('RETIRO')]);
+        await asentar();
+      };
+
+      it('pide una vez los ids distintos y muestra el nombre', async () => {
+        await conMovimientos();
+        expect(texto(panel()!)).toContain('Usuario 4');
+        api.expectOne(NOMBRES).flush([{ id: 4, nombre: 'Ana Ríos' }]);
+        await asentar();
+        const t = texto(panel()!);
+        expect(t).toMatch(/Instalación.*Ana Ríos/);
+        expect(t).not.toContain('Usuario 4');
+        expect(t).toContain('Usuario 5');
+      });
+
+      it('si no se pueden pedir, el historial se ve igual', async () => {
+        await conMovimientos();
+        api.expectOne(NOMBRES).flush({}, { status: 404, statusText: 'x' });
+        await asentar();
+        expect(texto(panel()!)).toMatch(/Reubicación.*Usuario 5.*Instalación.*Usuario 4/);
+        expect(texto(panel()!)).not.toContain('No se pudo');
+      });
     });
 
     it('una respuesta tardía del historial de otra ficha no se mezcla', async () => {

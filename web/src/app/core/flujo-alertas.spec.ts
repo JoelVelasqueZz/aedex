@@ -161,4 +161,37 @@ describe('Flujo de alertas', () => {
     await avanzar();
     await nadaPendiente();
   });
+
+  describe('con un 401', () => {
+    const responder401 = (codigo?: string) => {
+      const normal = globalThis.fetch;
+      let soltar!: () => void;
+      const espera = new Promise<void>((r) => (soltar = r));
+      vi.stubGlobal('fetch', async () => {
+        vi.stubGlobal('fetch', normal);
+        await espera;
+        return new Response(JSON.stringify({ codigo }), { status: 401 });
+      });
+      return soltar;
+    };
+
+    it('del corte, cierra la sesión y deja dicho que la cuenta cambió', async () => {
+      const soltar = responder401('CUENTA_CAMBIADA');
+      await abrir();
+      soltar();
+      await avanzar();
+      expect(TestBed.inject(Sesion).usuario()).toBeNull();
+      expect(TestBed.inject(Sesion).motivo()).toContain('Tu cuenta cambió');
+    });
+
+    it('tardío del token anterior, reconecta con el nuevo sin cerrar la sesión', async () => {
+      const soltar = responder401('CUENTA_CAMBIADA');
+      await abrir();
+      TestBed.inject(Sesion).usar(token({ rol: 'SUPERVISOR' }));
+      soltar();
+      await avanzar(1000);
+      expect(TestBed.inject(Sesion).usuario()?.rol).toBe('SUPERVISOR');
+      expect(servidor.conexiones[0].cabeceras['Authorization']).toBe(`Bearer ${TestBed.inject(Sesion).token}`);
+    });
+  });
 });

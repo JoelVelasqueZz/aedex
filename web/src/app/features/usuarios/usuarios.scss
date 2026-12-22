@@ -1,0 +1,31 @@
+.contenido { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--espacio-4); }
+app-encabezado-pagina { margin: 0; }
+p, h2 { margin: 0; }
+h2 { margin-bottom: var(--espacio-3); }
+.aviso { margin: 0; }
+.aviso span { flex: 1 1 320px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espacio-4); }
+label { display: block; margin: 0 0 var(--espacio-2); }
+.marco { overflow-x: auto; margin-bottom: var(--espacio-4); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); white-space: nowrap; }
+th { color: var(--suave); font-size: var(--letra-etiqueta); letter-spacing: 0.08em; text-transform: uppercase; }
+tr.elegida, tr.confirmar { background: var(--acento-fondo); }
+tr.elegida td { border-bottom: 0; }
+.acciones { display: flex; gap: var(--espacio-2); }
+.confirmar td { white-space: normal; padding-bottom: var(--espacio-4); }
+.confirmar [role='group'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); max-width: 72ch; }
+.confirmar [role='group']:focus { outline: none; }
+.confirmar p { flex-basis: 100%; }
+.confirmar label { margin: 0; }
+
+/* Lleno o hueco: repite lo que dice el texto, sin colores de severidad. */
+.marca { display: inline-block; width: 10px; height: 10px; margin-right: var(--espacio-2); border: 2px solid var(--borde-control); border-radius: 50%; }
+.marca.activa { border-color: var(--acento-texto); background: var(--acento-texto); }
+
+@media (max-width: 800px) {
+  .filtros > div { flex: 1 1 100%; }
+  .filtros input, .filtros select { width: 100%; }
+  /* La tabla se desplaza de lado; la confirmación se queda a la vista. */
+  .confirmar [role='group'] { position: sticky; left: var(--espacio-3); max-width: calc(100vw - 6 * var(--espacio-4)); }
+}
