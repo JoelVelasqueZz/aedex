@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Canton } from '../../core/canton';
 import { PROVINCIA, delCanton } from '../../core/cantones';
 import { semanaEpi } from '../../core/semana';
@@ -7,7 +7,7 @@ import { EstadoVacio } from '../../ui/estado-vacio';
 import { Barra, Barras } from '../../ui/graficos/barras';
 import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import type { EstadoDatos } from '../../ui/tarjeta-indicador';
-import { Cifras, OperacionApi, Origen } from './operacion-api';
+import { Cifras, Cobertura, OperacionApi, Origen } from './operacion-api';
 
 const SEMANA_MS = 7 * 86_400_000;
 /** La actual y las 4 anteriores, el mismo rango que admite la API. */
@@ -163,6 +163,12 @@ export class OperacionSemanal {
   protected readonly cobertura = new Consulta(this.opciones, this.api.cobertura, (d) => !this.total(d).visitadas);
   protected readonly participacion = new Consulta(this.opciones, this.api.participacion, (d) => !d.unicos);
 
+  /** Zonas con ovitrampas, según la última cobertura leída; `null` si aún no se sabe. */
+  private readonly conOvitrampas = linkedSignal<Cobertura | null, Set<string> | null>({
+    source: this.cobertura.valor,
+    computation: (d, previo) => (d ? new Set(d.zonas.filter((z) => z.activas > 0).map((z) => z.zona_id)) : (previo?.value ?? null)),
+  });
+
   constructor() {
     void this.cargarZonas();
   }
@@ -233,6 +239,17 @@ export class OperacionSemanal {
     return con === 'mongodb' ? 'Calculado desde MongoDB: Redis no responde.' : '';
   }
 
+  /**
+   * Las zonas de respaldo (un cantón entero) no tienen ovitrampas hasta que alguien instala una:
+   * nombrarlas como «sin lecturas» confundiría. Si la cobertura falla o la zona no está en el
+   * catálogo no se sabe, y se nombra.
+   */
+  private conQueLeer<T extends { zona_id: string }>(zonas: T[]): T[] {
+    const con = this.conOvitrampas();
+    if (!con) return this.cobertura.estado() === 'cargando' ? [] : zonas;
+    return zonas.filter((z) => con.has(z.zona_id) || !this.porId().has(z.zona_id));
+  }
+
   protected readonly vistaRanking = computed(() => {
     const d = this.ranking.valor();
     const zonas = this.delElegido(d?.zonas ?? []);
@@ -244,7 +261,7 @@ export class OperacionSemanal {
     }));
     return {
       barras,
-      sinLecturas: this.delElegido<{ zona_id: string; zona_nombre: string | null }>(d?.sin_lecturas ?? []).map((z) => this.nombre(z.zona_id, z.zona_nombre)).join(', '),
+      sinLecturas: this.conQueLeer(this.delElegido<{ zona_id: string; zona_nombre: string | null }>(d?.sin_lecturas ?? [])).map((z) => this.nombre(z.zona_id, z.zona_nombre)).join(', '),
       simulado: zonas.some((z) => z.origen !== 'CAMPO'),
       nota: this.nota(d?.calculado_con),
       tabla: {

@@ -4,6 +4,9 @@ const completa = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-di
 const relativa = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
 const PASOS: [Intl.RelativeTimeFormatUnit, number][] = [['day', 86_400], ['hour', 3_600], ['minute', 60]];
 
+const soloDia = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: ZONA });
+
+export const dia = (iso: string) => soloDia.format(new Date(iso));
 export const fechaHora = (iso: string) => completa.format(new Date(iso));
 
 export function hace(iso: string, ahora = Date.now()): string {

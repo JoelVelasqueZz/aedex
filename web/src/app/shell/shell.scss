@@ -45,19 +45,21 @@ main:has(app-mapa) { display: flex; flex-direction: column; min-height: 0; paddi
   .barra { --control: 44px; }
 }
 
-/* Antes de plegarse, la barra se aprieta: el chip queda en la inicial */
-@media (max-width: 1100px) {
+/* Antes de plegarse, la barra se aprieta: el chip queda en la inicial y las pestañas, sin icono */
+@media (max-width: 1220px) {
   .barra { gap: var(--espacio-3); padding: 0 var(--espacio-3); }
   nav a { padding: 0 var(--espacio-2); }
+  nav a app-icono { display: none; }
   .chip-usuario .rol { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 940px) {
   .barra { --control: 44px; flex-wrap: wrap; justify-content: space-between; padding: var(--espacio-2) var(--espacio-3); }
   .hamburguesa { display: inline-flex; align-items: center; justify-content: center; width: var(--control); padding: 0; }
   .cuerpo { display: none; flex-basis: 100%; }
   .cuerpo.abierto { display: flex; flex-direction: column; align-items: stretch; padding: var(--espacio-2) 0; }
   nav { flex-direction: column; }
+  nav a app-icono { display: inline-flex; }
   .controles { flex-wrap: wrap; }
   .chip-usuario .rol { position: static; width: auto; height: auto; clip-path: none; }
   .desplegable { right: auto; left: 0; }
