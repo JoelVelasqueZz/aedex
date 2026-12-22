@@ -424,10 +424,10 @@ cmp /tmp/prueba.txt /tmp/prueba.bajada.txt && echo "SUBIDA Y BAJADA OK"
 
 ### 10.4 Primer respaldo real
 
-Añadir al `.env` del servidor la línea `AZURE_BLOB_URL` (no la crea `generar-env.sh`). Es solo la dirección del contenedor: sin claves ni SAS, porque la VM entra con su identidad.
+Rellenar la línea `AZURE_BLOB_URL=` del `.env` del servidor (`generar-env.sh` la crea vacía; si falta, añadirla). Es solo la dirección del contenedor: sin claves ni SAS, porque la VM entra con su identidad.
 
 ```bash
-nano .env    # añadir: AZURE_BLOB_URL=https://<cuenta>.blob.core.windows.net/respaldos
+nano .env    # AZURE_BLOB_URL=https://<cuenta>.blob.core.windows.net/respaldos
 bash scripts/respaldo.sh
 azcopy list "$URL"
 ```
