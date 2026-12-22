@@ -36,6 +36,7 @@ export class EventosService implements OnModuleDestroy {
       estado: o.estado,
       ubicacion: JSON.stringify(o.ubicacion),
       timestamp: new Date(o.actualizado_en).toISOString(),
+      ...(o.instalado_en && { instalada_en: new Date(o.instalado_en).toISOString() }),
       ...(o.lote && { lote: o.lote }),
     });
   }

@@ -72,6 +72,20 @@ describe('instalación y reubicación por escaneo (e2e)', () => {
       expect(JSON.parse(eventos[0].ubicacion).coordinates).toEqual([AQUI.lng, AQUI.lat]);
     });
 
+    it('el evento dice cuándo se instaló, y no cambia al reubicarla', async () => {
+      const id = await nueva();
+      const datos = cuerpo(id);
+      await instalar(id, datos).expect(201);
+      await reubicar(id).expect(201);
+      expect((await e.eventosDe(id)).map((ev) => ev.instalada_en)).toEqual([datos.capturado_en, datos.capturado_en]);
+    });
+
+    it('el evento de una registrada con coordenadas no lleva esa fecha', async () => {
+      const r = await e.http().post('/api/objetos').set('Authorization', token('ADMIN'))
+        .send({ tipo: 'OVITRAMPA', nombre: 'OV-coordenadas', ubicacion: { type: 'Point', coordinates: [AQUI.lng, AQUI.lat] } }).expect(201);
+      expect((await e.eventosDe(r.body.id))[0]).not.toHaveProperty('instalada_en');
+    });
+
     it('queda en el historial con el usuario del token', async () => {
       const id = await nueva();
       const datos = cuerpo(id, { capturado_offline: true });

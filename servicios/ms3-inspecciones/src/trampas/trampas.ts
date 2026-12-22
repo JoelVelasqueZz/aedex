@@ -64,7 +64,7 @@ export class TrampasService {
    */
   async ultimasLecturas() {
     const activas = await this.trampas
-      .find({ estado: 'ACTIVO', tipo: 'OVITRAMPA' }, { projection: { nombre: 1, zona_id: 1 } })
+      .find({ estado: 'ACTIVO', tipo: 'OVITRAMPA' }, { projection: { nombre: 1, zona_id: 1, instalada_en: 1 } })
       .toArray();
     // Ordenado por el índice (objeto_id, timestamp): un recorrido por ovitrampa, no por inspección
     const ultimas = await this.bd.db
@@ -82,6 +82,7 @@ export class TrampasService {
         nombre: t.nombre ?? null,
         zona_id: t.zona_id,
         ultima_lectura: por.get(t._id)?.toISOString() ?? null,
+        ...(t.instalada_en && { instalada_en: t.instalada_en.toISOString() }),
       }))
       .sort((a, b) => (a.ultima_lectura ?? '').localeCompare(b.ultima_lectura ?? '') || a.objeto_id.localeCompare(b.objeto_id));
   }

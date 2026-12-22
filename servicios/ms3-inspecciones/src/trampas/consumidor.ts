@@ -106,6 +106,8 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
       throw new Error('tag.registered con campos inválidos');
     }
     if (Number.isNaN(actualizado_en.getTime())) throw new Error('tag.registered sin timestamp válido');
+    const instalada_en = evento.instalada_en ? new Date(evento.instalada_en) : undefined;
+    if (instalada_en && Number.isNaN(instalada_en.getTime())) throw new Error('tag.registered con instalada_en ilegible');
     const ubicacion = JSON.parse(evento.ubicacion) as Punto;
 
     try {
@@ -116,6 +118,7 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
           $set: {
             tipo, estado, zona_id, ubicacion, actualizado_en,
             ...(nombre && { nombre }),
+            ...(instalada_en && { instalada_en }),
             ...(evento.lote && { lote: evento.lote, simulado: true }),
           },
         },
