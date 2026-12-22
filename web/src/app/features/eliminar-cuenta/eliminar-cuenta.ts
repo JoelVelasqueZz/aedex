@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Logo } from '../../ui/logo';
 import { PieDemo } from '../../ui/pie-demo';
 
@@ -8,7 +9,7 @@ import { PieDemo } from '../../ui/pie-demo';
  */
 @Component({
   selector: 'app-eliminar-cuenta',
-  imports: [Logo, PieDemo],
+  imports: [Logo, PieDemo, RouterLink],
   template: `
     <main class="panel">
       <app-logo />
@@ -40,6 +41,7 @@ import { PieDemo } from '../../ui/pie-demo';
       <p>Escribe al equipo AEDEX de tu institución desde el correo con el que te registraste, y te ayudarán a borrar la cuenta.</p>
 
       <p class="nota">AEDEX no ofrece diagnóstico ni consejo médico. Este texto es provisional y se revisará antes de usar la app fuera del curso.</p>
+      <p><a routerLink="/privacidad">Privacidad (versión provisional)</a></p>
     </main>
     <app-pie-demo />
   `,

@@ -3,6 +3,7 @@ import { conSesion, soloAdmin } from './core/guards';
 import { Ajustes } from './features/ajustes/ajustes';
 import { EliminarCuenta } from './features/eliminar-cuenta/eliminar-cuenta';
 import { Login } from './features/login/login';
+import { Privacidad } from './features/privacidad/privacidad';
 import { Resumen } from './features/resumen/resumen';
 import { SinAcceso } from './features/sin-acceso/sin-acceso';
 import { Usuarios } from './features/usuarios/usuarios';
@@ -11,6 +12,7 @@ import { Shell } from './shell/shell';
 export const rutas: Routes = [
   { path: 'login', component: Login, title: 'Entrar · AEDEX' },
   { path: 'eliminar-cuenta', component: EliminarCuenta, title: 'Eliminar tu cuenta · AEDEX' },
+  { path: 'privacidad', component: Privacidad, title: 'Privacidad · AEDEX' },
   { path: 'sin-acceso', component: SinAcceso, title: 'Sin acceso · AEDEX' },
   {
     path: '',
