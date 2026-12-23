@@ -1,3 +1,6 @@
+@if (aviso(); as a) {
+  <app-aviso [tipo]="a.tipo" [texto]="a.texto" (cerrar)="aviso.set(null)" />
+}
 <ion-content>
   <header class="ui-cabecera">
     <div>
@@ -29,7 +32,7 @@
     @if (!esCiudadano()) {
       <h2 class="ui-titulo-seccion">Herramientas</h2>
       <ui-tarjeta lista>
-        <ui-fila icono="map-outline" titulo="Mapa de trampas" detalle="Dónde están tus trampas y cuáles faltan" enlace (click)="ir('/mapa')" />
+        <ui-fila icono="map-outline" titulo="Mapa de ovitrampas" detalle="Dónde están tus ovitrampas y cuáles faltan" enlace (click)="ir('/mapa')" />
         @if (esSupervision()) {
           <ui-fila icono="scan-outline" titulo="Escanear ovitrampa" detalle="Ver su ficha o reubicarla en el sitio" enlace (click)="ir('/escanear')" />
           @if (enCola()) {
@@ -199,12 +202,6 @@
       <ui-fila icono="document-text-outline" titulo="Licencias de código abierto" enlace (click)="licencias.set(true)" />
       <ui-fila icono="shield-checkmark-outline" titulo="Política de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
     </ui-tarjeta>
-  </div>
-
-  <div slot="fixed" class="vt-flotantes">
-    @if (aviso()) {
-      <app-aviso [tipo]="aviso()!.tipo" [icono]="aviso()!.icono" [texto]="aviso()!.texto" [cerrable]="true" (cerrar)="aviso.set(null)" />
-    }
   </div>
 
   <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">

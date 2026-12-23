@@ -10,7 +10,7 @@ import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
-import { mensajeError } from '../core/mensajes';
+import { enPalabras, mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { ApiReportes } from './api-reportes';
 import { UiBanner, UiBoton, UiVacio } from '../ui';
@@ -33,11 +33,10 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra"><ion-title>Mis reportes</ion-title></ion-toolbar>
     </ion-header>
+    <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
+    @if (error() && red.conectado()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
       <div class="vt-pagina">
-        <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
-        @if (error() && red.conectado()) { <app-aviso tipo="alerta" icono="warning-outline" [texto]="error()" /> }
-
         @if (porEnviar().length) {
           <h2>Por enviar</h2>
           @for (p of porEnviar(); track p.id) {
@@ -46,7 +45,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
               <p class="vt-suave">{{ p.creado | date: 'dd/MM HH:mm' }}</p>
               @if (p.estado === 'rechazada') {
                 <span class="vt-chip vt-chip--alto"><ion-icon name="alert-circle-outline" aria-hidden="true" />Rechazado</span>
-                <p>{{ p.motivo }}</p>
+                <p>{{ enPalabras(p.motivo ?? '') }}</p>
                 <div class="acciones">
                   <ion-button (click)="corregir(p)">Corregir</ion-button>
                   <ion-button fill="outline" (click)="sincronizador.reintentar(p.id)">Reintentar</ion-button>
@@ -126,6 +125,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
   `,
 })
 export class MisReportesPage {
+  protected readonly enPalabras = enPalabras;
   readonly sincronizador = inject(Sincronizador);
   protected readonly red = inject(Red);
   private readonly cola = inject(ColaInspecciones);

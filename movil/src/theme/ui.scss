@@ -9,8 +9,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--espacio-4);
   align-content: start;
-  /* Hueco al final: ni la franja «Demo académica» ni los avisos flotantes tapan la última tarjeta */
-  padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2);
+  padding: var(--espacio-5) var(--espacio-5) var(--espacio-7);
 }
 
 .ui-cabecera {
@@ -513,12 +512,15 @@ button.ui-fila {
 }
 
 // ---- Banner -------------------------------------------------------------
+// Mismo lenguaje que el aviso flotante: superficie neutra y el color solo en el icono
 
 .ui-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--espacio-3);
+  gap: 0 var(--espacio-3);
   padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid transparent;
   border-radius: var(--radio-s);
   background: var(--neutro-fondo);
   color: var(--texto);
@@ -528,6 +530,7 @@ button.ui-fila {
   > ion-icon {
     flex: none;
     font-size: var(--icono);
+    color: var(--acento-texto);
   }
 }
 
@@ -539,37 +542,34 @@ button.ui-fila {
 
   strong {
     font-weight: var(--peso-etiqueta);
+    color: var(--titulo);
   }
 }
 
 .ui-banner__accion {
   flex: none;
+  align-self: center;
   min-height: var(--tactil);
   margin: calc(var(--espacio-3) * -1) calc(var(--espacio-2) * -1) calc(var(--espacio-3) * -1) 0;
   padding: 0 var(--espacio-3);
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--titulo);
   font: inherit;
-  font-weight: var(--peso-titulo);
+  font-weight: var(--peso-etiqueta);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
   cursor: pointer;
 }
 
-.ui-banner--ok {
-  background: var(--ok-fondo);
-  color: var(--ok-texto);
-}
-
-.ui-banner--alerta,
-.ui-banner--sinred {
-  background: var(--aviso-fondo);
-  color: var(--aviso-texto);
-}
+.ui-banner--ok > ion-icon { color: var(--ok-texto); }
+.ui-banner--alerta > ion-icon, .ui-banner--sinred > ion-icon { color: var(--suave); }
 
 .ui-banner--error {
-  background: var(--peligro-fondo);
-  color: var(--peligro-texto);
+  border-color: var(--peligro-texto);
+
+  > ion-icon { color: var(--peligro-texto); }
 }
 
 // ---- Skeleton -----------------------------------------------------------
@@ -1064,15 +1064,12 @@ button.ui-fila {
 
 .ui-visor {
   display: block;
-  padding: var(--espacio-4);
-  border: 2px solid var(--borde);
-  border-radius: var(--radio-l);
-  background: var(--superficie);
   color: var(--titulo);
+  font-family: var(--fuente-titulo);
   font-size: var(--letra-cifra);
   font-weight: var(--peso-titulo);
   line-height: 1;
-  text-align: center;
+  text-align: end;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -1087,14 +1084,14 @@ button.ui-fila {
   display: grid;
   place-items: center;
   min-height: var(--tactil-principal);
-  padding: var(--espacio-3);
-  border: 1px solid var(--borde);
+  padding: var(--espacio-2);
+  border: 0;
   border-radius: var(--radio-s);
-  background: var(--superficie);
+  background: var(--neutro-fondo);
   color: var(--titulo);
   font: inherit;
-  font-size: var(--letra-cifra-s);
-  font-weight: var(--peso-titulo);
+  font-size: var(--letra-titulo);
+  font-weight: var(--peso-etiqueta);
   cursor: pointer;
   transition: background-color var(--rapido) var(--curva);
   -webkit-tap-highlight-color: transparent;
@@ -1171,4 +1168,10 @@ ion-input .input-clear-icon {
   width: 48px;
   min-width: 48px;
   height: 48px;
+}
+
+// Sin nada que decir no ocupa sitio ni deja un hueco en la columna
+app-rotulo-demo:empty,
+app-etiqueta-simulado:empty {
+  display: none;
 }

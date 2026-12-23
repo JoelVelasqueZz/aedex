@@ -69,9 +69,9 @@ describe('pantallas del ciudadano', () => {
     await f.componentInstance.ubicar();
     await f.whenStable();
 
-    const aviso = raiz.querySelector('.vt-aviso')!;
+    const aviso = raiz.querySelector('ui-banner')!;
     expect(aviso.textContent).toContain('el permiso está denegado');
-    expect(aviso.classList).toContain('vt-aviso--neutro');
+    expect(aviso.classList).toContain('ui-banner--info');
     expect(raiz.querySelector('.ubicacion .vt-chip')!.classList).not.toContain('vt-chip--medio');
   });
 

@@ -155,12 +155,12 @@ describe('bandeja y detalle', () => {
     expect(b.siguiente()).toBeNull();
   });
 
-  it('si falla la carga lo dice con un código corto y no deja la lista a medias', async () => {
+  it('si falla la carga dice qué pasó, sin códigos, y no deja la lista a medias', async () => {
     montar();
     const b = TestBed.inject(Bandeja);
     api.bandeja.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
     await b.cargar();
-    expect(b.error()).toMatch(/\(E-\d+\)$/);
+    expect(b.error()).toBe('El servidor tuvo un problema. Inténtalo más tarde');
     expect(b.cargando()).toBe(false);
   });
 

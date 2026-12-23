@@ -148,7 +148,9 @@ describe.each([true, false])('interruptor de la etiqueta en %s', (mostrar) => {
     expect(pendientes.textContent).toContain('OV-01');
     expect(chips(pendientes)).toHaveLength(mostrar ? 1 : 0);
     const historial = await crear(HistorialPage, true);
-    expect(historial.querySelectorAll('li .vt-chip')).toHaveLength(mostrar ? 1 : 0);
+    // Una por pantalla: no se repite en cada fila
+    expect(chips(historial)).toHaveLength(mostrar ? 1 : 0);
+    expect(historial.querySelectorAll('li .vt-chip')).toHaveLength(0);
   });
 
   it('el rótulo del modo demostración sigue a la vista, con o sin la palabra', async () => {

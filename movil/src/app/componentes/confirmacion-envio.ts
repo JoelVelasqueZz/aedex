@@ -4,23 +4,18 @@ import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
 import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { Aviso } from './aviso';
+import { TurnoAvisos, esFormulario } from './turno-avisos';
 
 /**
- * «Todo enviado a las …» durante unos segundos, arriba y sobre la barra de título:
- * así no tapa la lista ni la empuja. Va una sola vez, en AppComponent.
+ * «Todo enviado a las …» durante unos segundos. Va una sola vez, en AppComponent; dentro de un
+ * formulario espera, para no mover lo que se está escribiendo.
  */
 @Component({
   selector: 'app-confirmacion-envio',
   imports: [Aviso],
-  styles: `
-    :host { position: absolute; inset: calc(var(--ion-safe-area-top, 0px) + 1px) var(--espacio-4) auto;
-      z-index: 30000; pointer-events: none; }
-    app-aviso { display: block; animation: bajar 0.2s ease-out; }
-    @keyframes bajar { from { opacity: 0; transform: translateY(-8px); } }
-  `,
   template: `
-    @if (estado(); as e) {
-      <app-aviso [tipo]="e.tipo" [icono]="e.icono" [texto]="e.texto" />
+    @if (!enFormulario() && estado(); as e) {
+      <app-aviso tipo="ok" [texto]="e.texto" global />
     }
   `,
 })
@@ -28,7 +23,9 @@ export class ConfirmacionEnvio {
   private readonly cola = inject(Sincronizador);
   private readonly red = inject(Red);
   private readonly sesion = inject(Sesion);
+  private readonly turno = inject(TurnoAvisos);
   private readonly ahora = signal(Date.now());
+  protected readonly enFormulario = computed(() => esFormulario(this.turno.ruta()));
 
   readonly estado = computed(() => {
     const e = estadoSync({

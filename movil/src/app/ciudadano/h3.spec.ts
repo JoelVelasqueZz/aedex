@@ -156,7 +156,10 @@ describe('Inicio del ciudadano', () => {
   it('un error de red sin nada guardado ofrece reintentar con un código', async () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush('x', { status: 500, statusText: 'x' }));
     expect(raiz.querySelector('ui-banner')!.textContent).toContain('No se pudo cargar');
-    expect(raiz.querySelector('ui-banner')!.textContent).toContain('E-500');
+    const aviso = raiz.querySelector('ui-banner')!.textContent!;
+    expect(aviso).toContain('No se pudo cargar');
+    expect(aviso).toContain('Reintentar');
+    expect(raiz.textContent).not.toMatch(/E-\d{3}|E-RED|Código/);
     expect(raiz.querySelector('ui-semaforo')).toBeNull();
   });
 

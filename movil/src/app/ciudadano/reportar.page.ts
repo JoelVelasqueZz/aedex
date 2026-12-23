@@ -16,7 +16,7 @@ import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
 import { vibrarExito } from '../inspeccion/tacto';
-import { UiFila, UiInterruptor, UiProgreso, UiTarjeta } from '../ui';
+import { UiBanner, UiFila, UiInterruptor, UiProgreso, UiTarjeta } from '../ui';
 import { CENTROS_CANTON, ESPERA_GPS_MS, OrigenUbicacion, UbicacionGuardada, UltimaUbicacion, hace, textoUbicacion } from './ubicacion-aproximada';
 import { pedirCanton } from './elegir-canton';
 import { OBJETO_REPORTE, TIPOS_CRIADERO, TipoCriadero, aproximar, datosReporte, nombreTipo } from './reporte';
@@ -32,9 +32,9 @@ export const TOTAL_PASOS = 3;
   selector: 'app-reportar',
   imports: [
     Aviso, EtiquetaSimulado, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
-    UiFila, UiInterruptor, UiProgreso, UiTarjeta,
+    UiBanner, UiFila, UiInterruptor, UiProgreso, UiTarjeta,
   ],
-  styleUrl: '../inspeccion/inspeccion.page.scss',
+  styleUrl: 'reportar.page.scss',
   styles: `
     .zona { display: flex; align-items: center; gap: var(--espacio-4); }
     .zona svg { flex: none; width: 72px; height: 72px; }
@@ -58,6 +58,7 @@ export const TOTAL_PASOS = 3;
         <ion-title>Reportar criadero</ion-title>
       </ion-toolbar>
     </ion-header>
+    @if (error()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
       <div class="vt-pagina">
         <div class="chips">
@@ -117,7 +118,7 @@ export const TOTAL_PASOS = 3;
                     Sin señal o en un lugar cerrado el GPS puede tardar. Puedes seguir con una ubicación aproximada: el reporte se guarda igual y
                     se marca como aproximado en este teléfono.
                   </p>
-                  @if (errorGps()) { <app-aviso tipo="neutro" icono="location-outline" [texto]="errorGps()" /> }
+                  @if (errorGps()) { <ui-banner>{{ errorGps() }}</ui-banner> }
                   @if (ultima(); as u) {
                     <ion-button expand="block" (click)="usarUltima()">Usar la última ubicación ({{ haceTexto(u) }})</ion-button>
                   }
@@ -165,9 +166,6 @@ export const TOTAL_PASOS = 3;
             </div>
           }
         }
-      </div>
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }
       </div>
     </ion-content>
     <ion-footer class="ion-no-border vt-pie">

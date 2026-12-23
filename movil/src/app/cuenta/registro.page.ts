@@ -32,19 +32,17 @@ const RECHAZOS: Record<number, string> = {
         <ion-title>Crear cuenta</ion-title>
       </ion-toolbar>
     </ion-header>
+    @if (error() && !campo()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
       <div class="ui-pagina">
           <form (ngSubmit)="crear()" novalidate>
             <p class="ui-suave">Para reportar criaderos de mosquitos.</p>
-            <ui-campo etiqueta="Nombre" autocompletar="name" [(valor)]="nombre" />
-            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [(valor)]="email" />
-            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="new-password" ayuda="Entre 8 y 72 caracteres." [(valor)]="password" />
+            <ui-campo etiqueta="Nombre" autocompletar="name" [error]="campo() === 'nombre' ? error() : ''" [(valor)]="nombre" />
+            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="campo() === 'email' ? error() : ''" [(valor)]="email" />
+            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="new-password" ayuda="Entre 8 y 72 caracteres." [error]="campo() === 'password' ? error() : ''" [(valor)]="password" />
             <p class="ui-suave">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear cuenta' }}</button>
           </form>
-      </div>
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }
       </div>
     </ion-content>
   `,
@@ -57,12 +55,15 @@ export class RegistroPage {
   password = '';
   readonly enviando = signal(false);
   readonly error = signal('');
+  /** El campo que hay que corregir: su error sale junto a él. */
+  readonly campo = signal<'' | 'nombre' | 'email' | 'password'>('');
 
   async crear(): Promise<void> {
     const nombre = this.nombre.trim();
     const email = this.email.trim();
     const falta = this.revisar(nombre, email);
-    if (falta) return this.error.set(falta);
+    this.campo.set(falta?.campo ?? '');
+    if (falta) return this.error.set(falta.texto);
     if (this.enviando()) return;
 
     this.enviando.set(true);
@@ -71,6 +72,7 @@ export class RegistroPage {
       await this.sesion.registrar(nombre, email, this.password);
     } catch (e) {
       const status = e instanceof HttpErrorResponse ? e.status : 0;
+      if (status === 409) this.campo.set('email');
       this.error.set(RECHAZOS[status] ?? mensajeError(e));
       this.enviando.set(false);
       return;
@@ -87,13 +89,13 @@ export class RegistroPage {
     }
   }
 
-  private revisar(nombre: string, email: string): string {
-    if (!nombre) return 'Escribe tu nombre.';
-    if (!CORREO.test(email)) return 'Escribe un correo válido.';
+  private revisar(nombre: string, email: string): { campo: 'nombre' | 'email' | 'password'; texto: string } | null {
+    if (!nombre) return { campo: 'nombre', texto: 'Escribe tu nombre.' };
+    if (!CORREO.test(email)) return { campo: 'email', texto: 'Escribe un correo válido.' };
     // El servidor cifra con BCrypt, que admite 72 bytes: una «ñ» cuenta por dos
     if (this.password.length < 8 || new TextEncoder().encode(this.password).length > 72) {
-      return 'La contraseña debe tener entre 8 y 72 caracteres.';
+      return { campo: 'password', texto: 'La contraseña debe tener entre 8 y 72 caracteres.' };
     }
-    return '';
+    return null;
   }
 }

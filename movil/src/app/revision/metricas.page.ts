@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { IonContent, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { warningOutline } from 'ionicons/icons';
-import { codigoError, mensajeError } from '../core/mensajes';
+import { mensajeError } from '../core/mensajes';
 import { semanaDe } from '../core/semana';
 import { Simulado } from '../core/simulado';
 import { TEXTO_ESTADO } from '../ciudadano/reporte';
@@ -140,7 +140,7 @@ export class MetricasPage {
     const desde = semanaDe(new Date(), -8);
     const [resumen, filas] = await Promise.allSettled([this.api.resumen(), this.api.indicadores(desde, hasta)]);
     if (resumen.status === 'fulfilled') this.resumen.set(resumen.value);
-    else this.error.set(`${mensajeError(resumen.reason)} (${codigoError(resumen.reason)})`);
+    else this.error.set(mensajeError(resumen.reason));
     if (filas.status === 'fulfilled') {
       const r = ipoProvincial(filas.value);
       this.puntos.set(r.puntos);

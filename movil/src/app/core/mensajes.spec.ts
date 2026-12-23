@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { codigoError, mensajeError } from './mensajes';
+import { codigoError, mensajeError, motivoError } from './mensajes';
 
 /** El navegador no entrega un Error: es un objeto con `code` y `message`. */
 const errorGps = (code: number) => ({ code, message: 'User denied Geolocation' });
@@ -38,7 +38,7 @@ describe('mensajeError con el servidor', () => {
   it('sin conexión, un fallo del servidor o su propio mensaje', () => {
     expect(http(0)).toBe('No hay conexión con el servidor');
     expect(http(503)).toBe('El servidor tuvo un problema. Inténtalo más tarde');
-    expect(http(409, { message: 'La trampa está en estado INACTIVO' })).toBe('La trampa está en estado INACTIVO');
+    expect(http(409, { message: 'La trampa está en estado INACTIVO' })).toBe('La ovitrampa está en estado INACTIVO');
   });
 });
 
@@ -47,5 +47,13 @@ describe('codigoError', () => {
     expect(codigoError(new HttpErrorResponse({ status: 0 }))).toBe('E-RED');
     expect(codigoError(new HttpErrorResponse({ status: 503 }))).toBe('E-503');
     expect(codigoError(new Error('x'))).toBe('E-APP');
+  });
+});
+
+describe('lo guardado y lo que se lee', () => {
+  it('en la cola queda lo que dijo el servidor; la persona lee «ovitrampa» y no «geocerca»', () => {
+    const e = new HttpErrorResponse({ status: 422, error: { message: 'Fuera de la geocerca: a 56 m de la trampa (máximo 30 m)' } });
+    expect(motivoError(e)).toBe('Fuera de la geocerca: a 56 m de la trampa (máximo 30 m)');
+    expect(mensajeError(e)).toBe('Se tomó muy lejos: a 56 m de la ovitrampa (máximo 30 m)');
   });
 });

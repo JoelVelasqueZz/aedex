@@ -1,48 +1,43 @@
+/* La cámara manda: ocupa el alto que sobra y el botón queda al alcance del pulgar */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  gap: var(--espacio-4);
+  padding: var(--espacio-4) var(--espacio-5) var(--espacio-5);
+}
+
 .visor {
   position: relative;
   display: grid;
+  flex: 1 0 300px;
   place-items: center;
-  aspect-ratio: 4 / 3;
+  max-height: 560px;
   overflow: hidden;
   border-radius: var(--radio-l);
   background: var(--visor-fondo);
+  color: var(--visor-marca);
 }
+[hidden] { display: none !important; }
 video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-video[hidden] { display: none; }
-.marca { font-size: var(--icono-xl); color: var(--visor-marca); }
 
-/* Marco de esquinas: dos escuadras arriba y dos abajo */
-.esquinas { position: absolute; inset: var(--espacio-4); pointer-events: none;
-  i { position: absolute; width: 32px; height: 32px; border: 0 solid var(--visor-esquina); }
-  i:nth-child(1) { top: 0; left: 0; border-width: 4px 0 0 4px; }
-  i:nth-child(2) { top: 0; right: 0; border-width: 4px 4px 0 0; }
-  i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 4px 4px; }
-  i:nth-child(4) { bottom: 0; right: 0; border-width: 0 4px 4px 0; }
+/* Dónde poner el código */
+.guia { position: relative; display: grid; place-items: center; width: min(68%, 232px); aspect-ratio: 1;
+  ion-icon { font-size: var(--icono-xl); }
+  i { position: absolute; width: 36px; height: 36px; border: 0 solid var(--visor-esquina); transition: border-color var(--rapido) var(--curva); }
+  i:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: var(--radio-s); }
+  i:nth-child(2) { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: var(--radio-s); }
+  i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: var(--radio-s); }
+  i:nth-child(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: var(--radio-s); }
 }
 
-.barrido { position: absolute; left: 32px; right: 32px; height: 2px; background: var(--aviso); animation: barrido 2s ease-in-out infinite alternate; }
-@keyframes barrido { from { top: 15%; } to { top: 85%; } }
-
-.guia { margin: var(--espacio-4) 0; text-align: center; font-weight: 600; }
-
-.nfc { display: flex; align-items: center; gap: var(--espacio-4); margin-top: var(--espacio-4);
-  ion-icon { flex: none; font-size: var(--icono-l); color: var(--suave); }
-  p { display: grid; margin: 0; }
-  span { font-size: var(--letra-texto); }
+.leido {
+  .guia i { border-color: var(--visor-leido); }
+  ion-icon { color: var(--visor-leido); animation: leido var(--normal) var(--curva); }
 }
+@keyframes leido { from { opacity: 0; transform: scale(0.8); } }
 
-.plegar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: var(--tactil);
-  margin-top: var(--espacio-5);
-  padding: 0 var(--espacio-2);
-  background: none;
-  border: 0;
-  color: var(--acento-texto);
-  font: 600 var(--letra-subtitulo) var(--fuente-texto);
-  &[aria-expanded='true'] ion-icon { transform: rotate(180deg); }
-}
-form { display: grid; gap: var(--espacio-4); margin-top: var(--espacio-2); }
+.frase { margin: 0; text-align: center; font-size: var(--letra-subtitulo); line-height: 1.4; color: var(--titulo); text-wrap: balance; }
+
+.otra .ui-pliegue { border-bottom: 0; min-height: var(--tactil); }
+form { display: grid; gap: var(--espacio-4); padding-top: var(--espacio-2); }

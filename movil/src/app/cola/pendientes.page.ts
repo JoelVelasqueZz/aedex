@@ -1,128 +1,145 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, IonContent, IonSpinner } from '@ionic/angular';
+import { AlertController, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline } from 'ionicons/icons';
+import { alertCircleOutline, chevronDown, chevronForward } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Simulado } from '../core/simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
-import { UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
+import { UiBoton, UiSkeleton, UiVacio } from '../ui';
+import { Ajustes } from '../core/ajustes';
+import { enPalabras } from '../core/mensajes';
+import { Red } from '../core/red';
 import { Trampas, nombreGuardado, sinCodigo } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 
+/** Lo que falta enviar, por qué y si la persona debe hacer algo. Rojo solo en lo que pide una acción. */
 @Component({
   selector: 'app-pendientes',
-  imports: [DatePipe, EtiquetaSimulado, IonContent, IonSpinner, UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio],
+  imports: [DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonSpinner, NgTemplateOutlet, UiBoton, UiSkeleton, UiVacio],
   styles: `
-    .lista { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
-    .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); }
-    .motivo { margin: 0; }
-    .nombre { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
-    .marcas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+    h2, p { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); }
+    section { display: grid; grid-template-columns: minmax(0, 1fr); }
+    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 ion-icon { flex: none; font-size: var(--icono); }
+    .urge h2 { color: var(--peligro-texto); }
+    .porque { margin-top: var(--espacio-1); }
+    .enviar { margin-top: var(--espacio-4); }
+    ul:not(.simple) > li { padding: var(--espacio-3) 0 var(--espacio-1); border-bottom: 1px solid var(--borde); }
+    .nombre { display: block; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
+    .motivo { margin-top: var(--espacio-1); }
+    .fecha { font-size: var(--letra-texto); line-height: 1.4; color: var(--suave); padding-bottom: var(--espacio-2); }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); padding-bottom: var(--espacio-2); }
+    .acciones [variante=texto] { padding-inline: 0; }
+    .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `
     <ion-content>
-      <header class="ui-cabecera">
-        <div>
-          <h1>Cola</h1>
-          <p>Lo que falta enviar y lo que ya salió</p>
-        </div>
-      </header>
+      <header class="ui-cabecera"><h1>Cola</h1></header>
       <div class="ui-pagina">
         @if (!cargado()) {
-          <ui-tarjeta role="status" aria-label="Cargando">
-            <ui-skeleton ancho="40%" />
-            <ui-skeleton ancho="70%" />
-          </ui-tarjeta>
+          <div class="carga" role="status" aria-label="Cargando la cola"><ui-skeleton ancho="40%" /><ui-skeleton ancho="70%" /><ui-skeleton ancho="55%" /></div>
         } @else {
-          @if (lista().length) {
-            <button uiBoton principal type="button" (click)="sincronizar()" [disabled]="sincronizador.enviando()">
-              @if (sincronizador.enviando()) { <ion-spinner name="dots" /> } @else { Sincronizar ahora }
-            </button>
-            <ul class="lista">
-              @for (p of lista(); track p.id) {
-                <li>
-                  <ui-tarjeta>
-                    <p class="nombre">{{ titulo(p) }}</p>
-                    @if (sinCodigo(titulo(p))) {
-                      <p class="ui-texto ui-suave">Recibirá su código al enviarla.</p>
-                    }
-                    <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}{{ detalle(p) }}</p>
-                    @if (p.estado === 'rechazada') {
-                      <div class="marcas"><ui-chip tono="peligro" icono="alert-circle-outline">Rechazada</ui-chip></div>
-                      <p class="ui-texto motivo">{{ p.motivo }}</p>
-                      <div class="acciones">
-                        @if (instalacion(p)) {
-                          <button uiBoton type="button" (click)="volverAMedir(p)">Volver a medir</button>
-                        } @else {
-                          <button uiBoton type="button" (click)="corregir(p)">Corregir</button>
-                        }
-                        <button uiBoton variante="secundario" type="button" (click)="reintentar(p)">Reintentar</button>
-                      </div>
-                      <button uiBoton variante="peligro" type="button" (click)="descartar(p)">Descartar</button>
-                    } @else if (sincronizador.esperaRol(p)) {
-                      <div class="marcas"><ui-chip icono="time-outline">En espera</ui-chip></div>
-                      <p class="ui-texto motivo">Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.</p>
-                    } @else {
-                      <div class="marcas"><ui-chip tono="aviso" icono="time-outline">Lista para enviar</ui-chip></div>
-                    }
-                  </ui-tarjeta>
-                </li>
+          @if (demo.datos()) { <app-etiqueta-simulado /> }
+
+          @if (atencion().length) {
+            <section class="urge">
+              <h2><ion-icon name="alert-circle-outline" aria-hidden="true" />Necesita tu atención</h2>
+              <ul class="ui-filas">
+                @for (p of atencion(); track p.id) {
+                  <li>
+                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: p }" />
+                    <p class="ui-texto motivo">{{ enPalabras(p.motivo ?? 'No se aceptó.') }}</p>
+                    <ng-container [ngTemplateOutlet]="cuando" [ngTemplateOutletContext]="{ $implicit: p }" />
+                    <div class="acciones">
+                      @if (instalacion(p)) {
+                        <button uiBoton variante="secundario" type="button" (click)="volverAMedir(p)">Volver a medir</button>
+                      } @else {
+                        <button uiBoton variante="secundario" type="button" (click)="corregir(p)">Corregir</button>
+                      }
+                      <button uiBoton variante="texto" type="button" (click)="reintentar(p)">Reintentar</button>
+                      <button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (porEnviar().length) {
+            <section>
+              <h2>Por enviar</h2>
+              @if (espera()) { <p class="ui-texto porque" role="status">{{ espera() }}</p> }
+              @if (puedeEnviar()) {
+                <button uiBoton principal class="enviar" type="button" [variante]="red.conectado() ? 'primario' : 'secundario'" (click)="sincronizar()" [disabled]="sincronizador.enviando()">
+                  @if (sincronizador.enviando()) { <ion-spinner name="dots" aria-label="Enviando" /> } @else { {{ red.conectado() ? 'Enviar ahora' : 'Reintentar' }} }
+                </button>
               }
-            </ul>
+              <ul class="ui-filas">
+                @for (p of porEnviar(); track p.id) {
+                  <li>
+                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: p }" />
+                    @if (sincronizador.esperaRol(p)) {
+                      <p class="ui-texto motivo">Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.</p>
+                    } @else if (sinCodigo(titulo(p))) {
+                      <p class="ui-texto motivo">Recibirá su código al enviarla.</p>
+                    }
+                    <ng-container [ngTemplateOutlet]="cuando" [ngTemplateOutletContext]="{ $implicit: p }" />
+                  </li>
+                }
+              </ul>
+            </section>
           }
 
           @if (borradores().length) {
-            <h2 class="ui-titulo-seccion">Borradores</h2>
-            <ul class="lista">
-              @for (b of borradores(); track b.objetoId) {
-                <li>
-                  <ui-tarjeta>
-                    <p class="nombre">{{ legible(b.nombre, b.objetoId) }}</p>
-                    <p class="ui-texto ui-suave">Guardado el {{ b.actualizado | date: 'dd/MM HH:mm' }}</p>
-                    <div class="marcas"><ui-chip icono="create-outline">Borrador</ui-chip></div>
+            <section>
+              <h2>Borradores</h2>
+              <ul class="ui-filas">
+                @for (b of borradores(); track b.objetoId) {
+                  <li>
+                    <strong class="nombre">{{ legible(b.nombre, b.objetoId) }}</strong>
+                    <p class="fecha">Sin terminar, del {{ b.actualizado | date: 'dd/MM, HH:mm' }}</p>
                     <div class="acciones">
-                      <button uiBoton type="button" (click)="continuar(b)">Continuar</button>
-                      <button uiBoton variante="peligro" type="button" (click)="descartarBorrador(b)">Descartar</button>
+                      <button uiBoton variante="secundario" type="button" (click)="continuar(b)">Continuar</button>
+                      <button uiBoton variante="texto" type="button" (click)="descartarBorrador(b)">Descartar</button>
                     </div>
-                  </ui-tarjeta>
-                </li>
-              }
-            </ul>
+                  </li>
+                }
+              </ul>
+            </section>
           }
 
           @if (vacio()) {
             <ui-vacio ilustracion="cola" titulo="Nada por enviar" texto="Lo que empieces o no pueda salir se quedará aquí." />
           }
 
-          @if (enviadas().length) {
-            <h2 class="ui-titulo-seccion">Enviadas</h2>
-            <ul class="lista">
-              @for (e of enviadas(); track e.id) {
-                <li>
-                  <ui-tarjeta>
-                    <p class="nombre">{{ legible(e.nombre) }}</p>
-                    <div class="marcas">
-                      <ui-chip tono="ok" icono="checkmark-circle-outline">Enviada</ui-chip>
-                      @if (demo.datos()) { <app-etiqueta-simulado /> }
-                    </div>
-                    <p class="ui-texto ui-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
-                  </ui-tarjeta>
-                </li>
+          <section>
+            @if (enviadas().length) {
+              <button type="button" class="ui-pliegue" [attr.aria-expanded]="verEnviadas()" aria-controls="enviadas" (click)="abiertas.set(!verEnviadas())">
+                <span><strong>Enviadas</strong><span class="detalle">{{ enviadas().length === 1 ? 'La última' : 'Las últimas ' + enviadas().length }}</span></span>
+                <ion-icon name="chevron-down" aria-hidden="true" />
+              </button>
+              @if (verEnviadas()) {
+                <ul id="enviadas" class="ui-filas simple ui-abre">
+                  @for (e of enviadas(); track e.id) {
+                    <li class="ui-linea"><span class="nombre">{{ legible(e.nombre) }}</span><span class="dato">{{ e.enviado | date: 'dd/MM, HH:mm' }}</span></li>
+                  }
+                </ul>
               }
-            </ul>
-          }
-
-          <ui-tarjeta lista>
-            <ui-fila icono="stats-chart-outline" titulo="Historial y mis números" detalle="Lo que has inspeccionado" enlace (click)="irHistorial()" />
-          </ui-tarjeta>
+            }
+            <button type="button" class="ui-pliegue" (click)="irHistorial()"><strong>Historial y mis números</strong><ion-icon name="chevron-forward" aria-hidden="true" /></button>
+          </section>
         }
       </div>
     </ion-content>
+
+    <ng-template #cual let-p><strong class="nombre">{{ titulo(p) }}</strong></ng-template>
+    <ng-template #cuando let-p><p class="fecha">{{ p.creado | date: 'dd/MM, HH:mm' }}{{ detalle(p) }}</p></ng-template>
   `,
 })
 export class PendientesPage {
@@ -134,6 +151,25 @@ export class PendientesPage {
   readonly borradores = signal<BorradorGuardado[]>([]);
   readonly enviadas = signal<Enviada[]>([]);
   readonly vacio = computed(() => !this.lista().length && !this.borradores().length);
+  readonly atencion = computed(() => this.lista().filter((p) => p.estado === 'rechazada'));
+  readonly porEnviar = computed(() => this.lista().filter((p) => p.estado !== 'rechazada'));
+  readonly puedeEnviar = computed(() => this.porEnviar().some((p) => !this.sincronizador.esperaRol(p)));
+  /** Por qué no han salido todavía y si hace falta hacer algo. */
+  readonly espera = computed(() => {
+    if (!this.puedeEnviar()) return '';
+    if (this.sincronizador.enviando()) return 'Enviando…';
+    if (!this.red.conectado()) return 'No hay conexión. Se enviará solo al volver la señal.';
+    if (!this.ajustes.envioAutomatico()) return 'El envío automático está apagado: se envía cuando toques el botón.';
+    if (this.red.enEsperaDeWifi()) return 'Esperando Wi-Fi. Si no quieres esperar, envía ahora con tus datos móviles.';
+    if (this.sincronizador.fallo() === 'envio') return 'El último intento no salió. Se reintentará solo.';
+    return 'Se enviará solo. No tienes que hacer nada.';
+  });
+  /** Plegadas, salvo que no haya otra cosa que ver. */
+  readonly abiertas = signal<boolean | null>(null);
+  readonly verEnviadas = computed(() => this.abiertas() ?? this.vacio());
+  protected readonly red = inject(Red);
+  private readonly ajustes = inject(Ajustes);
+  protected readonly enPalabras = enPalabras;
   private readonly cola = inject(ColaInspecciones);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
@@ -144,7 +180,7 @@ export class PendientesPage {
   private readonly codigos = signal<ReadonlyMap<string, string>>(new Map());
 
   constructor() {
-    addIcons({ alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline });
+    addIcons({ alertCircleOutline, chevronDown, chevronForward });
     // Se refresca cuando el envío en segundo plano cambia los contadores
     effect(() => {
       this.sincronizador.pendientes();
@@ -187,7 +223,8 @@ export class PendientesPage {
 
   /** Una instalación no lleva fotos: no se cuentan. */
   detalle(p: Pendiente): string {
-    return esInstalacion(p.datos) ? '' : `, ${this.cuantasFotos(p)}`;
+    const fotos = esInstalacion(p.datos) ? '' : this.cuantasFotos(p);
+    return fotos && `, ${fotos}`;
   }
 
   /** La rechazada sigue en la cola hasta que se guarde la medición nueva, que la reemplaza. */
@@ -200,7 +237,7 @@ export class PendientesPage {
 
   cuantasFotos(p: Pendiente): string {
     const n = fotosDe(p).length;
-    return n === 0 ? 'sin fotos' : n === 1 ? '1 foto' : `${n} fotos`;
+    return n === 0 ? '' : n === 1 ? '1 foto' : `${n} fotos`;
   }
 
   async continuar(b: BorradorGuardado): Promise<void> {

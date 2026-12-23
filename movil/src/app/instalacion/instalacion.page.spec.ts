@@ -56,7 +56,7 @@ describe('pantalla Instalar', () => {
     await f.componentInstance.ionViewWillEnter();
     await f.whenStable();
     const texto = () => (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
-    const principal = () => (f.nativeElement as HTMLElement).querySelector('ion-footer ion-button.vt-principal') as HTMLElement & { disabled: boolean };
+    const principal = () => (f.nativeElement as HTMLElement).querySelector('ion-footer button.ui-boton--principal') as HTMLButtonElement;
     return { f, p: f.componentInstance, texto, principal, cola: TestBed.inject(ColaInspecciones) };
   }
 

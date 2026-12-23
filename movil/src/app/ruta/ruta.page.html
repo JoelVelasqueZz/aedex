@@ -1,3 +1,8 @@
+@if (error()) {
+  <app-aviso clave="ruta" [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
+} @else if (sinConexion() && lista().length && red.conectado()) {
+  <app-aviso tipo="neutro" clave="ruta" icono="cloud-offline-outline" texto="Ves la última ruta descargada." accion="Reintentar" (actuar)="cargar()" />
+}
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
 
@@ -60,7 +65,7 @@
     @if (!cargando() && avance().total) {
       <section class="avance" aria-label="Avance">
         @if (deHoy()) {
-          <p>Hoy: {{ avance().hechas }} de {{ avance().total }} ovitrampas leídas</p>
+          <p>Leídas hoy con este teléfono: {{ avance().hechas }} de {{ avance().total }}</p>
           <ui-progreso [valor]="avance().fraccion" etiqueta="Avance de la ruta de hoy" />
         }
         <!-- Sin señal lo dice la franja de abajo, y sin servidor el aviso de la ruta: una sola vez -->
@@ -198,20 +203,12 @@
     </div>
   </div>
 
-  <div slot="fixed" class="vt-flotantes">
-    @if (error()) {
-      <app-aviso [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
-    } @else if (sinConexion() && lista().length && red.conectado()) {
-      <app-aviso tipo="neutro" icono="cloud-offline-outline" texto="Ves la última ruta descargada." accion="Reintentar" (actuar)="cargar()" />
-    }
-  </div>
-
   <ion-modal class="vt-hoja" [isOpen]="ayuda()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="ayuda.set(false)">
     <ng-template>
       <div class="vt-hoja__caja">
         <h2>Cómo funciona tu ruta</h2>
         <div class="vt-hoja__cuerpo">
-          <p>Lo normal es usar <strong>Escanear ovitrampa</strong> y leer la etiqueta de la trampa.</p>
+          <p>Lo normal es usar <strong>Escanear ovitrampa</strong> y leer la etiqueta de la ovitrampa.</p>
           <p>
             Si la etiqueta está dañada, abre <strong>Toda la ruta</strong> y toca la ovitrampa. Queda registrada como
             lectura manual, sin validar la etiqueta.

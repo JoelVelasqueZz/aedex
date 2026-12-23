@@ -419,10 +419,11 @@ Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 má
 Estas pantallas ya usan los colores y la letra nuevos, pero no están rediseñadas:
 
 - **Panel:** Privacidad, Eliminar cuenta y Sin acceso.
-- **App, técnico:** Escanear, Inspección, Instalación, Cola e Historial.
 - **App, supervisión:** Métricas.
 - **App, ciudadanía:** Reportar, Mis reportes, Prevención y Mi patio.
 - **App, comunes:** Más (ajustes), Registro, Avisos, Privacidad y Sin acceso.
+
+Ya rediseñadas en esta ronda: Escanear, Inspección, Instalación y reubicación, Cola e Historial, y un solo sistema de avisos para toda la app.
 
 Después:
 
@@ -475,4 +476,11 @@ Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e i
 - [ ] Cola sin conexión: un solo aviso, sin rojo, y envío único al volver.
 - [ ] Ovitrampa nueva: no enseña código interno antes de enviar y después muestra su `OV-000x`.
 - [ ] «Reducir animaciones» en la app y en Android.
+- [ ] Escanear un QR real: encuadre, «Código leído» y paso inmediato a la inspección. En el navegador solo se probó escribiendo la dirección y abriendo desde la lista.
+- [ ] Recorrido completo sin señal empezando por la cámara: escanear, inspeccionar, guardar, cerrar la app, volver a tener señal y un solo envío.
+- [ ] GPS real en Inspección, Instalación y reubicación: espera, precisión y aviso de lejanía.
+- [ ] Quitar un aviso deslizando: sigue el dedo, vuelve si no llega, y no choca con el gesto «volver» de Android ni con el desplazamiento de las listas.
+- [ ] Gesto y botón «volver» desde Escanear, Inspección e Instalación, sin perder el borrador.
+- [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
+- [ ] TalkBack lee los avisos al salir.
 - [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).

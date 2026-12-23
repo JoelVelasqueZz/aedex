@@ -106,7 +106,7 @@ const LETRAS = [
         <ui-banner tono="info" titulo="Actualización disponible">Hay una versión nueva de AEDEX.</ui-banner>
         <ui-banner tono="ok">Reporte enviado. Lo revisaremos pronto.</ui-banner>
         <ui-banner tono="alerta" titulo="Datos desactualizados" accion="Actualizar">Última actualización: 15/12/2026.</ui-banner>
-        <ui-banner tono="error" titulo="No se pudo enviar (E-201)" accion="Reintentar">Se guardó en tu teléfono.</ui-banner>
+        <ui-banner tono="error" titulo="No se pudo enviar" accion="Reintentar">Se guardó en tu teléfono.</ui-banner>
         <ui-banner tono="sinred">Sin conexión · 2 pendientes</ui-banner>
 
         <h2 class="ui-titulo-seccion">Cargando</h2>

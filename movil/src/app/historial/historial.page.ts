@@ -1,33 +1,32 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { bugOutline, checkmarkCircleOutline, warningOutline } from 'ionicons/icons';
-import { Demo } from '../core/demo/demo';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
-import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
+import { TurnoAvisos } from '../componentes/turno-avisos';
 import { mensajeError } from '../core/mensajes';
 import { Simulado } from '../core/simulado';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { coincideCodigo } from '../ruta/progreso';
-import { UiCampo, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
+import { UiBanner, UiCampo, UiSkeleton, UiVacio } from '../ui';
 import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 
 /** Mis inspecciones aceptadas por el servidor y mis conteos. Solo datos agregados, nada clínico. */
 @Component({
   selector: 'app-historial',
-  imports: [
-    Aviso, EtiquetaSimulado, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar,
-    UiCampo, UiSkeleton, UiTarjeta, UiVacio,
-  ],
+  imports: [Aviso, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBanner, UiCampo, UiSkeleton, UiVacio],
   styles: `
-    ul { margin: 0; padding: 0; list-style: none; }
-    dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-4); margin: 0; }
-    dd { margin: 0; }
-    dt { color: var(--texto-suave); font-size: var(--letra-etiqueta); }
-    dd.ui-cifra { font-size: var(--letra-cifra-s); }
-    li.ui-fila { align-items: flex-start; }
+    h2, p, dl, dd { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); }
+    section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+    h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    dl { display: flex; flex-wrap: wrap; gap: var(--espacio-3) var(--espacio-6); }
+    dl div { display: flex; flex-direction: column-reverse; gap: var(--espacio-1); }
+    dt { font-size: var(--letra-texto); color: var(--suave); }
+    dd { font-family: var(--fuente-titulo); font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); line-height: 1; color: var(--titulo); }
+    .ui-filas { margin: 0; }
+    .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -36,56 +35,53 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
         <ion-title>Historial</ion-title>
       </ion-toolbar>
     </ion-header>
+    @if (error() && lista().length) { <app-aviso clave="historial" [texto]="error()" accion="Reintentar" (actuar)="cargar()" /> }
     <ion-content>
       <div class="ui-pagina">
         <app-rotulo-demo />
-        <h2 class="ui-titulo-seccion">Mis números</h2>
-        @if (numeros(); as n) {
-          <ui-tarjeta>
-            <dl>
-              <div><dt>Hoy</dt><dd class="ui-cifra">{{ n.hoy }}</dd></div>
-              <div><dt>Esta semana</dt><dd class="ui-cifra">{{ n.semana }}</dd></div>
-              <div><dt>En total</dt><dd class="ui-cifra">{{ n.total }}</dd></div>
-            </dl>
-            <p class="ui-texto ui-suave">{{ n.positivas }} con huevos · {{ n.huevos }} huevos contados</p>
-          </ui-tarjeta>
-        } @else if (cargando()) {
-          <ui-tarjeta aria-label="Cargando"><ui-skeleton alto="64px" /></ui-tarjeta>
+        @if (error() && !lista().length) {
+          <ui-banner tono="error" accion="Reintentar" (accionar)="cargar()">{{ error() }}</ui-banner>
         }
 
-        <h2 class="ui-titulo-seccion">Mis inspecciones</h2>
-        <ui-campo etiqueta="Código de trampa" marcador="Ej. OV-01" [valor]="codigo()" (valorChange)="codigo.set($event)" />
+        @if (numeros(); as n) {
+          <section>
+            <h2>Mis inspecciones</h2>
+            <dl>
+              <div><dt>Hoy</dt><dd>{{ n.hoy }}</dd></div>
+              <div><dt>Esta semana</dt><dd>{{ n.semana }}</dd></div>
+              <div><dt>En total</dt><dd>{{ n.total }}</dd></div>
+            </dl>
+            <p class="ui-texto ui-suave">{{ n.positivas }} con huevos y {{ n.huevos }} huevos contados.</p>
+          </section>
+        } @else if (cargando()) {
+          <div role="status" aria-label="Cargando mis números"><ui-skeleton alto="64px" /></div>
+        }
+
         @if (cargando() && !lista().length) {
-          <ui-tarjeta aria-label="Cargando"><ui-skeleton alto="48px" /><ui-skeleton alto="48px" /></ui-tarjeta>
-        } @else if (visibles().length) {
-          <ui-tarjeta lista>
-            <ul>
-              @for (i of visibles(); track i.id) {
-                <li class="ui-fila">
-                  <span class="ui-fila__icono"><ion-icon [name]="i.positiva ? 'bug-outline' : 'checkmark-circle-outline'" aria-hidden="true" /></span>
-                  <span class="ui-fila__texto">
-                    <span class="ui-fila__titulo">{{ i.nombre }}</span>
-                    <span class="ui-fila__detalle">{{ i.detalle }}</span>
-                    <span class="ui-fila__detalle">{{ i.timestamp | date: 'dd/MM/yyyy HH:mm' }}</span>
-                    @if (demo.datos()) { <app-etiqueta-simulado /> }
-                  </span>
-                </li>
-              }
-            </ul>
-          </ui-tarjeta>
-        } @else if (!cargando() && !error()) {
-          <ui-vacio
-            [ilustracion]="codigo() ? 'sin-resultados' : 'cola'"
-            [titulo]="codigo() ? 'Ninguna con ese código' : 'Todavía no hay inspecciones'"
-            [texto]="codigo() ? 'Revisa el código o bórralo para ver todas.' : 'Aquí aparecerán las que el servidor acepte.'"
-          />
+          <section role="status" aria-label="Cargando mis inspecciones"><ui-skeleton ancho="70%" /><ui-skeleton ancho="50%" /><ui-skeleton ancho="65%" /></section>
+        } @else if (lista().length) {
+          <section>
+            <ui-campo etiqueta="Buscar por código" marcador="Ej. OV-01" [valor]="codigo()" (valorChange)="codigo.set($event)" />
+            @if (visibles().length) {
+              <ul class="ui-filas">
+                @for (i of visibles(); track i.id) {
+                  <li class="ui-linea">
+                    <span class="nombre">{{ i.nombre }}</span>
+                    <span class="detalle">{{ i.detalle }}</span>
+                    <span class="dato">{{ i.timestamp | date: (deEsteAnio(i.timestamp) ? 'dd/MM, HH:mm' : 'dd/MM/yyyy, HH:mm') }}</span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <ui-vacio ilustracion="sin-resultados" titulo="Ninguna con ese código" texto="Revisa el código o bórralo para ver todas." />
+            }
+            @if ((numeros()?.total ?? 0) > lista().length) {
+              <p class="ui-texto ui-suave">Se muestran las {{ lista().length }} más recientes.</p>
+            }
+          </section>
+        } @else if (!error()) {
+          <ui-vacio ilustracion="cola" titulo="Todavía no hay inspecciones" texto="Aquí aparecerán las que ya se enviaron y se aceptaron." />
         }
-        @if ((numeros()?.total ?? 0) > lista().length && lista().length) {
-          <p class="ui-suave ui-nota">Se muestran las {{ lista().length }} más recientes.</p>
-        }
-      </div>
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) { <app-aviso [texto]="error()" accion="Reintentar" (actuar)="cargar()" /> }
       </div>
     </ion-content>
   `,
@@ -93,12 +89,10 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
 export class HistorialPage {
   private readonly api = inject(ApiHistorial);
   private readonly trampas = inject(Trampas);
-  readonly demo = inject(Demo);
+  /** El año solo se escribe cuando no es el actual. */
+  protected readonly deEsteAnio = (fecha: string) => new Date(fecha).getFullYear() === new Date().getFullYear();
   private readonly simulado = inject(Simulado);
-
-  constructor() {
-    addIcons({ bugOutline, checkmarkCircleOutline, warningOutline });
-  }
+  private readonly turnoAvisos = inject(TurnoAvisos);
 
   readonly numeros = signal<MisNumeros | null>(null);
   readonly lista = signal<InspeccionPropia[]>([]);
@@ -117,8 +111,7 @@ export class HistorialPage {
           ...i,
           trampa,
           nombre: this.simulado.codigo(nombreTrampa(trampa)),
-          positiva: huevos > 0,
-          detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'} · ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
+          detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'}, ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
         };
       })
       .filter((i) => coincideCodigo(i.trampa, this.codigo()));
@@ -136,8 +129,11 @@ export class HistorialPage {
       const [lista, numeros] = await Promise.all([this.api.lista(), this.api.numeros()]);
       this.lista.set(lista);
       this.numeros.set(numeros);
+      this.turnoAvisos.olvidar('historial');
     } catch (e) {
-      this.error.set('El historial necesita conexión. ' + mensajeError(e));
+      this.error.set(
+        e instanceof HttpErrorResponse && e.status === 0 ? 'El historial necesita conexión.' : `No se pudo cargar el historial. ${mensajeError(e)}.`,
+      );
     } finally {
       this.cargando.set(false);
     }

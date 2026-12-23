@@ -26,6 +26,7 @@ import { UiLogo } from '../ui/logo';
     .pie { margin-top: auto; font-size: var(--letra-texto); text-align: center; }
   `,
   template: `
+    @if (error()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
       <div class="entrada ui-bienvenida">
         <div class="ui-curvas" aria-hidden="true"></div>
@@ -46,15 +47,12 @@ import { UiLogo } from '../ui/logo';
           <ui-banner tono="alerta" [titulo]="sesion.cambiada() ? 'Tu cuenta cambió' : 'Tu sesión terminó'">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
         }
           <form (ngSubmit)="entrar()">
-            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [(valor)]="email" />
-            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [(valor)]="password" />
+            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="errorCorreo()" [(valor)]="email" />
+            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [error]="errorClave()" [(valor)]="password" />
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
             <button uiBoton variante="texto" type="button" routerLink="/registro">Crear cuenta</button>
           </form>
         <p class="pie"><a routerLink="/privacidad">Aviso de privacidad</a></p>
-      </div>
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }
       </div>
     </ion-content>
   `,
@@ -66,14 +64,19 @@ export class LoginPage {
   email = '';
   password = '';
   readonly enviando = signal(false);
+  /** Lo que no es de un campo: conexión o servidor. */
   readonly error = signal('');
+  readonly errorCorreo = signal('');
+  readonly errorClave = signal('');
   /** Cuántos registros hay sin enviar en el teléfono, si el servidor dijo que la cuenta está desactivada. */
   readonly desactivada = signal<number | null>(null);
 
   async entrar(): Promise<void> {
-    if (!this.email || !this.password) return this.error.set('Escribe el correo y la contraseña');
-    this.enviando.set(true);
     this.error.set('');
+    this.errorCorreo.set(this.email ? '' : 'Escribe tu correo.');
+    this.errorClave.set(this.password ? '' : 'Escribe tu contraseña.');
+    if (!this.email || !this.password) return;
+    this.enviando.set(true);
     this.desactivada.set(null);
     try {
       await this.sesion.entrar(this.email.trim(), this.password);
@@ -83,8 +86,8 @@ export class LoginPage {
       const estado = e instanceof HttpErrorResponse ? e.status : 0;
       // Solo pasa con la contraseña correcta. La cola no se toca: se envía al reactivar la cuenta
       if (estado === 403) return this.desactivada.set((await this.datos.resumen()).sinEnviar);
-      const rechazado = estado === 401;
-      this.error.set(rechazado ? 'Correo o contraseña incorrectos' : mensajeError(e));
+      if (estado === 401) return this.errorClave.set('Correo o contraseña incorrectos.');
+      this.error.set(mensajeError(e));
     } finally {
       this.enviando.set(false);
     }

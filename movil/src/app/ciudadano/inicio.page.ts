@@ -67,7 +67,7 @@ export const escalaDelRango = (superior: number): number => {
             <ui-semaforo [nivel]="s.nivel" [contexto]="contexto()" [preliminar]="s.preliminar" />
           } @else {
             <ui-banner class="aviso" tono="error" titulo="No se pudo cargar" accion="Reintentar" (accionar)="cargar()">
-              Revisa tu conexión e inténtalo de nuevo. Código {{ semaforo.codigo() }}.
+              Revisa tu conexión e inténtalo de nuevo.
             </ui-banner>
           }
         }

@@ -162,4 +162,49 @@ describe('escáner: qué hace con la etiqueta leída', () => {
     TestBed.resetTestingModule();
     expect((await escanear()).p.volver()).toBe('/ruta');
   });
+
+  it('al leer confirma con «Código leído» sin retrasar lo que sigue, y no lo deja puesto si no hay pantalla que abrir', async () => {
+    verificar.mockResolvedValue({ valida: true, objeto });
+    const f = TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: CANALES_LECTURA, useValue: { canal: 'QR', titulo: 'Escanear código QR', disponible: async () => true, leer: async () => ({ objetoId: ID, firma: 'abc', canal: 'QR' }) }, multi: true },
+        { provide: Trampas, useValue: { buscar: async () => conocida, recordar } },
+        { provide: ApiInstalacion, useValue: { verificar } },
+        { provide: Sincronizador, useValue: { propias: async () => enCola } },
+        { provide: AlertController, useValue: {} },
+      ],
+    }).createComponent(EscanearPage);
+    TestBed.inject(Sesion).usar(tokenDePrueba('TECNICO', '7'));
+    TestBed.inject(Red).leerRed = async () => ({ connected: true, connectionType: 'wifi' });
+    ir = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true) as never;
+    const p = f.componentInstance;
+    await p.ionViewWillEnter();
+    conocida = { objeto_id: ID };
+    await p.leer(p.canales()[0]);
+    await f.whenStable();
+    expect(ir).toHaveBeenCalledExactlyOnceWith(...aInspeccion);
+    expect(p.confirmado()).toBe(true);
+    expect(f.nativeElement.querySelector('.visor.leido')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.frase').textContent).toBe('Código leído');
+
+    conocida = undefined;
+    verificar.mockResolvedValue({ valida: false, objeto: null });
+    await p.leer(p.canales()[0]);
+    await f.whenStable();
+    expect(p.confirmado()).toBe(false);
+    expect(f.nativeElement.querySelector('.visor.leido')).toBeNull();
+  });
+
+  it('no anuncia NFC mientras no funcione, y una dirección mala se dice junto a su campo', async () => {
+    const { p, raiz, texto } = await escanear();
+    expect(texto).not.toMatch(/NFC|No disponible/);
+    p.manual.set(true);
+    p.url = 'https://otra.cosa/x';
+    await p.usarUrl();
+    TestBed.tick();
+    await new Promise((r) => setTimeout(r));
+    expect(raiz.querySelector('#manual .ui-campo__error')!.textContent).toContain('Esa dirección no es de una etiqueta');
+    expect(raiz.querySelector('.vt-aviso--error')).toBeNull();
+  });
 });

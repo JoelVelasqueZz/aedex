@@ -6,7 +6,7 @@ const bueno: Borrador = { estado: 'CON_AGUA', huevos: 3, observaciones: '', gps:
 
 describe('validarBorrador', () => {
   it('dice qué hacer, en frases completas', () => {
-    expect(validarBorrador({ ...bueno, estado: undefined })).toEqual(['Indica si la trampa tiene agua o está seca.']);
+    expect(validarBorrador({ ...bueno, estado: undefined })).toEqual(['Indica si la ovitrampa tiene agua o está seca.']);
     expect(validarBorrador({ ...bueno, huevos: null })).toEqual(['Escribe cuántos huevos contaste, aunque sean 0.']);
     for (const m of validarBorrador({ estado: undefined, huevos: -1, observaciones: 'x'.repeat(1001) })) {
       expect(m).toMatch(/^[A-ZÁÉÍÓÚ].*\.$/);
@@ -68,7 +68,7 @@ describe('chipUbicacion', () => {
   });
 
   it('dentro de la geocerca va en verde con la distancia', () => {
-    expect(chipUbicacion(false, gps, 30)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'A 30 m de la trampa (±5 m)' });
+    expect(chipUbicacion(false, gps, 30)).toMatchObject({ clase: 'vt-chip--bajo', texto: 'A 30 m de la ovitrampa (±5 m)' });
   });
 
   it('fuera de la geocerca lo dice con palabras, no solo con color', () => {

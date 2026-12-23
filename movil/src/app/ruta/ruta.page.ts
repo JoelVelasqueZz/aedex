@@ -16,7 +16,8 @@ import { fechaCorta } from '../core/frescura';
 import { Lecturas, sinLectura, textoHace, textoUltima } from '../core/lecturas';
 import { Preferencias } from '../core/preferencias';
 import { AvisoSinLectura } from './aviso-sin-lectura';
-import { codigoError, mensajeError } from '../core/mensajes';
+import { TurnoAvisos } from '../componentes/turno-avisos';
+import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
@@ -76,6 +77,7 @@ export class RutaPage {
   private readonly demo = inject(Demo);
   private readonly llegar = inject(ComoLlegar);
   protected readonly red = inject(Red);
+  private readonly turnoAvisos = inject(TurnoAvisos);
   readonly lecturas = inject(Lecturas);
 
   readonly filtros = FILTROS;
@@ -270,9 +272,10 @@ export class RutaPage {
       this.nombres.set(nombres);
       this.lista.set(lista);
       this.sinConexion.set(sinConexion);
+      if (!sinConexion) this.turnoAvisos.olvidar('ruta');
       if (!lista.some((t) => t.zona_id === this.zona())) this.zona.set('');
     } catch (e) {
-      this.error.set(`${mensajeError(e)} (${codigoError(e)})`);
+      this.error.set(mensajeError(e));
     } finally {
       this.cargando.set(false);
     }

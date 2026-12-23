@@ -4,6 +4,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, Io
 import { addIcons } from 'ionicons';
 import { chevronUp } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
+import { TurnoAvisos } from '../componentes/turno-avisos';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Sincronizador } from '../cola/sincronizador';
 import { Pendiente } from '../cola/cola';
@@ -46,6 +47,7 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
         <ion-title>Mapa</ion-title>
       </ion-toolbar>
     </ion-header>
+    @if (error()) { <app-aviso clave="mapa" [texto]="error()" accion="Reintentar" (actuar)="cargar()" /> }
     <ion-content [scrollY]="false">
       <div class="pantalla">
         @if (conMapa()) {
@@ -90,9 +92,6 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
           }
         </section>
       </div>
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) { <app-aviso [texto]="error()" accion="Reintentar" (actuar)="cargar()" /> }
-      </div>
     </ion-content>
   `,
 })
@@ -102,6 +101,7 @@ export class MapaPage {
   private readonly router = inject(Router);
 
   private readonly zonas = inject(Zonas);
+  private readonly turnoAvisos = inject(TurnoAvisos);
 
   private readonly lista = signal<Trampa[]>([]);
   private readonly nombres = signal<NombresZona>({});
@@ -184,6 +184,7 @@ export class MapaPage {
     this.error.set('');
     try {
       this.lista.set((await this.trampas.cargar()).lista);
+      this.turnoAvisos.olvidar('mapa');
     } catch (e) {
       this.error.set('No se pudo cargar la ruta. ' + mensajeError(e));
     }

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Network } from '@capacitor/network';
 import { Ajustes } from '../core/ajustes';
-import { mensajeError } from '../core/mensajes';
+import { motivoError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampas, nombreGuardado } from '../core/trampas';
@@ -205,7 +205,7 @@ export class Sincronizador {
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
       if (RECHAZOS.includes(status)) {
         this.fallo.set('rechazo');
-        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: mensajeError(e), intentos: p.intentos + 1 });
+        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: motivoError(e), intentos: p.intentos + 1 });
         return true;
       }
       await this.cola.guardar({ ...p, intentos: p.intentos + 1 });

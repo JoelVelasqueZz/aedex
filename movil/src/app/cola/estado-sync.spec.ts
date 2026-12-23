@@ -34,7 +34,7 @@ describe('estadoSync', () => {
   });
 
   it('un rechazo lleva a revisar', () => {
-    expect(de({ fallo: 'rechazo', rechazadas: 1 })).toMatchObject({ tipo: 'error', texto: '1 inspección rechazada', accion: 'Revisar' });
+    expect(de({ fallo: 'rechazo', rechazadas: 1 })).toMatchObject({ tipo: 'error', texto: '1 inspección rechazada', accion: 'Corregir' });
     expect(de({ fallo: 'rechazo' })).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe('estadoPermanente: la franja siempre dice algo', () => {
 
   it('con rechazadas pide revisarlas aunque el último intento no sea un rechazo', () => {
     expect(estadoPermanente({ ...base, rechazadas: 1 })).toMatchObject({
-      tipo: 'error', texto: '1 inspección rechazada', accion: 'Revisar',
+      tipo: 'error', texto: '1 inspección rechazada', accion: 'Corregir',
     });
   });
 

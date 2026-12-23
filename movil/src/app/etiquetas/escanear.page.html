@@ -1,62 +1,54 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="vt-barra">
     <ion-buttons slot="start"><ion-back-button [defaultHref]="volver()" text="" aria-label="Volver" /></ion-buttons>
-    <ion-title>Leer etiqueta</ion-title>
+    <ion-title>Escanear</ion-title>
   </ion-toolbar>
 </ion-header>
+@if (aviso(); as a) {
+  <app-aviso [tipo]="a.tipo" [texto]="a.texto" [accion]="a.accion" (actuar)="verCola()" (cerrar)="aviso.set(null)" />
+}
+@if (error()) {
+  <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" (actuar)="reintentar()" (cerrar)="error.set('')" />
+}
 
 <ion-content>
-  <div class="vt-pagina">
+  <div class="pantalla">
     <app-rotulo-demo />
     @if (camaraBloqueada()) {
       <app-permiso-denegado permiso="camara" (ahoraNo)="camaraBloqueada.set(false); manual.set(true)" />
     }
-    <div class="visor" [class.leyendo]="leyendo()">
-      <video #video playsinline muted [hidden]="!leyendo() || nativo"></video>
-      @if (!leyendo()) {
-        <ion-icon class="marca" name="qr-code-outline" aria-hidden="true" />
-      }
-      <span class="esquinas" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      @if (leyendo()) { <span class="barrido" aria-hidden="true"></span> }
+    <div class="visor" [hidden]="camaraBloqueada() || manual()" [class.leido]="confirmado()">
+      <video #video playsinline muted [hidden]="!leyendo() || confirmado() || nativo"></video>
+      <div class="guia" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+        @if (confirmado()) {
+          <ion-icon name="checkmark-outline" />
+        } @else if (!leyendo()) {
+          <ion-icon name="qr-code-outline" />
+        }
+      </div>
     </div>
-    <p class="guia" role="status">
-      {{ consultando() ? 'Comprobando la etiqueta…' : leyendo() ? 'Buscando el código. Mantén el teléfono quieto.' : 'Apunta al código QR de la trampa' }}
-    </p>
+    <p class="frase" role="status" [hidden]="camaraBloqueada() || (manual() && !consultando())">{{ frase() }}</p>
 
     @for (c of canales(); track c.canal) {
-      @if (leyendo()) {
-        <ion-button expand="block" fill="outline" (click)="cancelar()">Cancelar</ion-button>
-      } @else {
-        <ion-button expand="block" (click)="leer(c)" [disabled]="consultando()">{{ c.titulo }}</ion-button>
+      @if (leyendo() && !confirmado()) {
+        <button uiBoton principal variante="secundario" type="button" (click)="cancelar()">Cancelar</button>
+      } @else if (!camaraBloqueada()) {
+        <button uiBoton principal type="button" (click)="leer(c)" [disabled]="consultando() || confirmado()">{{ c.titulo }}</button>
       }
     }
 
-    @if (sinNfc()) {
-      <div class="vt-tarjeta nfc">
-        <ion-icon name="radio-outline" aria-hidden="true" />
-        <p><strong>Etiqueta NFC</strong><span class="vt-suave">No disponible en este teléfono</span></p>
-      </div>
-    }
-
-    <button type="button" class="plegar" [attr.aria-expanded]="manual()" aria-controls="manual" (click)="manual.set(!manual())">
-      ¿No puedes escanear?
-      <ion-icon name="chevron-down" aria-hidden="true" />
-    </button>
-    @if (manual()) {
-      <form id="manual" class="vt-tarjeta" (ngSubmit)="usarUrl()">
-        <ion-input fill="outline" label="Dirección impresa bajo el QR" labelPlacement="stacked" name="url" type="url"
-          placeholder="https://aedex.app/…?s=…" [(ngModel)]="url" />
-        <ion-button type="submit" expand="block" fill="outline">Usar esta dirección</ion-button>
-      </form>
-    }
-  </div>
-
-  <div slot="fixed" class="vt-flotantes">
-    @if (aviso(); as a) {
-      <app-aviso tipo="alerta" icono="warning-outline" [texto]="a.texto" [accion]="a.accion" [cerrable]="true" (actuar)="verCola()" (cerrar)="aviso.set(null)" />
-    }
-    @if (error()) {
-      <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" [cerrable]="true" (actuar)="reintentar()" (cerrar)="error.set('')" />
-    }
+    <div class="otra">
+      <button type="button" class="ui-pliegue" [attr.aria-expanded]="manual()" aria-controls="manual" (click)="manual.set(!manual())">
+        <strong>¿No puedes escanear?</strong>
+        <ion-icon name="chevron-down" aria-hidden="true" />
+      </button>
+      @if (manual()) {
+        <form id="manual" class="ui-abre" (ngSubmit)="usarUrl()" novalidate>
+          <ui-campo etiqueta="Dirección impresa bajo el QR" tipo="url" modo="url" marcador="https://aedex.app/…?s=…" [error]="errorUrl()" [(valor)]="url" />
+          <button uiBoton variante="secundario" type="submit" [disabled]="consultando()">Usar esta dirección</button>
+        </form>
+      }
+    </div>
   </div>
 </ion-content>

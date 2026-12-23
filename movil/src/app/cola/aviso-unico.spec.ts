@@ -24,8 +24,8 @@ describe('un solo aviso de envío, y rojo solo si hay que hacer algo', () => {
 
   it('una rechazada manda sobre un reintento: es lo único que pide algo a la persona', () => {
     const d: DatosSync = { ...base, pendientes: 1, rechazadas: 1, fallo: 'envio' };
-    expect(estadoSync(d)).toMatchObject({ tipo: 'error', accion: 'Revisar' });
-    expect(estadoFranja(d, true)).toMatchObject({ tipo: 'error', accion: 'Revisar' });
+    expect(estadoSync(d)).toMatchObject({ tipo: 'error', accion: 'Corregir' });
+    expect(estadoFranja(d, true)).toMatchObject({ tipo: 'error', accion: 'Corregir' });
   });
 
   it('sin señal, «Hoy» no repite lo que ya dice la franja de la barra inferior', async () => {

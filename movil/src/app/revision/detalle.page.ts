@@ -7,7 +7,7 @@ import { addIcons } from 'ionicons';
 import { arrowUndoOutline, checkmarkCircleOutline, arrowBackOutline, closeCircleOutline, createOutline, eyeOutline } from 'ionicons/icons';
 import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
-import { codigoError, mensajeError } from '../core/mensajes';
+import { mensajeError } from '../core/mensajes';
 import { EstadoReporte, MotivoReporte, TEXTO_ESTADO } from '../ciudadano/reporte';
 import { UiBanner, UiBoton, UiSkeleton } from '../ui';
 import { ApiRevision } from './api-revision';
@@ -181,7 +181,7 @@ export class DetalleRevisionPage implements OnDestroy {
         this.bandeja.abierto.set(dejado);
         this.aviso.set({ tono: 'alerta', texto: `Otra persona ya cambió este reporte: ahora está «${TEXTO_ESTADO[cuerpo.estado_actual]}». No se pisó nada.` });
       } else {
-        this.aviso.set({ tono: 'error', texto: `${mensajeError(e)} (${codigoError(e)})` });
+        this.aviso.set({ tono: 'error', texto: `No se pudo cambiar el estado. ${mensajeError(e)}` });
       }
     } finally {
       this.enviando.set(false);

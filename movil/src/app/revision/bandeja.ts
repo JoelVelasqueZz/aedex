@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { codigoError, mensajeError } from '../core/mensajes';
+import { mensajeError } from '../core/mensajes';
 import { ApiRevision } from './api-revision';
 import { Filtros, ReporteRevision } from './revision';
 
@@ -31,7 +31,7 @@ export class Bandeja {
       this.items.set(pagina.items);
       this.siguiente.set(pagina.siguiente);
     } catch (e) {
-      if (turno === this.turno) this.error.set(`${mensajeError(e)} (${codigoError(e)})`);
+      if (turno === this.turno) this.error.set(mensajeError(e));
     } finally {
       if (turno === this.turno) this.cargando.set(false);
     }
@@ -47,7 +47,7 @@ export class Bandeja {
       this.items.update((l) => [...l, ...pagina.items.filter((r) => !vistos.has(r.id))]);
       this.siguiente.set(pagina.siguiente);
     } catch (e) {
-      this.error.set(`${mensajeError(e)} (${codigoError(e)})`);
+      this.error.set(mensajeError(e));
     } finally {
       this.cargandoMas.set(false);
     }
