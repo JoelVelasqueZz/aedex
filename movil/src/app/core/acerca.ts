@@ -1,6 +1,6 @@
 import { version } from '../../../package.json';
 
-/** La de package.json: se cambia ahí y se ve en Ajustes → Acerca de. */
+/** La de package.json: se cambia ahí y se ve en Más → Avanzado → Diagnóstico. */
 export const VERSION_APP = version;
 
 /** De dónde salen los datos que muestra la app (detalle y licencias en docs/fase5/FUENTES.md). */

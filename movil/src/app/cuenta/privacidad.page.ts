@@ -7,11 +7,12 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
   selector: 'app-privacidad',
   imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
   styles: `
-    h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
-    p, li { line-height: 1.5; }
-    p { margin: 0 0 var(--espacio-2); }
-    ul { margin: 0; padding-inline-start: var(--espacio-5); }
-    .borrador { margin-bottom: var(--espacio-4); }
+    h2 { margin: var(--espacio-6) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-titulo); color: var(--titulo); }
+    p, li { line-height: 1.6; }
+    p { margin: 0 0 var(--espacio-3); }
+    ul { display: grid; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); padding-inline-start: var(--espacio-5); }
+    .texto { padding: var(--espacio-3) var(--espacio-5) var(--espacio-6); font-size: var(--letra-texto); }
+    .borrador { margin: 0 0 var(--espacio-2); font-weight: var(--peso-etiqueta); color: var(--suave); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -21,9 +22,8 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
       </ion-toolbar>
     </ion-header>
     <ion-content>
-      <div class="vt-pagina">
-        <p class="borrador"><span class="vt-chip vt-chip--medio">Versión provisional</span></p>
-        <section class="vt-tarjeta">
+      <div class="texto">
+          <p class="borrador">Versión provisional</p>
           <p>
             AEDEX es un proyecto académico de vigilancia del dengue. Esta política es un borrador y se
             revisará antes de usar la app fuera del curso.
@@ -78,12 +78,11 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
           <p>
             La ruta descargada, la sesión, los borradores y las inspecciones sin enviar se guardan en el teléfono, sin
             cifrar, hasta que se envían o los descartas. De lo enviado queda solo la ovitrampa y la hora. Puedes borrar la ruta
-            y lo ya enviado en Ajustes, Datos guardados.
+            y lo ya enviado en Más, Avanzado, Datos guardados.
           </p>
           <h2>Permisos</h2>
           <p>La cámara se usa para leer etiquetas y tomar las fotos; la ubicación, solo al registrar una inspección.</p>
           }
-        </section>
       </div>
     </ion-content>
   `,

@@ -15,7 +15,7 @@
   @if (!activo()) {
     <p class="mensaje" role="status">{{ canton().nombre }}: sin datos todavía. Elige toda la provincia o un cantón con datos.</p>
   } @else if (error()) {
-    <div class="mensaje error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
+    <div class="mensaje aviso error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
   } @else if (cargando()) {
     <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {

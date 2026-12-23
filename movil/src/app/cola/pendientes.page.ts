@@ -9,9 +9,9 @@ import { Simulado } from '../core/simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
+import { motivoEspera } from './espera';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiSkeleton, UiVacio } from '../ui';
-import { Ajustes } from '../core/ajustes';
 import { enPalabras } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Trampas, nombreGuardado, sinCodigo } from '../core/trampas';
@@ -155,20 +155,11 @@ export class PendientesPage {
   readonly porEnviar = computed(() => this.lista().filter((p) => p.estado !== 'rechazada'));
   readonly puedeEnviar = computed(() => this.porEnviar().some((p) => !this.sincronizador.esperaRol(p)));
   /** Por qué no han salido todavía y si hace falta hacer algo. */
-  readonly espera = computed(() => {
-    if (!this.puedeEnviar()) return '';
-    if (this.sincronizador.enviando()) return 'Enviando…';
-    if (!this.red.conectado()) return 'No hay conexión. Se enviará solo al volver la señal.';
-    if (!this.ajustes.envioAutomatico()) return 'El envío automático está apagado: se envía cuando toques el botón.';
-    if (this.red.enEsperaDeWifi()) return 'Esperando Wi-Fi. Si no quieres esperar, envía ahora con tus datos móviles.';
-    if (this.sincronizador.fallo() === 'envio') return 'El último intento no salió. Se reintentará solo.';
-    return 'Se enviará solo. No tienes que hacer nada.';
-  });
+  readonly espera = motivoEspera(this.puedeEnviar);
   /** Plegadas, salvo que no haya otra cosa que ver. */
   readonly abiertas = signal<boolean | null>(null);
   readonly verEnviadas = computed(() => this.abiertas() ?? this.vacio());
   protected readonly red = inject(Red);
-  private readonly ajustes = inject(Ajustes);
   protected readonly enPalabras = enPalabras;
   private readonly cola = inject(ColaInspecciones);
   private readonly sesion = inject(Sesion);

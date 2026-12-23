@@ -146,16 +146,31 @@ describe('Más: mis datos y preferencias', () => {
     expect(f.componentInstance.aviso()!.texto).toContain('puedes repetirlo');
   });
 
-  it('«Estado de mis reportes» y «Cambio de semáforo» son solo texto: sin interruptor', async () => {
+  it('no anuncia funciones que no existen: ni filas ni interruptores «Próximamente»', async () => {
     const f = montar('CIUDADANO');
+    f.detectChanges();
+    f.componentInstance.avanzado.set(true);
+    await f.whenStable();
+    const html = f.nativeElement as HTMLElement;
+    expect(html.textContent).not.toMatch(/Próximamente|avisos push|Estado de mis reportes|Cambio de semáforo/);
+    expect(html.querySelector('[disabled]')).toBeNull();
+  });
+
+  it.each(['CIUDADANO', 'TECNICO', 'ADMIN'])('a %s le sale «Avanzado» plegado, y al abrirlo está todo', async (rol) => {
+    const f = montar(rol);
     f.detectChanges();
     await f.whenStable();
     const html = f.nativeElement as HTMLElement;
-    expect(html.textContent).toContain('Estado de mis reportes');
-    expect(html.textContent).toContain('Cambio de semáforo');
-    expect(html.textContent!.match(/Próximamente \(requiere avisos push\)/g)).toHaveLength(2);
-    const interruptores = Array.from(html.querySelectorAll('ui-interruptor')).map((e) => e.textContent);
-    expect(interruptores.some((t) => /Estado de mis reportes|Cambio de semáforo/.test(t ?? ''))).toBe(false);
+    const pliegue = html.querySelector<HTMLButtonElement>('.ui-pliegue')!;
+    const titulos = () => [...html.querySelectorAll('h2')].map((h) => h.textContent);
+    expect(pliegue.getAttribute('aria-expanded')).toBe('false');
+    expect(titulos()).toEqual(['Preferencias', 'Mi cuenta y mis datos', 'Ayuda']);
+
+    pliegue.click();
+    await f.whenStable();
+    expect(pliegue.getAttribute('aria-expanded')).toBe('true');
+    const personal = rol === 'CIUDADANO' ? [] : ['Datos guardados', 'Modo demostración'];
+    expect(titulos()).toEqual(['Preferencias', 'Mi cuenta y mis datos', 'Ayuda', 'Movimiento y vibración', 'Envío', 'Permisos', ...personal, 'Diagnóstico']);
   });
 
   it('solo ciudadanía ve «Eliminar mi cuenta»; el personal ve cómo pedir la baja', async () => {

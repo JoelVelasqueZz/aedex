@@ -2,12 +2,16 @@
 
 ## Pantalla
 
-El mapa ocupa todo lo que queda bajo la barra y lo demás flota encima:
+Responde «¿dónde hay que actuar hoy?». La provincia se abre en relieve 3D (o en plano, con «Ver en plano» o si el equipo no puede con el 3D); al entrar en un cantón se ven las calles, los barrios y las ovitrampas. El mapa ocupa todo lo que queda junto al menú y lo demás flota encima:
 
-- **Riel** a la derecha: Capas, Filtros, Herramientas, Leyenda y Acerca de los datos. Un panel a la vez; Capas se abre solo la primera visita. Las tres primeras pestañas del panel son Capas, Filtros y Mapa base.
-- **Chip «SIMULADO»** y filtros activos, centrados en el espacio que dejan el panel, la ficha y el riel. El aviso completo está en «Acerca de los datos».
-- **Leyenda compacta** abajo, con los contadores y la escala (la unidad una sola vez; cada tramo incluye su límite superior). Abajo a la izquierda, coordenadas y escala gráfica.
-- En móvil, el riel va abajo y los paneles son una hoja inferior.
+- **Panel de prioridades** a la izquierda, abierto al entrar: la respuesta en el título y la lista de lugares por atender. En el mismo sitio se abren los demás paneles, uno a la vez.
+- **Riel** a la derecha: Prioridades, Capas, Filtros, Herramientas, Leyenda y Acerca de los datos. Capas, Filtros y Mapa base comparten panel, con pestañas.
+- **Arriba a la derecha:** «Ocultar paneles» (Alt + P), «Ver en plano» o «Ver en 3D» y «Modo sala», que recorre las prioridades para presentarlas.
+- **«SIMULADO»**, los avisos y los filtros activos, arriba, en el espacio que dejan los paneles. El aviso completo está en «Acerca de los datos».
+- **Semanas y leyenda** abajo, en un panel que también se pliega: barra de semanas, contadores y escala de color, con «Sin datos» rayado. En las calles hay además una escala gráfica; en el relieve, la altura del punto señalado. No se muestran latitud ni longitud.
+- En pantallas estrechas, el riel va abajo y los paneles son una hoja inferior.
+
+**Símbolos.** En el relieve, cada columna es una ovitrampa con huevos y su altura es la cantidad; el color del cantón dice qué parte de sus ovitrampas leídas tenía huevos. En las calles, un marcador con la cifra de huevos y el color de su gravedad; las ovitrampas sin huevos, sin lectura o sin lectura conocida son puntos pequeños distintos entre sí. Los cortes de gravedad son los de las alertas.
 
 Distancias y áreas salen en las unidades elegidas en Ajustes; el CSV siempre en metros.
 

@@ -199,7 +199,7 @@ describe('«Mis reportes» con estados', () => {
 
   it('cada reporte enviado muestra su línea de estados y el motivo en palabras de ayuda', async () => {
     const { raiz } = await abrir();
-    const tarjetas = [...raiz.querySelectorAll('section.vt-tarjeta')].filter((t) => t.querySelector('.ui-pasos'));
+    const tarjetas = [...raiz.querySelectorAll('li.reporte')].filter((t) => t.querySelector('.ui-pasos'));
     expect(tarjetas).toHaveLength(4);
     const texto = (i: number) => tarjetas[i].textContent!.replace(/\s+/g, ' ');
     expect(texto(0)).toContain('Recibido');
@@ -216,7 +216,7 @@ describe('«Mis reportes» con estados', () => {
 
   it('solo un reporte «Por corregir» ofrece Corregir', async () => {
     const { raiz } = await abrir();
-    const botones = [...raiz.querySelectorAll('ion-button')].filter((b) => b.textContent!.trim() === 'Corregir');
+    const botones = [...raiz.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Corregir');
     expect(botones).toHaveLength(1);
   });
 

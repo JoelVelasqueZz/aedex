@@ -1,33 +1,34 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { mensajeError } from '../core/mensajes';
 import { Permisos } from '../core/permisos';
-import { UiBanner, UiChip, UiInterruptor, UiSegmentos, UiTarjeta } from '../ui';
+import { UiBanner, UiInterruptor, UiSegmentos } from '../ui';
 import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
 
-/** Activar, día y hora del recordatorio semanal (el mismo de «Mi patio»), para la pantalla Más. */
+/** Activar, día y hora del recordatorio semanal (uno solo en la app), para «Mi patio» y para Más. */
 @Component({
   selector: 'app-recordatorio-semanal',
-  imports: [UiBanner, UiChip, UiInterruptor, UiSegmentos, UiTarjeta],
+  imports: [UiBanner, UiInterruptor, UiSegmentos],
+  styles: `
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+    ui-segmentos { display: block; }
+  `,
   template: `
-    <ui-tarjeta>
-      @if (!recordatorio.disponible) {
-        <ui-chip icono="phone-portrait-outline">Solo en Android</ui-chip>
-        <p class="ui-texto ui-suave">En el navegador no se pueden programar avisos. En el teléfono, la app te recuerda una vez por semana.</p>
-      } @else {
-        <ui-interruptor titulo="Recordatorio semanal" detalle="Un aviso para revisar tu patio" icono="notifications-outline" [marcado]="activo()" (marcadoChange)="alternar($event)" />
-        @if (recordatorio.plan(); as p) {
-          <ui-segmentos etiqueta="Día" [opciones]="dias" [valor]="'' + p.dia" (valorChange)="cambiarDia($event)" />
-          <ui-segmentos etiqueta="Momento del día" [opciones]="horas" [valor]="momento()" (valorChange)="cambiarHora($event)" />
-          <p class="ui-texto ui-suave">El sistema puede adelantar o retrasar el aviso unos minutos.</p>
-        }
-        @if (sinPermiso()) {
-          <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirAjustes()">Sin las notificaciones activadas, AEDEX no puede mostrarte el recordatorio. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
-        }
-        @if (error()) {
-          <ui-banner tono="error">{{ error() }}</ui-banner>
-        }
+    @if (!recordatorio.disponible) {
+      <p class="ui-texto ui-suave">Solo en Android: en el teléfono, la app te recuerda una vez por semana que revises tu patio.</p>
+    } @else {
+      <div class="ui-lista"><ui-interruptor titulo="Recordatorio semanal" detalle="Un aviso para revisar tu patio" [marcado]="activo()" (marcadoChange)="alternar($event)" /></div>
+      @if (recordatorio.plan(); as p) {
+        <ui-segmentos etiqueta="Día del recordatorio" [opciones]="dias" [valor]="'' + p.dia" (valorChange)="cambiarDia($event)" />
+        <ui-segmentos etiqueta="Momento del día" [opciones]="horas" [valor]="momento()" (valorChange)="cambiarHora($event)" />
+        <p class="ui-texto ui-suave">Te avisaremos cerca de las {{ p.hora }}:00. El sistema puede adelantarlo o retrasarlo unos minutos.</p>
       }
-    </ui-tarjeta>
+      @if (sinPermiso()) {
+        <ui-banner titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirAjustes()">Activa las notificaciones de AEDEX en los ajustes del teléfono.</ui-banner>
+      }
+      @if (error()) {
+        <ui-banner tono="error">{{ error() }}</ui-banner>
+      }
+    }
   `,
 })
 export class RecordatorioSemanal {

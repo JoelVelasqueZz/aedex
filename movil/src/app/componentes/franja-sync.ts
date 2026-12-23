@@ -76,6 +76,8 @@ export class FranjaSync {
     if (esFormulario(this.url()) || (e?.icono === 'sync-outline' && !e.accion)) return null;
     // La Cola explica en su lista qué falta enviar y por qué
     if (this.url() === '/pendientes') return null;
+    // Mis reportes ya lo tiene arriba, con su motivo y su «Corregir»
+    if (this.url() === '/ciudadano/mis-reportes' && e?.accion === 'Corregir') return null;
     return e && this.descarte.firma() !== this.firma() ? e : null;
   });
 

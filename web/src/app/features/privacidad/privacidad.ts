@@ -11,25 +11,21 @@ import { PieDemo } from '../../ui/pie-demo';
   selector: 'app-privacidad',
   imports: [Logo, PieDemo, RouterLink],
   template: `
-    <main class="panel">
-      <app-logo />
+    <a class="marca" routerLink="/login" aria-label="AEDEX, ir a la entrada"><app-logo />AEDEX</a>
+    <main>
       <h1>Privacidad en AEDEX</h1>
-      <p class="provisional">Versión provisional</p>
+      <p class="suave">Versión provisional</p>
 
       <h2>La foto de tu reporte</h2>
       <p>La foto de tu reporte la ve el equipo técnico y de supervisión de AEDEX, para comprobar el criadero. No mostramos tu nombre ni tu correo junto a la foto.</p>
       <p>Si activas <strong>No publicar mi foto</strong>, la foto sigue siendo visible para el equipo técnico y de supervisión, porque la necesitan para revisar el reporte. Lo que cambia es que nunca se usará en ningún lugar público (por ejemplo, un informe o una página abierta).</p>
       <p>Puedes borrar un reporte, y su foto, cuando quieras desde «Mis reportes».</p>
 
+      <h2>Tu cuenta</h2>
       <p><a routerLink="/eliminar-cuenta">Cómo eliminar tu cuenta</a></p>
     </main>
     <app-pie-demo />
   `,
-  styles: `
-    :host { display: grid; grid-template-rows: 1fr auto; justify-items: center; min-height: 100dvh; padding: var(--espacio-4); }
-    main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-4); max-width: 640px; padding-block: var(--espacio-5); }
-    h1, h2, p { margin: 0; }
-    .provisional { padding: var(--espacio-1) var(--espacio-3); border: 1px solid currentColor; border-radius: var(--radio-s); color: var(--suave); font-size: var(--letra-etiqueta); }
-  `,
+  host: { class: 'lectura-publica' },
 })
 export class Privacidad {}

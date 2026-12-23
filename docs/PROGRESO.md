@@ -414,21 +414,23 @@ Estado al 23/12/2026. Solo local: sin push, sin merge y sin desplegar. Antes de 
 
 Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 más 45 de reglas. Las dos compilan (avisos de tamaño conocidos en `mapa.scss` e `inspeccion.page.scss`).
 
+### Hecho después, pendiente de aprobar en el teléfono
+
+| Commit | Contenido |
+|---|---|
+| `985aacb` | Etapa A: un solo sistema de avisos y Escanear, Inspección, Instalación y reubicación, Cola e Historial |
+| El siguiente | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
+
+Con esto todas las pantallas del panel y de la app tienen el diseño nuevo.
+
 ### Falta
 
-Estas pantallas ya usan los colores y la letra nuevos, pero no están rediseñadas:
-
-- **Panel:** Privacidad, Eliminar cuenta y Sin acceso.
-- **App, supervisión:** Métricas.
-- **App, ciudadanía:** Reportar, Mis reportes, Prevención y Mi patio.
-- **App, comunes:** Más (ajustes), Registro, Avisos, Privacidad y Sin acceso.
-
-Ya rediseñadas en esta ronda: Escanear, Inspección, Instalación y reubicación, Cola e Historial, y un solo sistema de avisos para toda la app.
+- El texto legal de Privacidad y Eliminar cuenta es provisional y se completa en otra fase. Hoy la app y el panel lo cuentan con nombres y detalle distintos: unificarlo entonces.
+- Panel: si no responde ningún servicio, Resumen repite el mismo error en cada bloque. Podría ser uno solo.
 
 Después:
 
 - Prueba en el Samsung (lista más abajo).
-- Documentos con restos del diseño anterior: [MAPA.md](MAPA.md), los README de `web` (símbolos del mapa) y `movil` (descripción del icono), [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md) (la gota del logo) y [ESTRUCTURA.md](ESTRUCTURA.md) (la portada antigua).
 - **El pronóstico vence el 3 de enero de 2027.** Si la defensa es después, antes hay que cargar datos y recalcular; vencido, la pantalla lo dice con claridad.
 - `docs/evidencias/instalacion-qr/H5/cola.png` está sin guardar a propósito: no agregarla ni borrarla.
 
@@ -483,4 +485,10 @@ Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e i
 - [ ] Gesto y botón «volver» desde Escanear, Inspección e Instalación, sin perder el borrador.
 - [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
 - [ ] TalkBack lee los avisos al salir.
+- [ ] Ciudadanía, con una cuenta creada desde «Crear cuenta»: los tres pasos de Reportar con el GPS y la cámara reales, «Mis reportes» y borrar el reporte de prueba al final. En el navegador se probó con una sesión simulada.
+- [ ] Botón «volver» del teléfono en Reportar: retrocede un paso y no pierde lo escrito.
+- [ ] Más: «Avanzado» se abre y se cierra, los permisos salen bien y «Abrir ajustes del teléfono» funciona.
+- [ ] Recordatorio semanal y aviso de ovitrampas sin lectura: solo existen en Android.
+- [ ] Mi patio: «Compartir mi revisión» abre el menú de compartir.
+- [ ] Métricas: el punto final del gráfico se ve redondo.
 - [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).

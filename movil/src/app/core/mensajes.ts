@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 /** Códigos de GeolocationPositionError, que no es un Error. */
 const UBICACION: Record<number, string> = {
-  1: 'el permiso está denegado; revísalo en Ajustes, Permisos',
+  1: 'el permiso está denegado; revísalo en Más, Avanzado, Permisos',
   2: 'el GPS no está disponible',
   3: 'tardó demasiado; prueba de nuevo a cielo abierto',
 };

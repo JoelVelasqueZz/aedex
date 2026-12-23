@@ -46,7 +46,12 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 - Sin 3D. Movimiento breve, solo al entrar, al tocar o al cambiar un dato.
 - **Tanque del ciudadano:** solo contorno, agua casi plana, cuatro niveles y escala discreta. El agua sube una vez y se queda quieta; al tocarla hace una onda. «Sin datos» es un tanque tapado y rayado.
 - **Hoy:** primero la siguiente ovitrampa, después un solo avance; la cola aparece solo si hay algo pendiente.
-- **Avisos de cola:** uno a la vez. Sin conexión no se muestra como error. Una ovitrampa nueva no enseña su código hasta que el servidor responde.
+- **Avisos y errores, un solo sistema:** superficie neutra, icono fino y texto corto que dice qué pasó y qué hacer, sin códigos. La confirmación y la información se van solas; el problema que pide acción se queda, y es el único con rojo (icono y filo fino). Un solo botón: «Reintentar» o «Corregir». Salen de uno en uno, hacen sitio al contenido en vez de taparlo, y se quitan deslizando a un lado o con la X. Quitar el aviso no borra el problema, que sigue en su lista.
+- **Error de un campo:** junto al campo, nunca en un aviso flotante.
+- **Cola y Mis reportes:** primero «Necesita tu atención», después «Por enviar» con el motivo de la espera, borradores y enviados. Sin conexión no se muestra como error. Una ovitrampa nueva no enseña su código hasta que el servidor responde.
+- **Más:** corto; lo que casi nadie toca va plegado en «Avanzado». No se anuncian funciones que no existen.
+- **Palabras:** la persona siempre lee «ovitrampa», aunque el código y los datos digan `trampa` (`textos.test.mjs` lo comprueba). El botón dice lo que hará.
+- **Gráficos:** un estado o un tipo en cero no gasta una fila.
 
 ## Componentes que se reutilizan
 
@@ -57,6 +62,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 | `tarjeta-grafico`, `graficos/` | Gráfico con descripción, fuente, «Ver como tabla» y plegado |
 | `panel-lateral` | Detalle o formulario; Escape lo cierra y devuelve el foco |
 | `paginacion`, `esqueleto`, `estado-vacio`, `estado-error` | Listas y sus estados |
+| `.aviso` y `.lectura-publica` (`web/src/styles.scss`) | Avisos y páginas públicas de lectura |
 | `chip-severidad` | Medidor de gravedad de cuatro pasos |
 | `cifra`, `icono`, `logo` | Número animado, juego único de iconos y marca |
 | `etiqueta-simulado`, `pie-demo` | Lo simulado, una vez por pantalla, y el pie fijo |
@@ -64,7 +70,9 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 | App (`movil/src/app/ui`, salvo indicación) | Para qué |
 |---|---|
 | `boton`, `campo`, `segmentos`, `interruptor`, `fila` | Controles y listas |
-| `tarjeta`, `banner`, `vacio`, `skeleton`, `chip` | Bloques, avisos y estados |
+| `tarjeta`, `banner`, `vacio`, `skeleton`, `chip` | Bloques, avisos en línea y estados |
+| `.ui-pagina`, `.ui-filas`, `.ui-lista`, `.ui-pliegue` (`movil/src/theme/ui.scss`) | Página sin cajas, listas con línea fina y secciones plegadas |
+| `componentes/aviso`, `deslizar`, `turno-avisos` | Aviso flotante, su gesto y el orden de salida |
 | `tanque`, `agua`, `semaforo` | Nivel de la semana del ciudadano |
 | `logo`, `pestanas`, `sparkline` | Marca, barra inferior y tendencia |
 | `componentes/franja-sync`, `indicador-pendientes`, `confirmacion-envio` | Cola y envíos |
@@ -75,6 +83,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 - Dirección visual de Entrada, Resumen y Mapa, con el relieve real en 3D y su modo ligero.
 - Pronóstico, Alertas, Ovitrampas, Inspecciones, Usuarios y Ajustes (23/12/2026).
 - En la app, el estilo tranquilo y las pantallas de la etapa 1: Bienvenida, Entrada, Hoy, Inicio del ciudadano, Revisión con su detalle y Mapa del técnico.
+- Escanear, Inspección, Instalación, Cola, Historial y el sistema único de avisos (23/12/2026).
 - Tanque con cuatro niveles, en versión sutil.
 - El contador de Alertas suma críticas y altas de los últimos 7 días, igual que la pantalla. Resumen cuenta la semana epidemiológica en curso, por eso puede diferir.
 - Críticas y Altas empiezan abiertas; Medias y Bajas, agrupadas por zona. Se puede volver al orden por fecha.

@@ -7,14 +7,15 @@ import { PieDemo } from '../../ui/pie-demo';
   selector: 'app-sin-acceso',
   imports: [Logo, PieDemo, RouterLink],
   template: `
-    <main class="panel">
-      <app-logo />
+    <a class="marca" routerLink="/login" aria-label="AEDEX, ir a la entrada"><app-logo />AEDEX</a>
+    <main>
       <h1>Sin acceso</h1>
       <p>Tu rol no puede usar esta parte del panel, que es para supervisión y administración. Las inspecciones de campo se hacen en la app móvil.</p>
-      <a routerLink="/login">Entrar con otra cuenta</a>
+      <a class="principal" routerLink="/login">Entrar con otra cuenta</a>
     </main>
     <app-pie-demo />
   `,
-  styles: `:host { display: grid; grid-template-rows: 1fr auto; place-items: center; min-height: 100dvh; padding: var(--espacio-4); } main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-4); max-width: 480px; } h1, p { margin: 0; }`,
+  host: { class: 'lectura-publica' },
+  styles: `main { align-self: center; } a.principal { margin-top: var(--espacio-4); }`,
 })
 export class SinAcceso {}

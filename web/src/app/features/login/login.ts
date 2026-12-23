@@ -89,7 +89,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     app-aviso-graficos { position: absolute; right: var(--espacio-8); bottom: var(--espacio-8); }
     .enlace { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--acento-texto); font: inherit; text-decoration: underline; }
     .fija { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    main { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; padding: var(--espacio-7) var(--espacio-8) var(--espacio-5); pointer-events: none; }
+    main { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); min-height: 100dvh; padding: var(--espacio-7) var(--espacio-8) var(--espacio-5); pointer-events: none; }
     main > *, .legal > * { pointer-events: auto; }
     .marca { justify-self: start; }
     .nombre { display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-4); color: var(--titulo); font: 600 var(--letra-seccion)/1 var(--fuente-titulo); letter-spacing: 0.02em; }

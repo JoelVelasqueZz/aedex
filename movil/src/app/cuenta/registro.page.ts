@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
@@ -20,29 +20,40 @@ const RECHAZOS: Record<number, string> = {
 /** Registro público: auth-service crea siempre una cuenta CIUDADANO. */
 @Component({
   selector: 'app-registro',
-  imports: [Aviso, FormsModule, RouterLink, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBoton, UiCampo],
+  imports: [Aviso, FormsModule, RouterLink, IonBackButton, IonButtons, IonContent, IonHeader, IonToolbar, UiBoton, UiCampo],
   styles: `
+    h1, p { margin: 0; }
+    :host { background: var(--fondo); }
+    ion-toolbar.vt-barra { --background: var(--fondo); --border-width: 0; }
+    .entrada { display: grid; align-content: start; gap: var(--espacio-6); padding: var(--espacio-3) var(--espacio-5) var(--espacio-6); }
+    .entrada > :not(.ui-curvas) { position: relative; }
+    header { display: grid; gap: var(--espacio-2); }
+    h1 { font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
+    header p { font-size: var(--letra-subtitulo); color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
-    p { margin: 0; line-height: 1.5; }
+    .nota { font-size: var(--letra-texto); line-height: 1.5; color: var(--suave); }
   `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
         <ion-buttons slot="start"><ion-back-button defaultHref="/login" text="" aria-label="Volver" /></ion-buttons>
-        <ion-title>Crear cuenta</ion-title>
       </ion-toolbar>
     </ion-header>
     @if (error() && !campo()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
-      <div class="ui-pagina">
-          <form (ngSubmit)="crear()" novalidate>
-            <p class="ui-suave">Para reportar criaderos de mosquitos.</p>
-            <ui-campo etiqueta="Nombre" autocompletar="name" [error]="campo() === 'nombre' ? error() : ''" [(valor)]="nombre" />
-            <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="campo() === 'email' ? error() : ''" [(valor)]="email" />
-            <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="new-password" ayuda="Entre 8 y 72 caracteres." [error]="campo() === 'password' ? error() : ''" [(valor)]="password" />
-            <p class="ui-suave">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
-            <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear cuenta' }}</button>
-          </form>
+      <div class="entrada ui-bienvenida">
+        <div class="ui-curvas" aria-hidden="true"></div>
+        <header>
+          <h1>Crear cuenta</h1>
+          <p>Para reportar criaderos de mosquitos</p>
+        </header>
+        <form (ngSubmit)="crear()" novalidate>
+          <ui-campo etiqueta="Nombre" autocompletar="name" [error]="campo() === 'nombre' ? error() : ''" [(valor)]="nombre" />
+          <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="campo() === 'email' ? error() : ''" [(valor)]="email" />
+          <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="new-password" ayuda="Entre 8 y 72 caracteres." [error]="campo() === 'password' ? error() : ''" [(valor)]="password" />
+          <p class="nota">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
+          <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear cuenta' }}</button>
+        </form>
       </div>
     </ion-content>
   `,

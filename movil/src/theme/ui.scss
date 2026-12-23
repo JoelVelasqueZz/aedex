@@ -106,7 +106,7 @@
   justify-content: center;
   gap: var(--espacio-2);
   min-height: var(--tactil);
-  padding: 0 var(--espacio-5);
+  padding: var(--espacio-1) var(--espacio-5);
   border: 1.5px solid transparent;
   border-radius: var(--radio-s);
   background: var(--acento);
@@ -568,6 +568,7 @@ button.ui-fila {
 
 .ui-banner--error {
   border-color: var(--peligro-texto);
+  background: var(--superficie);
 
   > ion-icon { color: var(--peligro-texto); }
 }
@@ -851,29 +852,38 @@ button.ui-fila {
 // ---- Sparkline ----------------------------------------------------------
 
 .ui-sparkline {
-  display: block;
-  width: 100%;
+  position: relative;
   height: 48px;
-  overflow: visible;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
 }
 
 .ui-sparkline__area {
   fill: var(--acento);
-  fill-opacity: 0.14;
+  fill-opacity: 0.1;
 }
 
 .ui-sparkline__linea {
   fill: none;
   stroke: var(--acento-texto);
-  stroke-width: 2.5;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .ui-sparkline__punto {
-  fill: var(--acento-texto);
-  stroke: var(--superficie);
-  stroke-width: 2;
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--fondo);
+  border-radius: 50%;
+  background: var(--acento-texto);
+  transform: translate(-50%, -50%);
 }
 
 // ---- Pestañas inferiores ------------------------------------------------
@@ -1137,6 +1147,13 @@ button.ui-fila {
 .ui-linea .dato { max-width: 34vw; font-size: var(--letra-texto); font-weight: var(--peso-etiqueta); text-align: end; }
 .ui-linea > ion-icon, .ui-pliegue ion-icon { flex: none; font-size: var(--icono); color: var(--suave); transition: transform var(--normal) var(--curva); }
 :is(.ui-linea, .ui-pliegue)[aria-expanded='true'] > ion-icon { transform: rotate(180deg); }
+
+.ui-lista {
+  // Las filas van al ras de la página, separadas por una línea
+  --espacio-4: 0px;
+
+  .ui-fila { border-top: 0; border-bottom: 1px solid var(--borde); }
+}
 
 .ui-pliegue {
   display: flex;

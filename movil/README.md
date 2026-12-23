@@ -1,6 +1,6 @@
 # App de campo (Ionic + Angular + Capacitor)
 
-El técnico inicia sesión, ve las trampas de su ruta, lee la etiqueta (QR, o a mano como último recurso), registra la inspección con foto y GPS, y la app la envía a inspection-service. Sin señal queda en el teléfono y se envía al volver la conexión.
+El técnico inicia sesión, ve las ovitrampas de su ruta, lee la etiqueta (QR, o a mano como último recurso), registra la inspección con foto y GPS, y la app la envía a inspection-service. Sin señal queda en el teléfono y se envía al volver la conexión.
 
 No va en docker-compose. Necesita el backend arriba (`docker compose up -d --build` en la raíz) y un usuario `TECNICO`, `SUPERVISOR` o `ADMIN`. Para datos de demostración: `powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1` (el usuario de prueba está en ese script).
 
@@ -33,19 +33,21 @@ docker run --rm -it --init -p 127.0.0.1:8100:8100 -v "${PWD}/movil:/app" -v vect
 ### Probarlo en el navegador
 
 1. Entrar con el técnico.
-2. «Hoy» → «Leer etiqueta» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
+2. «Escanear» → «¿No puedes escanear?» y pegar la URL de la etiqueta (la que muestra el script de demostración), o escanear el QR con la cámara.
 3. Para la ubicación, en las herramientas del navegador: **Sensores → Ubicación** y poner las coordenadas de la trampa (la de demostración: `-3.2581, -79.9554`). La geocerca es de 30 m.
 4. «Enviar inspección» y confirmar. Para probar sin señal: **Red → Sin conexión**, confirmar, y volver a conectar.
 
-Lo que se escribe en el formulario se guarda solo como **borrador** (uno por trampa y usuario, sin la ubicación, que se vuelve a medir). Con todos los campos pasa a **listo para enviar**; al confirmar entra en la cola y, aceptado por el servidor, figura en «Enviar» como **enviada**. Admite hasta 4 fotos, reducidas a 1280 px. Una rechazada se puede «Corregir», que la devuelve a borrador. Con «Envío automático» apagado en Ajustes, la cola espera a «Sincronizar ahora».
+Lo que se escribe en el formulario se guarda solo como **borrador** (uno por ovitrampa y usuario, sin la ubicación, que se vuelve a medir). Con todos los campos pasa a **listo para enviar**; al confirmar entra en la cola y, aceptado por el servidor, figura en «Cola» como **enviada**. Admite hasta 4 fotos, reducidas a 1280 px. Una rechazada se puede «Corregir», que la devuelve a borrador. Con «Envío automático» apagado (Más → Avanzado), la cola espera a «Enviar ahora».
+
+La cola separa lo que **necesita tu atención** (rechazado, con su motivo y «Corregir»), lo que está **por enviar** (con el motivo de la espera), los borradores y, plegadas, las enviadas. Solo lo primero va en rojo.
 
 ### Modo demostración (para presentar)
 
-1. «Ajustes» → activar **Datos de demostración** y **Simular sin señal**.
+1. «Más» → «Avanzado» → activar **Datos de demostración** y **Simular sin señal**.
 2. En «Hoy», inspeccionar `OV-D01` y `OV-D04`: quedan en la cola.
-3. En «Ajustes», apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Enviar».
+3. En el mismo sitio, apagar **Simular sin señal**: la cola se envía sola; `OV-D04` queda rechazada a propósito y aparece en «Cola», en «Necesita tu atención».
 
-Las trampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
+Las ovitrampas son simuladas y sus inspecciones no llegan al servidor. Las visitas y la cola se guardan en el teléfono: para repetir el recorrido desde cero el mismo día, borrar los datos del sitio (o de la app).
 
 En un navegador de escritorio la app se muestra dentro de un marco de teléfono (al final de `src/global.scss`); en el teléfono ocupa toda la pantalla.
 
@@ -71,36 +73,36 @@ Al leer un QR, la app decide: trampa conocida, abre la inspección; sin instalar
 ## Mapa, historial y búsqueda
 
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
-- **Historial** (desde «Enviar»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
+- **Historial** (desde «Más»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
 - **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
 - **Cómo llegar:** botón grande (`componentes/como-llegar.ts`, lógica en `core/como-llegar.ts`) en la ficha de inspección de una ovitrampa, con sus coordenadas en texto debajo, y en el detalle de un reporte para supervisión, con el punto de unos 100 m. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG` (Google Maps en modo ruta o, si no está, el navegador) y, solo en el teléfono, «Abrir en otra app de mapas» con `geo:LAT,LNG`, que deja elegir la app. No usa claves, servicios de pago ni plugins: Capacitor entrega el enlace a Android. Si el reporte tiene ubicación aproximada, avisa antes («Esta ubicación es aproximada, confírmala antes de ir») y deja continuar; sin conexión lo dice y deja abrir igual.
 
 **Cobertura de la semana:** bajo el avance del día, «Hoy» dice cuántas ovitrampas se han visitado esta semana (`GET /api/trampas/cobertura`, contado en el servidor, no en el teléfono). No aparece en el modo demostración.
 
-## Ajustes
+## Más (ajustes)
 
-Es la cuarta pestaña; arriba está la cuenta, con «Cerrar sesión». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
+Es la última pestaña. De arriba abajo: quién eres, las herramientas de tu rol, Preferencias, Mi cuenta y mis datos, Ayuda, **Avanzado** (plegado) y «Cerrar sesión». Lo elegido se guarda en el teléfono (`@capacitor/preferences`) y se copia a `localStorage` para que un script de `src/index.html` lo aplique antes del primer pintado, sin parpadeo. Ese script repite la regla de `visual()` (`core/tema.ts`): al cambiar una, cambiar la otra.
 
 | Ajuste | Qué hace |
 |---|---|
-| Apariencia | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
-| Tamaño de texto | Normal, Grande o Muy grande; multiplica `--escala-letra` en `theme/tokens.css` (va en rem) |
+| Tema | Sistema (sigue al teléfono sin reiniciar), Claro u Oscuro |
+| Tamaño de letra | Normal, Grande o Muy grande; multiplica `--escala-letra` en `theme/tokens.css` (va en rem) |
 | Alto contraste | Texto y bordes en negro o blanco puro (clase `vt-contraste`) |
-| Reducir animaciones | Mientras no se toque, sigue `prefers-reduced-motion` |
-| Vibración | Al leer una etiqueta y al guardar. La app no emite sonidos |
-| Sincronización | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Sincronizar ahora» envía igual) |
-| Permisos | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
-| Uso | Calidad de las fotos (normal 1280 px / ahorro 1024 px), cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
-| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas) y espacio usado. El personal pide la baja a la administración |
-| Avisos en este teléfono | Ciudadanía: recordatorio semanal (activar, día y momento) y, sin interruptor, «Estado de mis reportes» y «Cambio de semáforo» como «Próximamente (requiere avisos push)». Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, programadas con `isExactNotification: false` (si no, el plugin lleva a «Alarmas y recordatorios», donde el permiso está bloqueado porque `SCHEDULE_EXACT_ALARM` se quitó a propósito). Solo se pide el permiso de notificaciones; si se deniega, la app lo explica y ofrece «Abrir ajustes» (los de notificaciones de la app) |
-| Ayuda | Volver a ver la bienvenida y escribir al contacto que publica el gateway (`CONTACTO_APP`) |
-| Datos guardados | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
-| Modo demostración | Datos simulados y «sin señal» simulado |
-| Acerca de | Versión (de `package.json`), fuentes de los datos, licencias y política de privacidad provisional (`/privacidad`) |
+| Reducir animaciones (Avanzado) | Mientras no se toque, sigue `prefers-reduced-motion` |
+| Vibración (Avanzado) | Al leer una etiqueta y al guardar. La app no emite sonidos |
+| Envío (Avanzado) | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Enviar ahora» envía igual), calidad de las fotos (normal 1280 px / ahorro 1024 px) y envío automático |
+| Permisos (Avanzado) | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
+| Según el rol | Cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
+| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas). El personal pide la baja a la administración |
+| Recordatorios | Ciudadanía: recordatorio semanal (activar, día y momento). Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, programadas con `isExactNotification: false` (si no, el plugin lleva a «Alarmas y recordatorios», donde el permiso está bloqueado porque `SCHEDULE_EXACT_ALARM` se quitó a propósito). Solo se pide el permiso de notificaciones; si se deniega, la app lo explica y ofrece «Abrir ajustes» (los de notificaciones de la app) |
+| Ayuda | Volver a ver la bienvenida, escribir al contacto que publica el gateway (`CONTACTO_APP`), fuentes de los datos y política de privacidad provisional (`/privacidad`) |
+| Datos guardados (Avanzado) | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
+| Modo demostración (Avanzado) | Datos simulados y «sin señal» simulado |
+| Diagnóstico (Avanzado) | Versión (de `package.json`), conexión, cola, espacio usado y licencias |
 
 **Barra de estado en Android.** La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
 
-El botón «Abrir ajustes del sistema» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
+«Abrir ajustes del teléfono» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
 
 ## Cuenta desactivada o con otro rol
 
@@ -117,7 +119,7 @@ Pasados los 7 días el servidor las rechaza, pero siguen en el teléfono: se pue
 
 ## Ciudadanía
 
-Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Reportar, Mis reportes, Prevención y Ajustes. Prevención abre con una tarjeta sobre la situación del dengue en el país, sin cifras (`/api/datos/situacion/ciudadano`); sin conexión no se muestra. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
+Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Inicio, Reportar, Mis reportes y Más; Prevención y Mi patio se abren desde Inicio. Reportar son tres pasos: qué tiene agua, dónde está, y revisar y enviar. Prevención abre con una línea sobre la situación del dengue en el país, sin cifras (`/api/datos/situacion/ciudadano`); sin conexión no se muestra. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
 
 ## Registro del teléfono
 
@@ -183,13 +185,13 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb reverse tcp:8080 tcp:8080
 ```
 
-`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir el `adb reverse` y pulsar «Enviar → Sincronizar ahora».
+`adb reverse` se pierde al desconectar el cable: repetirlo. Para probar sin señal en el teléfono no basta el modo avión (el cable sigue dando acceso a la PC): desconectar además el USB, registrar, volver a conectar, repetir el `adb reverse` y pulsar «Cola → Enviar ahora».
 
 Hay dos destinos: `npm run build` (producción, `environment.prod.ts`) y `npm run build:usb` (la PC por cable, `environment.usb.ts`); tras cualquiera, `cap sync` (paso 3). El HTTP sin TLS solo se permite en una compilación de depuración hecha con `-PaedexUsb`.
 
 ## Icono y pantalla de inicio
 
-La marca es la del panel (`web/src/app/ui/logo.ts`): un hexágono con un punto. Las fuentes del icono están en `assets/`. La pantalla de inicio no usa imágenes: es `res/drawable/splash_icono.xml` con los colores de `res/values/splash_colors.xml` y `res/values-night/`. El favicon y los iconos del panel (`web/public/`) usan el mismo trazo y los mismos colores.
+La marca es la del panel (`web/src/app/ui/logo.ts`): una loma en curvas de nivel que también es una A, con el agua como travesaño. Las fuentes del icono están en `assets/`. La pantalla de inicio no usa imágenes: es `res/drawable/splash_icono.xml` con los colores de `res/values/splash_colors.xml` y `res/values-night/`. El favicon y los iconos del panel (`web/public/`) usan el mismo trazo y los mismos colores.
 
 Para regenerar el icono de Android tras cambiar las fuentes (desde `movil/`):
 
@@ -207,20 +209,20 @@ La herramienta deja además restos que aquí se quitan: reformatea `AndroidManif
 | `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
 | `src/app/instalacion` | Pantalla de instalar y reubicar, medidor del GPS y límite de precisión |
-| `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra y pantalla de pendientes |
-| `src/app/componentes` | Avisos, aviso de conexión único (franja de sincronización), confirmación y rótulo de demostración |
-| `src/app/ruta` | Pantalla «Hoy», estado de cada trampa, progreso y filtros |
+| `src/app/cola` | Cola en IndexedDB, sincronizador, estado que se muestra, motivo de la espera (`espera.ts`) y pantalla Cola |
+| `src/app/componentes` | El aviso flotante único (`aviso.ts`, con `deslizar.ts` para quitarlo a un lado y `turno-avisos.ts` para que salga uno a la vez), el aviso de envío y conexión (`franja-sync.ts`), la confirmación, «Cómo llegar» y el rótulo de demostración |
+| `src/app/ruta` | Pantalla «Hoy», estado de cada ovitrampa, progreso y filtros |
 | `src/app/historial` | Historial propio y «Mis números» |
-| `src/app/cuenta` | Login, Ajustes (con la cuenta), privacidad y «sin acceso» |
-| `src/app/ciudadano` | Reportar, Mis reportes, Prevención y la barra del ciudadano |
-| `src/app/paginas` | Armazón de las pestañas, que cambian con el rol (`core/pestanas.ts`): ciudadanía, Inicio, Reportar, Mis reportes y Más; técnico, Hoy, Escanear, Cola y Más (el mapa y el historial están dentro de Más); supervisión y administración, Revisión, Métricas y Más. Encima de la barra va el aviso de conexión único (`componentes/franja-sync.ts`): sin conexión, enviando, por enviar o con error, que se cierra con la X o deslizándolo |
+| `src/app/cuenta` | Entrada, registro, Más (`ajustes.page`), avisos, privacidad y «Sin acceso» |
+| `src/app/ciudadano` | Inicio, Reportar (iconos propios en `icono-criadero.ts`), Mis reportes, Prevención y Mi patio |
+| `src/app/paginas` | Armazón de las pestañas, que cambian con el rol (`core/pestanas.ts`): ciudadanía, Inicio, Reportar, Mis reportes y Más; técnico, Hoy, Escanear, Cola y Más (el mapa y el historial están dentro de Más); supervisión y administración, Revisión, Métricas y Más. Arriba va el aviso único de envío y conexión (`componentes/franja-sync.ts`): sin conexión, por enviar o con algo por corregir; se cierra con la X o deslizándolo |
 | `src/theme` | `tokens.css` (colores, espacios y letra, los del panel con un tema claro más contrastado) y `variables.scss` (variables de Ionic). `diseno.test.mjs` comprueba contraste, toques y que no haya valores sueltos |
 
 Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquetas/canales.ts`); la URL grabada es la misma que la del QR.
 
 ## Limitaciones
 
-- **Ubicación sin GPS:** si en unos 12 s no hay ubicación, el reporte ofrece la última ubicación conocida (guardada en el teléfono, redondeada a ~100 m, se borra al eliminar la cuenta) o el centro del cantón elegido. Queda marcado «Ubicación aproximada» en el teléfono y viaja al servidor como `ubicacion_aproximada: true` (opcional; con GPS no se manda). Supervisión lo ve como chip en la bandeja y en el detalle. Corregir con una ubicación nueva de GPS quita la marca. Elegir el punto en un mapa no está: sin conexión no hay teselas; queda para la Fase B (mapa sin conexión).
+- **Ubicación sin GPS:** si en unos 12 s no hay ubicación, el reporte ofrece la última ubicación conocida (guardada en el teléfono, redondeada a ~100 m, se borra al eliminar la cuenta) o el centro del cantón elegido. Queda marcado «Ubicación aproximada» en el teléfono y viaja al servidor como `ubicacion_aproximada: true` (opcional; con GPS no se manda). Supervisión lo ve en la bandeja y en el detalle. Corregir con una ubicación nueva de GPS quita la marca. Elegir el punto en un mapa no está: sin conexión no hay teselas; queda para la Fase B (mapa sin conexión).
 - **Decisión (Fase A): la app va fija en vertical** (`android:screenOrientation="portrait"` en la actividad). En horizontal la barra inferior ocupaba más de media pantalla; el diseño adaptable queda para la Fase B.
 - **«Cómo llegar»:** al abrir el mapa, Google (o la app de mapas que se elija) recibe solo las coordenadas del destino. Sin conexión, la app de mapas solo guía si tiene descargado el mapa de la zona. Si no hay ninguna app que abra el enlace `geo:`, Android no avisa y no pasa nada: por eso el botón principal usa el enlace `https`. Que Google Maps abra en modo ruta solo se comprueba en un teléfono.
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
@@ -231,5 +233,5 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 - En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
 - La sincronización solo ocurre con la app abierta.
 - En el navegador no se distingue Wi-Fi de datos móviles: «Solo Wi-Fi» no tiene efecto.
-- La pantalla de arranque nativa de Android no sigue la apariencia elegida en Ajustes.
+- La pantalla de arranque nativa de Android no sigue el tema elegido en Más.
 - La política de privacidad es un borrador, no un texto legal revisado.

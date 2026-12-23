@@ -45,7 +45,7 @@ cd web; npm test; npx ng build
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
-- **Operación por semana:** ranking de zonas por IPO, cobertura de ovitrampas y ciudadanos que reportan. Cada tarjeta elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
+- **Operación por semana:** ranking de zonas por IPO, cobertura de ovitrampas y ciudadanos que reportan. Cada bloque elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
 
 ## Pronóstico
 
@@ -74,13 +74,18 @@ Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, pr
 Trabaja sobre la geobase simulada. El selector de cantón (arriba) abre en «El Oro (provincia)» y filtra mapa, indicadores, gráficos, ranking y cobertura; la participación es siempre provincial. Un cantón sin lecturas lo dice («Sin lecturas») y los que no tienen datos salen «sin datos», con los controles deshabilitados. Solo Machala tiene capa de viviendas. Los [datos de demostración](../docs/DATOS-DEMO.md) cubren varios cantones; la geobase sembrada por defecto, solo Machala.
 
 - **Colorear por:** focos por km², huevos totales u ovitrampas con focos. El periodo de los filtros le afecta; el filtro de huevos y el de barrio, no.
-- **Símbolos:** focos (rombo) y ovitrampas (círculo) siempre encima, con tamaño según los huevos. Los cortes los entrega `GET /api/notificaciones/umbrales`. Las viviendas vienen apagadas y se dibujan desde zoom 16.
+- **Símbolos:** en las calles, los focos son marcadores con la cifra de huevos dentro, con tamaño y color según la gravedad, siempre encima; las ovitrampas sin huevos o sin lectura son puntos pequeños. En la provincia, columnas sobre el relieve. Los cortes los entrega `GET /api/notificaciones/umbrales`. Las viviendas vienen apagadas y se dibujan desde zoom 16.
 - **Filtros:** capas, barrio, rango de huevos y fechas; se aplican en el servidor.
 - **Herramientas:** ficha del barrio (solo agregados), radio de intervención de 200 m con exportación CSV y ovitrampas cercanas. Cada una tiene también un camino desde listas y botones, sin usar el mapa.
 
 **«Con focos» no es «positiva».** En las alertas, una ovitrampa positiva es una inspección con huevos; en el mapa, «ovitrampas con focos» cuenta las de la geobase simulada con al menos un foco en el periodo.
 
 Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
+
+## Páginas públicas y errores
+
+- **Privacidad, Eliminar cuenta y Sin acceso** se abren sin sesión y comparten la clase `lectura-publica` (`src/styles.scss`): marca arriba, una columna de lectura y el pie. El texto legal es provisional.
+- **Avisos y errores:** la clase `.aviso` (superficie neutra, icono fino y filo rojo solo si hay un problema) y `ui/estado-error.ts`, con un solo «Reintentar». Es el mismo lenguaje que el de la app.
 
 ## Sesión y roles
 

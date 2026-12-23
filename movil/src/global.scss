@@ -143,6 +143,7 @@ ion-toolbar.vt-barra ion-buttons[slot='end'] ion-button ion-icon {
   transform: translateX(15px);
 }
 
+ion-toolbar.vt-barra ion-buttons[slot='start'] ion-button ion-icon,
 ion-toolbar.vt-barra ion-back-button::part(icon) {
   font-size: var(--icono);
   margin: 0;
@@ -740,6 +741,13 @@ ion-tab-bar.vt-tabs {
 ion-alert.md .alert-message.alert-message,
 ion-alert.ios .alert-message.alert-message {
   color: var(--suave);
+}
+
+/* Al diálogo le falta un dato: lo dice encima de los campos y no se cierra */
+ion-alert.vt-con-error.md .alert-message.alert-message,
+ion-alert.vt-con-error.ios .alert-message.alert-message {
+  color: var(--peligro-texto);
+  font-weight: var(--peso-etiqueta);
 }
 
 ion-alert.md .alert-button.alert-button,

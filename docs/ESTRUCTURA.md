@@ -159,6 +159,16 @@ VectorTrack El Oro/
   docker-compose.yml, .env.example, CLAUDE.md, README.md
 ```
 
+Carpetas que añadió o cambió el rediseño v2 (diciembre de 2026), con los nombres vigentes:
+
+| Carpeta | Contenido |
+|---|---|
+| `web/src/app/relieve/` | Relieve 3D de la entrada, Resumen y Mapa; `three` solo se descarga donde se usa |
+| `web/src/app/features/` | Una carpeta por pantalla; se añaden `ovitrampas/`, `pronostico/`, `privacidad/` y `eliminar-cuenta/` |
+| `movil/src/app/ui/` | Piezas visuales de la app: botones, campos, filas, avisos en línea, gráfico de tendencia y tanque |
+| `movil/src/app/componentes/` | Piezas con lógica: aviso flotante único, envío y conexión, «Cómo llegar» |
+| `movil/src/app/` | Pantallas por tema: `ciudadano/`, `cola/`, `cuenta/`, `etiquetas/`, `historial/`, `inspeccion/`, `instalacion/`, `revision/` y `ruta/` |
+
 ## 7. Qué se hizo realmente
 
 | Paso | Resultado |
@@ -169,7 +179,7 @@ VectorTrack El Oro/
 | 1.3 | `core/pruebas*.ts` → `src/app/testing/`. |
 | 1.4 | `src/app/testing.ts` → `src/app/testing/testing.ts` en la app móvil. |
 | 2.1 | `tag-service`: `zonas`, `objetos` y `etiquetas` partidos en `.dto.ts`, `.service.ts` y `.controller.ts` (el servicio conserva el historial del archivo original). Sin cambios de lógica ni de rutas. |
-| 2.2 | **Ajuste respecto a la propuesta:** `core/alertas*.ts` y `core/flujo-alertas.ts` **no se movieron**, porque al revisar los imports no son exclusivos de la pantalla Alertas: los usan el shell (contador), Resumen, Inspecciones y Ajustes. Sí se movió `config/` (cantones, portada) a `core/`, junto a `core/canton.ts`. |
+| 2.2 | **Ajuste respecto a la propuesta:** `core/alertas*.ts` y `core/flujo-alertas.ts` **no se movieron**, porque al revisar los imports no son exclusivos de la pantalla Alertas: los usan el shell (contador), Resumen, Inspecciones y Ajustes. (La portada con la geobase ya no existe: desde el rediseño v2 la entrada usa el relieve de `src/app/relieve/`.) Sí se movió `config/` (cantones, portada) a `core/`, junto a `core/canton.ts`. |
 | 2.3 | Aplicado en la fase 4b móvil: `inspeccion/`, `cola/`, `etiquetas/` y `ruta/` tienen su pantalla; `cuenta/` reúne login, perfil, ajustes, privacidad y sin acceso; `paginas/` queda solo con las pestañas; la demostración está en `core/demo/`. |
 | Renombrado (sección 0) | Tres commits con `git mv`: `services/` → `servicios/` con `ms0-gateway`…`ms4-notificaciones`; `apps/web` → `web/`; `apps/mobile` → `movil/` (desaparece `apps/`). Solo cambian carpetas y las rutas que las citan. |
 

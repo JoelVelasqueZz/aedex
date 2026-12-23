@@ -11,8 +11,8 @@ import { PieDemo } from '../../ui/pie-demo';
   selector: 'app-eliminar-cuenta',
   imports: [Logo, PieDemo, RouterLink],
   template: `
-    <main class="panel">
-      <app-logo />
+    <a class="marca" routerLink="/login" aria-label="AEDEX, ir a la entrada"><app-logo />AEDEX</a>
+    <main>
       <h1>Eliminar tu cuenta de AEDEX</h1>
       <p>Puedes borrar tu cuenta y tus reportes cuando quieras. Se hace dentro de la app, con tu contraseña, para que nadie más pueda hacerlo por ti.</p>
 
@@ -40,17 +40,12 @@ import { PieDemo } from '../../ui/pie-demo';
       <h2>Si ya no tienes la app o la contraseña</h2>
       <p>Escribe al equipo AEDEX de tu institución desde el correo con el que te registraste, y te ayudarán a borrar la cuenta.</p>
 
-      <p class="nota">AEDEX no ofrece diagnóstico ni consejo médico. Este texto es provisional y se revisará antes de usar la app fuera del curso.</p>
+      <h2>Sobre este texto</h2>
+      <p>AEDEX no ofrece diagnóstico ni consejo médico. Este texto es provisional y se revisará antes de usar la app fuera del curso.</p>
       <p><a routerLink="/privacidad">Privacidad (versión provisional)</a></p>
     </main>
     <app-pie-demo />
   `,
-  styles: `
-    :host { display: grid; grid-template-rows: 1fr auto; justify-items: center; min-height: 100dvh; padding: var(--espacio-4); }
-    main { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-4); max-width: 640px; padding-block: var(--espacio-5); }
-    h1, h2, p, ol, ul { margin: 0; }
-    ol, ul { padding-inline-start: var(--espacio-5); display: grid; gap: var(--espacio-2); }
-    .nota { color: var(--texto-suave); }
-  `,
+  host: { class: 'lectura-publica' },
 })
 export class EliminarCuenta {}

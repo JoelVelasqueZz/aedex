@@ -47,7 +47,7 @@ describe('pantallas del ciudadano', () => {
     const f = TestBed.createComponent(ReportarPage);
     f.componentInstance.paso.set(3); // el envío vive en el último de los tres pasos
     const raiz: HTMLElement = f.nativeElement;
-    const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer ion-button')!;
+    const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer button')!;
     const falta = () => raiz.querySelector('ion-footer .falta')?.textContent?.trim();
     const ver = async (tipo: boolean, ubicacion: boolean) => {
       f.componentInstance.tipo.set(tipo ? 'TANQUE' : undefined);
@@ -69,10 +69,12 @@ describe('pantallas del ciudadano', () => {
     await f.componentInstance.ubicar();
     await f.whenStable();
 
-    const aviso = raiz.querySelector('ui-banner')!;
-    expect(aviso.textContent).toContain('el permiso está denegado');
-    expect(aviso.classList).toContain('ui-banner--info');
-    expect(raiz.querySelector('.ubicacion .vt-chip')!.classList).not.toContain('vt-chip--medio');
+    // Va en su lugar, junto a la ubicación, y no como un aviso de error
+    const motivo = raiz.querySelector('.ubicacion .motivo')!;
+    expect(motivo.textContent).toContain('el permiso está denegado');
+    expect(raiz.querySelector('.ubicacion .medida')!.textContent).toContain('Sin ubicación');
+    expect(raiz.querySelector('.ubicacion .medida')!.classList).not.toContain('bien');
+    expect(raiz.querySelector('app-aviso, [role=alert], .ui-banner--error, .ui-banner--alerta, .vt-chip--medio')).toBeNull();
   });
 
   it('«Mis reportes» vacío invita a hacer el primero', async () => {
