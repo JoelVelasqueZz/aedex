@@ -38,7 +38,7 @@ export class IndicadorPendientes {
     if (rechazadas) return { tono: 'peligro', icono: 'alert-circle', texto: `${rechazadas}`, detalle: `${rechazadas} rechazadas` };
     if (pendientes) return { tono: 'aviso', icono: 'time-outline', texto: `${pendientes}`, detalle: `${pendientes} por enviar` };
     if (!this.red.conectado()) return { tono: 'neutro', icono: 'cloud-offline-outline', texto: '0', detalle: 'Sin señal, nada por enviar' };
-    return { tono: 'ok', icono: 'checkmark-circle', texto: '0', detalle: 'Nada por enviar' };
+    return { tono: 'ok', icono: 'checkmark-circle', texto: 'Todo enviado', detalle: 'Nada por enviar' };
   });
 
   protected readonly etiqueta = computed(() => `Cola de envío: ${this.estado().detalle}. Abrir la cola`);

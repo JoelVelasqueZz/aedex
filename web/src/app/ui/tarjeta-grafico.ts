@@ -1,8 +1,9 @@
-import { Component, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { Simulado } from '../core/simulado';
 import { Esqueleto } from './esqueleto';
 import { EstadoError } from './estado-error';
 import { EstadoVacio } from './estado-vacio';
+import { Icono } from './icono';
 import type { EstadoDatos } from './tarjeta-indicador';
 
 export interface Tabla {
@@ -15,15 +16,23 @@ let siguiente = 0;
 /** Marco de un gráfico: el dibujo se proyecta dentro, con su descripción y la misma información en tabla. */
 @Component({
   selector: 'app-tarjeta-grafico',
-  imports: [Esqueleto, EstadoError, EstadoVacio],
+  imports: [Esqueleto, EstadoError, EstadoVacio, Icono],
+  host: { '[class.plegable]': 'plegable()', '[class.abierta]': 'abierta()' },
   template: `
     <header>
-      <h2 class="sobretitulo">{{ titulo() }}</h2>
-      <ng-content select="[cabecera]" />
-      @if (tabla() && estado() === 'ok') {
-        <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
+      <h2 class="sobretitulo">@if (plegable()) {<button type="button" class="plegar" [attr.aria-expanded]="abierta()" [attr.aria-controls]="id + '-cuerpo'" (click)="abierta.set(!abierta())">{{ titulo() }}</button>} @else {{{ titulo() }}}</h2>
+      @if (plegable()) {
+        <span class="resumen">{{ enUnaLinea() }}</span>
+        <app-icono class="flecha" nombre="abajo" />
       }
+      <div class="herramientas" [hidden]="!visible()">
+        <ng-content select="[cabecera]" />
+        @if (tabla() && estado() === 'ok') {
+          <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
+        }
+      </div>
     </header>
+    <div class="cuerpo" [id]="id + '-cuerpo'" [hidden]="!visible()">
     @switch (estado()) {
       @case ('cargando') {
         <app-esqueleto [lineas]="6" />
@@ -72,11 +81,32 @@ let siguiente = 0;
       }
     }
     <p class="fuente">Fuente: {{ fuente() }}{{ simulado() ? sufijoSimulado() : '' }}</p>
+    </div>
   `,
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
+    h2.sobretitulo { color: var(--titulo); font-family: var(--fuente-titulo); font-size: var(--letra-subtitulo); }
+    .alternar { border-color: transparent; background: transparent; color: var(--acento-texto); }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--espacio-2); }
+    .cuerpo { display: flex; flex: 1; flex-direction: column; gap: var(--espacio-4); min-width: 0; }
+    .herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+    .cuerpo[hidden], .herramientas[hidden] { display: none; }
     p { margin: 0; }
+    /* Plegable: una fila con su resumen que se abre en el sitio */
+    :host(.plegable) { gap: 0; padding: 0; background: none; border: 0; border-top: 1px solid var(--borde); border-radius: 0; box-shadow: none; }
+    :host(.plegable) header { position: relative; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) auto; min-height: 64px; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio-s); transition: background-color var(--transicion); }
+    .plegar { padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+    .plegar::after { content: ''; position: absolute; inset: 0; border-radius: var(--radio-s); }
+    .plegar:focus-visible { outline: none; }
+    .plegar:focus-visible::after { outline: 3px solid var(--acento-texto); }
+    .resumen { color: var(--suave); }
+    .flecha { color: var(--suave); transition: rotate var(--transicion); }
+    :host(.abierta) .flecha { rotate: 180deg; }
+    :host(.plegable) .herramientas { grid-column: 1 / -1; z-index: 1; padding: var(--espacio-2) 0; }
+    :host(.plegable) .cuerpo { padding: 0 var(--espacio-3) var(--espacio-5); animation: abrir 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes abrir { from { opacity: 0; translate: 0 -8px; } }
+    @media (hover: hover) { :host(.plegable) header:hover { background: var(--acento-fondo); } }
+    @media (max-width: 640px) { :host(.plegable) header { grid-template-columns: minmax(0, 1fr) auto; } .resumen { grid-row: 2; grid-column: 1 / -1; } }
     .dibujo { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; }
     .dibujo[hidden] { display: none; }
     .nota-grafico { color: var(--suave); }
@@ -84,7 +114,7 @@ let siguiente = 0;
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
     th { color: var(--suave); font-size: var(--letra-etiqueta); }
-    .fuente { margin: auto 0 0; padding-top: var(--espacio-3); border-top: 1px solid var(--borde); color: var(--suave); font-size: var(--letra-etiqueta); }
+    .fuente { margin: auto 0 0; color: var(--suave); font-size: var(--letra-etiqueta); }
   `,
 })
 export class TarjetaGrafico {
@@ -100,6 +130,12 @@ export class TarjetaGrafico {
   /** Aclaración bajo el dibujo. */
   readonly nota = input('');
   readonly tabla = input<Tabla | null>(null);
+  /** Se muestra como una fila con `resumen` y se abre al pedirlo. */
+  readonly plegable = input(false);
+  readonly resumen = input('');
+  readonly abierta = model(false);
+  protected readonly visible = computed(() => !this.plegable() || this.abierta());
+  protected readonly enUnaLinea = computed(() => ({ cargando: 'Cargando…', error: 'No se pudo cargar', vacio: this.resumen() || 'Sin datos', ok: this.resumen() })[this.estado()]);
   readonly reintentar = output<void>();
   protected readonly comoTabla = signal(false);
   protected readonly id = `grafico-${siguiente++}`;

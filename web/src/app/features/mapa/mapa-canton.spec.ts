@@ -50,10 +50,12 @@ describe('Mapa por cantón', () => {
   const sugerencias = () => todos('#sugerencias option').map((o) => (o as HTMLOptionElement).value);
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T15:00:00Z') });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
   });
@@ -72,6 +74,13 @@ describe('Mapa por cantón', () => {
       else if (url.includes('/densidad')) p.flush({ datos: DENSIDAD });
       else if (url.includes('/intervencion')) p.flush({ datos: { viviendas_unicas: 0, en_mas_de_un_radio: 0 } });
       else p.flush({ media: 20, alta: 50 });
+    }
+    await asentar();
+    // Las lecturas se piden al llegar la geobase
+    for (const p of api.match((r) => r.url.includes('/objetos'))) p.flush(['M-01', 'P-01', 'B-01', 'Z-01'].map((nombre) => ({ id: nombre, nombre })));
+    for (const p of api.match((r) => r.url.includes('/inspecciones'))) {
+      const leidas = ['M-01', 'P-01', 'Z-01'].map((id) => ({ objeto_id: id, timestamp: '2026-12-08T13:00:00Z', formulario: { huevos: id === 'Z-01' ? 0 : 30 } }));
+      p.flush(leidas, { headers: { 'X-Total-Count': '3' } });
     }
     await asentar();
   };
@@ -106,10 +115,20 @@ describe('Mapa por cantón', () => {
     await elegir('pasaje');
     expect(todos('path.barrio')).toHaveLength(1);
     expect(todos('.punto-focos')).toHaveLength(1);
-    expect(sugerencias()).toEqual(['Pasaje Norte (simulado)', 'P-01']);
+    expect(sugerencias()).toEqual(['Pasaje Norte', 'P-01']);
     expect(mapa().getCenter().lat).toBeCloseTo(-3.328, 2);
     expect(todos('.nombre-barrio').some((e) => e.textContent!.includes('Pasaje Norte'))).toBe(true);
     api.verify();
+  });
+
+  it('elegir un cantón no borra las lecturas de los demás en el relieve', async () => {
+    await crear();
+    const partes = () => (vista.componentInstance as any).partes();
+    const antes = partes();
+    expect(antes.get('Machala')).toEqual({ leidas: 1, conHuevos: 1 });
+    expect(antes.get('Zaruma')).toEqual({ leidas: 1, conHuevos: 0 });
+    await elegir('pasaje');
+    expect([...partes()]).toEqual([...antes]);
   });
 
   it('dice que el cantón no tiene capa de viviendas y filtra la intervención', async () => {

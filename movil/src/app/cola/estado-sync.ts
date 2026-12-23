@@ -49,15 +49,16 @@ export function estadoSync(d: DatosSync): EstadoSync | null {
       ? { tipo: 'neutro', icono: 'sync-outline', texto: `Enviando ${cuantas(d, d.pendientes)}`, accion: '' }
       : null;
   }
-  if (d.fallo === 'limite' && d.pendientes) {
-    return { tipo: 'error', icono: 'alert-circle', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '' };
-  }
-  if (d.fallo === 'envio' && d.pendientes) {
-    return { tipo: 'error', icono: 'alert-circle', texto: 'No se pudo enviar. Se reintentará solo.', accion: 'Reintentar' };
-  }
-  if (d.fallo === 'rechazo' && d.rechazadas) {
+  // Rojo solo si la persona tiene que hacer algo: lo rechazado va antes que un reintento
+  if (d.fallo && d.rechazadas) {
     const texto = `${cuantas(d, d.rechazadas)} ${concordar(d, d.rechazadas, 'rechazad')}`;
     return { tipo: 'error', icono: 'alert-circle', texto, accion: 'Revisar' };
+  }
+  if (d.fallo === 'limite' && d.pendientes) {
+    return { tipo: 'neutro', icono: 'time-outline', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '' };
+  }
+  if (d.fallo === 'envio' && d.pendientes) {
+    return { tipo: 'neutro', icono: 'sync-outline', texto: 'No se pudo enviar. Se reintentará solo.', accion: 'Reintentar' };
   }
   if (d.ultimoEnvio !== null && d.ahora - d.ultimoEnvio < DURACION_LISTO) {
     const hora = new Date(d.ultimoEnvio).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });

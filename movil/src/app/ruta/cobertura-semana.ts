@@ -1,8 +1,9 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { urlApi } from '../core/api';
+import { UiProgreso } from '../ui';
 import { Demo } from '../core/demo/demo';
 
 interface Total {
@@ -16,8 +17,8 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 /** Cuántas ovitrampas se han visitado en la semana, según el servidor. */
 @Component({
   selector: 'app-cobertura-semana',
-  imports: [EtiquetaSimulado],
-  styles: `p { margin: var(--espacio-4) 0 0; text-align: center; }`,
+  imports: [EtiquetaSimulado, UiProgreso],
+  styles: `ui-progreso { display: block; margin-top: var(--espacio-2); } p { margin: 0; font-size: var(--letra-texto); }`,
   template: `
     @if (!demo.datos() && estado(); as e) {
       <p class="vt-suave" aria-live="polite">
@@ -27,17 +28,24 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
           No se pudo consultar la cobertura de la semana.
         } @else if (e.visitadas) {
           Esta semana: {{ e.visitadas }} de {{ e.activas }} ovitrampas visitadas ({{ formato(e.porcentaje ?? 0) }}&nbsp;%)
-          <app-etiqueta-simulado [icono]="false" />
+          @if (etiqueta()) {
+            <app-etiqueta-simulado [icono]="false" />
+          }
         } @else {
           Aún no hay ovitrampas visitadas esta semana.
         }
       </p>
+      @if (e !== 'error' && e !== 'sin-conexion' && e.visitadas) {
+        <ui-progreso [valor]="e.visitadas / e.activas" etiqueta="Ovitrampas visitadas esta semana" />
+      }
     }
   `,
 })
 export class CoberturaSemana {
   private readonly http = inject(HttpClient);
   readonly demo = inject(Demo);
+  /** Falso si la pantalla ya lleva su etiqueta: basta una. */
+  readonly etiqueta = input(true);
   readonly estado = signal<Total | 'sin-conexion' | 'error' | null>(null);
   readonly formato = (n: number) => numero.format(n);
   private turno = 0;

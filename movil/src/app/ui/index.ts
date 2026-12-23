@@ -3,6 +3,7 @@ export { UiBoton, type VarianteBoton } from './boton';
 export { UiCampo } from './campo';
 export { UiChip } from './chip';
 export { UiFila } from './fila';
+export { UiLogo } from './logo';
 export { UiInterruptor } from './interruptor';
 export { UiPestanas, type Pestana } from './pestanas';
 export { NIVELES, UiSemaforo, type NivelSemaforo } from './semaforo';

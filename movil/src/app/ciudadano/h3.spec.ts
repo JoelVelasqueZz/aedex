@@ -74,6 +74,7 @@ describe('Inicio del ciudadano', () => {
     expect(s.classList).toContain('ui-semaforo--rojo');
     expect(s.textContent).toContain('Muy por encima de lo habitual');
     expect(s.textContent).toContain('El Oro, semana 48');
+    expect(s.textContent).toContain('Último dato'); // no es de esta semana y lo dice
     expect(s.textContent).toContain('Datos preliminares');
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeGreaterThanOrEqual(2);
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeLessThanOrEqual(3);

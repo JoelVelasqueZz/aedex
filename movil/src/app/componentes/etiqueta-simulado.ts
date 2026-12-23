@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { warning } from 'ionicons/icons';
+import { flaskOutline } from 'ionicons/icons';
 import { Simulado } from '../core/simulado';
 
 /** El chip «SIMULADO». Quien lo usa decide si el dato es simulado; el interruptor, si se ve. */
@@ -12,7 +12,7 @@ import { Simulado } from '../core/simulado';
   template: `
     @if (simulado.visible()) {
       <span class="vt-chip vt-chip--medio">
-        @if (icono()) { <ion-icon name="warning" aria-hidden="true" /> }SIMULADO
+        @if (icono()) { <ion-icon name="flask-outline" aria-hidden="true" /> }SIMULADO
       </span>
     }
   `,
@@ -22,6 +22,6 @@ export class EtiquetaSimulado {
   protected readonly simulado = inject(Simulado);
 
   constructor() {
-    addIcons({ warning });
+    addIcons({ flaskOutline });
   }
 }

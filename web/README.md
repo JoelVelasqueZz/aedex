@@ -37,7 +37,7 @@ El proxy no reenvía cookies. `ng serve` escucha solo en este equipo, no en la r
 cd web; npm test; npx ng build
 ```
 
-`npm test` corre primero las pruebas de `node:test` (reglas de diseño, proxy, portada del login y arranque de la apariencia) y luego las de Angular.
+`npm test` corre primero las pruebas de `node:test` (reglas de diseño, proxy, relieve de El Oro y arranque de la apariencia) y luego las de Angular.
 
 ## Resumen y Ajustes
 
@@ -104,5 +104,5 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 - Sin red, el flujo puede tardar hasta un minuto en darse por caído; el rótulo de Alertas usa además el aviso del navegador.
 - El filtro por tipo y fechas de Alertas no ve más allá de las 1.000 más recientes.
 - La API entrega 100 alertas por consulta: el Resumen no contaría las anteriores a las 100 más recientes de cada severidad.
-- Las cifras del login son una copia fija de la geobase simulada (`src/app/core/geobase-portada.ts`).
+- El relieve de la entrada y del mapa es un recorte fijo (`public/relieve/`); se rehace con [scripts/relieve](../scripts/relieve/README.md).
 - En pantallas estrechas los nombres de barrio aparecen al acercar (zoom 13); antes solo se ven el color y la leyenda, o la ficha al tocar.

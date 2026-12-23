@@ -1,9 +1,12 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AlertasApi } from '../../core/alertas-api';
 import { SeveridadAlerta, SEVERIDADES } from '../../core/preferencias';
 import { Canton } from '../../core/canton';
-import { PROVINCIA, delCanton } from '../../core/cantones';
+import { CANTONES, PROVINCIA, delCanton } from '../../core/cantones';
+import { PARTES, ParteCanton } from '../../core/partes';
 import { semanaEpi } from '../../core/semana';
+import { Silueta } from '../../relieve/silueta';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Barras } from '../../ui/graficos/barras';
@@ -13,9 +16,9 @@ import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import { EstadoDatos, TarjetaIndicador } from '../../ui/tarjeta-indicador';
 import { GeolabApi } from '../mapa/geolab-api';
 import { Densidad } from '../mapa/tipos';
-import { OperacionApi, Cobertura } from './operacion-api';
+import { Cobertura, OperacionApi, Ranking } from './operacion-api';
 import { OperacionSemanal } from './operacion-semanal';
-import { agruparSemanas, topBarrios } from './resumen-datos';
+import { agruparSemanas, lugarPrincipal, topBarrios } from './resumen-datos';
 
 interface Registro {
   fecha: Date;
@@ -31,6 +34,7 @@ interface Cifras {
 }
 
 const SEMANA_MS = 7 * 86_400_000;
+const entero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
 const porcentaje = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 /** La API entrega hasta 100 por consulta, de la más nueva a la más antigua. */
 const MAXIMO_ALERTAS = 100;
@@ -41,6 +45,13 @@ const NOMBRES: Record<SeveridadAlerta, [string, string]> = {
   CRITICA: ['Crítica', 'críticas'], ALTA: ['Alta', 'altas'], MEDIA: ['Media', 'medias'], BAJA: ['Baja', 'bajas'],
 };
 const fecha = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Guayaquil' });
+
+const diaMes = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', timeZone: 'America/Guayaquil' });
+/** «Del 13 al 19 de diciembre»; `fin` no está incluido. */
+function dias(inicio: Date, fin: Date): string {
+  const [a, b] = [diaMes.format(inicio), diaMes.format(fin.getTime() - 1)];
+  return `${fin.getTime() > Date.now() ? 'Semana en curso,' : 'Del'} ${a.split(' de ')[1] === b.split(' de ')[1] ? a.split(' ')[0] : a} al ${b}`;
+}
 
 /**
  * Valor de la semana que empieza en `inicio`, la anterior y el promedio de las que ya tenían datos.
@@ -60,75 +71,127 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
 
 @Component({
   selector: 'app-resumen',
-  imports: [Barras, EncabezadoPagina, EstadoVacio, Icono, OperacionSemanal, SerieSemanal, TarjetaGrafico, TarjetaIndicador],
+  imports: [Barras, EncabezadoPagina, EstadoVacio, Icono, OperacionSemanal, RouterLink, SerieSemanal, Silueta, TarjetaGrafico, TarjetaIndicador],
   template: `
-    <div class="contenido">
-      <app-encabezado-pagina titulo="Resumen" [sobretitulo]="subtitulo()" [simulado]="true" />
-      @if (!canton().conDatos) {
-        <app-estado-vacio [titulo]="canton().nombre + ': sin datos todavía'" texto="Elige en la barra toda la provincia o un cantón con datos." />
-      } @else {
-        <div class="rejilla">
+    <section class="portada" [class.sola]="!canton().conDatos">
+      <div class="dicho">
+        <app-encabezado-pagina [titulo]="frase().titulo" [sobretitulo]="subtitulo()" [simulado]="true" />
+        @if (canton().conDatos) {
+          @if (frase().donde; as d) {
+            <p class="donde">{{ d.texto }}</p>
+            <p class="acciones">
+              <a class="principal" routerLink="/mapa" [queryParams]="semanaDelMapa()" (click)="irA(d.canton)"><app-icono nombre="mapa" /> {{ d.boton }}</a>
+            </p>
+          }
+        } @else {
+          <app-estado-vacio [titulo]="canton().nombre + ': sin datos todavía'" texto="Elige en la barra toda la provincia o un cantón con datos." />
+        }
+      </div>
+      <figure>
+        <app-silueta [partes]="partes()" [elegido]="canton().id" [destacado]="frase().donde?.nombre ?? null" (elegir)="selector.elegir($event)" />
+        <figcaption>
+          <span>Ovitrampas leídas que tenían huevos{{ numeroSemana() ? ', semana ' + numeroSemana() : '' }}</span>
+          <ul>
+            @for (p of leyenda; track p.nivel) {
+              <li><i [class]="'p-' + p.nivel"></i>{{ p.texto }}</li>
+            }
+          </ul>
+        </figcaption>
+      </figure>
+    </section>
+    @if (canton().conDatos) {
+      <div class="graficos">
+        @let s = serie();
+        <app-tarjeta-grafico class="principal" titulo="Focos y huevos por semana" fuente="ovitrampas del mapa, últimas 12 semanas" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
+          <app-serie-semanal nombre="Focos" [datos]="s.focos" [eje]="false" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-serie-semanal nombre="Huevos" forma="area" [datos]="s.huevos" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
+        </app-tarjeta-grafico>
+        <div class="cinta">
           @for (t of tarjetas(); track t.titulo) {
             <app-tarjeta-indicador
+              [llana]="true"
               [titulo]="t.titulo"
               [fuente]="t.fuente"
               [estado]="t.estado"
               [valor]="t.cifras?.valor ?? null"
               [anterior]="t.cifras?.anterior ?? null"
               [promedio]="t.cifras?.promedio ?? null"
+              [enCurso]="enCurso()"
               [vacio]="t.vacio"
               [cifra]="t.cifra"
               [detalle]="t.detalle"
-              [simulado]="true"
               (reintentar)="t.reintentar()"
             />
           }
         </div>
         @if (posteriores(); as n) {
-          <p class="informativo" role="status"><app-icono nombre="info" />La tarjeta cuenta solo la semana {{ numeroSemana() }}. Hay {{ n }} {{ n === 1 ? 'alerta urgente posterior' : 'alertas urgentes posteriores' }}; el contador de la barra suma las de todas las semanas.</p>
+          <p class="informativo" role="status"><app-icono nombre="info" />Aquí se cuentan solo las de la semana {{ numeroSemana() }}. Hay {{ n }} {{ n === 1 ? 'alerta urgente posterior' : 'alertas urgentes posteriores' }}; el contador de la barra suma las de todas las semanas.</p>
         }
-        <div class="graficos">
-          @let s = serie();
-          <app-tarjeta-grafico class="ancho" titulo="Focos y huevos por semana" fuente="Geobase simulada (inspection-service), últimas 12 semanas" [simulado]="true" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
-            <app-serie-semanal nombre="Focos" [datos]="s.focos" />
-            <app-serie-semanal nombre="Huevos" forma="rombo" [datos]="s.huevos" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
-          </app-tarjeta-grafico>
-          @let v = porSeveridad();
-          <app-tarjeta-grafico titulo="Alertas por severidad" fuente="Alertas del sistema (notification-service), todo el historial" [simulado]="true" [estado]="v.estado" [descripcion]="v.descripcion" [tabla]="v.tabla" (reintentar)="cargarSeveridades()">
-            <app-barras [filas]="v.barras" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
-          </app-tarjeta-grafico>
-          @let b = porBarrio();
-          <app-tarjeta-grafico titulo="Barrios con más focos" fuente="Geobase simulada (inspection-service), todo el periodo" [simulado]="true" [estado]="b.estado" [descripcion]="b.descripcion" [tabla]="b.tabla" (reintentar)="cargarBarrios()">
-            <app-barras [filas]="b.barras" />
-            <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
-          </app-tarjeta-grafico>
-        </div>
-        <app-operacion-semanal />
-        <p class="suave nota">Datos preliminares, sujetos a cambios.</p>
-      }
-    </div>
+        <h2 class="rotulo">Más detalle</h2>
+        @let v = porSeveridad();
+        <app-tarjeta-grafico titulo="Alertas por severidad" fuente="alertas del sistema, todo el historial" [plegable]="true" [resumen]="v.resumen" [estado]="v.estado" [descripcion]="v.descripcion" [tabla]="v.tabla" (reintentar)="cargarSeveridades()">
+          <app-barras [filas]="v.barras" />
+          <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
+        </app-tarjeta-grafico>
+        @let b = porBarrio();
+        <app-tarjeta-grafico titulo="Barrios con más focos" fuente="ovitrampas del mapa, todo el periodo" [plegable]="true" [resumen]="b.resumen" [estado]="b.estado" [descripcion]="b.descripcion" [tabla]="b.tabla" (reintentar)="cargarBarrios()">
+          <app-barras [filas]="b.barras" />
+          <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
+        </app-tarjeta-grafico>
+      </div>
+      <app-operacion-semanal />
+      <p class="suave nota">Un foco es una ovitrampa leída con huevos. Cifras de las ovitrampas del mapa, sus inspecciones y las alertas por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
+    }
   `,
   styles: `
-    .contenido { max-width: 1200px; margin: 0 auto; }
-    /* 4, 2 o 1 columnas: nunca tres y una suelta */
-    .rejilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espacio-4); }
-    @media (max-width: 1150px) { .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 560px) { .rejilla { grid-template-columns: minmax(0, 1fr); } }
-    .graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-4); margin-top: var(--espacio-4); }
-    .ancho { grid-column: 1 / -1; }
-    @media (max-width: 800px) { .graficos { grid-template-columns: minmax(0, 1fr); } }
-    .nota { margin: var(--espacio-5) 0 0; }
-    .informativo { display: flex; align-items: flex-start; gap: var(--espacio-3); margin: var(--espacio-4) 0 0; padding: var(--espacio-3) var(--espacio-4); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-s); }
-    .informativo app-icono { color: var(--suave); }
+    :host { display: block; }
+    .portada { display: grid; grid-template-columns: minmax(0, 6fr) minmax(300px, 5fr); align-items: center; gap: var(--espacio-6) var(--espacio-7); }
+    .portada.sola app-estado-vacio { align-items: flex-start; padding-left: 0; text-align: left; }
+    app-encabezado-pagina { --letra-cifra-s: var(--letra-portada); margin-bottom: var(--espacio-4); animation: llegar var(--entrada) both; }
+    .donde { max-width: 46ch; margin: 0; color: var(--texto); font-size: var(--letra-seccion); line-height: 1.4; animation: llegar var(--entrada) 80ms both; }
+    .acciones { margin: var(--espacio-5) 0 0; animation: llegar var(--entrada) 160ms both; }
+    @keyframes llegar { from { opacity: 0; translate: 0 16px; } }
+    figure { min-width: 0; margin: 0; }
+    figcaption { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-etiqueta); text-align: center; }
+    ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espacio-1) var(--espacio-4); margin: 0; padding: 0; list-style: none; }
+    li { display: inline-flex; align-items: center; gap: var(--espacio-2); }
+    i { width: 14px; height: 14px; border-radius: 50%; }
+    .p-0 { background: var(--parte-0); }
+    .p-1 { background: var(--parte-1); }
+    .p-2 { background: var(--parte-2); }
+    .p-3 { background: var(--parte-3); }
+    .p-sin { background: var(--trama); }
+
+    /* Cuatro cifras en una fila, sin cajas */
+    .cinta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espacio-5) 0; margin: var(--espacio-5) 0; padding: var(--espacio-5) 0; border-block: 1px solid var(--borde); }
+    .cinta > * { padding: 0 var(--espacio-5); border-left: 1px solid var(--borde); }
+    .cinta > :first-child { padding-left: 0; border-left: 0; }
+    .graficos { display: block; margin-top: var(--espacio-6); }
+    .rotulo { margin: var(--espacio-6) 0 var(--espacio-3); }
+    .nota { margin: var(--espacio-4) 0 0; }
+    .informativo { display: flex; align-items: flex-start; gap: var(--espacio-3); margin: 0 0 var(--espacio-5); color: var(--suave); }
+    @media (max-width: 1150px) {
+      .cinta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cinta > :nth-child(odd) { padding-left: 0; border-left: 0; }
+    }
+    @media (max-width: 860px) { .portada { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 560px) {
+      .cinta { grid-template-columns: minmax(0, 1fr); }
+      .cinta > * { padding: 0; border: 0; }
+    }
   `,
 })
 export class Resumen {
   private readonly geolab = inject(GeolabApi);
   private readonly api = inject(AlertasApi);
   private readonly operacion = inject(OperacionApi);
-  protected readonly canton = inject(Canton).actual;
+  protected readonly selector = inject(Canton);
+  protected readonly canton = this.selector.actual;
+  protected readonly leyenda = PARTES;
+  /** Semana señalada en el gráfico; la comparten las dos series. */
+  protected readonly semanaVista = signal<number | null>(null);
+  private readonly ranking = signal<Ranking | null>(null);
 
   /** Los de toda la provincia: de ellos sale la semana. */
   private readonly todos = signal<Registro[] | 'cargando' | 'error'>('cargando');
@@ -193,13 +256,62 @@ export class Resumen {
 
   private readonly semanal = viewChild(OperacionSemanal);
 
+  /** Lecturas de la semana mostrada, por cantón; de ellas sale el color de la silueta. */
+  protected readonly partes = computed(() => {
+    const m = new Map<string, ParteCanton>();
+    for (const z of this.ranking()?.zonas ?? []) {
+      if (!z.parroquia) continue;
+      const p = m.get(z.parroquia) ?? { leidas: 0, conHuevos: 0 };
+      m.set(z.parroquia, { leidas: p.leidas + z.ovitrampas_leidas, conHuevos: p.conHuevos + z.ovitrampas_positivas });
+    }
+    return m;
+  });
+
+  /** A media semana todavía faltan lecturas: compararla con una completa engaña. */
+  protected readonly enCurso = computed(() => (this.semana()?.fin.getTime() ?? 0) > Date.now());
+  /** El mapa se abre en esta misma semana, para que diga las mismas cifras. */
+  protected readonly semanaDelMapa = computed(() => {
+    const s = this.semana();
+    return s ? { semana: s.inicio.toISOString().slice(0, 10) } : null;
+  });
+
+  /** Lo que pasa, en una frase, y dónde ir primero. */
+  protected readonly frase = computed(() => {
+    const [focos, semana, canton] = [this.focos(), this.semana(), this.canton()];
+    const lugar = canton.id === PROVINCIA ? 'El\u00a0Oro' : canton.nombre;
+    const sin = (titulo: string) => ({ titulo, donde: null });
+    if (!canton.conDatos) return sin(canton.nombre);
+    if (typeof focos === 'string') return sin(focos === 'cargando' ? 'Leyendo la última semana…' : 'No se pudo leer la última semana');
+    if (!semana) return sin('Todavía no hay lecturas');
+    if (this.sinLecturas()) return sin(`${lugar}: sin lecturas en la semana ${semana.semana}`);
+    const c = comparar(focos, semana.inicio.getTime(), (l) => l.length);
+    if (!c.valor) return sin(this.sinFocos() ? `${lugar}: ningún foco en la semana ${semana.semana}` : `${lugar}: sin focos registrados en la semana ${semana.semana}`);
+    const d = c.anterior === null ? 0 : c.valor - c.anterior;
+    const enCurso = this.enCurso();
+    const cierre = enCurso && c.anterior !== null ? ` La semana anterior cerró con ${c.anterior}.` : '';
+    const cambio = enCurso ? ' hasta\u00a0hoy' : c.anterior === null ? '' : d ? `, ${Math.abs(d)}\u00a0${d > 0 ? 'más' : 'menos'} que la anterior` : ', igual que la anterior';
+    const primero = lugarPrincipal(focos.filter((f) => f.fecha.getTime() >= semana.inicio.getTime() && f.fecha.getTime() < semana.fin.getTime()));
+    const cifras = primero && `${primero.focos} ${primero.focos === 1 ? 'foco' : 'focos'} y ${entero.format(primero.huevos)} huevos`;
+    return {
+      titulo: `${c.valor}\u00a0${c.valor === 1 ? 'foco' : 'focos'} en ${lugar}${cambio}`,
+      donde: !primero ? null : canton.id === PROVINCIA
+        ? { nombre: primero.canton, canton: primero.canton, texto: `${primero.canton} es donde más huevos se encontraron: ${cifras}. Empieza por ahí.${cierre}`, boton: `Ver ${primero.canton} en el mapa` }
+        : { nombre: canton.nombre, canton: canton.nombre, texto: `Suman ${entero.format(primero.huevos)} huevos. El mapa ordena las ovitrampas por dónde conviene ir primero.${cierre}`, boton: 'Ver qué ovitrampas atender' },
+    };
+  });
+
+  protected irA(nombre: string): void {
+    const c = CANTONES.find((x) => x.nombre === nombre);
+    if (c) this.selector.elegir(c.id);
+  }
+
   /** Sigue la semana elegida en la tarjeta de cobertura de abajo y usa sus mismos datos. */
   private readonly tarjetaCobertura = computed(() => {
     const c = this.semanal()?.resumenCobertura();
     const total = c?.estado === 'ok' ? c.total : null;
     return {
       titulo: 'Cobertura de ovitrampas',
-      fuente: 'Inspecciones frente a ovitrampas activas (inspection-service)',
+      fuente: 'ovitrampas activas y sus inspecciones',
       estado: c?.estado ?? ('cargando' as EstadoDatos),
       cifras: null,
       cifra: total ? `${total.visitadas} de ${total.activas}` : null,
@@ -211,7 +323,7 @@ export class Resumen {
 
   protected readonly subtitulo = computed(() => {
     const s = this.semana();
-    return s ? `Semana epidemiológica ${s.semana} · Actualizado: ${fecha.format(s.ultima)}` : 'Indicadores semanales';
+    return s ? `${dias(s.inicio, s.fin)} · Semana epidemiológica ${s.semana} · Actualizado: ${fecha.format(s.ultima)}` : 'Indicadores semanales';
   });
 
   protected readonly numeroSemana = computed(() => this.semana()?.semana);
@@ -233,7 +345,7 @@ export class Resumen {
       typeof datos === 'string' ? (datos as EstadoDatos) : inicio === undefined || sinLecturas ? 'vacio' : 'ok';
     const geobase = (titulo: string, medir: (l: Registro[]) => number) => ({
       titulo,
-      fuente: 'Geobase simulada (inspection-service)',
+      fuente: 'ovitrampas del mapa',
       estado: porSaber ? ('cargando' as EstadoDatos) : sinFocos ? ('vacio' as EstadoDatos) : estado(focos),
       cifras: typeof focos !== 'string' && inicio !== undefined ? comparar(focos, inicio, medir) : null,
       cifra: null,
@@ -247,7 +359,7 @@ export class Resumen {
       this.tarjetaCobertura(),
       {
         titulo: 'Alertas críticas y altas',
-        fuente: 'Alertas del sistema (notification-service), por fecha de inspección',
+        fuente: 'alertas, por fecha de la inspección',
         // Sin semana de la geobase no hay qué contar, pero el error de las alertas sigue siendo suyo
         estado: estado(alertas),
         cifras: typeof alertas !== 'string' && inicio !== undefined ? comparar(alertas, inicio, (l) => l.length, true) : null,
@@ -268,7 +380,7 @@ export class Resumen {
       const total = semanas.reduce((a, s) => a + s.focos, 0);
       const alta = semanas.reduce((a, s) => (s.focos > a.focos ? s : a));
       const ultima = semanas.at(-1)!;
-      descripcion = `En las últimas ${semanas.length} semanas hubo ${total} focos. La semana con más fue la S${alta.semana}, con ${alta.focos}; la última, S${ultima.semana}, tuvo ${ultima.focos} ${ultima.focos === 1 ? 'foco' : 'focos'} y ${ultima.huevos} ${ultima.huevos === 1 ? 'huevo' : 'huevos'}.`;
+      descripcion = `En las últimas ${semanas.length} semanas hubo ${total} focos. La semana con más fue la S${alta.semana}, con ${alta.focos}; ${this.enCurso() ? `la actual, S${ultima.semana}, lleva` : `la última, S${ultima.semana}, tuvo`} ${ultima.focos} ${ultima.focos === 1 ? 'foco' : 'focos'} y ${ultima.huevos} ${ultima.huevos === 1 ? 'huevo' : 'huevos'}.`;
     }
     // Solo si antes de la primera semana con focos no hay ninguno, tampoco fuera de las 12 mostradas
     let nota = '';
@@ -279,7 +391,7 @@ export class Resumen {
     } else if (primera > 0 && typeof focos !== 'string') {
       const total = semanas.reduce((a, s) => a + s.focos, 0);
       const hastaHoy = focos.filter((f) => f.fecha.getTime() < semana!.fin.getTime()).length;
-      if (hastaHoy === total) nota = `Sin focos registrados en la geobase simulada antes de la semana ${semanas[primera].semana}.`;
+      if (hastaHoy === total) nota = `No hay focos registrados antes de la semana ${semanas[primera].semana}.`;
     }
     return {
       estado,
@@ -298,6 +410,7 @@ export class Resumen {
     const estado: EstadoDatos = typeof totales === 'string' ? totales : total ? 'ok' : 'vacio';
     return {
       estado,
+      resumen: total ? `${total} en total desde el inicio, ${lista[0].valor} ${lista[0].valor === 1 ? 'crítica' : 'críticas'}` : this.tituloVacio(),
       descripcion: `${total} alertas en total: ${lista.map((x) => `${x.valor} ${NOMBRES[x.severidad][1]}`).join(', ')}.`,
       barras: lista,
       tabla: { columnas: ['Severidad', 'Alertas'], filas: lista.map((x) => [x.nombre, x.valor]) },
@@ -310,6 +423,7 @@ export class Resumen {
     const estado: EstadoDatos = typeof barrios === 'string' ? barrios : lista.length ? 'ok' : 'vacio';
     return {
       estado,
+      resumen: lista.length ? `${lista[0].nombre}, ${lista[0].valor} ${lista[0].valor === 1 ? 'foco' : 'focos'} en todo el periodo` : this.tituloVacio(),
       descripcion: lista.length ? `El barrio con más focos es ${lista[0].nombre}, con ${lista[0].valor}. ${lista.length === 1 ? 'Se muestra 1 barrio' : `Se muestran ${lista.length} barrios`} con focos.` : '',
       barras: lista,
       tabla: { columnas: ['Barrio', 'Focos'], filas: lista.map((x) => [x.nombre, x.valor]) },
@@ -326,6 +440,13 @@ export class Resumen {
         void this.cargarAlertas();
         void this.cargarSeveridades();
       });
+    });
+    effect(() => {
+      const semana = this.semana();
+      if (!semana) return;
+      const id = `${semana.anio}-${String(semana.semana).padStart(2, '0')}`;
+      // Solo colorea la silueta: si falla, los cantones quedan como «sin datos»
+      this.operacion.ranking(id).then((r) => this.ranking.set(r), () => this.ranking.set(null));
     });
     effect(() => {
       const [canton, semana] = [this.canton(), this.semana()];

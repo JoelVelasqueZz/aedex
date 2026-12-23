@@ -1,4 +1,6 @@
-/** Cortes de severidad: los entrega notification-service (GET /api/notificaciones/umbrales). */
+import type { EstadoLectura } from './tipos';
+
+/** Cortes de severidad: los mismos que usan las alertas (GET /api/notificaciones/umbrales). */
 export interface Umbrales {
   media: number;
   alta: number;
@@ -11,18 +13,24 @@ export function severidad(huevos: number, u: Umbrales | null): Severidad | null 
   return huevos >= u.alta ? 'ALTA' : huevos >= u.media ? 'MEDIA' : 'BAJA';
 }
 
-/** Lado del símbolo en píxeles. */
-export const TAMANOS: Record<Severidad, number> = { BAJA: 10, MEDIA: 13, ALTA: 17 };
-const SIN_SEVERIDAD = 12;
-/** La ovitrampa asoma alrededor del foco, que está en el mismo punto. */
-const HALO = 5;
-const VACIA = 9;
+/** Ancho del marcador de un foco, en píxeles: dentro va la cifra de huevos. */
+export const TAMANOS: Record<Severidad, number> = { BAJA: 28, MEDIA: 32, ALTA: 38 };
+const SIN_SEVERIDAD = 30;
+/** La ovitrampa queda bajo la punta del marcador. */
+const OVITRAMPA = 14;
 
-export function simbolo(capa: 'focos' | 'ovitrampas', huevos: number, u: Umbrales | null) {
+export const TEXTO_LECTURA: Record<EstadoLectura, string> = {
+  'con-huevos': 'con huevos',
+  'sin-huevos': 'leída sin huevos',
+  'sin-lectura': 'sin lectura',
+  desconocida: 'sin lectura conocida',
+};
+
+export function simbolo(capa: 'focos' | 'ovitrampas', huevos: number, u: Umbrales | null, lectura: EstadoLectura = 'desconocida') {
   const sev = severidad(huevos, u);
-  const titulo = huevos > 0 ? `${huevos} huevos${sev ? `, severidad ${sev.toLowerCase()}` : ''}` : 'sin focos';
+  const titulo = huevos > 0 ? `${huevos} huevos${sev ? `, severidad ${sev.toLowerCase()}` : ''}` : TEXTO_LECTURA[lectura];
   const base = `punto punto-${capa}`;
-  if (capa === 'ovitrampas' && huevos <= 0) return { tamano: VACIA, clase: `${base} vacia`, titulo };
-  const tamano = (sev ? TAMANOS[sev] : SIN_SEVERIDAD) + (capa === 'ovitrampas' ? HALO : 0);
+  if (capa === 'ovitrampas' && huevos <= 0) return { tamano: OVITRAMPA, clase: `${base} vacia ${lectura}`, titulo };
+  const tamano = capa === 'ovitrampas' ? OVITRAMPA : sev ? TAMANOS[sev] : SIN_SEVERIDAD;
   return { tamano, clase: sev ? `${base} sev-${sev.toLowerCase()}` : base, titulo };
 }

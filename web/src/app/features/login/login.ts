@@ -1,150 +1,126 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { BARRIOS_PORTADA } from '../../core/geobase-portada';
 import { Sesion } from '../../core/sesion';
-import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
+import { ATRIBUCION } from '../../relieve/datos-relieve';
+import { Lectura, Relieve } from '../../relieve/relieve';
+import { Icono } from '../../ui/icono';
 import { Logo } from '../../ui/logo';
 import { PieDemo } from '../../ui/pie-demo';
 
-// Contornos de los barrios a escala, con el norte arriba
-const ESCALA = 10_000;
-const puntos = BARRIOS_PORTADA.flatMap((b) => b.anillo);
-const OESTE = Math.min(...puntos.map(([x]) => x));
-const NORTE = Math.max(...puntos.map(([, y]) => y));
-const enPlano = ([x, y]: [number, number]) => [(x - OESTE) * ESCALA, (NORTE - y) * ESCALA].map((v) => Math.round(v));
-const ANCHO = Math.max(...puntos.map((p) => enPlano(p)[0]));
-const ALTO = Math.max(...puntos.map((p) => enPlano(p)[1]));
-const CONTORNOS = BARRIOS_PORTADA.map((b) => `M${b.anillo.map(enPlano).join(' L')}Z`);
-// Sitio a los lados y debajo para los nombres
-const LADO = 70;
-const PIE = 40;
-const CAJA = { x: -LADO, y: -4, ancho: ANCHO + 2 * LADO, alto: ALTO + 4 + PIE };
-/** Estos dos llevan el nombre debajo; el resto, a la izquierda. */
-const DEBAJO = ['Puerto Bolívar', 'Las Brisas'];
-/** Arranca en su borde izquierdo: centrado pisaría al barrio vecino. */
-const INICIO = 'Las Brisas';
-const NOMBRES = BARRIOS_PORTADA.map((b) => {
-  const plano = b.anillo.map(enPlano);
-  const xs = plano.map(([x]) => x);
-  const ys = plano.map(([, y]) => y);
-  const debajo = DEBAJO.includes(b.nombre);
-  const inicio = b.nombre === INICIO;
-  const x = debajo && !inicio ? (Math.min(...xs) + Math.max(...xs)) / 2 : Math.min(...xs);
-  const y = debajo ? Math.max(...ys) : (Math.min(...ys) + Math.max(...ys)) / 2;
-  return { nombre: b.nombre, debajo, inicio, x: ((x - CAJA.x) / CAJA.ancho) * 100, y: ((y - CAJA.y) / CAJA.alto) * 100 };
-});
-const suma = (clave: 'ovitrampas' | 'focos') => BARRIOS_PORTADA.reduce((s, b) => s + b[clave], 0);
-const CIFRAS = [
-  { nombre: 'barrios', valor: BARRIOS_PORTADA.length },
-  { nombre: 'ovitrampas', valor: suma('ovitrampas') },
-  { nombre: 'focos', valor: suma('focos') },
-];
+const metros = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
 
 /** Solo rutas internas: evita que ?volver= lleve a otro sitio. */
 export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !volver.startsWith('//') ? volver : '/');
 
 @Component({
   selector: 'app-login',
-  imports: [EtiquetaSimulado, Logo, PieDemo, RouterLink],
+  imports: [Icono, Logo, PieDemo, Relieve, RouterLink],
   template: `
-    <main class="marco">
-      <section class="marca" aria-labelledby="titulo-marca">
-        <header>
-          <div class="rotulo">
-            <app-logo />
-            <p class="sobretitulo">Vigilancia del dengue en El Oro</p>
-          </div>
-          <h1 id="titulo-marca">AEDEX</h1>
-        </header>
-        <div class="mapa" [style.aspect-ratio]="proporcion">
-          <svg class="barrios" [attr.viewBox]="vista" role="img" aria-label="Contorno de los cinco barrios simulados de Machala">
-            @for (d of contornos; track $index) {
-              <path [attr.d]="d" vector-effect="non-scaling-stroke" />
-            }
-          </svg>
-          @for (n of nombres; track n.nombre) {
-            <span class="nombre" [class.debajo]="n.debajo" [class.inicio]="n.inicio" [style.left.%]="n.x" [style.top.%]="n.y">{{ n.nombre }}</span>
-          }
-        </div>
-        <div class="pie">
-          <dl>
-            @for (c of cifras; track c.nombre) {
-              <div><dt>{{ c.nombre }}</dt><dd class="cifra">{{ c.valor }}</dd></div>
-            }
-          </dl>
-          <app-etiqueta-simulado />
-        </div>
-      </section>
+    <app-relieve #relieve modo="portada" (lectura)="lectura.set($event)">
+      <img class="fija" src="relieve/entrada.webp" alt="" />
+    </app-relieve>
+    <main (pointermove)="acompanar($event)">
+      <header class="marca">
+        <p class="nombre"><app-logo /> AEDEX</p>
+        <h1>Vigilancia del dengue en El Oro</h1>
+      </header>
 
-      <form (submit)="entrar($event, email.value, clave.value)" novalidate>
-        <header>
-          <h2>Entrar al panel</h2>
-          <p class="suave">Para supervisión y administración.</p>
-        </header>
-        <div class="campos">
-          <label for="email">Correo</label>
-          <input #email id="email" type="email" autocomplete="username" required />
-          <label for="password">Contraseña</label>
-          <input #clave id="password" type="password" autocomplete="current-password" required />
-          @if (motivo() && !error()) {
-            <p class="aviso medio" role="status">{{ motivo() }}</p>
-          }
-          @if (error()) {
-            <p class="aviso error" role="alert">{{ error() }}</p>
-          }
-          <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
-          <p class="suave privacidad"><a routerLink="/privacidad">Privacidad (versión provisional)</a></p>
+      <form (submit)="entrar($event, email.value, clave.value)" novalidate aria-labelledby="titulo-entrar">
+        <h2 id="titulo-entrar">Entrar al panel</h2>
+        <p class="suave para">Para supervisión y administración.</p>
+        <label for="email">Correo</label>
+        <input #email id="email" type="email" autocomplete="username" required />
+        <label for="password">Contraseña</label>
+        <div class="secreto">
+          <input #clave id="password" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" required />
+          <button type="button" class="mostrar" [attr.aria-pressed]="visible()" aria-controls="password" (click)="visible.set(!visible())">{{ visible() ? 'Ocultar' : 'Mostrar' }}<span class="solo-lectores"> la contraseña</span></button>
         </div>
+        @if (motivo() && !error()) {
+          <p class="aviso medio" role="status">{{ motivo() }}</p>
+        }
+        @if (error()) {
+          <p class="aviso error" role="alert">{{ error() }}</p>
+        }
+        <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
       </form>
+
+      <footer>
+        <p class="lectura" aria-hidden="true">
+          @if (lectura(); as l) {
+            <app-icono nombre="mapa" />
+            @if (l.canton) {
+              <strong>{{ l.canton }}</strong>
+            } @else {
+              <strong>{{ l.metros < 1 ? 'Golfo de Guayaquil' : 'Fuera de El Oro' }}</strong>
+            }
+            @if (l.metros >= 1) {
+              <span>{{ altura(l.metros) }} m de altura</span>
+            }
+          }
+        </p>
+        <div class="legal">
+          <span>{{ atribucion }}</span>
+          <a routerLink="/privacidad">Privacidad (versión provisional)</a>
+          <app-pie-demo />
+        </div>
+      </footer>
     </main>
-    <app-pie-demo />
   `,
   styles: `
-    :host { display: grid; grid-template-rows: 1fr auto; place-items: center; min-height: 100dvh; padding: var(--espacio-6); }
-    /* Las dos columnas comparten borde superior e inferior */
-    .marco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: var(--espacio-7); width: min(880px, 100%); }
-    .marca, form { display: flex; flex-direction: column; gap: var(--espacio-5); min-width: 0; }
-    .marca { justify-content: space-between; gap: var(--espacio-4); }
-    header p { margin: 0; }
-    .rotulo { display: flex; align-items: center; gap: var(--espacio-3); }
-    app-logo { width: 32px; height: 32px; }
-    h1 { font-size: var(--letra-cifra); line-height: 1.1; margin: var(--espacio-2) 0 0; }
-    h2 { margin: 0 0 var(--espacio-1); }
-    .mapa { position: relative; width: min(100%, 340px); margin: 0 auto; }
-    .barrios { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--acento); stroke-width: 1.25; stroke-linejoin: round; }
-    /* Nombres en HTML: no se encogen con el dibujo */
-    .nombre { position: absolute; translate: calc(-100% - var(--espacio-1)) -50%; color: var(--suave); font-family: var(--fuente-mono); font-size: var(--letra-etiqueta); white-space: nowrap; }
-    .nombre.debajo { translate: -50% var(--espacio-1); }
-    .nombre.inicio { translate: var(--espacio-1) var(--espacio-1); }
-    .pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--espacio-4); }
-    dl { display: flex; gap: var(--espacio-6); margin: 0; }
-    dl div { display: flex; flex-direction: column-reverse; }
-    dt { color: var(--suave); font-size: var(--letra-etiqueta); }
-    dd { margin: 0; color: var(--titulo); font-size: var(--letra-cifra-s); font-weight: 600; line-height: 1.2; }
-    .campos { --control: var(--espacio-7); display: flex; flex-direction: column; gap: var(--espacio-3); }
-    label { margin: var(--espacio-4) 0 0; }
-    label:first-child { margin: 0; }
-    .campos .aviso { margin: var(--espacio-2) 0 0; }
-    button { margin: var(--espacio-5) 0 0; }
-    .privacidad { margin: var(--espacio-3) 0 0; text-align: center; font-size: var(--letra-etiqueta); }
+    :host { position: relative; display: block; min-height: 100dvh; overflow: hidden; isolation: isolate; }
+    /* Aquí se desvanece la escena entera, no solo el formulario */
+    :host { view-transition-name: pantalla; }
+    main { view-transition-name: none; }
+    app-relieve { position: fixed; z-index: -1; }
+    .fija { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    :host-context(.oscuro) .fija { filter: brightness(0.42) saturate(0.8); }
+    main { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; padding: var(--espacio-7) var(--espacio-8) var(--espacio-5); pointer-events: none; }
+    main > *, .legal > * { pointer-events: auto; }
+    .marca { justify-self: start; }
+    .nombre { display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-4); color: var(--titulo); font: 600 var(--letra-seccion)/1 var(--fuente-titulo); letter-spacing: 0.02em; }
+    app-logo { width: 40px; height: 40px; }
+    h1 { max-width: 13ch; margin: 0; font-size: var(--letra-portada); font-weight: 500; line-height: 1.04; letter-spacing: -0.035em; }
+    form { align-self: end; justify-self: start; display: flex; flex-direction: column; width: min(384px, 100%); margin: var(--espacio-6) 0 var(--espacio-5); padding: var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio-l); background: var(--vidrio); box-shadow: var(--sombra-alta); --control: var(--espacio-7); }
+    h2 { margin: 0; }
+    .para { margin: var(--espacio-1) 0 0; }
+    label { margin: var(--espacio-4) 0 var(--espacio-2); }
+    .secreto { position: relative; display: flex; }
+    .secreto input { flex: 1; min-width: 0; padding-right: var(--espacio-9); }
+    .mostrar { position: absolute; right: var(--espacio-1); top: var(--espacio-1); bottom: var(--espacio-1); min-height: 0; padding: 0 var(--espacio-3); border: 0; background: transparent; color: var(--acento-texto); }
+    .aviso { margin: var(--espacio-4) 0 0; }
+    .principal { margin: var(--espacio-5) 0 0; }
+    footer { display: flex; align-items: center; margin: 0 calc(-1 * var(--espacio-8)) calc(-1 * var(--espacio-5)); padding: var(--espacio-2) var(--espacio-8); background: var(--vidrio); color: var(--texto); justify-content: space-between; gap: var(--espacio-5); min-height: 40px; font-size: var(--letra-etiqueta); }
+    .lectura { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; min-width: 280px; pointer-events: none; }
+    .lectura strong { font-family: var(--fuente-titulo); font-weight: 600; }
+    .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-1) var(--espacio-4); margin-left: auto; color: var(--suave); }
+    app-pie-demo { padding: 0; }
 
-    @media (max-width: 640px) {
-      :host { place-items: start stretch; padding: var(--espacio-5) var(--espacio-4); }
-      .marco { grid-template-columns: minmax(0, 1fr); gap: var(--espacio-6); }
-      h1 { font-size: var(--letra-cifra-s); }
-      .mapa { width: 100%; }
-      dl { gap: var(--espacio-5); }
-      dd { font-size: var(--letra-seccion); }
+    .marca, form { animation: llegar var(--entrada) both; }
+    form { animation-delay: 90ms; }
+    @keyframes llegar { from { opacity: 0; translate: 0 18px; } }
+
+    @media (max-width: 720px) {
+      main { padding: var(--espacio-5) var(--espacio-4) var(--espacio-4); }
+      form { width: 100%; }
+      footer { margin: 0 calc(-1 * var(--espacio-4)) calc(-1 * var(--espacio-4)); padding: var(--espacio-3) var(--espacio-4); }
+      .lectura { display: none; }
+      .legal { justify-content: flex-start; margin: 0; }
+    }
+    @media (max-height: 760px) and (min-width: 721px) {
+      main { padding-top: var(--espacio-5); }
+      form { margin-top: var(--espacio-4); }
+      h1 { max-width: none; font-size: var(--letra-cifra-s); }
+      .nombre { margin-bottom: var(--espacio-2); }
     }
   `,
 })
 export class Login {
-  protected readonly contornos = CONTORNOS;
-  protected readonly cifras = CIFRAS;
-  protected readonly nombres = NOMBRES;
-  protected readonly vista = `${CAJA.x} ${CAJA.y} ${CAJA.ancho} ${CAJA.alto}`;
-  protected readonly proporcion = `${CAJA.ancho} / ${CAJA.alto}`;
+  private readonly relieve = viewChild(Relieve);
+  protected readonly atribucion = ATRIBUCION;
+  protected readonly lectura = signal<Lectura | null>(null);
+  protected readonly visible = signal(false);
+  protected readonly altura = (m: number) => metros.format(m);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   protected readonly motivo = this.sesion.motivo;
@@ -152,6 +128,10 @@ export class Login {
   readonly volver = input<string>();
   protected readonly error = signal('');
   protected readonly enviando = signal(false);
+
+  protected acompanar(e: PointerEvent): void {
+    this.relieve()?.inclinar((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+  }
 
   async entrar(evento: Event, email: string, password: string): Promise<void> {
     evento.preventDefault();
@@ -170,7 +150,7 @@ export class Login {
             ? 'Tu cuenta está desactivada. Habla con administración.'
           : estado === 429
             ? 'Demasiados intentos. Espera un minuto y vuelve a probar.'
-            : 'No se pudo conectar con el servidor. Comprueba que el gateway esté en marcha.',
+            : 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
       );
     } finally {
       this.enviando.set(false);

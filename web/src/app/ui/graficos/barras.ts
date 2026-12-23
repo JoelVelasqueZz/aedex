@@ -40,7 +40,8 @@ export interface Barra {
     .nombre { overflow-wrap: anywhere; }
     .valor { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
     .detalle { grid-column: 1 / -1; color: var(--suave); font-size: var(--letra-etiqueta); }
-    rect { fill: var(--acento); }
+    rect { fill: var(--serie-1); transform-origin: left; animation: crecer 700ms cubic-bezier(0.16, 1, 0.3, 1) both; transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes crecer { from { transform: scaleX(0); } }
     rect.critica { fill: var(--sev-critica); }
     rect.alta { fill: var(--sev-alta); }
     rect.media { fill: var(--sev-media); }

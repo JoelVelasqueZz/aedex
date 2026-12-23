@@ -20,13 +20,15 @@ let siguiente = 0;
     </div>
   `,
   styles: `
-    .caja { position: fixed; z-index: 1050; top: var(--barra-alto); right: 0; bottom: 0; width: min(420px, 100%); overflow-y: auto; display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-5); background: var(--superficie); border-left: 1px solid var(--borde); box-shadow: var(--sombra); }
+    .caja { position: fixed; z-index: 1050; top: var(--barra-alto); right: 0; bottom: 0; width: min(420px, 100%); overflow-y: auto; display: flex; flex-direction: column; gap: var(--espacio-4); padding: var(--espacio-5); background: var(--superficie); border-left: 1px solid var(--borde); box-shadow: var(--sombra-alta); animation: entrar 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes entrar { from { opacity: 0; translate: 48px 0; } }
+    @keyframes subir { from { opacity: 0; translate: 0 64px; } }
     .caja:focus { outline: none; }
     header { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); }
     h2 { margin: 0; }
     .cerrar { display: inline-flex; align-items: center; justify-content: center; width: var(--control); padding: 0; flex: none; }
     @media (max-width: 800px) {
-      .caja { top: auto; left: 0; width: 100%; max-height: 75dvh; border-left: 0; border-top: 1px solid var(--borde); border-radius: var(--radio-l) var(--radio-l) 0 0; }
+      .caja { top: auto; left: 0; width: 100%; max-height: 75dvh; border-left: 0; border-top: 1px solid var(--borde); border-radius: var(--radio-l) var(--radio-l) 0 0; animation-name: subir; }
     }
   `,
 })

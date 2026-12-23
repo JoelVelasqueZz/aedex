@@ -16,7 +16,10 @@ const LICENCIAS = [
   'Angular y componentes: MIT',
   'RxJS: Apache 2.0',
   'Leaflet: BSD de 2 cláusulas',
-  'Inter y Space Grotesk: SIL Open Font License 1.1',
+  'Geologica e Instrument Sans: SIL Open Font License 1.1',
+  'three.js: MIT',
+  'Relieve: Copernicus DEM GLO-90, © DLR y Airbus, proporcionado por la Unión Europea y la ESA',
+  'Límites cantonales: geoBoundaries e INEC (2019), CC BY 3.0 IGO',
   'Datos del mapa: © OpenStreetMap (ODbL), © OpenMapTiles, teselas de Stadia Maps',
 ];
 

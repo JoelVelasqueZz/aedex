@@ -17,3 +17,12 @@ export function semanaDe(fecha: Date, desplazar = 0): string {
   const primera = miercoles(anio, 0, 4);
   return `${anio}-${String(Math.round((mie - primera) / (7 * DIA)) + 1).padStart(2, '0')}`;
 }
+
+const corta = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** De qué domingo a qué sábado va una semana epidemiológica: «29 nov al 5 dic». */
+export function diasDeSemana(anio: number, semana: number): string {
+  const domingo = miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;
+  const [a, b] = [domingo, domingo + 6 * DIA].map((d) => corta.format(d).replace('.', ''));
+  return `${a.split(' ').at(-1) === b.split(' ').at(-1) ? a.split(' ')[0] : a} al ${b}`;
+}

@@ -20,7 +20,7 @@ export const LICENCIAS: readonly { nombre: string; licencia: string }[] = [
   { nombre: 'Capacitor ML Kit Barcode Scanning', licencia: 'Apache 2.0' },
   { nombre: 'Google ML Kit (lector de códigos en Android)', licencia: 'Términos de ML Kit, sin costo' },
   { nombre: 'ZXing (lector de QR en el navegador)', licencia: 'Apache 2.0 y MIT' },
-  { nombre: 'Inter (tipografía)', licencia: 'SIL Open Font License 1.1' },
+  { nombre: 'Geologica e Instrument Sans (tipografías)', licencia: 'SIL Open Font License 1.1' },
   { nombre: 'Leaflet (mapa)', licencia: 'BSD 2-Clause' },
   { nombre: 'Datos del mapa © OpenStreetMap', licencia: 'ODbL' },
   { nombre: 'RxJS', licencia: 'Apache 2.0' },

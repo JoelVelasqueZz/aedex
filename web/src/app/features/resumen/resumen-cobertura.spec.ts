@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { Resumen } from './resumen';
 
@@ -66,7 +67,7 @@ describe('Resumen: semana sin focos y cobertura', () => {
   };
   const crear = async (canton?: string) => {
     semanaActual = undefined as unknown as string;
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Resumen);
     vista.autoDetectChanges();
@@ -95,6 +96,9 @@ describe('Resumen: semana sin focos y cobertura', () => {
       expect(g).toContain('Sin focos esta semana');
       expect(g).toContain('3 ovitrampas leídas');
     }
+    // La leyenda del mapa explica qué color es «Sin datos»; fuera de ella nadie debe decirlo
+    expect(el().querySelector('figcaption')!.textContent).toContain('Sin datos');
+    el().querySelector('figcaption')!.remove();
     expect(texto()).not.toMatch(/Sin datos|No hay nada que graficar|Sin semana anterior para comparar|Sin lecturas/);
   });
 
@@ -114,7 +118,7 @@ describe('Resumen: semana sin focos y cobertura', () => {
     expect(tarjeta).toContain('Cobertura de ovitrampas');
     expect(tarjeta).toContain('19 de 30');
     expect(tarjeta).toContain('63,3 % visitadas');
-    expect(tarjeta).toContain('· SIMULADO');
+    expect(tarjeta).toContain('Fuente: ovitrampas activas y sus inspecciones');
     expect(tarjeta).not.toContain('Sin semana anterior para comparar');
   });
 

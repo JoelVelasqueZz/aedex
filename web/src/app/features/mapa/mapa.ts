@@ -5,22 +5,33 @@ import {
 import { ActivatedRoute, ParamMap } from '@angular/router';
 import L from 'leaflet';
 import { Canton } from '../../core/canton';
-import { PROVINCIA, delCanton } from '../../core/cantones';
+import { CANTONES, PROVINCIA, delCanton } from '../../core/cantones';
+import { PARTES, ParteCanton, fraseParte, nivelParte } from '../../core/partes';
+import { ATRIBUCION } from '../../relieve/datos-relieve';
+import type { Columna, TinteCanton } from '../../relieve/escena';
+import { EtiquetaRelieve, Lectura as LecturaRelieve, Relieve, admite3D } from '../../relieve/relieve';
 import { Config } from '../../core/config';
 import { Preferencias } from '../../core/preferencias';
 import { distancia } from '../../core/unidades';
 import { Tema } from '../../core/tema';
 import { Icono, NombreIcono } from '../../ui/icono';
+import { PieDemo } from '../../ui/pie-demo';
 import { Pestana, Pestanas } from '../../ui/pestanas';
 import { TarjetaPlegable } from '../../ui/tarjeta-plegable';
 import { METRICAS, clases, formatear } from './coropleta';
 import { csvViviendas, descargar } from './csv';
 import { Dibujo, ZOOM_VIVIENDAS } from './dibujo';
+import { semanaEpi } from '../../core/semana';
 import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
+import { BarraTiempo } from './barra-tiempo';
 import { FichaBarrio } from './ficha-barrio';
+import { DatosTrampa, FichaOvitrampa } from './ficha-ovitrampa';
 import { Etiqueta, Filtros, SIN_FILTROS, etiquetas, parametros, validar } from './filtros';
 import { GeolabApi, RADIO_M } from './geolab-api';
-import { Umbrales } from './simbologia';
+import { LecturasApi } from './lecturas';
+import { Eleccion, Lapso, Lecturas, densidadDe, eleccionInicial, enLapso, lapsoDe, ovitrampasDe, prioridades, semanas, ultimosDias, ventana } from './periodo';
+import { Cuentas, Prioridad, Prioridades } from './prioridades';
+import { Umbrales, severidad } from './simbologia';
 import { CAPAS, Capa, Cercano, Densidad, Elemento, Geobase, Intervencion, RadioDeFoco } from './tipos';
 
 export type Modo = 'explorar' | 'radio' | 'cercanas';
@@ -30,8 +41,9 @@ const MODOS: { id: Modo; nombre: string; ayuda: string }[] = [
   { id: 'cercanas', nombre: 'Ovitrampas cercanas', ayuda: 'Toca un punto del mapa para ver las ovitrampas más cercanas.' },
 ];
 
-export type Panel = 'capas' | 'filtros' | 'base' | 'herramientas' | 'leyenda' | 'info';
+export type Panel = 'prioridades' | 'capas' | 'filtros' | 'base' | 'herramientas' | 'leyenda' | 'info';
 const RIEL: { id: Panel; nombre: string; icono: NombreIcono }[] = [
+  { id: 'prioridades', nombre: 'Prioridades', icono: 'ubicacion' },
   { id: 'capas', nombre: 'Capas', icono: 'capas' },
   { id: 'filtros', nombre: 'Filtros', icono: 'filtros' },
   { id: 'herramientas', nombre: 'Herramientas', icono: 'herramientas' },
@@ -50,8 +62,29 @@ const ESTILOS = [
   { id: 'oscuro', nombre: 'Oscuro' },
 ] as const;
 /** Ancho del panel flotante más sus márgenes. */
-const ANCHO_PANEL = 344;
+const ANCHO_PANEL = 420;
+const ANCHO_FICHA = 344;
+/** Cuántos cantones llevan su cifra escrita sobre el relieve; el resto, al señalarlos. */
+const CON_DETALLE = 3;
+/** Lo que se espera a la cámara antes de mostrar las calles, aunque el equipo vaya lento. */
+const ESPERA_CAMARA = 1500;
+const diaMes = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', timeZone: 'America/Guayaquil' });
+/** «15 al 22 de diciembre»; el mes se dice dos veces solo si cambia. */
+const entre = (l: Lapso) => {
+  const [a, b] = [diaMes.format(l.desde), diaMes.format(l.hasta - 1)];
+  return `${a.split(' de ')[1] === b.split(' de ')[1] ? a.split(' ')[0] : a} al ${b}`;
+};
 const fechaCorta = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Guayaquil' });
+
+/** El centro urbano de Zaruma está pegado a Portovelo: su nombre va un poco más adentro del cantón. */
+const SITIO_ROTULO: Partial<Record<string, [number, number]>> = { zaruma: [0.05, 0.07] };
+
+/** `?semana=AAAA-MM-DD`, como llega «Ver en el mapa» del Resumen: el domingo en que empieza. */
+function semanaPedida(q: ParamMap | undefined): Eleccion | null {
+  const dia = q?.get('semana');
+  const ms = dia ? Date.parse(`${dia}T17:00:00Z`) : NaN;
+  return Number.isFinite(ms) ? semanaEpi(new Date(ms)).inicio.getTime() : null;
+}
 
 /** `?lat=&lng=&etiqueta=`, como llegan «Ver en el mapa» de Alertas e Inspecciones. */
 function puntoDeEnfoque(q: ParamMap | undefined) {
@@ -62,7 +95,12 @@ function puntoDeEnfoque(q: ParamMap | undefined) {
 
 @Component({
   selector: 'app-mapa',
-  imports: [FichaBarrio, Icono, Pestanas, TarjetaPlegable],
+  imports: [BarraTiempo, FichaBarrio, FichaOvitrampa, Icono, Pestanas, PieDemo, Prioridades, Relieve, TarjetaPlegable],
+  host: {
+    '[class.sala]': 'sala()',
+    '(document:fullscreenchange)': 'alCambiarPantalla()',
+    '(document:keydown)': 'tecla($event)',
+  },
   // Sin encapsular: Leaflet crea su propio DOM
   encapsulation: ViewEncapsulation.None,
   templateUrl: './mapa.html',
@@ -85,7 +123,11 @@ export class Mapa {
   protected readonly distancia = (metros: number) => distancia(metros, this.preferencias.valor().distancia);
   protected readonly n = formatear;
 
-  protected readonly canton = inject(Canton).actual;
+  private readonly selector = inject(Canton);
+  protected readonly canton = this.selector.actual;
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly lecturasApi = inject(LecturasApi);
+  private readonly ahora = Date.now();
   protected readonly simulado = inject(Simulado);
   protected readonly geobase = signal<Geobase | null>(null);
   protected readonly densidad = signal<Densidad[]>([]);
@@ -99,7 +141,7 @@ export class Mapa {
   protected readonly metrica = signal<(typeof METRICAS)[number]>(METRICAS[0]);
   protected readonly modo = signal<Modo>('explorar');
   protected readonly zoom = signal(14);
-  protected readonly panel = signal<Panel | null>(null);
+  protected readonly panel = signal<Panel | null>('prioridades');
   protected readonly cursor = signal<{ lat: number; lng: number } | null>(null);
   protected readonly regla = signal<{ texto: string; pixeles: number } | null>(null);
   protected readonly estilo = computed(() => this.preferencias.valor().mapaBase);
@@ -107,6 +149,7 @@ export class Mapa {
   protected readonly tituloPanel = computed(() => RIEL.find((r) => r.id === this.panel())?.nombre ?? 'Mapa base');
   protected readonly nombreModo = computed(() => MODOS.find((m) => m.id === this.modo())!.nombre);
   protected readonly fondoRespaldo = signal(false);
+  protected readonly callesOscuras = computed(() => (this.estilo() === 'tema' ? this.tema.oscuro() : this.estilo() === 'oscuro') && !this.fondoRespaldo());
   protected readonly elegido = signal('');
   protected readonly radio = signal<RadioDeFoco | null>(null);
   protected readonly plan = signal<Intervencion | null>(null);
@@ -114,6 +157,15 @@ export class Mapa {
   protected readonly cercanas = signal<Cercano[] | null>(null);
   protected readonly avisoHerramienta = signal('');
   protected readonly avisoBusqueda = signal('');
+  /** Ovitrampa con la ficha abierta. */
+  protected readonly trampa = signal<string | null>(null);
+  /** null: la que toque al abrir (7 días o la última semana con datos). */
+  private readonly eleccion = signal<Eleccion | null>(semanaPedida(inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap));
+  /** Los focos sin filtros: de aquí salen las semanas y la densidad de cada lapso. */
+  private readonly todos = signal<Elemento[]>([]);
+  private readonly lecturas = signal<Lecturas | null>(null);
+  protected readonly lecturasFallidas = signal(false);
+  protected readonly sala = signal(false);
 
   private readonly dibujo = signal<Dibujo | null>(null);
   private desde: L.LatLng | null = null;
@@ -124,22 +176,176 @@ export class Mapa {
 
   private readonly nombres = computed(() => new Map(this.densidad().map((d) => [d.barrio_id, d.nombre])));
   /** Los que se ven. El CSV y los datos conservan `nombres`. */
-  private readonly nombresVisibles = computed(() => new Map([...this.nombres()].map(([id, n]) => [id, this.simulado.nombre(n)])));
+  private readonly nombresVisibles = computed(() => new Map([...this.nombres()].map(([id, n]) => [id, quitarSufijoSimulado(n)])));
   /** Solo lo del cantón elegido; la API entrega la geobase entera. */
   private readonly suya = computed<Geobase | null>(() => {
     const [g, canton] = [this.geobase(), this.canton()];
     return g && canton.id !== PROVINCIA ? { ...g, features: g.features.filter((f) => delCanton(canton, f.properties.canton)) } : g;
   });
-  private readonly suDensidad = computed(() => this.densidad().filter((d) => delCanton(this.canton(), d.canton)));
+  private readonly conFechas = computed(() => !!this.filtros().desde || !!this.filtros().hasta);
+  /** Lo decide toda la provincia, para que cambiar de cantón no cambie también de semana. */
+  private readonly vigente = computed<Eleccion>(() => this.eleccion() ?? eleccionInicial(this.todos(), this.ahora));
+  protected readonly elegidaEnBarra = computed(() => (this.conFechas() ? null : this.vigente()));
+  private readonly lapso = computed<Lapso | null>(() => {
+    if (!this.conFechas()) return lapsoDe(this.vigente(), this.ahora);
+    const p = parametros(this.filtros());
+    return { desde: p['desde'] ? Date.parse(p['desde']) : 0, hasta: p['hasta'] ? Date.parse(p['hasta']) + 1 : this.ahora + 1 };
+  });
+  private readonly suyos = computed(() => this.todos().filter((f) => delCanton(this.canton(), f.properties.canton)));
+  private readonly ventana = computed(() => ventana(this.todos(), this.ahora));
+  protected readonly barra = computed(() => {
+    const nombres = new Set(this.deCapa('ovitrampas').map((o) => o.id));
+    return semanas(this.ventana(), this.suyos(), this.lecturas(), nombres);
+  });
+  protected readonly pasado = computed(() => {
+    const e = this.eleccion();
+    return this.conFechas() || (typeof e === 'number' && lapsoDe(e, this.ahora).hasta <= this.ahora);
+  });
+  protected readonly textoPeriodo = computed(() => {
+    const [e, l] = [this.vigente(), this.lapso()!];
+    if (this.conFechas()) return this.filtroPeriodo();
+    if (e === 'dias') return `Últimos 7 días, ${entre(l)}`;
+    const semana = `Semana ${semanaEpi(new Date(e)).semana}, ${entre(l)}`;
+    const ultima = this.eleccion() === null && !enLapso(this.todos(), ultimosDias(this.ahora)).length;
+    return ultima ? `${semana}: la última con datos` : semana;
+  });
+  private readonly suDensidad = computed(() => {
+    const lista = this.densidad().filter((d) => delCanton(this.canton(), d.canton));
+    // Con fechas en Filtros la densidad ya viene calculada para ellas
+    return this.conFechas() || !this.todos().length ? lista : densidadDe(lista, enLapso(this.suyos(), this.lapso()!));
+  });
   protected readonly listaBarrios = computed(() =>
     this.suDensidad()
-      .map((d) => ({ ...d, nombre: this.simulado.nombre(d.nombre) }))
+      .map((d) => ({ ...d, nombre: quitarSufijoSimulado(d.nombre) }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
   );
-  protected readonly focos = computed(() => this.deCapa('focos'));
-  protected readonly ovitrampas = computed(() => this.deCapa('ovitrampas'));
+  protected readonly focos = computed(() => (this.conFechas() ? this.deCapa('focos') : enLapso(this.deCapa('focos'), this.lapso()!)));
+  /** Las de toda la provincia: mientras la cámara baja a un cantón, los demás conservan sus cifras. */
+  private readonly provincia = computed(() => {
+    const de = (capa: Capa) => this.geobase()?.features.filter((f) => f.properties.capa === capa) ?? [];
+    const focos = de('focos');
+    return ovitrampasDe(de('ovitrampas'), this.conFechas() ? focos : enLapso(focos, this.lapso()!), this.lecturas(), this.lapso());
+  });
+  protected readonly ovitrampas = computed(() => {
+    const canton = this.canton();
+    return canton.id === PROVINCIA ? this.provincia() : this.provincia().filter((o) => delCanton(canton, o.properties.canton));
+  });
+  protected readonly prioridades = computed<Prioridad[]>(() =>
+    prioridades(this.ovitrampas(), this.umbrales()).map(({ id, huevos, severidad: s, elemento: { properties: p } }) => ({
+      id,
+      huevos,
+      severidad: s,
+      barrio: this.nombres().get(p.barrio_id ?? '') ?? id,
+      canton: p.canton ?? 'Machala',
+      fecha: p.fecha ? diaMes.format(new Date(p.fecha)) : '',
+    })),
+  );
+  protected readonly contando = computed(() => !!this.geobase()?.features.length && !this.lecturas() && !this.lecturasFallidas());
+  protected readonly cuentas = computed<Cuentas>(() => {
+    const de = (e: string) => this.ovitrampas().filter((o) => o.properties.lectura === e).length;
+    return { con: de('con-huevos'), sin: de('sin-huevos'), sinLectura: de('sin-lectura'), desconocidas: de('desconocida') };
+  });
+  protected readonly sinPrioridades = computed(() => {
+    const c = this.cuentas();
+    if (this.cargando()) return 'Buscando dónde actuar…';
+    if (this.error()) return 'Ahora no se sabe dónde actuar';
+    if (!this.activo()) return 'Sin datos todavía';
+    if (c.sin) return `Ninguna de las ${c.sin} leídas tenía huevos`;
+    return c.desconocidas ? 'Ningún foco conocido en este periodo' : 'Nadie ha leído aquí en este periodo';
+  });
+  protected readonly lugar = computed(() => (this.canton().id === PROVINCIA ? 'de la provincia' : `de ${this.canton().nombre}`));
+  protected readonly fichaTrampa = computed<DatosTrampa | null>(() => {
+    const o = this.ovitrampas().find((x) => x.id === this.trampa());
+    if (!o) return null;
+    const p = o.properties;
+    const suyos = this.todos().filter((f) => f.properties.ovitrampa_id === o.id);
+    return {
+      id: o.id,
+      barrio: this.nombres().get(p.barrio_id ?? '') ?? o.id,
+      canton: p.canton ?? 'Machala',
+      lectura: p.lectura!,
+      huevos: p.mayor!,
+      fecha: p.fecha ? diaMes.format(new Date(p.fecha)) : '',
+      conFoco: this.focos().some((f) => f.properties.ovitrampa_id === o.id),
+      historia: this.ventana().map((l) => {
+        const [x] = ovitrampasDe([o], enLapso(suyos, l), this.lecturas(), l);
+        return { semana: semanaEpi(new Date(l.desde)).semana, estado: x.properties.lectura!, huevos: x.properties.mayor! };
+      }),
+    };
+  });
+
+  // ---- Relieve de la provincia ----
+  protected readonly relieve = viewChild(Relieve);
+  private readonly barraTiempo = viewChild(BarraTiempo);
+  protected readonly atribucionRelieve = ATRIBUCION;
+  protected readonly puede3d = signal(admite3D());
+  protected readonly plano = signal(false);
+  /** Lo que se quiere ver; `capa3d` es lo que se ve mientras la cámara llega. */
+  protected readonly en3d = computed(() => this.puede3d() && !this.plano() && this.canton().id === PROVINCIA && this.modo() === 'explorar');
+  protected readonly capa3d = signal(false);
+  protected readonly montado3d = signal(false);
+  protected readonly lecturaRelieve = signal<LecturaRelieve | null>(null);
+  protected readonly leyendaPartes = PARTES;
+  protected readonly partes = computed(() => {
+    const m = new Map<string, ParteCanton>();
+    // Si no se sabe qué se leyó, no hay color que dar
+    if (!this.lecturas()) return m;
+    for (const { properties: p } of this.provincia()) {
+      if (p.lectura !== 'con-huevos' && p.lectura !== 'sin-huevos') continue;
+      const x = m.get(p.canton ?? 'Machala') ?? { leidas: 0, conHuevos: 0 };
+      m.set(p.canton ?? 'Machala', { leidas: x.leidas + 1, conHuevos: x.conHuevos + (p.lectura === 'con-huevos' ? 1 : 0) });
+    }
+    return m;
+  });
+  /** El cantón de la primera prioridad. De una semana pasada no se dice por dónde empezar. */
+  protected readonly guia = computed(() => {
+    const [primera] = this.pasado() ? [] : prioridades(this.provincia(), this.umbrales());
+    return primera ? (CANTONES.find((c) => c.nombre === (primera.elemento.properties.canton ?? 'Machala'))?.id ?? null) : null;
+  });
+  protected readonly tintes = computed<TinteCanton[]>(() =>
+    CANTONES.filter((c) => c.id !== PROVINCIA).map((c) => {
+      const nivel = nivelParte(this.partes().get(c.nombre));
+      return { id: c.id, color: `parte-${nivel}`, sinDatos: nivel === 'sin', guia: c.id === this.guia() };
+    }),
+  );
+  /** La altura se compara con la mayor de las 12 semanas: así dos semanas se pueden comparar. */
+  protected readonly columnas = computed<Columna[]>(() => {
+    const max = Math.max(1, ...this.todos().map((f) => f.properties.huevos ?? 0));
+    const u = this.umbrales();
+    const v = this.visibles();
+    return this.provincia().filter((o) => (o.properties.lectura === 'con-huevos' ? v.focos || v.ovitrampas : v.ovitrampas)).map((o) => {
+      const { lectura, mayor } = o.properties;
+      const [lng, lat] = o.geometry.coordinates as [number, number];
+      const tipo = lectura === 'con-huevos' || lectura === 'sin-huevos' ? lectura : 'sin-lectura';
+      const sev = severidad(mayor!, u)?.toLowerCase() ?? 'media';
+      return { id: o.id, lng, lat, altura: mayor! / max, tipo, color: tipo === 'con-huevos' ? `pin-${sev}` : tipo === 'sin-huevos' ? 'mapa-leida' : 'suave' };
+    });
+  });
+  protected readonly etiquetasCanton = computed<EtiquetaRelieve[]>(() =>
+    CANTONES.filter((c) => c.id !== PROVINCIA)
+      .map((c) => ({ c, p: this.partes().get(c.nombre) }))
+      .sort((a, b) => Number(b.c.id === this.guia()) - Number(a.c.id === this.guia()) || (b.p?.conHuevos ?? -1) - (a.p?.conHuevos ?? -1))
+      .map(({ c, p }, i) => ({
+        id: c.id,
+        nombre: c.nombre,
+        lugar: [c.centro[1] + (SITIO_ROTULO[c.id]?.[0] ?? 0), c.centro[0] + (SITIO_ROTULO[c.id]?.[1] ?? 0)],
+        detalle: p?.leidas ? fraseParte(p) : this.contando() ? '' : 'Sin datos',
+        guia: c.id === this.guia(),
+        menor: i >= CON_DETALLE || !p?.conHuevos,
+        apagada: this.canton().id !== PROVINCIA && this.canton().id !== c.id,
+      })),
+  );
+  protected readonly margenRelieve = computed(() => {
+    const [panel, ficha] = [!!this.panel(), !!this.fichaTrampa()];
+    // En el teléfono el panel y la ficha son hojas que suben desde abajo
+    if (window.innerWidth <= 800) return { izquierda: 0, derecha: 0, abajo: panel || ficha ? Math.round(window.innerHeight * 0.5) : 270 };
+    return { izquierda: panel ? (this.sala() ? ANCHO_PANEL + 80 : ANCHO_PANEL) : 0, derecha: ficha ? ANCHO_FICHA : 72, abajo: this.sala() ? 215 : 190 };
+  });
   private readonly viviendas = computed(() => this.deCapa('viviendas'));
-  protected readonly ficha = computed(() => this.suDensidad().find((d) => d.barrio_id === this.elegido()) ?? null);
+  protected readonly ficha = computed(() => {
+    const d = this.suDensidad().find((x) => x.barrio_id === this.elegido());
+    return d ? { ...d, nombre: quitarSufijoSimulado(d.nombre) } : null;
+  });
   protected readonly activo = computed(() => this.canton().conDatos);
   protected readonly escala = computed(() => clases(this.suDensidad().map((d) => d[this.metrica().id]), this.metrica()));
   protected readonly etiquetas = computed(() => etiquetas(this.filtros(), this.nombresVisibles()));
@@ -147,14 +353,21 @@ export class Mapa {
     () => this.etiquetas().length > 0 && !this.focos().length && !this.ovitrampas().length,
   );
   protected readonly contador = computed(() => {
+    if (this.error()) return 'Sin datos';
+    if (this.cargando()) return 'Cargando…';
+    if (this.contando()) return 'Contando las lecturas…';
     const v = this.visibles();
     const cuenta = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+    const c = this.cuentas();
+    // Lo mismo que dice el panel: varias lecturas de una ovitrampa no son varios focos
+    const comoElPanel = this.lecturas() && !c.desconocidas && !this.etiquetas().length;
     const partes = [
-      v.focos && cuenta(this.focos().length, 'foco', 'focos'),
+      v.focos && (comoElPanel ? !(c.con + c.sin) ? 'Sin lecturas' : `${c.con} de ${c.con + c.sin} leídas con huevos` : cuenta(this.focos().length, 'foco', 'focos')),
       v.ovitrampas && cuenta(this.ovitrampas().length, 'ovitrampa', 'ovitrampas'),
       v.viviendas && cuenta(this.viviendas().length, 'vivienda', 'viviendas'),
     ];
-    return partes.filter(Boolean).join(' · ') || 'Sin capas de puntos';
+    if (comoElPanel && v.focos && v.ovitrampas) partes.splice(0, 2, `${partes[0]}, de ${partes[1]}`);
+    return partes.filter(Boolean).join(' y ') || 'Sin capas de puntos';
   });
   /** En los demás cantones no se generan puntos que puedan pasar por casas. */
   protected readonly sinViviendas = computed(
@@ -170,7 +383,10 @@ export class Mapa {
   protected readonly sinFocos = computed(() => {
     const canton = this.canton();
     if (!this.activo() || canton.id === PROVINCIA || !this.geobase() || this.cargando() || this.etiquetas().length || this.focos().length) return '';
-    return this.ovitrampas().some((o) => o.properties.lecturas !== 0) ? 'sin focos' : 'sin lecturas';
+    const { sin, desconocidas } = this.cuentas();
+    if (sin) return 'sin focos';
+    // Sin el registro de lecturas queda lo que dice la geobase
+    return desconocidas && this.ovitrampas().some((o) => o.properties.lecturas !== 0) ? 'sin focos' : 'sin lecturas';
   });
   protected readonly filtroBarrio = computed(() => this.nombresVisibles().get(this.filtros().barrio) ?? 'Todos');
   protected readonly filtroHuevos = computed(
@@ -185,17 +401,13 @@ export class Mapa {
   });
 
   constructor() {
-    if (!this.preferencias.valor().mapaVisto) {
-      this.panel.set('capas');
-      this.preferencias.cambiar({ mapaVisto: true });
-    }
+    this.plano.set(!!this.enfoque);
     afterNextRender(() => this.crear());
     // Datos y simbología
     let cantonDibujado = this.canton().id;
     effect(() => {
       const d = this.dibujo();
       const g = this.suya();
-      const u = this.umbrales();
       const canton = this.canton();
       if (!d) return;
       if (canton.id !== cantonDibujado) {
@@ -204,16 +416,38 @@ export class Mapa {
         untracked(() => this.cambiarCanton());
       }
       if (!g) return;
-      d.datos(g, u);
+      d.datos(g);
+      untracked(() => d.puntos([...this.ovitrampas(), ...this.focos()], this.umbrales()));
       if (!this.encuadrado && untracked(this.activo)) {
         this.encuadrado = true;
-        untracked(() => this.encuadrar(d));
+        untracked(() => {
+          this.encuadrar(d);
+          const destino = this.alLlegar;
+          this.alLlegar = null;
+          if (destino && d.irA(destino)) this.trampa.set(destino);
+        });
       }
       // Después de encuadrar, para que el punto pedido gane
       if (this.enfoque && !this.enfocado) {
         this.enfocado = true;
         untracked(() => d.enfocar(this.enfoque!.donde, this.enfoque!.etiqueta));
       }
+    });
+    effect(() => {
+      const [d, ovitrampas, focos, u] = [this.dibujo(), this.ovitrampas(), this.focos(), this.umbrales()];
+      if (d && untracked(this.suya)) untracked(() => d.puntos([...ovitrampas, ...focos], u));
+    });
+    effect(() => this.dibujo()?.elegir(this.trampa()));
+    effect(() => {
+      if (this.relieve()?.situacion() === 'sin-3d') this.puede3d.set(false);
+    });
+    effect(() => {
+      const quiere = this.en3d();
+      untracked(() => void (quiere ? this.subir() : this.bajar()));
+    });
+    effect(() => {
+      const [d, tapado] = [this.dibujo(), this.capa3d()];
+      if (d) d.animar = !tapado;
     });
     effect(() => {
       const d = this.dibujo();
@@ -231,13 +465,16 @@ export class Mapa {
       const escala = this.escala();
       this.suya();
       this.umbrales();
-      if (d && densidad.length) d.colorear(densidad, metrica.id, escala, metrica.unidad);
+      if (d && densidad.length) d.colorear(densidad, metrica.id, escala);
     });
+    let fondoPuesto: boolean | null = null;
     effect(() => {
       const d = this.dibujo();
       const estilo = this.estilo();
       const oscuro = estilo === 'tema' ? this.tema.oscuro() : estilo === 'oscuro';
-      if (!d) return;
+      // Mientras se ve el relieve no se piden calles que nadie mira
+      if (!d || this.en3d() || fondoPuesto === oscuro) return;
+      fondoPuesto = oscuro;
       untracked(() => {
         this.fondoRespaldo.set(false);
         d.fondo(oscuro, () => this.fondoRespaldo.set(true));
@@ -262,7 +499,9 @@ export class Mapa {
       this.config.valor.tiles,
       {
         barrio: (id) => {
-          if (this.modo() === 'explorar') this.elegido.set(id);
+          if (this.modo() !== 'explorar') return;
+          this.trampa.set(null);
+          this.elegido.set(id);
         },
         punto: (f, p) => this.tocarPunto(f, p),
         mapa: (p) => {
@@ -274,7 +513,6 @@ export class Mapa {
         posicion: (p) => this.cursor.set({ lat: p.lat, lng: p.lng }),
         escala: (m, pixeles) => this.regla.set({ texto: m >= 1000 ? `${m / 1000} km` : `${m} m`, pixeles }),
       },
-      this.simulado,
     );
     // El hueco cambia al aparecer avisos o al girar el móvil; Leaflet no se entera solo
     if (typeof ResizeObserver !== 'undefined') {
@@ -294,14 +532,32 @@ export class Mapa {
       const [geobase, densidad] = await Promise.all([this.api.geobase(params), this.api.densidad(params)]);
       // Una respuesta vieja no pisa a una más nueva
       if (pedido !== this.pedido) return;
+      if (!Object.keys(params).length) this.todos.set(geobase.features.filter((f) => f.properties.capa === 'focos'));
       this.geobase.set(geobase);
       this.densidad.set(densidad);
+      if (!this.lecturas() && geobase.features.length) void this.cargarLecturas();
     } catch {
       if (pedido === this.pedido) this.error.set(true);
     } finally {
       if (pedido === this.pedido) this.cargando.set(false);
     }
   }
+
+  /** Las 12 semanas de una vez: cambiar de semana no espera a la red. */
+  protected async cargarLecturas(): Promise<void> {
+    if (this.pidiendoLecturas) return;
+    this.pidiendoLecturas = true;
+    this.lecturasFallidas.set(false);
+    const v = this.ventana();
+    try {
+      this.lecturas.set(await this.lecturasApi.entre({ desde: Math.min(v[0].desde, ultimosDias(this.ahora).desde), hasta: Math.max(v.at(-1)!.hasta, this.ahora + 1) }));
+    } catch {
+      this.lecturasFallidas.set(true);
+    } finally {
+      this.pidiendoLecturas = false;
+    }
+  }
+  private pidiendoLecturas = false;
 
   private async cargarUmbrales(): Promise<void> {
     try {
@@ -315,6 +571,7 @@ export class Mapa {
   private cambiarCanton(): void {
     this.soltarHerramienta();
     this.elegido.set('');
+    this.trampa.set(null);
     this.plan.set(null);
     if (this.filtros().barrio) this.filtrar({ barrio: '' });
     this.dibujo()?.encuadrar(this.canton().centro, this.canton().zoom);
@@ -333,8 +590,110 @@ export class Mapa {
 
   /** Deja libre el hueco del panel si está abierto y la pantalla es ancha. */
   private encuadrar(d: Dibujo, barrio?: string): void {
-    d.margenIzquierdo = this.panel() && d.mapa.getSize().x > 700 ? ANCHO_PANEL : 24;
+    this.medirMargen(d);
     d.encuadrarBarrios(barrio);
+  }
+
+  private medirMargen(d: Dibujo): void {
+    const { x, y } = d.mapa.getSize();
+    d.margenIzquierdo = this.panel() && x > 900 ? ANCHO_PANEL : 24;
+    d.margenAbajo = y > 700 ? 170 : 112;
+  }
+
+  /** Vuelve a la provincia en relieve. */
+  private async subir(): Promise<void> {
+    this.montado3d.set(true);
+    this.capa3d.set(true);
+    await this.relieve()?.irAProvincia();
+  }
+
+  /** La cámara baja hasta el cantón y ahí aparecen las calles. */
+  private async bajar(): Promise<void> {
+    const r = this.relieve();
+    if (!this.capa3d()) return;
+    const canton = this.canton().id;
+    if (canton !== PROVINCIA && r?.listo()) await Promise.race([r.irACanton(canton), new Promise((fin) => setTimeout(fin, ESPERA_CAMARA))]);
+    if (!this.en3d()) this.capa3d.set(false);
+  }
+
+  protected elegirCanton(id: string): void {
+    this.selector.elegir(id);
+  }
+
+  protected elegirPeriodo(e: Eleccion): void {
+    this.eleccion.set(e);
+    if (this.conFechas()) this.filtrar({ desde: '', hasta: '' });
+    else this.soltarHerramienta();
+  }
+
+  private alLlegar: string | null = null;
+
+  protected abrirTrampa(id: string): void {
+    this.elegido.set('');
+    this.trampa.set(id);
+    if (this.en3d()) void this.relieve()?.irACanton(this.idCanton(id));
+    else this.irATrampa(id);
+  }
+
+  protected cerrarTrampa(): void {
+    this.trampa.set(null);
+    if (this.en3d()) void this.relieve()?.irAProvincia();
+  }
+
+  private idCanton(trampa: string): string {
+    const nombre = this.ovitrampas().find((o) => o.id === trampa)?.properties.canton ?? 'Machala';
+    return CANTONES.find((c) => c.nombre === nombre)?.id ?? PROVINCIA;
+  }
+
+  private irATrampa(id: string): boolean {
+    const d = this.dibujo();
+    if (!d) return false;
+    this.medirMargen(d);
+    return d.irA(id);
+  }
+
+  /** Desde el relieve baja a las calles del cantón y se detiene en la ovitrampa. */
+  protected acercarTrampa(id: string): void {
+    if (!this.en3d()) return void this.irATrampa(id);
+    this.alLlegar = id;
+    this.selector.elegir(this.idCanton(id));
+  }
+
+  protected radioDeTrampa(id: string): void {
+    const foco = this.focos().find((f) => f.properties.ovitrampa_id === id);
+    if (!foco) return;
+    void this.cambiarModo('radio');
+    void this.verRadio(foco);
+  }
+
+  // ---- Modo sala: pantalla completa, letra grande y avance a mano ----
+  protected async alternarSala(): Promise<void> {
+    const entra = !this.sala();
+    this.sala.set(entra);
+    if (entra) this.panel.set('prioridades');
+    try {
+      if (entra) await this.raiz.requestFullscreen?.();
+      else if (document.fullscreenElement) await document.exitFullscreen();
+    } catch {
+      // Sin permiso para pantalla completa sirve igual, dentro de la ventana
+    }
+  }
+
+  protected alCambiarPantalla(): void {
+    if (!document.fullscreenElement) this.sala.set(false);
+  }
+
+  protected tecla(e: KeyboardEvent): void {
+    if (!this.sala() || (e.target as HTMLElement).matches?.('input, select, textarea')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') this.barraTiempo()?.mover(e.key === 'ArrowLeft' ? -1 : 1);
+    else if (e.key === 'Escape') this.sala.set(false);
+  }
+
+  protected pasarPrioridad(paso: number): void {
+    const lista = this.prioridades();
+    const i = lista.findIndex((p) => p.id === this.trampa());
+    const siguiente = lista[i < 0 ? 0 : (i + paso + lista.length) % lista.length];
+    if (siguiente) this.abrirTrampa(siguiente.id);
   }
 
   protected alternarPanel(id: Panel): void {
@@ -352,6 +711,7 @@ export class Mapa {
     this.errorFiltros.set(error ?? '');
     if (error) return;
     this.filtros.set(filtros);
+    this.trampa.set(null);
     this.soltarHerramienta();
     void this.cargar();
   }
@@ -390,11 +750,16 @@ export class Mapa {
     const barrio =
       this.densidad().find((d) => [d.nombre, quitarSufijoSimulado(d.nombre)].some((n) => n.toLowerCase() === q) || d.barrio_id === q) ??
       this.densidad().find((d) => d.nombre.toLowerCase().includes(q));
+    const trampa = this.ovitrampas().find((o) => o.id.toLowerCase() === q)?.id;
     if (barrio) {
+      this.plano.set(true);
+      this.trampa.set(null);
       this.elegido.set(barrio.barrio_id);
       const d = this.dibujo();
       if (d) this.encuadrar(d, barrio.barrio_id);
-    } else if (!this.dibujo()?.irA(this.ovitrampas().find((o) => o.id.toLowerCase() === q)?.id ?? '')) {
+    } else if (trampa) {
+      this.abrirTrampa(trampa);
+    } else {
       this.avisoBusqueda.set('No hay ningún barrio ni ovitrampa con ese nombre.');
     }
   }
@@ -416,11 +781,13 @@ export class Mapa {
     this.modo.set(modo);
     this.soltarHerramienta();
     this.elegido.set('');
+    this.trampa.set(null);
     if (modo === 'radio' && !this.plan()) await this.cargarPlan();
   }
 
   private tocarPunto(f: Elemento, p: L.LatLng): void {
-    if (this.modo() === 'cercanas') void this.buscarCercanas(p);
+    if (this.modo() === 'explorar' && f.properties.capa !== 'viviendas') this.abrirTrampa(f.properties.ovitrampa_id ?? f.id);
+    else if (this.modo() === 'cercanas') void this.buscarCercanas(p);
     else if (this.modo() === 'radio' && f.properties.capa === 'focos') void this.verRadio(f);
   }
 

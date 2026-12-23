@@ -60,6 +60,8 @@ export class Shell {
 
   protected readonly admin = computed(() => this.sesion.usuario()?.rol === 'ADMIN');
   protected readonly rol = computed(() => (this.admin() ? 'Administración' : 'Supervisión'));
+  /** En la barra cabe el nombre corto; el completo va en la etiqueta y en la lista. */
+  protected readonly cantonCorto = computed(() => this.canton.actual().nombre.replace(' (provincia)', ''));
   protected readonly inicial = computed(() => this.sesion.usuario()?.email.charAt(0).toUpperCase() || '?');
 
   constructor() {

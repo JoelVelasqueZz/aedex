@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- El mismo en claro y oscuro: es el color que sigue detrás de la web mientras carga (capacitor.config.ts) -->
 <resources>
-    <color name="splash_fondo">#EEF4F3</color>
-    <color name="splash_marca">#0F766E</color>
+    <color name="splash_fondo">#08233A</color>
+    <color name="splash_marca">#F3F8FB</color>
+    <color name="splash_agua">#E9B44C</color>
 </resources>

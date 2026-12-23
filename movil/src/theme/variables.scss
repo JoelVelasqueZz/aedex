@@ -22,12 +22,12 @@
   @include color(tertiary, aviso, sobre-aviso);
   @include color(danger, peligro, sobre-peligro);
   @include color(medium, suave, superficie);
-  --ion-color-primary-rgb: 15, 118, 110;
+  --ion-color-primary-rgb: 12, 74, 120;
 
   --ion-background-color: var(--fondo);
-  --ion-background-color-rgb: 238, 244, 243;
+  --ion-background-color-rgb: 233, 239, 243;
   --ion-text-color: var(--texto);
-  --ion-text-color-rgb: 16, 32, 30;
+  --ion-text-color-rgb: 15, 32, 46;
   --ion-item-background: var(--superficie);
   --ion-card-background: var(--superficie);
   --ion-toolbar-background: var(--superficie);
@@ -48,10 +48,10 @@
   @include color(tertiary, aviso, sobre-aviso);
   @include color(danger, peligro, sobre-peligro);
   @include color(medium, suave, fondo);
-  --ion-color-primary-rgb: 45, 212, 191;
+  --ion-color-primary-rgb: 140, 196, 239;
 
   --ion-background-color: var(--fondo);
-  --ion-background-color-rgb: 31, 31, 30;
+  --ion-background-color-rgb: 11, 23, 34;
   --ion-text-color: var(--texto);
-  --ion-text-color-rgb: 236, 236, 234;
+  --ion-text-color-rgb: 230, 238, 244;
 }

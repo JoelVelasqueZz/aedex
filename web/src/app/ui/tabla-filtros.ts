@@ -53,7 +53,7 @@ let siguiente = 0;
     .marco { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: var(--espacio-3); border-bottom: 1px solid var(--borde); }
-    th { color: var(--suave); font-size: var(--letra-etiqueta); letter-spacing: 0.08em; text-transform: uppercase; }
+    th { color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 600; }
     .numerica { text-align: right; font-variant-numeric: tabular-nums; }
   `,
 })

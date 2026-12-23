@@ -10,6 +10,7 @@ import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiChip, UiFila, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
+import { Trampas, nombreGuardado, sinCodigo } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 
 @Component({
@@ -45,7 +46,10 @@ import { Visitas } from '../core/visitas';
               @for (p of lista(); track p.id) {
                 <li>
                   <ui-tarjeta>
-                    <p class="nombre">{{ p.nombre }}</p>
+                    <p class="nombre">{{ titulo(p) }}</p>
+                    @if (sinCodigo(titulo(p))) {
+                      <p class="ui-texto ui-suave">Recibirá su código al enviarla.</p>
+                    }
                     <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}{{ detalle(p) }}</p>
                     @if (p.estado === 'rechazada') {
                       <div class="marcas"><ui-chip tono="peligro" icono="alert-circle">Rechazada</ui-chip></div>
@@ -77,7 +81,7 @@ import { Visitas } from '../core/visitas';
               @for (b of borradores(); track b.objetoId) {
                 <li>
                   <ui-tarjeta>
-                    <p class="nombre">{{ b.nombre }}</p>
+                    <p class="nombre">{{ legible(b.nombre, b.objetoId) }}</p>
                     <p class="ui-texto ui-suave">Guardado el {{ b.actualizado | date: 'dd/MM HH:mm' }}</p>
                     <div class="marcas"><ui-chip icono="create-outline">Borrador</ui-chip></div>
                     <div class="acciones">
@@ -100,7 +104,7 @@ import { Visitas } from '../core/visitas';
               @for (e of enviadas(); track e.id) {
                 <li>
                   <ui-tarjeta>
-                    <p class="nombre">{{ e.nombre }}</p>
+                    <p class="nombre">{{ legible(e.nombre) }}</p>
                     <div class="marcas">
                       <ui-chip tono="ok" icono="checkmark-circle">Enviada</ui-chip>
                       @if (demo.datos()) { <app-etiqueta-simulado [icono]="false" /> }
@@ -132,7 +136,11 @@ export class PendientesPage {
   private readonly cola = inject(ColaInspecciones);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
+  private readonly trampas = inject(Trampas);
   readonly cargado = signal(false);
+  protected readonly sinCodigo = sinCodigo;
+  /** Código de cada ovitrampa que el teléfono ya conoce. */
+  private readonly codigos = signal<ReadonlyMap<string, string>>(new Map());
 
   constructor() {
     addIcons({ alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline });
@@ -154,11 +162,20 @@ export class PendientesPage {
   }
 
   private async cargar(): Promise<void> {
+    this.codigos.set(new Map((await this.trampas.conocidas()).flatMap((t) => (t.nombre ? [[t.objeto_id.toLowerCase(), t.nombre] as const] : []))));
     this.lista.set(await this.sincronizador.propias());
     const usuario = this.sesion.usuario()?.id;
     this.borradores.set(usuario ? await this.cola.borradores(usuario) : []);
     this.enviadas.set(usuario ? (await this.cola.enviadas(usuario)).slice(0, 10) : []);
     this.cargado.set(true);
+  }
+
+  legible(nombre: string, objetoId?: string): string {
+    return nombreGuardado(nombre, objetoId && this.codigos().get(objetoId.toLowerCase()));
+  }
+
+  titulo(p: Pendiente): string {
+    return this.legible(p.nombre, 'objeto_id' in p.datos ? p.datos.objeto_id : undefined);
   }
 
   instalacion(p: Pendiente): boolean {
@@ -174,7 +191,7 @@ export class PendientesPage {
   async volverAMedir(p: Pendiente): Promise<void> {
     if (!esInstalacion(p.datos)) return;
     await this.router.navigate(['/instalacion', p.datos.objeto_id], {
-      queryParams: { firma: p.datos.firma, nombre: p.nombre.replace(/^Instalación de /, '') },
+      queryParams: { firma: p.datos.firma, nombre: this.titulo(p).replace(/^Instalación de /, '') },
     });
   }
 
@@ -191,7 +208,7 @@ export class PendientesPage {
     // Solo cabe un borrador por trampa: antes de pisar uno, se pregunta
     if (!esInspeccion(p.datos)) return; // reportes e instalaciones tienen su propia pantalla
     const previo = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
-    if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${p.nombre} que se reemplazará por la rechazada.`))) return;
+    if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${this.titulo(p)} que se reemplazará por la rechazada.`))) return;
     await this.visitas.quitar(p.usuario, p.id);
     await this.sincronizador.corregir(p.id);
     const b = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
@@ -199,7 +216,7 @@ export class PendientesPage {
   }
 
   async descartarBorrador(b: BorradorGuardado): Promise<void> {
-    if (!(await this.confirmarDescarte(`Se borrará el borrador de ${b.nombre} y sus fotos.`))) return;
+    if (!(await this.confirmarDescarte(`Se borrará el borrador de ${this.legible(b.nombre, b.objetoId)} y sus fotos.`))) return;
     await this.cola.quitarBorrador(b.usuario, b.objetoId);
     await this.cargar();
   }
@@ -217,8 +234,8 @@ export class PendientesPage {
 
   async descartar(p: Pendiente): Promise<void> {
     const mensaje = esInstalacion(p.datos)
-      ? `Se borrará del teléfono: ${p.nombre}. La ovitrampa seguirá sin instalar.`
-      : `Se borrará la inspección de ${p.nombre} y sus fotos.`;
+      ? `Se borrará del teléfono: ${this.titulo(p)}. La ovitrampa seguirá sin instalar.`
+      : `Se borrará la inspección de ${this.titulo(p)} y sus fotos.`;
     if (!(await this.confirmarDescarte(mensaje))) return;
     await this.visitas.quitar(p.usuario, p.id);
     await this.sincronizador.descartar(p.id);

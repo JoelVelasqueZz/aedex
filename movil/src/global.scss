@@ -9,8 +9,9 @@
  * https://ionicframework.com/docs/layout/global-stylesheets
  */
 
-/* Inter empaquetada con la app (sin CDN), como en el panel */
-@import "@fontsource-variable/inter/index.css";
+/* Letras empaquetadas con la app (sin CDN), las mismas del panel */
+@import "@fontsource-variable/geologica/index.css";
+@import "@fontsource-variable/instrument-sans/index.css";
 
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
@@ -58,6 +59,20 @@ ion-app {
 
 ion-app:has(.ion-page:not(.ion-page-hidden) > ion-header) {
   background: var(--superficie);
+}
+
+/* Hasta que la app pinta: el color y la marca de la pantalla de arranque de Android */
+.arranque {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--arranque);
+}
+
+.arranque svg {
+  width: 128px;
+  height: 128px;
 }
 
 body {
@@ -179,10 +194,10 @@ ion-toolbar.vt-barra ion-back-button {
 .vt-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-2);
-  border-radius: var(--radio-l);
-  padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-2);
-  font-size: var(--letra-texto);
+  gap: var(--espacio-1);
+  border-radius: var(--radio-s);
+  padding: var(--espacio-1) var(--espacio-2);
+  font-size: var(--letra-etiqueta);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -471,6 +486,7 @@ ion-tab-bar.vt-tabs {
   height: auto;
   padding-top: var(--espacio-2);
   padding-bottom: var(--espacio-2);
+  position: relative;
   overflow: visible;
   contain: none;
   font-weight: 600;
@@ -481,7 +497,7 @@ ion-tab-bar.vt-tabs {
 }
 
 .vt-tabs ion-tab-button ion-label {
-  font-size: var(--letra-texto);
+  font-size: var(--letra-etiqueta);
   line-height: 1.2;
   margin: var(--espacio-1) 0 0;
   overflow: visible;
@@ -491,20 +507,35 @@ ion-tab-bar.vt-tabs {
   overflow-wrap: anywhere;
 }
 
-/* Píldora de la pestaña activa */
 .vt-tabs ion-tab-button > ion-icon {
   flex: none;
-  box-sizing: content-box;
   width: 24px;
   height: 24px;
   font-size: var(--icono);
-  margin: 0;
-  padding: var(--espacio-1) var(--espacio-4);
-  border-radius: var(--radio-l);
+  margin: var(--espacio-1) 0 0;
+  transition: transform var(--normal) var(--curva);
+}
+
+/* La activa: una marca que crece desde el centro del borde, además del color y el icono */
+.vt-tabs ion-tab-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 0 0 var(--radio-s) var(--radio-s);
+  background: var(--acento-texto);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform var(--normal) var(--curva);
+}
+
+.vt-tabs ion-tab-button.tab-selected::before {
+  transform: translateX(-50%) scaleX(1);
 }
 
 .vt-tabs ion-tab-button.tab-selected > ion-icon {
-  background: var(--acento-fondo);
+  transform: translateY(-1px) scale(1.06);
 }
 
 .vt-tabs ion-badge {
@@ -702,12 +733,12 @@ ion-tab-bar.vt-tabs {
   box-shadow: inset 0 0 0 1px var(--acento-texto); /* borde de 2 px sin mover nada */
 }
 
-/* El texto elegido conserva el color normal: en verde azulado sobre su fondo daba 4,65:1 */
+/* El texto elegido conserva el color normal */
 .vt-segmentos button[aria-pressed='true'] ion-icon {
   color: var(--acento-texto);
 }
 
-/* Texto y botones de los diálogos: el verde primario no llega a AA sobre la tarjeta oscura */
+/* Texto y botones de los diálogos: el acento sólido no llega a AA sobre la tarjeta oscura */
 ion-alert.md .alert-message.alert-message,
 ion-alert.ios .alert-message.alert-message {
   color: var(--suave);
@@ -724,8 +755,7 @@ ion-alert.ios .alert-button.alert-button {
   outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
 .vt-marca--pendiente { border-radius: 50%; background: var(--mapa-pendiente); }
 .vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
-.vt-marca--rechazada { transform: rotate(45deg); background: var(--mapa-rechazada); }
-.vt-marca--rechazada span { transform: rotate(-45deg); }
+.vt-marca--rechazada { border-radius: var(--radio-s); background: var(--mapa-rechazada); }
 .vt-grupo { display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
   border: 3px solid var(--mapa-borde); outline: 1px solid var(--mapa-texto); background: var(--mapa-texto);
   color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }

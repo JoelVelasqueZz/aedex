@@ -22,10 +22,10 @@ const respuesta = (extra: Record<string, unknown> = {}) => ({
 const lectura = (extra: Record<string, unknown> = {}) => interpretarSemaforo(respuesta(extra))!;
 
 describe('los cuatro niveles', () => {
-  it('cada nivel dice su nombre con texto e icono propios: el color nunca va solo', () => {
+  it('cada nivel dice su nombre con texto y nivel de agua propios: el color nunca va solo', () => {
     const niveles = (['verde', 'amarillo', 'naranja', 'rojo', 'sin-datos'] as const).map((n) => NIVELES[n]);
     expect(new Set(niveles.map((n) => n.texto)).size).toBe(5);
-    expect(new Set(niveles.map((n) => n.icono)).size).toBe(5);
+    expect(new Set(niveles.map((n) => n.llenado)).size).toBe(5);
     expect(NIVELES.verde.texto).toBe('Dentro de lo habitual');
     expect(NIVELES.rojo.texto).toBe('Muy por encima de lo habitual');
     expect(NIVELES['sin-datos'].texto).toBe('Sin datos recientes');

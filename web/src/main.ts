@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { inject, provideAppInitializer, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { App } from './app/app';
 import { rutas } from './app/app.routes';
 import { Config } from './app/core/config';
@@ -13,7 +13,7 @@ import { Tema } from './app/core/tema';
 bootstrapApplication(App, {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(rutas, withComponentInputBinding()),
+    provideRouter(rutas, withComponentInputBinding(), withViewTransitions({ skipInitialTransition: true })),
     provideHttpClient(withInterceptors([sesionInterceptor])),
     provideAppInitializer(async () => {
       // En orden: el interruptor necesita apiBase

@@ -116,6 +116,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "buildTarget": "::development",
+            "isolate": true,
             "runnerConfig": "vitest.config.mts",
             "setupFiles": [
               "src/test-setup.ts"

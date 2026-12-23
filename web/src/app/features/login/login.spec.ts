@@ -91,17 +91,35 @@ describe('Login', () => {
     expect(el('[role=alert]').textContent).toContain('Escribe tu correo y tu contraseña');
   });
 
-  it('la marca muestra la geobase rotulada como simulada, sin pedir nada antes de entrar', async () => {
+  it('la portada dice qué es y de quién es el relieve, y no pide nada a la API antes de entrar', async () => {
     await crear();
-    const marca = el('.marca').textContent!.replace(/\s+/g, ' ');
-    expect(marca).toContain('Vigilancia del dengue en El Oro');
-    expect(marca).toContain('SIMULADO');
-    expect(marca).toMatch(/barrios ?5/);
-    expect(marca).toMatch(/ovitrampas ?25/);
-    expect(marca).toMatch(/focos ?12/);
-    expect((vista.nativeElement as HTMLElement).querySelectorAll('.barrios path')).toHaveLength(5);
-    const nombres = [...(vista.nativeElement as HTMLElement).querySelectorAll('.nombre')].map((n) => n.textContent!.trim());
-    expect(nombres).toEqual(['Centro', 'La Providencia', 'Las Brisas', 'El Bosque', 'Puerto Bolívar']);
+    expect(el('.marca').textContent).toContain('Vigilancia del dengue en El Oro');
+    expect(el('.legal').textContent).toContain('Copernicus DEM');
+    expect(el('.legal').textContent).toContain('INEC');
+    // Es un relieve: no enseña barrios, focos ni ninguna otra cifra del sistema
+    expect((vista.nativeElement as HTMLElement).textContent).not.toMatch(/\d+\s*(focos|ovitrampas|barrios)|(focos|ovitrampas|barrios)\s*\d+/);
     api.verify();
+  });
+
+  it('sin 3D queda la imagen fija del mismo relieve y se puede entrar igual', async () => {
+    await crear();
+    expect(el<HTMLImageElement>('app-relieve img').getAttribute('src')).toBe('relieve/entrada.webp');
+    expect(el('app-relieve canvas')).toBeNull();
+    await enviar(200, { accessToken: token() });
+    expect(destino).toHaveBeenCalledWith('/');
+  });
+
+  it('«Mostrar» enseña la contraseña, y «Ocultar» la vuelve a tapar', async () => {
+    await crear();
+    const [clave, boton] = [el<HTMLInputElement>('#password') as HTMLInputElement, el<HTMLButtonElement>('.mostrar')];
+    expect(clave.type).toBe('password');
+    boton.click();
+    await vista.whenStable();
+    expect(clave.type).toBe('text');
+    expect(boton.textContent).toContain('Ocultar');
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
+    boton.click();
+    await vista.whenStable();
+    expect(clave.type).toBe('password');
   });
 });
