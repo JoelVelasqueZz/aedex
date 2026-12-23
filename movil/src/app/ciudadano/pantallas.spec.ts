@@ -70,10 +70,10 @@ describe('pantallas del ciudadano', () => {
     await f.whenStable();
 
     // Va en su lugar, junto a la ubicación, y no como un aviso de error
-    const motivo = raiz.querySelector('.ubicacion .motivo')!;
-    expect(motivo.textContent).toContain('el permiso está denegado');
-    expect(raiz.querySelector('.ubicacion .medida')!.textContent).toContain('Sin ubicación');
-    expect(raiz.querySelector('.ubicacion .medida')!.classList).not.toContain('bien');
+    const bloque = raiz.querySelector('.ubicacion app-permiso-denegado')!;
+    expect(bloque.textContent).toContain('La ubicación está bloqueada');
+    expect(bloque.getAttribute('role')).toBe('status');
+    expect(raiz.querySelector('.ubicacion .bien')).toBeNull();
     expect(raiz.querySelector('app-aviso, [role=alert], .ui-banner--error, .ui-banner--alerta, .vt-chip--medio')).toBeNull();
   });
 

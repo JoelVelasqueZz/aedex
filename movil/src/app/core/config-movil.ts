@@ -13,7 +13,7 @@ export interface ConfigMovil {
   mantenimiento: { activo: boolean; mensaje: string; hasta: string };
   /** Solo si Salud lo declara fuerte aparece la tarjeta de El Niño (nunca se atribuyen casos). */
   elNino: 'NO' | 'FUERTE';
-  /** Contacto de ayuda; vacío: «equipo AEDEX» sin correo. */
+  /** Contacto de ayuda; vacío: no se muestra la fila de ayuda. */
   contacto: string;
 }
 

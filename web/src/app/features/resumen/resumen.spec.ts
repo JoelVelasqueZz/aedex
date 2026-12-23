@@ -246,6 +246,28 @@ describe('Resumen', () => {
     expect(severidad.querySelector<HTMLElement>('.cuerpo')!.hidden).toBe(false);
   });
 
+  it('si hay más ovitrampas con huevos que focos dice por qué y dónde; si coinciden, no añade nada', async () => {
+    const zona = (parroquia: string, leidas: number, positivas: number) => ({
+      zona_id: parroquia, nombre: parroquia, parroquia, ovitrampas_leidas: leidas, ovitrampas_positivas: positivas, indice_positividad: 50, huevos: 9,
+    });
+    const con = async (positivas: number) => {
+      await crear();
+      focos().flush({ type: 'FeatureCollection', simulado: true, features: FOCOS }); // 3 focos en Machala en la semana 49
+      alertas([]);
+      graficos();
+      await asentar();
+      for (const p of api.match((r) => r.urlWithParams.includes('/epi/ranking'))) {
+        p.flush({ semana: '2026-49', zonas: [zona('Machala', 20, positivas), zona('Pasaje', 8, 0)] });
+      }
+      operacion();
+      await asentar();
+      return el().querySelector('.de-mas')?.textContent;
+    };
+    expect(await con(4)).toContain('Por eso en Machala hay 1 más con huevos que focos');
+    TestBed.resetTestingModule();
+    expect(await con(3)).toBeUndefined();
+  });
+
   it('cada gráfico se puede ver como tabla', async () => {
     await cargar();
     for (const t of tarjetasGrafico()) {

@@ -7,7 +7,7 @@ import { ActionSheetController, AlertController, Platform } from '@ionic/angular
 import { IDBFactory } from 'fake-indexeddb';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
-import { NOTA_PANEL } from '../core/semaforo';
+import { NOTA_COLOR } from '../core/semaforo';
 import { Simulado } from '../core/simulado';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
@@ -69,7 +69,7 @@ describe('Inicio del ciudadano', () => {
 
   beforeEach(() => preparar([{ provide: ActionSheetController, useValue: { create: async () => hoja('Machala') } }]));
 
-  it('pinta el nivel con texto, razones, rango y una nota que lo separa del panel', async () => {
+  it('pinta el nivel con texto, razones, rango y una nota que dice con qué se compara', async () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo()));
     const s = raiz.querySelector('ui-semaforo')!;
     expect(s.classList).toContain('ui-semaforo--rojo');
@@ -81,11 +81,11 @@ describe('Inicio del ciudadano', () => {
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeLessThanOrEqual(3);
     expect(raiz.textContent).toContain('Entre 70 y 110 casos por semana en la provincia.');
     expect(raiz.textContent).toContain('Estimación');
-    expect(raiz.textContent).not.toContain(NOTA_PANEL);
-    [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('relaciona con el panel'))!.click();
+    expect(raiz.textContent).not.toContain(NOTA_COLOR);
+    [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('¿Con qué se compara este color?'))!.click();
     await vi.waitFor(() => {
       TestBed.tick();
-      expect(raiz.textContent).toContain(NOTA_PANEL);
+      expect(raiz.textContent).toContain(NOTA_COLOR);
     });
   });
 

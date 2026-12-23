@@ -64,6 +64,15 @@ describe('Cola: qué falta enviar, por qué y si hay que hacer algo', () => {
     expect([...urge[0].querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Corregir', 'Reintentar', 'Descartar']);
   });
 
+  it.each(['Fuera de la geocerca: a 56 m de la trampa (máximo 30 m)', 'Se tomó muy lejos de la ovitrampa'])(
+    'si fue por la distancia no ofrece «Reintentar» y dice qué hacer: %s', async (motivo) => {
+      const { raiz } = await ver([inspeccion('02', 'rechazada', motivo)]);
+      const urge = raiz.querySelector('.urge')!;
+      expect([...urge.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Corregir', 'Descartar']);
+      expect(urge.textContent).toContain('junto a ella, toca «Corregir»');
+    },
+  );
+
   it('los grupos vacíos no salen y lo enviado queda plegado con su cantidad', async () => {
     const { f, raiz, titulos, texto } = await ver([inspeccion('01', 'pendiente')], 3);
     expect(titulos()).toEqual(['Por enviar']);

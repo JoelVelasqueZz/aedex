@@ -4,6 +4,7 @@ import { AlertasApi, Trampa } from '../../core/alertas-api';
 import { descargar } from '../../core/csv';
 import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
 import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
+import { Rotulo, rotular } from '../../core/nombres';
 import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
@@ -81,8 +82,10 @@ export class Inspecciones {
   /** El nombre tal cual, para la exportación, que declara lo simulado. */
   private readonly nombreZona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
   protected readonly zona = (id: string) => quitarSufijoSimulado(this.nombreZona(id));
-  protected trampa(i: Inspeccion): string | undefined {
-    return this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
+  protected trampa(i: Inspeccion): Rotulo | null {
+    const codigo = this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
+    const zona = this.zonas().find((z) => z.id === i.zona_id)?.nombre;
+    return codigo ? rotular(codigo, zona && quitarSufijoSimulado(zona)) : null;
   }
 
   private consulta(): Omit<FiltrosInspeccion, 'tamano'> {
@@ -147,7 +150,7 @@ export class Inspecciones {
 
   protected verEnMapa(i: Inspeccion): void {
     const [lng, lat] = i.gps.coordinates;
-    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa(i) ?? 'Inspección' } });
+    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa(i)?.nombre ?? 'Inspección' } });
   }
 
   protected async exportar(): Promise<void> {

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -12,6 +12,7 @@ import { Preferencias } from '../core/preferencias';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
 import { AjustesPage } from './ajustes.page';
+import { CambiarClave } from './cambiar-clave';
 
 const nada = () => 0;
 
@@ -102,26 +103,70 @@ describe('Más: mis datos y preferencias', () => {
     expect(otra.estadoBandeja()).toBe('POR_CORREGIR');
   });
 
-  it('cambiar la contraseña manda la actual y la nueva; con una corta ni siquiera llama al servidor', async () => {
-    const f = montar('CIUDADANO');
-    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'corta' } } };
-    await f.componentInstance.cambiarPassword();
-    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
-    expect(f.componentInstance.aviso()!.tipo).toBe('error');
+  describe('cambiar la contraseña', () => {
+    const abrir = () => {
+      montar('CIUDADANO');
+      const f = TestBed.createComponent(CambiarClave);
+      f.detectChanges();
+      const html = f.nativeElement as HTMLElement;
+      const cambiada = vi.fn();
+      f.componentInstance.cambiada.subscribe(cambiada);
+      const enviar = async (actual: string, nueva: string) => {
+        [actual, nueva].forEach((v, i) => {
+          const campo = html.querySelectorAll('input')[i];
+          campo.value = v;
+          campo.dispatchEvent(new Event('input'));
+        });
+        await f.whenStable();
+        html.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        await f.whenStable();
+        return [...html.querySelectorAll('ui-campo')].map((c) => c.querySelector('.ui-campo__error')?.textContent?.trim() ?? '');
+      };
+      return { f, html, cambiada, enviar };
+    };
 
-    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'Nueva12345' } } };
-    await f.componentInstance.cambiarPassword();
-    expect(cuenta.cambiarPassword).toHaveBeenCalledWith('Actual123', 'Nueva12345');
-    expect(f.componentInstance.aviso()!.tipo).toBe('ok');
+    it('manda la actual y la nueva; con una corta ni siquiera llama al servidor', async () => {
+      const { cambiada, enviar } = abrir();
+      expect(await enviar('Actual123', 'corta')).toEqual(['', 'La contraseña nueva debe tener entre 8 y 72 caracteres.']);
+      expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
+      expect(await enviar('Actual123', 'Nueva12345')).toEqual(['', '']);
+      expect(cuenta.cambiarPassword).toHaveBeenCalledWith('Actual123', 'Nueva12345');
+      expect(cambiada).toHaveBeenCalledTimes(1);
+    });
+
+    it('cada error sale junto a su campo y no se pierde lo escrito', async () => {
+      const { html, cambiada, enviar } = abrir();
+      expect(await enviar('', '')).toEqual(['Escribe tu contraseña actual.', 'La contraseña nueva debe tener entre 8 y 72 caracteres.']);
+      cuenta.cambiarPassword.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+      expect(await enviar('Otra12345', 'Nueva12345')).toEqual(['La contraseña no es correcta.', '']);
+      cuenta.cambiarPassword.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+      expect(await enviar('Actual123', 'Nueva12345')).toEqual(['', '']);
+      expect(html.querySelector('[role=alert]')!.textContent).toContain('No hay conexión');
+      expect(html.querySelectorAll('input')[1].value).toBe('Nueva12345');
+      expect(cambiada).not.toHaveBeenCalled();
+    });
+
+    it('al terminar cierra la hoja y lo confirma', () => {
+      const p = montar('CIUDADANO').componentInstance;
+      p.clave.set(true);
+      p.claveCambiada();
+      expect(p.clave()).toBe(false);
+      expect(p.aviso()).toEqual({ tipo: 'ok', texto: 'Contraseña cambiada.' });
+    });
+  });
+
+  it('sin un contacto configurado no manda a escribir a nadie', async () => {
+    const f = montar('TECNICO');
+    f.detectChanges();
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).textContent).not.toMatch(/equipo AEDEX|Tienes un problema|escribirnos/);
   });
 
   it('cancelar un diálogo no hace nada', async () => {
     const f = montar('CIUDADANO');
     await f.componentInstance.cambiarNombre();
-    await f.componentInstance.cambiarPassword();
     await f.componentInstance.eliminarCuenta();
     expect(cuenta.renombrar).not.toHaveBeenCalled();
-    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
     expect(cuenta.eliminarTodo).not.toHaveBeenCalled();
   });
 

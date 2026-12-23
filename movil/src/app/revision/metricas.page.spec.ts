@@ -82,7 +82,7 @@ describe('Métricas', () => {
   it('si falla el índice no dice que no hay lecturas', async () => {
     api.indicadores.mockRejectedValue(new Error('x'));
     const raiz = await abrir();
-    expect(raiz.textContent).toContain('No se pudo cargar el índice');
+    expect(raiz.textContent).toContain('No se pudo cargar este dato');
     expect(raiz.textContent).not.toContain('Todavía no hay lecturas');
   });
 });

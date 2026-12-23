@@ -7,7 +7,7 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CantonServicio, ResumenCanton, textoCanton } from '../core/canton';
 import { fechaCorta } from '../core/frescura';
 import { diasDeSemana, semanaDe } from '../core/semana';
-import { NOTA_PANEL, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
+import { NOTA_COLOR, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { Simulado } from '../core/simulado';
 import { UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton } from '../ui';
@@ -88,6 +88,13 @@ export const escalaDelRango = (superior: number): number => {
                   <li><ion-icon [name]="r.icono" aria-hidden="true" />{{ r.texto }}</li>
                 }
               </ul>
+              <button uiBoton variante="texto" type="button" class="relacion" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
+                ¿Con qué se compara este color?
+                <ion-icon [name]="nota() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
+              </button>
+              @if (nota()) {
+                <p class="ui-texto ui-suave">{{ notaColor }}</p>
+              }
             </section>
           }
 
@@ -167,15 +174,6 @@ export const escalaDelRango = (superior: number): number => {
         </section>
 
         <section class="pie">
-          @if (razones().length) {
-            <button uiBoton variante="texto" type="button" class="relacion" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
-              ¿Se relaciona con el panel de los supervisores?
-              <ion-icon [name]="nota() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
-            </button>
-            @if (nota()) {
-              <p class="ui-texto ui-suave">{{ notaPanel }}</p>
-            }
-          }
           <p class="ui-texto ui-suave">
             AEDEX no ofrece diagnóstico ni consejo médico. Fuentes: Ministerio de Salud Pública y OpenDengue.
           </p>
@@ -192,7 +190,7 @@ export class InicioPage {
   private readonly router = inject(Router);
   private readonly hoja = inject(ActionSheetController);
 
-  protected readonly notaPanel = NOTA_PANEL;
+  protected readonly notaColor = NOTA_COLOR;
   protected readonly textoCanton = textoCanton;
   protected readonly nota = signal(false);
   protected readonly resumen = signal<ResumenCanton | null>(null);

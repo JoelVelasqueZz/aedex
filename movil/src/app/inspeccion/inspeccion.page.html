@@ -18,14 +18,18 @@
       <app-rotulo-demo />
     </header>
 
-    <section class="gps" data-campo="gps">
-      <div class="medida" [class]="gpsTono()" role="status">
-        @if (buscandoGps()) { <ion-spinner name="dots" aria-hidden="true" /> } @else { <ion-icon [name]="chip().icono" aria-hidden="true" /> }
-        <span>{{ gpsTexto() }}</span>
-      </div>
-      <button uiBoton variante="texto" type="button" (click)="ubicar()" [disabled]="buscandoGps()">{{ gps() ? 'Actualizar' : 'Reintentar' }}</button>
-      @if (ayudaGps(); as a) { <p class="ui-texto">{{ a }}</p> }
-    </section>
+    @if (gpsNegado()) {
+      <app-permiso-denegado data-campo="gps" role="status" permiso="ubicacion" enFormulario (ahoraNo)="ubicar()" />
+    } @else {
+      <section class="gps" data-campo="gps">
+        <div class="medida" [class]="gpsTono()" role="status">
+          @if (buscandoGps()) { <ion-spinner name="dots" aria-hidden="true" /> } @else { <ion-icon [name]="chip().icono" aria-hidden="true" /> }
+          <span>{{ gpsTexto() }}</span>
+        </div>
+        <button uiBoton variante="texto" type="button" (click)="ubicar()" [disabled]="buscandoGps()">{{ gps() ? 'Actualizar' : 'Reintentar' }}</button>
+        @if (ayudaGps(); as a) { <p class="ui-texto">{{ a }}</p> }
+      </section>
+    }
 
     <section data-campo="estado">
       <h2 id="titulo-estado">¿Cómo está la ovitrampa?</h2>

@@ -4,6 +4,7 @@ import { IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline, lockClosedOutline } from 'ionicons/icons';
 import { Bienvenida } from '../core/bienvenida';
+import { Permisos } from '../core/permisos';
 import { UiBoton } from '../ui';
 import { UiCurvas } from '../ui/curvas';
 import { UiLogo } from '../ui/logo';
@@ -59,7 +60,7 @@ const PASOS = [
               <ul class="permisos">
                 <li><ion-icon name="camera-outline" aria-hidden="true" /><span><strong>Cámara</strong>Para leer el QR de la ovitrampa y fotografiar un criadero.</span></li>
                 <li><ion-icon name="location-outline" aria-hidden="true" /><span><strong>Ubicación aproximada</strong>Se redondea a unos 100 m en tu teléfono antes de enviarse. Sin rastreo en segundo plano.</span></li>
-                <li><ion-icon name="lock-closed-outline" aria-hidden="true" /><span><strong>Tu cuenta</strong>La sesión se guarda cifrada en el teléfono.</span></li>
+                <li><ion-icon name="lock-closed-outline" aria-hidden="true" /><span><strong>Tu cuenta</strong>{{ nativo ? 'La sesión se guarda cifrada en el teléfono.' : 'La sesión se guarda en este navegador hasta que la cierras.' }}</span></li>
               </ul>
             }
           </div>
@@ -82,6 +83,8 @@ const PASOS = [
 export class BienvenidaPage {
   private readonly bienvenida = inject(Bienvenida);
   private readonly router = inject(Router);
+  /** En el navegador la sesión no va cifrada (core/almacen-seguro.ts). */
+  protected readonly nativo = inject(Permisos).nativo;
   readonly total = PASOS.length;
   readonly puntos = PASOS;
   readonly indice = signal(0);

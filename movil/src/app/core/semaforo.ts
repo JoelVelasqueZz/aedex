@@ -165,9 +165,9 @@ export const textoRango = (s: Semaforo): string | null =>
       : `Entre ${entero(s.rango.inferior)} y ${entero(s.rango.superior)} casos por semana en la provincia.`
     : null;
 
-/** Cómo se relaciona este color con el nivel del panel de supervisión. */
-export const NOTA_PANEL =
-  'Este color compara los casos de esta semana con la misma época de años anteriores. No es el nivel de riesgo del panel de supervisión, que estima los casos que vienen frente a las demás provincias: pueden no coincidir.';
+/** Con qué se compara este color; el nivel del panel de supervisión mide otra cosa. */
+export const NOTA_COLOR =
+  'Con los casos de la misma época en años anteriores. No es el nivel de riesgo que usa el equipo de supervisión: ese estima los casos que vienen y los compara con los de otras provincias, así que pueden no coincidir.';
 
 export type EstadoSemaforo = 'cargando' | 'listo' | 'sin-datos' | 'sin-modelo' | 'error';
 

@@ -30,6 +30,7 @@ import { ConfigMovilServicio } from '../core/config-movil';
 import { armarExportacion, nombreExportacion, textoBytes } from '../core/mis-datos';
 import { Preferencias } from '../core/preferencias';
 import { ApiCuenta, errorCuenta } from '../core/cuenta';
+import { CambiarClave } from './cambiar-clave';
 import { Lecturas, sinLectura } from '../core/lecturas';
 import { Patio } from '../ciudadano/patio';
 import { Recordatorio, resumenRecordatorio } from '../ciudadano/recordatorio';
@@ -40,8 +41,6 @@ const inspecciones = (n: number) => `${n} ${n === 1 ? 'inspección' : 'inspeccio
 
 type Valores = Record<string, string>;
 const faltaNombre = (v: Valores) => (v['nombre']?.trim() ? '' : 'Escribe un nombre.');
-const faltaPassword = (v: Valores) =>
-  !v['actual'] ? 'Escribe tu contraseña actual.' : (v['nueva'] ?? '').length < 8 ? 'La contraseña nueva necesita al menos 8 caracteres.' : '';
 const faltaConfirmar = (v: Valores) => (v['password'] ? '' : 'Escribe tu contraseña para confirmar. No se ha borrado nada.');
 
 const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración', CIUDADANO: 'Ciudadanía' };
@@ -49,7 +48,7 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
+  imports: [Aviso, CambiarClave, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -77,6 +76,8 @@ export class AjustesPage {
   private readonly lecturas = inject(Lecturas);
   readonly avisoLectura = inject(AvisoSinLectura);
   readonly sinPermisoAviso = signal(false);
+  /** La hoja para cambiar la contraseña. */
+  readonly clave = signal(false);
   readonly espacio = signal('');
   readonly fuentes = signal(false);
   readonly esSupervision = computed(() => ['SUPERVISOR', 'ADMIN'].includes(this.sesion.usuario()?.rol ?? ''));
@@ -241,19 +242,9 @@ export class AjustesPage {
     }
   }
 
-  async cambiarPassword(): Promise<void> {
-    const v = await this.pedir('Cambiar contraseña', 'Escribe la actual y la nueva (al menos 8 caracteres).', [
-      { name: 'actual', type: 'password', placeholder: 'Contraseña actual' },
-      { name: 'nueva', type: 'password', placeholder: 'Contraseña nueva', attributes: { maxlength: 72 } },
-    ], 'Cambiar', faltaPassword);
-    if (!v) return;
-    if (faltaPassword(v)) return this.aviso.set({ tipo: 'error', texto: faltaPassword(v) });
-    try {
-      await this.cuentaApi.cambiarPassword(v['actual'], v['nueva']);
-      this.aviso.set({ tipo: 'ok', texto: 'Contraseña cambiada.' });
-    } catch (e) {
-      this.aviso.set({ tipo: 'error', texto: errorCuenta(e) });
-    }
+  claveCambiada(): void {
+    this.clave.set(false);
+    this.aviso.set({ tipo: 'ok', texto: 'Contraseña cambiada.' });
   }
 
   /** Solo ciudadanía. Pide la contraseña; borra primero los reportes y después la cuenta. */

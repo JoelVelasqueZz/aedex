@@ -38,7 +38,7 @@ import { PieDemo } from '../../ui/pie-demo';
       <p>Tus inspecciones son registros de trabajo. Pide la baja de tu cuenta a quien administra AEDEX en tu institución.</p>
 
       <h2>Si ya no tienes la app o la contraseña</h2>
-      <p>Escribe al equipo AEDEX de tu institución desde el correo con el que te registraste, y te ayudarán a borrar la cuenta.</p>
+      <p>Instala AEDEX otra vez, entra con tu cuenta y sigue los pasos de arriba. Sin la contraseña todavía no se puede pedir el borrado: cuando haya un contacto, se publicará aquí.</p>
 
       <h2>Sobre este texto</h2>
       <p>AEDEX no ofrece diagnóstico ni consejo médico. Este texto es provisional y se revisará antes de usar la app fuera del curso.</p>

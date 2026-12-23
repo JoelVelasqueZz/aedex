@@ -228,7 +228,7 @@ Para conectar NFC: implementar `disponible()` y `leer()` en `CanalNfc` (`etiquet
 - En el navegador no hay NFC, y la cámara depende de que el navegador dé permiso.
 - Si Android cierra la app mientras está abierto el lector o la cámara, esa lectura o foto se pierde.
 - Las inspecciones de más de 7 días sin enviar las rechaza el servidor.
-- El token de sesión va en el Keystore de Android (`capacitor-secure-storage-plugin`; sin probar en un teléfono todavía; en el navegador queda en `localStorage`, solo para desarrollo). La cola se guarda sin cifrar en el almacenamiento privado de la app; `allowBackup` está en `false`.
+- El token de sesión va en el Keystore de Android (`capacitor-secure-storage-plugin`; sin probar en un teléfono todavía; en el navegador queda en `localStorage`, solo para desarrollo). Si el almacén de claves no arranca, el plugin guarda sin cifrar y no avisa. La cola se guarda sin cifrar en el almacenamiento privado de la app; `allowBackup` está en `false`.
 - La CLI de Capacitor 9 requiere Node 24; con Node 22, `cap sync` se hace con Docker (paso 3).
 - En Android el aviso de permiso de ubicación denegado puede llegar en inglés desde el plugin (sin comprobar en un teléfono).
 - La sincronización solo ocurre con la app abierta.

@@ -90,21 +90,21 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
 
           @if (!error() || !sinIndice()) {
           <section>
-            <h2>Positividad de ovitrampas (IPO)</h2>
+            <h2>Ovitrampas con huevos</h2>
             @if (ipo()) {
               @if (ipoSimulado()) { <app-etiqueta-simulado /> }
               <div>
                 <p class="ui-cifra">{{ ultimoIpo() }} %</p>
-                <p class="ui-texto ui-suave">de ovitrampas con huevos, semana {{ ultimaSemana() }}</p>
+                <p class="ui-texto ui-suave">de las leídas en la semana {{ ultimaSemana() }}</p>
               </div>
               @if (valoresIpo().length > 1) {
                 <div class="grafico">
-                  <ui-sparkline [valores]="valoresIpo()" etiqueta="Índice de positividad de ovitrampas por semana" />
-                  <p class="ui-texto ui-suave">Últimas {{ valoresIpo().length }} semanas, toda la provincia.</p>
+                  <ui-sparkline [valores]="valoresIpo()" etiqueta="Porcentaje de ovitrampas con huevos por semana" />
+                  <p class="ui-texto ui-suave">Últimas {{ valoresIpo().length }} semanas, toda la provincia. Es el índice de positividad de ovitrampas (IPO).</p>
                 </div>
               }
             } @else if (sinIndice()) {
-              <p class="ui-texto">No se pudo cargar el índice.</p>
+              <p class="ui-texto">No se pudo cargar este dato.</p>
               <button uiBoton variante="secundario" type="button" (click)="cargar()">Reintentar</button>
             } @else {
               <p class="ui-texto ui-suave">Todavía no hay lecturas de ovitrampas en las últimas semanas.</p>

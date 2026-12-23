@@ -72,7 +72,7 @@ describe('OperacionSemanal', () => {
   it('tiene tres tarjetas con su selector: la semana actual y las 4 anteriores', async () => {
     await cargar();
     expect(tarjetas().map((t) => t.querySelector('h2')!.textContent)).toEqual([
-      'Zonas por positividad (IPO)', 'Cobertura de ovitrampas', 'Ciudadanos que reportan',
+      'Ovitrampas con huevos, por zona', 'Cobertura de ovitrampas', 'Ciudadanos que reportan',
     ]);
     for (const i of [0, 1, 2]) {
       expect([...selector(i).options].map((o) => o.value)).toEqual(['2026-50', '2026-49', '2026-48', '2026-47', '2026-46']);

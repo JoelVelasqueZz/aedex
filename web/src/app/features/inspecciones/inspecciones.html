@@ -55,7 +55,8 @@
             @for (i of d.items; track i.id) {
               <tr data-abre [class.elegida]="detalle()?.id === i.id" (click)="abrir(i)">
                 <td class="cuando"><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button></td>
-                <td class="punto">{{ trampa(i) ?? nombreTipo[i.tipo] }}@if (trampa(i)) {<span class="menor" [class.solo-lectores]="i.tipo === 'OVITRAMPA'">{{ nombreTipo[i.tipo] }}</span>}<span class="menor zona-corta">{{ zona(i.zona_id) }}</span></td>
+                @let r = trampa(i);
+                <td class="punto">{{ r?.nombre ?? nombreTipo[i.tipo] }}@if (r?.codigo) {<span class="menor">{{ r!.codigo }}</span>}@if (r) {<span class="menor" [class.solo-lectores]="i.tipo === 'OVITRAMPA'">{{ nombreTipo[i.tipo] }}</span>}@if (!r?.codigo) {<span class="menor zona-corta">{{ zona(i.zona_id) }}</span>}</td>
                 <td class="zona">{{ zona(i.zona_id) }}</td>
                 <td class="huevos" data-campo="Huevos"><span class="cuantos" [class.ninguno]="!i.formulario.huevos">{{ i.formulario.huevos }}</span><span class="pista" aria-hidden="true"><span [style.width.%]="(i.formulario.huevos / mayor()) * 100"></span></span></td>
                 <td class="solo-ancho entera">{{ agua[i.formulario.estado] }}</td>
@@ -83,9 +84,9 @@
       <p>{{ i.formulario.observaciones }}</p>
     }
     <dl>
-      @if (trampa(i); as nombre) {
+      @if (trampa(i); as r) {
         <dt>{{ nombreTipo[i.tipo] }}</dt>
-        <dd>{{ nombre }}</dd>
+        <dd>{{ r.nombre }}@if (r.codigo) {<span class="menor">{{ r.codigo }}</span>}</dd>
       } @else {
         <dt>Tipo</dt>
         <dd>{{ nombreTipo[i.tipo] }}</dd>

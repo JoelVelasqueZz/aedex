@@ -17,6 +17,7 @@ p, h3 { margin: 0; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); margin: 0; }
 dt { color: var(--suave); }
 dd { margin: 0; overflow-wrap: anywhere; }
+dd .menor { display: block; color: var(--suave); font-size: var(--letra-detalle); }
 img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio-s); }
 
 /* Más estrecho, la zona baja bajo el punto: ninguna columna se corta */
@@ -28,6 +29,9 @@ img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; borde
 @media (min-width: 47.5625em) and (max-width: 68.75em) {
   .hoja th, .hoja td { padding-inline: var(--espacio-2); }
   .hoja .menor { white-space: nowrap; }
+  .hoja .punto { text-wrap: balance; }
+  .hoja .punto .menor { white-space: normal; }
+  .pista { width: 32px; }
 }
 @media (max-width: 47.5em) {
   #tipo { grid-column: 1 / -1; }

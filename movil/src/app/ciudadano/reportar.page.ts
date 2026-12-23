@@ -8,6 +8,7 @@ import { ColaInspecciones, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
+import { PermisoDenegado } from '../componentes/permiso-denegado';
 import { Ajustes } from '../core/ajustes';
 import { Preferencias } from '../core/preferencias';
 import { Canton, CantonServicio } from '../core/canton';
@@ -16,6 +17,7 @@ import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { obtenerGps, tomarFoto } from '../inspeccion/dispositivo';
 import { vibrarExito } from '../inspeccion/tacto';
+import { motivoGps, ubicacionNegada } from '../instalacion/medidor';
 import { UiBoton, UiInterruptor, UiProgreso } from '../ui';
 import { IconoCriadero } from './icono-criadero';
 import { CENTROS_CANTON, ESPERA_GPS_MS, OrigenUbicacion, UbicacionGuardada, UltimaUbicacion, hace, textoUbicacion } from './ubicacion-aproximada';
@@ -32,6 +34,7 @@ export const TOTAL_PASOS = 3;
 @Component({
   selector: 'app-reportar',
   imports: [
+    PermisoDenegado,
     Aviso, EtiquetaSimulado, IconoCriadero, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
     UiBoton, UiInterruptor, UiProgreso,
   ],
@@ -68,15 +71,19 @@ export const TOTAL_PASOS = 3;
           }
           @case (2) {
             <section class="ubicacion">
-              <p class="medida" role="status" [class.bien]="ubicacion() && !buscando()">
-                @if (buscando()) {
-                  <ion-spinner name="dots" aria-hidden="true" />Buscando ubicación
-                } @else {
-                  <ion-icon [name]="ubicacion() ? 'checkmark-outline' : 'location-outline'" aria-hidden="true" />{{ ubicacion() ? (origen() === 'GPS' ? 'Zona lista' : 'Ubicación aproximada') : 'Sin ubicación' }}
-                }
-              </p>
-              <button uiBoton variante="texto" type="button" class="medir" (click)="ubicar()">{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}</button>
-              @if (errorGps()) { <p class="ui-texto motivo">{{ errorGps() }}</p> }
+              @if (negada() && !ubicacion()) {
+                <app-permiso-denegado role="status" permiso="zona" enFormulario (ahoraNo)="ubicar()" />
+              } @else {
+                <p class="medida" role="status" [class.bien]="ubicacion() && !buscando()">
+                  @if (buscando()) {
+                    <ion-spinner name="dots" aria-hidden="true" />Buscando ubicación
+                  } @else {
+                    <ion-icon [name]="ubicacion() ? 'checkmark-outline' : 'location-outline'" aria-hidden="true" />{{ ubicacion() ? (origen() === 'GPS' ? 'Zona lista' : 'Ubicación aproximada') : 'Sin ubicación' }}
+                  }
+                </p>
+                <button uiBoton variante="texto" type="button" class="medir" (click)="ubicar()">{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}</button>
+                @if (errorGps()) { <p class="ui-texto motivo">{{ errorGps() }}</p> }
+              }
               @if (sinGps()) {
                 <div class="otras">
                   <p class="ui-texto">{{ errorGps() ? '' : 'Bajo techo o sin señal, el GPS puede tardar. ' }}Puedes seguir con una ubicación aproximada; el reporte lo dirá.</p>
@@ -167,6 +174,7 @@ export class ReportarPage {
   readonly noPublicar = signal(this.preferencias.noPublicarFoto());
   readonly buscando = signal(false);
   readonly errorGps = signal('');
+  readonly negada = signal(false);
   /** De dónde salió la ubicación: solo «GPS» es una medición; las otras son aproximadas. */
   readonly origen = signal<OrigenUbicacion | undefined>(undefined);
   /** El GPS tarda o falló: se ofrecen alternativas sin dejar de intentar. */
@@ -256,6 +264,7 @@ export class ReportarPage {
     this.buscando.set(true);
     this.tardando.set(false);
     this.errorGps.set('');
+    this.negada.set(false);
     this.temporizador = setTimeout(() => {
       if (n === this.intento) this.tardando.set(true);
     }, ESPERA_GPS_MS);
@@ -268,7 +277,8 @@ export class ReportarPage {
       void this.ultimaUbicacion.guardar(gps).then(async () => this.ultima.set(await this.ultimaUbicacion.leer()), () => undefined);
     } catch (e) {
       if (n !== this.intento) return;
-      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
+      this.negada.set(ubicacionNegada(e));
+      this.errorGps.set(`No se pudo obtener la ubicación: ${motivoGps(e)}.`);
       this.tardando.set(true);
     } finally {
       if (n === this.intento) {

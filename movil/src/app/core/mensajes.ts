@@ -21,6 +21,9 @@ const CAMARA: Record<string, string> = {
 export const enPalabras = (texto: string): string =>
   texto.replace(/^Fuera de la geocerca/, 'Se tomó muy lejos').replace(/\b([Tt])rampa(s?)\b/g, (_, t: string, s: string) => (t === 'T' ? 'Ovitrampa' : 'ovitrampa') + s);
 
+/** ¿Se rechazó por estar lejos? Repetir el envío no sirve: lleva la misma ubicación. */
+export const porDistancia = (motivo: string | undefined): boolean => /^(Fuera de la geocerca|Se tomó muy lejos)/.test(motivo ?? '');
+
 /** Con varias frases, la última también lleva su punto (los mensajes del servidor llegan sin él). */
 export const puntuar = (texto: string): string => (/[.!?] \S/.test(texto) && !/[.!?…]$/.test(texto) ? `${texto}.` : texto);
 

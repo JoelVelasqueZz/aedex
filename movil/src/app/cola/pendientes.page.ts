@@ -12,7 +12,7 @@ import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviad
 import { motivoEspera } from './espera';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiSkeleton, UiVacio } from '../ui';
-import { enPalabras } from '../core/mensajes';
+import { enPalabras, porDistancia } from '../core/mensajes';
 import { Nombres, Rotulo } from '../core/nombres';
 import { Red } from '../core/red';
 import { Trampas, nombreGuardado, sinCodigo } from '../core/trampas';
@@ -57,6 +57,9 @@ import { Visitas } from '../core/visitas';
                   <li>
                     <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotuloDe(p) }" />
                     <p class="ui-texto motivo">{{ enPalabras(p.motivo ?? 'No se aceptó.') }}</p>
+                    @if (porDistancia(p.motivo)) {
+                      <p class="ui-texto motivo">Vuelve a la ovitrampa y, junto a ella, toca «Corregir» para tomar tu ubicación de nuevo. El conteo y las fotos se conservan.</p>
+                    }
                     <ng-container [ngTemplateOutlet]="cuando" [ngTemplateOutletContext]="{ $implicit: p }" />
                     <div class="acciones">
                       @if (instalacion(p)) {
@@ -64,7 +67,9 @@ import { Visitas } from '../core/visitas';
                       } @else {
                         <button uiBoton variante="secundario" type="button" (click)="corregir(p)">Corregir</button>
                       }
-                      <button uiBoton variante="texto" type="button" (click)="reintentar(p)">Reintentar</button>
+                      @if (!porDistancia(p.motivo)) {
+                        <button uiBoton variante="texto" type="button" (click)="reintentar(p)">Reintentar</button>
+                      }
                       <button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button>
                     </div>
                   </li>
@@ -163,6 +168,7 @@ export class PendientesPage {
   readonly verEnviadas = computed(() => this.abiertas() ?? this.vacio());
   protected readonly red = inject(Red);
   protected readonly enPalabras = enPalabras;
+  protected readonly porDistancia = porDistancia;
   private readonly cola = inject(ColaInspecciones);
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);

@@ -100,6 +100,9 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
               <li><i [class]="'p-' + p.nivel"></i>{{ p.texto }}</li>
             }
           </ul>
+          @if (deMas(); as d) {
+            <p class="de-mas">Aquí se cuentan todas las ovitrampas leídas; los focos, solo las del mapa. Por eso en {{ d.donde }} hay {{ d.cuantas }} más con huevos que focos.</p>
+          }
         </figcaption>
       </figure>
       }
@@ -148,7 +151,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
       </div>
       }
       <app-operacion-semanal [hidden]="todoFalla()" />
-      <p class="suave nota" [hidden]="todoFalla()">Un foco es una ovitrampa leída con huevos. Cifras de las ovitrampas del mapa, sus inspecciones y las alertas por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
+      <p class="suave nota" [hidden]="todoFalla()">Un foco es una ovitrampa del mapa leída con huevos. Cifras de esas ovitrampas, sus inspecciones y las alertas por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
     }
   `,
   styles: `
@@ -163,6 +166,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     figure { min-width: 0; margin: 0; }
     figcaption { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-detalle); text-align: center; }
     ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espacio-1) var(--espacio-4); margin: 0; padding: 0; list-style: none; }
+    .de-mas { max-width: 52ch; margin: var(--espacio-2) 0 0; text-wrap: pretty; }
     li { display: inline-flex; align-items: center; gap: var(--espacio-2); }
     i { width: 16px; height: 12px; }
     .p-0 { background: var(--tono-0); }
@@ -282,6 +286,27 @@ export class Resumen {
       m.set(z.parroquia, { leidas: p.leidas + z.ovitrampas_leidas, conHuevos: p.conHuevos + z.ovitrampas_positivas });
     }
     return m;
+  });
+
+  /**
+   * Los focos salen de las ovitrampas del mapa (geobase simulada) y la silueta, de todas las inspecciones: una lectura
+   * de campo suma solo en la segunda. No se oculta ninguna; se dice por qué no coinciden, solo cuando pasa.
+   */
+  protected readonly deMas = computed(() => {
+    const [focos, semana] = [this.focos(), this.semana()];
+    if (typeof focos === 'string' || !semana) return null;
+    const delMapa = new Map<string, number>();
+    for (const f of focos) {
+      if (f.fecha < semana.inicio || f.fecha >= semana.fin) continue;
+      const canton = f.canton ?? 'Machala';
+      delMapa.set(canton, (delMapa.get(canton) ?? 0) + 1);
+    }
+    const otras = [...this.partes()]
+      .filter(([nombre]) => delCanton(this.canton(), nombre))
+      .map(([nombre, p]) => ({ nombre, n: p.conHuevos - (delMapa.get(nombre) ?? 0) }))
+      .filter((c) => c.n > 0);
+    if (!otras.length) return null;
+    return { donde: new Intl.ListFormat('es').format(otras.map((c) => c.nombre)), cuantas: otras.reduce((s, c) => s + c.n, 0) };
   });
 
   /** A media semana todavía faltan lecturas: compararla con una completa engaña. */

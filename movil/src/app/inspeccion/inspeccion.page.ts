@@ -9,6 +9,7 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, cameraOutline, checkmarkCircleOutline, checkmarkOutline, locateOutline, sunnyOutline, warningOutline, waterOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { ComoLlegarBloque } from '../componentes/como-llegar';
+import { PermisoDenegado } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -24,6 +25,7 @@ import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
+import { motivoGps, ubicacionNegada } from '../instalacion/medidor';
 import { distanciaLegible } from '../ruta/progreso';
 import { vibrarExito } from './tacto';
 import { Borrador, GEOCERCA_M, Gps, chipUbicacion, erroresPorCampo } from './formulario';
@@ -41,7 +43,7 @@ const CAMPOS = ['gps', 'estado', 'huevos', 'observaciones'] as const;
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, ComoLlegarBloque, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader,
+    Aviso, ComoLlegarBloque, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader,
     IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiBoton, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
@@ -74,6 +76,7 @@ export class InspeccionPage {
   readonly gps = signal<Gps | undefined>(undefined);
   readonly buscandoGps = signal(false);
   readonly errorGps = signal('');
+  readonly gpsNegado = signal(false);
   readonly distancia = computed(() => {
     const g = this.gps();
     const t = this.trampa();
@@ -197,6 +200,7 @@ export class InspeccionPage {
 
   async ubicar(): Promise<void> {
     this.buscandoGps.set(true);
+    this.gpsNegado.set(false);
     this.errorGps.set('');
     try {
       // En la demostración el teléfono «está» a unos metros de la trampa simulada
@@ -204,7 +208,8 @@ export class InspeccionPage {
       this.gps.set(simulada ? { lat: simulada[1] + 0.00005, lng: simulada[0], precision: 5 } : await obtenerGps());
     } catch (e) {
       this.gps.set(undefined);
-      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
+      this.gpsNegado.set(ubicacionNegada(e));
+      this.errorGps.set(`No se pudo obtener la ubicación: ${motivoGps(e)}.`);
     } finally {
       this.buscandoGps.set(false);
     }

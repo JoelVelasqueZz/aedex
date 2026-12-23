@@ -45,7 +45,7 @@ cd web; npm test; npx ng build
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
-- **Operación por semana:** ranking de zonas por IPO, cobertura de ovitrampas y ciudadanos que reportan. Cada bloque elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
+- **Operación por semana:** ovitrampas con huevos por zona (el índice IPO), cobertura de ovitrampas y ciudadanos que reportan. Cada bloque elige entre la semana actual y las 4 anteriores; una semana sin datos lo dice y ofrece la anterior, sin cambiarla sola.
 
 ## Pronóstico
 

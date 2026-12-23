@@ -50,6 +50,20 @@ describe('reportar sin GPS (sin conexión)', () => {
     expect(f.componentInstance.sinGps()).toBe(false);
   });
 
+  it('con el permiso bloqueado sale el bloque común, y se puede seguir con una aproximada', async () => {
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (_: unknown, mal: PositionErrorCallback) => mal({ code: 1, message: 'User denied Geolocation' } as GeolocationPositionError) } });
+    const f = TestBed.createComponent(ReportarPage);
+    f.componentInstance.paso.set(2);
+    await f.componentInstance.ubicar();
+    await f.whenStable();
+    const html = f.nativeElement as HTMLElement;
+    const bloque = html.querySelector('app-permiso-denegado')!;
+    expect(bloque.textContent).toContain('La ubicación está bloqueada');
+    expect([...bloque.querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Reintentar']);
+    expect(html.textContent).toContain('Usar el centro de mi cantón');
+    expect(html.textContent).not.toContain('No se pudo obtener la ubicación');
+  });
+
   it('la última ubicación conocida deja continuar, marcada como aproximada', async () => {
     await TestBed.inject(UltimaUbicacion).guardar({ lat: -3.2581234, lng: -79.9554321 });
     const f = TestBed.createComponent(ReportarPage);

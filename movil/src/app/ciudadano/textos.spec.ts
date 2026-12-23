@@ -1,6 +1,6 @@
 import { TEXTO_ESTADO, TEXTO_MOTIVO } from './reporte';
 import { NIVELES } from '../ui/semaforo';
-import { NOTA_PANEL, interpretarSemaforo, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
+import { NOTA_COLOR, interpretarSemaforo, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
 import { CANTONES, textoCanton } from '../core/canton';
 import { itemsDe } from './patio';
 import { opcionesRecordatorio, PLAN_PREDETERMINADO } from './recordatorio';
@@ -31,7 +31,7 @@ const todas = (): string[] => {
       frases.push(textoIncertidumbre(s), textoRango(s)!);
     }
   }
-  frases.push(NOTA_PANEL, ...Object.values(TEXTO_ESTADO), ...Object.values(TEXTO_MOTIVO));
+  frases.push(NOTA_COLOR, ...Object.values(TEXTO_ESTADO), ...Object.values(TEXTO_MOTIVO));
   for (const n of Object.values(NIVELES)) frases.push(n.texto, n.guia);
   for (const c of CANTONES) for (const t of ['SUBE', 'BAJA', 'ESTABLE', null] as const) frases.push(textoCanton({ canton: c, tendencia: t, lecturas: 9, origen: 'SIMULADO' }));
   for (const mes of [0, 6]) for (const nino of [true, false]) frases.push(...itemsDe(new Date(2026, mes, 10), nino).map((i) => i.texto));

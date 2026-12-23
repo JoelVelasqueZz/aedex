@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Preferences } from '@capacitor/preferences';
 import { NIVELES } from '../ui/semaforo';
 import {
-  NOTA_PANEL, SemaforoServicio, esTemporadaDeLluvias, estimacionVencida, interpretarSemaforo, textoEsperado, textoIncertidumbre, textoRango, textosRazones,
+  NOTA_COLOR, SemaforoServicio, esTemporadaDeLluvias, estimacionVencida, interpretarSemaforo, textoEsperado, textoIncertidumbre, textoRango, textosRazones,
 } from './semaforo';
 
 const respuesta = (extra: Record<string, unknown> = {}) => ({
@@ -90,7 +90,7 @@ describe('«¿Por qué este color?»', () => {
     expect(textoRango(lectura())).toBe('Entre 70 y 110 casos por semana en la provincia.');
     expect(textoRango(lectura({ pronostico: [{ inferior: 40, superior: 40 }] }))).toBe('Cerca de 40 casos por semana en la provincia.');
     expect(textoRango(lectura({ pronostico: [] }))).toBeNull();
-    expect(NOTA_PANEL).toContain('No es el nivel de riesgo del panel');
+    expect(NOTA_COLOR).toContain('No es el nivel de riesgo que usa el equipo de supervisión');
   });
 
   it('el valor esperado sale solo si el servicio lo manda y cae dentro de su rango', () => {

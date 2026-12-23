@@ -108,7 +108,7 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 
 ## Limitaciones conocidas
 
-- El token de sesión (y la cola de inspecciones) se guardan sin cifrar en el dispositivo.
+- La cola de inspecciones y los borradores se guardan sin cifrar en el dispositivo. La sesión va cifrada en Android (si el almacén de claves del teléfono no arranca, el plugin la guarda sin cifrar) y sin cifrar en el navegador.
 - La CLI de Capacitor 9 requiere Node 24; con Node 22 `cap sync` se hace con Docker (ver `movil/README.md`).
 - En Android el mensaje de permiso de ubicación denegado puede llegar en inglés.
 - NFC solo tiene la interfaz; no hay plugin conectado.
@@ -420,17 +420,17 @@ Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 má
 |---|---|
 | `985aacb` | Etapa A: un solo sistema de avisos y Escanear, Inspección, Instalación y reubicación, Cola e Historial |
 | `787ddd1` | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
-| El siguiente | Últimos detalles y revisión final: movimiento de la entrada, dibujos vacíos, nombres legibles, «Cómo llegar» discreto, un solo error en Resumen, la misma escala de letra en las dos aplicaciones y el panel sin cortes con la letra del navegador al 150 % |
+| `983317d` | Últimos detalles y revisión final: movimiento de la entrada, dibujos vacíos, nombres legibles, «Cómo llegar» discreto, un solo error en Resumen, la misma escala de letra en las dos aplicaciones y el panel sin cortes con la letra del navegador al 150 % |
+| El siguiente | Decisiones de la revisión: cifrado contado como es en cada plataforma, nombres legibles en Inspecciones del panel, rechazos por distancia sin «Reintentar», campos propios en «Cambiar contraseña», un solo bloque de ubicación bloqueada, «Ovitrampas con huevos» en lugar de IPO y por qué los focos y las lecturas con huevos no siempre coinciden |
 
 Con esto todas las pantallas del panel y de la app tienen el diseño nuevo.
 
 ### Falta
 
 - El texto legal de Privacidad y Eliminar cuenta es provisional y se completa en otra fase. Hoy la app y el panel lo cuentan con nombres y detalle distintos: unificarlo entonces.
-- **Privacidad de la app contradice a la bienvenida:** dice que la sesión se guarda «sin cifrar», pero en Android va cifrada en el Keystore (`core/almacen-seguro.ts`). Corregirlo con el texto legal.
-- La ayuda («Escribe al equipo AEDEX de tu institución») no lleva ningún contacto: falta decidir cuál.
-- Por decidir, porque cambian un diseño aprobado o una función: nombre legible de la ovitrampa también en Inspecciones del panel; «Reintentar» en los envíos rechazados que hay que corregir; campos propios en «Cambiar contraseña»; «IPO» en palabras; un mismo bloque para el permiso de ubicación denegado; la pregunta sobre el panel en Inicio del ciudadano.
-- En el Resumen, los focos salen de la geobase simulada y «leídas con huevos» suma también las inspecciones guardadas: una inspección propia hace que difieran en una.
+- **Contacto de ayuda (fase de privacidad):** no hay ninguno, así que la app ya no invita a escribir a nadie y «Eliminar cuenta» del panel dice que se publicará. Al decidirlo: ponerlo en `contacto` de la configuración móvil (la fila «¿Tienes un problema?» de Más sale sola) y en `eliminar-cuenta.ts`, y dar una salida a quien perdió la contraseña.
+- En el Resumen, los focos salen de la geobase simulada y «leídas con huevos» suma también las inspecciones guardadas. No se pueden igualar sin ocultar lecturas; cuando difieren, la pantalla dice dónde y en cuántas.
+- El código corto (`OV-0014`) para entrar sin cámara en Escanear no está hecho, por decisión.
 
 Después:
 
@@ -492,6 +492,8 @@ Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e i
 - [ ] TalkBack lee los avisos al salir.
 - [ ] Ciudadanía, con una cuenta creada desde «Crear cuenta»: los tres pasos de Reportar con el GPS y la cámara reales, «Mis reportes» y borrar el reporte de prueba al final. En el navegador se probó con una sesión simulada.
 - [ ] Botón «volver» del teléfono en Reportar: retrocede un paso y no pierde lo escrito.
+- [ ] Ubicación bloqueada desde los ajustes de Android: Inspección y Reportar lo dicen, «Abrir ajustes del teléfono» lleva a la ficha de la app y «Reintentar» la vuelve a tomar.
+- [ ] «Cambiar contraseña»: la hoja no queda tapada por el teclado.
 - [ ] Más: «Avanzado» se abre y se cierra, los permisos salen bien y «Abrir ajustes del teléfono» funciona.
 - [ ] Recordatorio semanal y aviso de ovitrampas sin lectura: solo existen en Android.
 - [ ] Mi patio: «Compartir mi revisión» abre el menú de compartir.

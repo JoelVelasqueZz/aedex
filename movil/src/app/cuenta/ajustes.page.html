@@ -69,7 +69,7 @@
       <h2>Mi cuenta y mis datos</h2>
       <div class="ui-lista">
         <ui-fila titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
-        <ui-fila titulo="Cambiar contraseña" enlace (click)="cambiarPassword()" />
+        <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
         <ui-fila titulo="Descargar mis datos" detalle="{{ esCiudadano() ? 'Un archivo con tu cuenta, tus preferencias y tus reportes' : 'Un archivo con tu cuenta y tus preferencias' }}" enlace (click)="descargarMisDatos()" />
         @if (esCiudadano()) {
           <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para borrar solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
@@ -86,8 +86,6 @@
         <ui-fila titulo="Cómo usar AEDEX" enlace (click)="ir('/bienvenida')" />
         @if (contacto()) {
           <ui-fila titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
-        } @else {
-          <ui-fila titulo="¿Tienes un problema?" detalle="Escribe al equipo AEDEX de tu institución" />
         }
         <ui-fila titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
         <ui-fila titulo="Aviso de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
@@ -182,6 +180,10 @@
       <p class="ui-texto ui-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
     </section>
   </div>
+
+  <ion-modal class="vt-hoja" [isOpen]="clave()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="clave.set(false)">
+    <ng-template><app-cambiar-clave (cancelar)="clave.set(false)" (cambiada)="claveCambiada()" /></ng-template>
+  </ion-modal>
 
   <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">
     <ng-template>

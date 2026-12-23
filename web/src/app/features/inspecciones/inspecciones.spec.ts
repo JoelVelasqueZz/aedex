@@ -125,6 +125,26 @@ describe('Inspecciones', () => {
     expect(ir).toHaveBeenCalledWith(['/mapa'], { queryParams: { lat: -3.2581, lng: -79.9554, etiqueta: 'OV-DEMO' } });
   });
 
+  it('el nombre legible va primero y el código debajo; un código OV se queda igual', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(HttpTestingController);
+    vista = TestBed.createComponent(Inspecciones);
+    vista.autoDetectChanges();
+    await asentar();
+    api.expectOne(`${API}/trampas`).flush([{ objeto_id: 'obj-1', nombre: 'SIM-MARCABELI-CENTRO-01' }, { objeto_id: 'obj-2', nombre: 'OV-0028' }]);
+    await responder([inspeccion('a'), inspeccion('b', { objeto_id: 'obj-2' })]);
+    const punto = (n: number) => todos('.punto')[n];
+    // Sin la zona todavía no se inventa un lugar
+    expect(punto(0).firstChild!.textContent).toBe('SIM-MARCABELI-CENTRO-01');
+    api.expectOne(`${API}/zonas`).flush([{ id: 'z-demo', nombre: 'Marcabelí Centro (simulado)' }]);
+    await asentar();
+    expect(punto(0).firstChild!.textContent).toBe('Marcabelí Centro, ovitrampa 1');
+    expect(punto(0).querySelector('.menor')!.textContent).toBe('SIM-MARCABELI-CENTRO-01');
+    expect(punto(1).firstChild!.textContent).toBe('OV-0028');
+    await pulsar(todos<HTMLElement>('tbody button')[0]);
+    expect(panel().querySelector('dd')!.textContent).toBe('Marcabelí Centro, ovitrampa 1SIM-MARCABELI-CENTRO-01');
+  });
+
   it('pide las fotos con la sesión, las muestra y libera la memoria al cerrar', async () => {
     const crearUrl = vi.fn(() => 'blob:foto-1');
     const liberar = vi.fn();

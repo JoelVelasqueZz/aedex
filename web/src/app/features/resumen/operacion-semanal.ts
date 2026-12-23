@@ -90,7 +90,7 @@ class Consulta<T> {
   imports: [Barras, EstadoVacio, TarjetaGrafico],
   template: `
     @let r = vistaRanking();
-    <app-tarjeta-grafico titulo="Zonas por positividad (IPO)" fuente="lecturas de ovitrampas; de cada 100 leídas, cuántas tenían huevos" [plegable]="true" [resumen]="r.resumen" [imagen]="false" [estado]="estadoDe(ranking)" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="reintentar(ranking)">
+    <app-tarjeta-grafico titulo="Ovitrampas con huevos, por zona" fuente="lecturas de ovitrampas; de cada 100 leídas, cuántas tenían huevos (índice IPO)" [plegable]="true" [resumen]="r.resumen" [imagen]="false" [estado]="estadoDe(ranking)" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="reintentar(ranking)">
       <select cabecera aria-label="Semana del ranking" (change)="ranking.elegir($any($event.target).value)">
         @for (s of ranking.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === ranking.semana()">{{ s.texto }}</option>
