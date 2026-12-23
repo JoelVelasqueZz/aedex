@@ -401,7 +401,7 @@ Recargar el panel ya no pide entrar, y administración puede listar, desactivar 
 
 ## Rediseño v2 (rama `feature/rediseno-v2`)
 
-Estado al 23/12/2026. Solo local: sin push, sin merge y sin desplegar. Antes de tocar una pantalla, leer [DISENO.md](DISENO.md): reglas, componentes y lo que ya se aprobó o rechazó. No cambian API, servicios, sesión, roles, sincronización, cálculos ni claves de almacenamiento.
+Estado al 23/12/2026: integrado en `main` y sin desplegar. Antes de tocar una pantalla, leer [DISENO.md](DISENO.md): reglas, componentes y lo que ya se aprobó o rechazó. No cambian API, servicios, sesión, roles, sincronización, cálculos ni claves de almacenamiento.
 
 ### Hecho y aprobado
 
@@ -414,16 +414,17 @@ Estado al 23/12/2026. Solo local: sin push, sin merge y sin desplegar. Antes de 
 
 Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 más 45 de reglas. Las dos compilan (avisos de tamaño conocidos en `mapa.scss` e `inspeccion.page.scss`).
 
-### Hecho después, pendiente de aprobar en el teléfono
+### Hecho después
 
 | Commit | Contenido |
 |---|---|
 | `985aacb` | Etapa A: un solo sistema de avisos y Escanear, Inspección, Instalación y reubicación, Cola e Historial |
 | `787ddd1` | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
 | `983317d` | Últimos detalles y revisión final: movimiento de la entrada, dibujos vacíos, nombres legibles, «Cómo llegar» discreto, un solo error en Resumen, la misma escala de letra en las dos aplicaciones y el panel sin cortes con la letra del navegador al 150 % |
-| El siguiente | Decisiones de la revisión: cifrado contado como es en cada plataforma, nombres legibles en Inspecciones del panel, rechazos por distancia sin «Reintentar», campos propios en «Cambiar contraseña», un solo bloque de ubicación bloqueada, «Ovitrampas con huevos» en lugar de IPO y por qué los focos y las lecturas con huevos no siempre coinciden |
+| `35522cd` | Decisiones de la revisión: cifrado contado como es en cada plataforma, nombres legibles en Inspecciones del panel, rechazos por distancia sin «Reintentar», campos propios en «Cambiar contraseña», un solo bloque de ubicación bloqueada, «Ovitrampas con huevos» en lugar de IPO y por qué los focos y las lecturas con huevos no siempre coinciden |
+| `6d07d2d` | Fallos vistos en el teléfono: volver, avisos, ayuda, login con la sesión abierta y curvas de la entrada (lista más abajo) |
 
-Con esto todas las pantallas del panel y de la app tienen el diseño nuevo.
+Con esto todas las pantallas del panel y de la app tienen el diseño nuevo. Pruebas al integrar: panel 476 más 23; app 623 más 47.
 
 ### Falta
 
@@ -434,7 +435,7 @@ Con esto todas las pantallas del panel y de la app tienen el diseño nuevo.
 
 Después:
 
-- Prueba en el Samsung (lista más abajo).
+- Lo que falta de la prueba en el Samsung (lista más abajo).
 - **El pronóstico vence el 3 de enero de 2027.** Si la defensa es después, antes hay que cargar datos y recalcular; vencido, la pantalla lo dice con claridad.
 - `docs/evidencias/instalacion-qr/H5/cola.png` está sin guardar a propósito: no agregarla ni borrarla.
 
@@ -471,7 +472,7 @@ npm test
 
 Probado en un Galaxy A56 el 23/12/2026, por cable. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
 
-**Comprobado a mano por el equipo:** arranque, lectura de un QR real, instalación con GPS, inspección con foto sin conexión, Cola y un solo envío al reconectar (OV-0003, confirmado en el panel).
+**Comprobado a mano por el equipo:** arranque, lectura de un QR real, instalación con GPS, inspección con foto sin conexión, Cola y un solo envío al reconectar (OV-0003, confirmado en el panel). Con los arreglos de abajo ya instalados, también el gesto «volver», quitar avisos deslizando y el reporte como ciudadanía.
 
 **Fallos encontrados en esa prueba y corregidos:**
 
@@ -499,12 +500,10 @@ Falta por probar:
 - [ ] Ovitrampa nueva: no enseña código interno antes de enviar y después muestra su `OV-000x`.
 - [ ] «Reducir animaciones» en la app y en Android.
 - [ ] Reubicación con GPS real y aviso de lejanía.
-- [ ] Quitar un aviso deslizando con el dedo, también el de una inspección guardada sin conexión.
-- [ ] Gesto «volver» con el dedo desde Mapa, Historial, Instalación y una inspección a medias.
+- [ ] Gesto «volver» desde Instalación y reubicación.
 - [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
 - [ ] TalkBack lee los avisos al salir.
-- [ ] Ciudadanía, con una cuenta creada desde «Crear cuenta»: los tres pasos de Reportar con el GPS y la cámara reales, «Mis reportes» y borrar el reporte de prueba al final. En el navegador se probó con una sesión simulada.
-- [ ] Botón «volver» del teléfono en Reportar: retrocede un paso y no pierde lo escrito.
+- [ ] Ciudadanía: borrar un reporte desde «Mis reportes» y corregir uno devuelto por supervisión.
 - [ ] Ubicación bloqueada desde los ajustes de Android: Inspección y Reportar lo dicen, «Abrir ajustes del teléfono» lleva a la ficha de la app y «Reintentar» la vuelve a tomar.
 - [ ] «Cambiar contraseña»: la hoja no queda tapada por el teclado.
 - [ ] Más: «Avanzado» se abre y se cierra, los permisos salen bien y «Abrir ajustes del teléfono» funciona.
