@@ -34,7 +34,7 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
           <div class="regla" role="img" [attr.aria-label]="c.lectura">
             <span class="pista"><i class="normal" [style.left.%]="c.desde" [style.width.%]="c.ancho"></i></span>
             <small [style.left.%]="c.desde">Lo normal</small>
-            <b [style.left.%]="c.marca" [class.derecha]="c.marca > 70">{{ c.casos }} casos</b>
+            <b [style.left.%]="c.marca" [class.derecha]="c.marca > 50">{{ c.casos }} casos</b>
           </div>
           <p class="suave">Es lo que ve la gente en la app. Compara los casos de la semana {{ c.semana }} con los de la misma época de otros años en {{ lugar() }}, cuando lo normal era de {{ c.minimo }} a {{ c.maximo }}.</p>
         </section>
@@ -45,7 +45,7 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         @if (panel(); as p) {
           <div class="regla niveles" role="img" [attr.aria-label]="p.lectura">
             <span class="pista">@for (n of p.tramos; track n.nombre) {<i [class.lleno]="n.lleno">{{ n.nombre }}</i>}</span>
-            <b [style.left.%]="p.marca" [class.derecha]="p.marca > 70">{{ p.tasa }}</b>
+            <b [style.left.%]="p.marca" [class.derecha]="p.marca > 50">{{ p.tasa }}</b>
           </div>
         }
         <p class="suave">{{ vigencia().vencido ? 'Era el último riesgo calculado: ya no vale para hoy.' : 'Es el riesgo de este panel.' }} Mira los casos estimados para la semana {{ vigencia().foco.semana }} por cada 100 000 habitantes y los compara con todas las provincias. {{ panel()?.nota }} {{ otras() }}</p>
@@ -58,17 +58,17 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
     .entrada { margin: var(--espacio-1) 0 var(--espacio-5); color: var(--suave); }
     .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--espacio-5) var(--espacio-7); }
     section { display: grid; grid-template-rows: auto auto auto 1fr; gap: var(--espacio-2); min-width: 0; }
-    h3 { color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-texto); letter-spacing: 0; }
+    h3 { color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-cuerpo); letter-spacing: 0; }
     .respuesta { min-height: var(--espacio-6); color: var(--titulo); font-family: var(--fuente-titulo); font-size: var(--letra-seccion); font-weight: 600; line-height: 1.3; }
     .suave { max-width: 62ch; }
     .regla { position: relative; padding: var(--espacio-6) 0 var(--espacio-2); }
     .pista { position: relative; display: flex; gap: var(--espacio-1); height: 14px; border-radius: var(--radio-s); background: var(--est-carril); }
     .normal { position: absolute; top: 0; bottom: 0; border-radius: var(--radio-s); background: var(--serie-tenue); }
-    small { position: absolute; top: var(--espacio-1); color: var(--suave); font-size: var(--letra-etiqueta); }
-    .regla b { position: absolute; top: 0; bottom: 0; padding-left: var(--espacio-2); border-left: 2px solid var(--titulo); color: var(--titulo); font-size: var(--letra-etiqueta); line-height: 1.6; white-space: nowrap; }
+    small { position: absolute; top: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); }
+    .regla b { position: absolute; top: 0; bottom: 0; padding-left: var(--espacio-2); border-left: 2px solid var(--titulo); color: var(--titulo); font-size: var(--letra-detalle); line-height: 1.6; white-space: nowrap; }
     .regla b.derecha { padding: 0 var(--espacio-2) 0 0; border: 0; border-right: 2px solid var(--titulo); translate: -100% 0; }
-    .niveles .pista { height: 26px; background: none; }
-    .niveles i { flex: 1; border-radius: var(--radio-s); background: var(--est-carril); color: var(--suave); font-size: var(--letra-etiqueta); font-style: normal; line-height: 2; text-align: center; }
+    .niveles .pista { height: auto; background: none; }
+    .niveles i { flex: 1; border-radius: var(--radio-s); background: var(--est-carril); color: var(--suave); font-size: var(--letra-detalle); font-style: normal; line-height: 1.85; text-align: center; }
     .niveles i.lleno { background: var(--acento-fondo); color: var(--texto); font-weight: 600; }
   `,
 })

@@ -6,7 +6,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 
 - **Idea:** el dengue en El Oro depende del lugar (del manglar a la sierra) y del agua quieta. De ahí salen el relieve, las curvas de nivel y la onda.
 - **Logotipo:** una loma en curvas de nivel que también es una A; el travesaño es el agua. Mismos trazos en `web/src/app/ui/logo.ts` y `movil/src/app/ui/logo.ts`.
-- **Color:** azul profundo del golfo para la marca y las acciones; fondos neutros de niebla o de noche. El dorado, solo en el logotipo y en la luz del relieve.
+- **Color:** azul profundo del golfo para la marca y las acciones; fondos neutros de niebla o de noche. El dorado, solo en el logotipo, en la ola de los dibujos vacíos y en la luz del relieve.
 - **Gravedad:** amarillo, naranja y rojo son solo para la gravedad o un error, en áreas pequeñas. Siempre con palabra y medidor de cuatro pasos, nunca solo color.
 - **Letra:** Geologica en títulos y cifras; Instrument Sans en texto. Se sirven desde el proyecto.
 - **Lenguaje:** español simple, sin siglas, nombres de servicios ni identificadores internos. Un lote sin nota se nombra por su fecha.
@@ -14,7 +14,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 ## Reglas comunes
 
 - Colores y degradados solo en `tokens.css`. En los componentes no se escriben colores, degradados ni emoji.
-- Radios: `--radio-s`, `--radio-l`, círculo o cero. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
+- Radios: `--radio-s`, `--radio-l`, círculo o cero. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione, con los mismos nombres en los dos proyectos: `cuerpo` 16, `detalle` 14 y `menor` 13, que es el mínimo. Un mismo tipo de texto mide lo mismo en todas las pantallas. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
 - Contraste AA en claro y oscuro: 4,5:1 en texto y 3:1 en bordes de control, foco y marcas. En el tema claro del móvil, 7:1 en el texto, para leer al sol.
 - **«Sin datos» nunca parece «cero» ni «bajo»:** lleva trama y texto.
 - **Datos reales y estimados** se distinguen a simple vista: línea continua y línea cortada, con leyenda en palabras.
@@ -25,8 +25,9 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 
 ## Panel web
 
-- **Medidas:** letra de 13, 15, 17, 22, 30 y 44 px, y títulos de portada adaptables; espacios de 4 a 112 px (`--espacio-1` a `--espacio-9`); controles de 44 px, o 36 px con densidad compacta y ratón.
+- **Medidas:** cuerpo de 16 px, detalle de 14 y menor de 13; títulos de 18, 22, 30 y 44 px, y de portada adaptables; espacios de 4 a 112 px (`--espacio-1` a `--espacio-9`); controles de 44 px, o 36 px con densidad compacta y ratón.
 - **Anchos de referencia:** 1366 y 1920 px, buena lectura a 950 px y uso posible a 390 px. Ninguna página se desplaza de lado.
+- **Letra del navegador:** los cortes de pantalla van en `em` y la barra lateral en `rem`, así que con la letra al 150 % la página se reordena como en una pantalla más estrecha, sin cortarse.
 - **Menú:** barra lateral de 104 px; bajo 940 px pasa arriba con menú plegable. Usuarios solo aparece para ADMIN.
 - **Título:** Resumen, Pronóstico y Alertas empiezan con la respuesta. Ovitrampas, Inspecciones, Usuarios y Ajustes llevan su nombre y una línea de apoyo.
 - **Filtros:** una línea compacta, sin caja. «Limpiar filtros» solo aparece si hay alguno puesto (Usuarios no lo lleva).
@@ -38,12 +39,15 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 
 ## App móvil
 
-- **Medidas:** letra de 13, 15, 17, 20, 28, 30 y 48 px; toque mínimo de 48 px y 56 px en la acción principal. Se comprueba a 390×844 y 360×740.
+- **Medidas:** cuerpo y títulos de grupo de 16 px, detalle de 14 y menor de 13; títulos de 20, 28 y 30 px y cifra de 48; toque mínimo de 48 px y 56 px en la acción principal. Se comprueba a 390×844 y 360×740.
 - **Tranquila:** el técnico la usa de pie, al sol y con una mano; el ciudadano la abre unos segundos. Refinar es quitar.
 - Una cosa importante y un botón lleno por pantalla. El azul, solo para la acción principal y lo seleccionado.
 - Separar con espacio y líneas finas: sin cajas dentro de cajas, tarjetas con degradado, sombras grandes ni dibujos de fondo. La bienvenida y la entrada llevan curvas de nivel muy tenues.
 - No repetir en cada fila lo que ya dice el filtro o el título.
 - Sin 3D. Movimiento breve, solo al entrar, al tocar o al cambiar un dato.
+- **Entrada:** al abrir, el logotipo se dibuja una vez (la loma y luego la ola) y las curvas del fondo se trazan; al entrar bien, la ola hace una onda corta. No bloquea los campos ni espera a la animación.
+- **Dibujos vacíos** (`ui/vacio.ts`): la loma del logotipo con sus curvas y la ola dorada; cada caso cambia un solo detalle. El panel usa el mismo dibujo (`web/src/app/ui/estado-vacio.ts`).
+- **Nombres:** Inspección, Reubicar, Historial y Cola muestran el lugar (`core/nombres.ts`: «Marcabelí Centro, ovitrampa 1») con el código debajo; las que solo tienen código `OV` se quedan igual. Es solo para leer: se guarda y se envía el código.
 - **Tanque del ciudadano:** solo contorno, agua casi plana, cuatro niveles y escala discreta. El agua sube una vez y se queda quieta; al tocarla hace una onda. «Sin datos» es un tanque tapado y rayado.
 - **Hoy:** primero la siguiente ovitrampa, después un solo avance; la cola aparece solo si hay algo pendiente.
 - **Avisos y errores, un solo sistema:** superficie neutra, icono fino y texto corto que dice qué pasó y qué hacer, sin códigos. La confirmación y la información se van solas; el problema que pide acción se queda, y es el único con rojo (icono y filo fino). Un solo botón: «Reintentar» o «Corregir». Salen de uno en uno, hacen sitio al contenido en vez de taparlo, y se quitan deslizando a un lado o con la X. Quitar el aviso no borra el problema, que sigue en su lista.

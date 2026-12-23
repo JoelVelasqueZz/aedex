@@ -11,7 +11,8 @@
 <ion-content>
   <div class="ui-pagina">
     <header class="cual">
-      <h1>{{ titulo() }}</h1>
+      <h1>{{ rotulo()?.nombre ?? titulo() }}</h1>
+      @if (rotulo()?.codigo; as c) { <p class="ui-texto ui-suave">{{ c }}</p> }
       @if (ultimaLectura(); as u) { <p class="ui-texto ui-suave">Última lectura: {{ u }}</p> }
       @if (origen().canal === 'MANUAL') { <p class="ui-texto ui-suave">Abierta desde la lista, sin leer su código</p> }
       <app-rotulo-demo />
@@ -48,7 +49,7 @@
     </section>
 
     <section>
-      <h2>Fotos <span class="comun">{{ fotos().length ? fotos().length + ' de ' + maximoFotos : '(opcional, hasta ' + maximoFotos + ')' }}</span></h2>
+      <h2>Fotos <span class="ui-opcional">{{ fotos().length ? fotos().length + ' de ' + maximoFotos : '(opcional, hasta ' + maximoFotos + ')' }}</span></h2>
       @if (fotos().length) {
         <ul class="fotos">
           @for (f of fotos(); track f.url; let i = $index) {
@@ -67,7 +68,7 @@
     </section>
 
     <section data-campo="observaciones">
-      <h2 id="titulo-notas">Observaciones <span class="comun">(opcional)</span></h2>
+      <h2 id="titulo-notas">Observaciones <span class="ui-opcional">(opcional)</span></h2>
       <ion-textarea fill="outline" aria-labelledby="titulo-notas" [autoGrow]="true" [rows]="2" [maxlength]="1000" [(ngModel)]="observaciones" />
       @if (porCampo().observaciones; as e) { <p class="ui-campo__error"><ion-icon name="alert-circle-outline" aria-hidden="true" />{{ e }}</p> }
     </section>
@@ -75,10 +76,11 @@
     @if (destino()) {
       <section class="destino">
         <h2>Ubicación de la ovitrampa</h2>
-        <app-como-llegar [destino]="destino()" rotulo="Coordenadas" [decimales]="5" />
-        @if (puedeReubicar()) {
-          <button uiBoton variante="texto" type="button" (click)="reubicar()">Reubicar aquí</button>
-        }
+        <app-como-llegar discreto [destino]="destino()" [decimales]="5">
+          @if (puedeReubicar()) {
+            <button uiBoton variante="texto" type="button" (click)="reubicar()">Reubicar aquí</button>
+          }
+        </app-como-llegar>
       </section>
     }
   </div>

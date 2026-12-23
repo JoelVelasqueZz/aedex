@@ -33,7 +33,7 @@ import { Eleccion, SemanaMapa } from './periodo';
     .riel-barra { display: flex; align-items: flex-end; width: 100%; max-width: 26px; height: 44px; }
     .barra { width: 100%; min-height: 2px; background: var(--serie-tenue); transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1), background-color var(--transicion); }
     .barra.nada { height: 100% !important; background: var(--trama); opacity: 0.6; }
-    .numero { color: var(--suave); font-size: var(--letra-etiqueta); line-height: 1; font-variant-numeric: tabular-nums; }
+    .numero { color: var(--suave); font-size: var(--letra-detalle); line-height: 1; font-variant-numeric: tabular-nums; }
     button[aria-pressed='true'] { background: var(--acento-fondo); color: var(--acento-texto); }
     .semana[aria-pressed='true'] .barra { background: var(--serie-1); }
     .semana[aria-pressed='true'] .numero { color: var(--titulo); font-weight: 700; }
@@ -44,7 +44,7 @@ import { Eleccion, SemanaMapa } from './periodo';
       .semana[aria-pressed='true'] .numero { visibility: visible; }
     }
     @media (hover: hover) { button:not(:disabled):hover { background: var(--acento-fondo); } }
-    @media (max-width: 800px) { .paso { display: none; } .semana { min-height: 52px; } .riel-barra { height: 26px; } }
+    @media (max-width: 50em) { .paso { display: none; } .semana { min-height: 52px; } .riel-barra { height: 26px; } }
   `,
 })
 export class BarraTiempo {

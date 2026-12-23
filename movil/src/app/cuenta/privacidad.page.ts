@@ -7,11 +7,11 @@ import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
   selector: 'app-privacidad',
   imports: [IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar],
   styles: `
-    h2 { margin: var(--espacio-6) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-titulo); color: var(--titulo); }
+    h2 { margin: var(--espacio-6) 0 var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
     p, li { line-height: 1.6; }
     p { margin: 0 0 var(--espacio-3); }
     ul { display: grid; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); padding-inline-start: var(--espacio-5); }
-    .texto { padding: var(--espacio-3) var(--espacio-5) var(--espacio-6); font-size: var(--letra-texto); }
+    .texto { padding: var(--espacio-3) var(--espacio-5) var(--espacio-6); font-size: var(--letra-cuerpo); }
     .borrador { margin: 0 0 var(--espacio-2); font-weight: var(--peso-etiqueta); color: var(--suave); }
   `,
   template: `

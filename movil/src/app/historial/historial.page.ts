@@ -6,7 +6,7 @@ import { Aviso } from '../componentes/aviso';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { TurnoAvisos } from '../componentes/turno-avisos';
 import { mensajeError } from '../core/mensajes';
-import { Simulado } from '../core/simulado';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { coincideCodigo } from '../ruta/progreso';
 import { UiBanner, UiCampo, UiSkeleton, UiVacio } from '../ui';
@@ -20,10 +20,10 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
     h2, p, dl, dd { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); }
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
-    h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     dl { display: flex; flex-wrap: wrap; gap: var(--espacio-3) var(--espacio-6); }
     dl div { display: flex; flex-direction: column-reverse; gap: var(--espacio-1); }
-    dt { font-size: var(--letra-texto); color: var(--suave); }
+    dt { font-size: var(--letra-detalle); color: var(--suave); }
     dd { font-family: var(--fuente-titulo); font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); line-height: 1; color: var(--titulo); }
     .ui-filas { margin: 0; }
     .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
@@ -67,6 +67,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
                 @for (i of visibles(); track i.id) {
                   <li class="ui-linea">
                     <span class="nombre">{{ i.nombre }}</span>
+                    @if (i.codigo) { <span class="detalle">{{ i.codigo }}</span> }
                     <span class="detalle">{{ i.detalle }}</span>
                     <span class="dato">{{ i.timestamp | date: (deEsteAnio(i.timestamp) ? 'dd/MM, HH:mm' : 'dd/MM/yyyy, HH:mm') }}</span>
                   </li>
@@ -91,7 +92,8 @@ export class HistorialPage {
   private readonly trampas = inject(Trampas);
   /** El año solo se escribe cuando no es el actual. */
   protected readonly deEsteAnio = (fecha: string) => new Date(fecha).getFullYear() === new Date().getFullYear();
-  private readonly simulado = inject(Simulado);
+  private readonly nombres = inject(Nombres);
+  private readonly rotular = signal<(codigo: string) => Rotulo>((nombre) => ({ nombre, codigo: '' }));
   private readonly turnoAvisos = inject(TurnoAvisos);
 
   readonly numeros = signal<MisNumeros | null>(null);
@@ -110,7 +112,7 @@ export class HistorialPage {
         return {
           ...i,
           trampa,
-          nombre: this.simulado.codigo(nombreTrampa(trampa)),
+          ...this.rotular()(nombreTrampa(trampa)),
           detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'}, ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
         };
       })
@@ -125,6 +127,8 @@ export class HistorialPage {
     this.error.set('');
     this.cargando.set(true);
     try {
+      const rotular = await this.nombres.leer();
+      this.rotular.set(rotular);
       this.ruta.set(await this.trampas.conocidas());
       const [lista, numeros] = await Promise.all([this.api.lista(), this.api.numeros()]);
       this.lista.set(lista);

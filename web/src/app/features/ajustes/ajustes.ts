@@ -141,7 +141,7 @@ interface Grupo {
             <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
             <div class="que">
               <span class="nombre">{{ usuario()?.email }}</span>
-              <p class="ayuda">{{ rol() }}. Cambiar la contraseña y ver las sesiones activas llegará más adelante.</p>
+              <p class="ayuda">{{ rol() }}. La contraseña se cambia en la app móvil, en Más.</p>
             </div>
           </div>
         </div>
@@ -198,7 +198,7 @@ interface Grupo {
     label.linea { cursor: pointer; }
     .que { flex: 1 1 200px; min-width: 0; }
     .nombre { color: var(--titulo); font-weight: 600; overflow-wrap: anywhere; }
-    .ayuda { display: block; max-width: 52ch; margin-top: var(--espacio-1); color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 400; }
+    .ayuda { display: block; max-width: 52ch; margin-top: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); font-weight: 400; }
     .linea select { width: 232px; max-width: 100%; }
 
     /* Una sola opción: segmentos. El campo cubre su etiqueta, así todo el segmento responde */
@@ -238,11 +238,11 @@ interface Grupo {
       .segmentos label:hover, .varias label:hover, .boton:hover { color: var(--acento-texto); }
       .boton:hover { border-color: var(--acento-texto); }
     }
-    @media (max-width: 1000px) {
+    @media (max-width: 62.5em) {
       section { grid-template-columns: minmax(0, 1fr); }
       header { position: static; padding: 0; }
     }
-    @media (max-width: 640px) {
+    @media (max-width: 40em) {
       .grupo { padding: 0 var(--espacio-4); }
       .linea:not(label):not(.perfil) { flex-direction: column; align-items: stretch; }
       .que { flex-basis: auto; }
@@ -306,7 +306,7 @@ export class Ajustes {
       opciones: APARIENCIAS.map((a) => [a, APARIENCIA[a]]),
       elegir: (v) => this.tema.elegir(v as Apariencia),
     },
-    this.grupo('texto', 'Tamaño del texto', [['normal', 'Normal'], ['grande', 'Grande']]),
+    this.grupo('texto', 'Tamaño de letra', [['normal', 'Normal'], ['grande', 'Grande']]),
     this.grupo('densidad', 'Densidad', [['comoda', 'Cómoda'], ['compacta', 'Compacta']]),
     { ...this.grupo('graficos', 'Gráficos 3D', [['auto', 'Automático'], ['alta', 'Alta calidad'], ['ligero', 'Ligero']]), ayuda: GRAFICO[this.valor().graficos] },
   ]);

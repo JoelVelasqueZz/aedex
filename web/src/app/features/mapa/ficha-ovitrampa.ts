@@ -68,7 +68,7 @@ const DICHO: Record<EstadoLectura, string> = {
   styles: `
     :host { display: block; }
     p { margin: 0; }
-    h3 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-etiqueta); }
+    h3 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-detalle); }
     .sitio { margin-bottom: var(--espacio-4); }
     .grande { display: flex; align-items: baseline; gap: var(--espacio-2); margin-bottom: var(--espacio-1); }
     .grande .cifra { color: var(--titulo); font-size: var(--letra-cifra); line-height: 1; }
@@ -79,9 +79,9 @@ const DICHO: Record<EstadoLectura, string> = {
     @keyframes crecer { from { transform: scaleY(0); } }
     .historia .sin-huevos { background: var(--parte-0); }
     .historia .sin-lectura, .historia .desconocida { background: var(--trama); opacity: 0.55; }
-    .extremos { display: flex; justify-content: space-between; margin: var(--espacio-1) 0 var(--espacio-2); color: var(--suave); font-size: var(--letra-etiqueta); }
-    .nota { font-size: var(--letra-etiqueta); line-height: 1.4; }
-    @media (max-height: 800px) and (min-width: 801px) {
+    .extremos { display: flex; justify-content: space-between; margin: var(--espacio-1) 0 var(--espacio-2); color: var(--suave); font-size: var(--letra-detalle); }
+    .nota { font-size: var(--letra-detalle); line-height: 1.4; }
+    @media (max-height: 800px) and (min-width: 50.0625em) {
       h3 { margin-top: var(--espacio-3); }
       .sitio { margin-bottom: var(--espacio-2); }
       .historia { height: 40px; }

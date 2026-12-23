@@ -13,6 +13,7 @@ import { motivoEspera } from './espera';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiSkeleton, UiVacio } from '../ui';
 import { enPalabras } from '../core/mensajes';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Red } from '../core/red';
 import { Trampas, nombreGuardado, sinCodigo } from '../core/trampas';
 import { Visitas } from '../core/visitas';
@@ -25,15 +26,16 @@ import { Visitas } from '../core/visitas';
     h2, p { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); }
     section { display: grid; grid-template-columns: minmax(0, 1fr); }
-    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     h2 ion-icon { flex: none; font-size: var(--icono); }
     .urge h2 { color: var(--peligro-texto); }
     .porque { margin-top: var(--espacio-1); }
     .enviar { margin-top: var(--espacio-4); }
     ul:not(.simple) > li { padding: var(--espacio-3) 0 var(--espacio-1); border-bottom: 1px solid var(--borde); }
-    .nombre { display: block; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
+    .nombre { display: block; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
+    .codigo { display: block; font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); overflow-wrap: anywhere; }
     .motivo { margin-top: var(--espacio-1); }
-    .fecha { font-size: var(--letra-texto); line-height: 1.4; color: var(--suave); padding-bottom: var(--espacio-2); }
+    .fecha { font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); padding-bottom: var(--espacio-2); }
     .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); padding-bottom: var(--espacio-2); }
     .acciones [variante=texto] { padding-inline: 0; }
     .carga { display: grid; gap: var(--espacio-4); }
@@ -53,7 +55,7 @@ import { Visitas } from '../core/visitas';
               <ul class="ui-filas">
                 @for (p of atencion(); track p.id) {
                   <li>
-                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: p }" />
+                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotuloDe(p) }" />
                     <p class="ui-texto motivo">{{ enPalabras(p.motivo ?? 'No se aceptó.') }}</p>
                     <ng-container [ngTemplateOutlet]="cuando" [ngTemplateOutletContext]="{ $implicit: p }" />
                     <div class="acciones">
@@ -83,7 +85,7 @@ import { Visitas } from '../core/visitas';
               <ul class="ui-filas">
                 @for (p of porEnviar(); track p.id) {
                   <li>
-                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: p }" />
+                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotuloDe(p) }" />
                     @if (sincronizador.esperaRol(p)) {
                       <p class="ui-texto motivo">Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.</p>
                     } @else if (sinCodigo(titulo(p))) {
@@ -102,7 +104,7 @@ import { Visitas } from '../core/visitas';
               <ul class="ui-filas">
                 @for (b of borradores(); track b.objetoId) {
                   <li>
-                    <strong class="nombre">{{ legible(b.nombre, b.objetoId) }}</strong>
+                    <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotulo(b.nombre, b.objetoId) }" />
                     <p class="fecha">Sin terminar, del {{ b.actualizado | date: 'dd/MM, HH:mm' }}</p>
                     <div class="acciones">
                       <button uiBoton variante="secundario" type="button" (click)="continuar(b)">Continuar</button>
@@ -127,7 +129,7 @@ import { Visitas } from '../core/visitas';
               @if (verEnviadas()) {
                 <ul id="enviadas" class="ui-filas simple ui-abre">
                   @for (e of enviadas(); track e.id) {
-                    <li class="ui-linea"><span class="nombre">{{ legible(e.nombre) }}</span><span class="dato">{{ e.enviado | date: 'dd/MM, HH:mm' }}</span></li>
+                    <li class="ui-linea"><span><ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotulo(e.nombre) }" /></span><span class="dato">{{ e.enviado | date: 'dd/MM, HH:mm' }}</span></li>
                   }
                 </ul>
               }
@@ -138,7 +140,7 @@ import { Visitas } from '../core/visitas';
       </div>
     </ion-content>
 
-    <ng-template #cual let-p><strong class="nombre">{{ titulo(p) }}</strong></ng-template>
+    <ng-template #cual let-r><strong class="nombre">{{ r.nombre }}</strong>@if (r.codigo) { <span class="codigo">{{ r.codigo }}</span> }</ng-template>
     <ng-template #cuando let-p><p class="fecha">{{ p.creado | date: 'dd/MM, HH:mm' }}{{ detalle(p) }}</p></ng-template>
   `,
 })
@@ -190,6 +192,7 @@ export class PendientesPage {
   }
 
   private async cargar(): Promise<void> {
+    this.rotular.set(await this.nombres.leer());
     this.codigos.set(new Map((await this.trampas.conocidas()).flatMap((t) => (t.nombre ? [[t.objeto_id.toLowerCase(), t.nombre] as const] : []))));
     this.lista.set(await this.sincronizador.propias());
     const usuario = this.sesion.usuario()?.id;
@@ -202,6 +205,20 @@ export class PendientesPage {
 
   legible(nombre: string, objetoId?: string): string {
     return this.simulado.codigo(nombreGuardado(nombre, objetoId && this.codigos().get(objetoId.toLowerCase())));
+  }
+
+  private readonly nombres = inject(Nombres);
+  private readonly rotular = signal<(codigo: string) => Rotulo>((nombre) => ({ nombre, codigo: '' }));
+
+  /** Para leer: el lugar y, debajo, el código. «Instalación de» se conserva delante. */
+  rotulo(nombre: string, objetoId?: string): Rotulo {
+    const [, que, codigo] = /^(Instalación de )?(.*)$/s.exec(nombreGuardado(nombre, objetoId && this.codigos().get(objetoId.toLowerCase())))!;
+    const r = this.rotular()(codigo);
+    return { ...r, nombre: (que ?? '') + r.nombre };
+  }
+
+  rotuloDe(p: Pendiente): Rotulo {
+    return this.rotulo(p.nombre, 'objeto_id' in p.datos ? p.datos.objeto_id : undefined);
   }
 
   titulo(p: Pendiente): string {
@@ -239,7 +256,7 @@ export class PendientesPage {
     // Solo cabe un borrador por trampa: antes de pisar uno, se pregunta
     if (!esInspeccion(p.datos)) return; // reportes e instalaciones tienen su propia pantalla
     const previo = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
-    if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${this.titulo(p)} que se reemplazará por la rechazada.`))) return;
+    if (previo && !(await this.confirmarDescarte(`Hay un borrador de ${this.rotuloDe(p).nombre} que se reemplazará por la rechazada.`))) return;
     await this.visitas.quitar(p.usuario, p.id);
     await this.sincronizador.corregir(p.id);
     const b = await this.cola.buscarBorrador(p.usuario, p.datos.objeto_id);
@@ -247,7 +264,7 @@ export class PendientesPage {
   }
 
   async descartarBorrador(b: BorradorGuardado): Promise<void> {
-    if (!(await this.confirmarDescarte(`Se borrará el borrador de ${this.legible(b.nombre, b.objetoId)} y sus fotos.`))) return;
+    if (!(await this.confirmarDescarte(`Se borrará el borrador de ${this.rotulo(b.nombre, b.objetoId).nombre} y sus fotos.`))) return;
     await this.cola.quitarBorrador(b.usuario, b.objetoId);
     await this.cargar();
   }
@@ -265,8 +282,8 @@ export class PendientesPage {
 
   async descartar(p: Pendiente): Promise<void> {
     const mensaje = esInstalacion(p.datos)
-      ? `Se borrará del teléfono: ${this.titulo(p)}. La ovitrampa seguirá sin instalar.`
-      : `Se borrará la inspección de ${this.titulo(p)} y sus fotos.`;
+      ? `Se borrará del teléfono: ${this.rotuloDe(p).nombre}. La ovitrampa seguirá sin instalar.`
+      : `Se borrará la inspección de ${this.rotuloDe(p).nombre} y sus fotos.`;
     if (!(await this.confirmarDescarte(mensaje))) return;
     await this.visitas.quitar(p.usuario, p.id);
     await this.sincronizador.descartar(p.id);

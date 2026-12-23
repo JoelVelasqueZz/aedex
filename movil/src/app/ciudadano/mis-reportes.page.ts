@@ -26,13 +26,13 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
     h2, p { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); }
     section { display: grid; grid-template-columns: minmax(0, 1fr); }
-    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     h2 ion-icon { flex: none; font-size: var(--icono); }
     .urge h2 { color: var(--peligro-texto); }
     .porque { margin-top: var(--espacio-1); }
     .enviar { margin-top: var(--espacio-4); }
     li.reporte { display: grid; gap: var(--espacio-1); padding: var(--espacio-4) 0 var(--espacio-2); border-bottom: 1px solid var(--borde); }
-    .nombre { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+    .nombre { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
     .ui-pasos { margin: var(--espacio-2) 0 var(--espacio-1); }
     .devuelto .ui-pasos .actual { color: var(--peligro-texto); }
     .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); }

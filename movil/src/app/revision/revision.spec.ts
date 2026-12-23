@@ -29,7 +29,7 @@ describe('cambios de estado posibles', () => {
     expect(accionesDe('RECIBIDO').map((a) => a.estado)).toEqual(['EN_REVISION', 'ATENDIDO', 'POR_CORREGIR', 'DESCARTADO']);
   });
 
-  it('en revisión se puede además devolver a nuevos', () => {
+  it('en revisión se puede además devolver a recibidos', () => {
     expect(accionesDe('EN_REVISION').map((a) => a.estado)).toEqual(['ATENDIDO', 'POR_CORREGIR', 'DESCARTADO', 'RECIBIDO']);
   });
 
@@ -160,7 +160,7 @@ describe('bandeja y detalle', () => {
     const b = TestBed.inject(Bandeja);
     api.bandeja.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
     await b.cargar();
-    expect(b.error()).toBe('El servidor tuvo un problema. Inténtalo más tarde');
+    expect(b.error()).toBe('El servidor tuvo un problema. Vuelve a intentar en un momento.');
     expect(b.cargando()).toBe(false);
   });
 

@@ -19,9 +19,9 @@ import { compartirTarjeta, imagenTarjeta, textosTarjeta } from './tarjeta';
     h2, p { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); padding-top: var(--espacio-4); }
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
-    h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     .avance { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--espacio-3); }
-    .tarea { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: 60px; padding: var(--espacio-3) 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto); font: inherit; font-size: var(--letra-texto); line-height: 1.4; text-align: start; }
+    .tarea { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: 60px; padding: var(--espacio-3) 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto); font: inherit; line-height: 1.4; text-align: start; }
     .tarea ion-icon { flex: none; font-size: var(--icono-l); color: var(--borde-control); }
     .tarea[aria-checked='true'] { color: var(--suave); }
     .tarea[aria-checked='true'] ion-icon { color: var(--ok-texto); }

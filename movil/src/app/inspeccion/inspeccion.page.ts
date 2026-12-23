@@ -20,6 +20,7 @@ import { ROLES_SUPERVISION } from '../core/guards';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
@@ -67,6 +68,9 @@ export class InspeccionPage {
 
   private readonly trampa = signal<Trampa | undefined>(undefined);
   readonly titulo = computed(() => nombreTrampa(this.trampa() ?? { objeto_id: this.objetoId() }));
+  private readonly nombres = inject(Nombres);
+  /** Lo que se lee arriba: el lugar y el código. Lo que se guarda y se envía sigue siendo `titulo`. */
+  readonly rotulo = signal<Rotulo | null>(null);
   readonly gps = signal<Gps | undefined>(undefined);
   readonly buscandoGps = signal(false);
   readonly errorGps = signal('');
@@ -173,6 +177,7 @@ export class InspeccionPage {
     // La fecha de la última lectura es un dato extra: si no llega, la ficha se ve igual
     if (!this.lecturas.lista().length) void this.lecturas.cargar();
     this.trampa.set(await this.trampas.buscar(this.objetoId()));
+    this.rotulo.set(await this.nombres.de(this.titulo(), this.trampa()?.zona_id));
     await this.recuperar();
     this.listo.set(true);
     await this.ubicar();

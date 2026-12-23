@@ -36,7 +36,7 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
     app-mapa-trampas { flex: 1; }
     .panel { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--borde); background: var(--superficie); }
     .panel.abierto { flex: 0 1 45%; }
-    .panel.solo { flex: 1; }
+    .panel.solo { flex: 1; border: 0; background: none; }
     .asa { padding-inline: var(--espacio-5); border: 0; }
     .contenido { overflow-y: auto; padding: var(--espacio-3) var(--espacio-5) var(--espacio-5); }
   `,
@@ -86,7 +86,7 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
           }
         </ul>
         @if (!ordenadas().length) {
-          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí y en el mapa." />
+          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí." />
         }
           </div>
           }

@@ -136,10 +136,10 @@ function linea({ caja: c, hacia }: Sitio): [EnPantalla, EnPantalla] {
     .tallo { position: absolute; left: 0; top: 0; height: 2px; background: var(--boton); transform-origin: 0 50%; opacity: 0; transition: opacity 160ms ease; }
     .tallo::after { content: ''; position: absolute; right: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
     .capa { position: absolute; inset: 0; }
-    .etiqueta { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: var(--espacio-1) var(--espacio-3); border: 0; border-radius: var(--radio-s); background: var(--placa); color: var(--texto); font-size: var(--letra-etiqueta); font-weight: 600; line-height: 1.25; white-space: nowrap; pointer-events: auto; will-change: transform; transition: opacity 160ms ease, background-color var(--transicion); }
-    .etiqueta strong { font-family: var(--fuente-titulo); font-size: var(--letra-texto); font-weight: 600; color: var(--titulo); }
+    .etiqueta { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: var(--espacio-1) var(--espacio-3); border: 0; border-radius: var(--radio-s); background: var(--placa); color: var(--texto); font-size: var(--letra-detalle); font-weight: 600; line-height: 1.25; white-space: nowrap; pointer-events: auto; will-change: transform; transition: opacity 160ms ease, background-color var(--transicion); }
+    .etiqueta strong { font-family: var(--fuente-titulo); font-size: var(--letra-cuerpo); font-weight: 600; color: var(--titulo); }
     .etiqueta.menor { padding: 0 var(--espacio-2); }
-    .etiqueta.menor strong { font-size: var(--letra-etiqueta); }
+    .etiqueta.menor strong { font-size: var(--letra-detalle); }
     .etiqueta.corta { padding: 0 var(--espacio-2); }
     .etiqueta:is(.menor, .corta) span { display: none; }
     .etiqueta:is(.menor, .corta):is(:hover, :focus-visible) span { display: block; }
@@ -150,7 +150,7 @@ function linea({ caja: c, hacia }: Sitio): [EnPantalla, EnPantalla] {
     .etiqueta.apagada { opacity: 0.35; }
     .etiqueta.tapada { opacity: 0; pointer-events: none; }
     .etiqueta.tapada:focus-visible { opacity: 1; }
-    @media (max-width: 800px) { .etiqueta span { display: none; } }
+    @media (max-width: 50em) { .etiqueta span { display: none; } }
   `,
 })
 export class RotulosCantones {

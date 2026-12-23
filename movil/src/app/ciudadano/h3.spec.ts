@@ -292,7 +292,7 @@ describe('reportar en tres pasos', () => {
   it('avanza solo cuando el paso está completo y se puede volver', () => {
     expect(pagina.paso()).toBe(1);
     expect(pagina.puedeSeguir()).toBe(false);
-    expect(pagina.falta()).toBe('Falta elegir dónde hay agua acumulada.');
+    expect(pagina.falta()).toBe('Falta elegir qué tiene agua acumulada.');
     pagina.siguiente();
     expect(pagina.paso()).toBe(1);
 

@@ -1,5 +1,5 @@
 // Curvas de nivel reales de El Oro para la bienvenida y la entrada de la app móvil.
-// Lee el recorte del panel y escribe movil/src/assets/curvas.svg. Uso: node scripts/relieve/curvas.mjs
+// Lee el recorte del panel y escribe movil/src/app/ui/curvas-trazos.ts. Uso: node scripts/relieve/curvas.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 
@@ -73,6 +73,11 @@ const trazo = (linea) => {
   return `${d}L${cifra(p.at(-1)[0])} ${cifra(p.at(-1)[1])}`;
 };
 const caminos = [40, 150, 350, 650, 1000, 1400, 1850, 2350, 2900].flatMap((nivel) => curvas(nivel).filter((l) => l.length > 24).map(trazo));
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${(COLUMNAS - 1) * E} ${(FILAS - 1) * E}" preserveAspectRatio="xMidYMid slice"><path fill="none" stroke="#000" stroke-width="1.3" stroke-linecap="round" d="${caminos.join('')}"/></svg>\n`;
-writeFileSync('movil/src/assets/curvas.svg', svg);
-console.log(`${caminos.length} curvas, ${(svg.length / 1024).toFixed(1)} kB`);
+const salida = `// Generado por scripts/relieve/curvas.mjs: curvas de nivel de El Oro, de la costa a la cordillera
+export const CAJA = '0 0 ${(COLUMNAS - 1) * E} ${(FILAS - 1) * E}';
+export const TRAZOS = [
+${caminos.map((d) => `  '${d}',`).join('\n')}
+];
+`;
+writeFileSync('movil/src/app/ui/curvas-trazos.ts', salida);
+console.log(`${caminos.length} curvas, ${(salida.length / 1024).toFixed(1)} kB`);

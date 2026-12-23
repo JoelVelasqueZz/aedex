@@ -27,10 +27,11 @@ import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } 
     .foto { display: block; width: 100%; height: 160px; object-fit: cover; }
     .entera .foto { height: auto; max-height: 70vh; object-fit: contain; }
     .ver span { position: absolute; inset: auto var(--espacio-2) var(--espacio-2) auto; padding: var(--espacio-1) var(--espacio-3); border-radius: var(--radio-s);
-      background: var(--superficie); color: var(--titulo); font-size: var(--letra-texto); }
+      background: var(--superficie); color: var(--titulo); font-size: var(--letra-detalle); }
     .acciones { display: grid; gap: var(--espacio-2); }
     .otras { display: flex; flex-wrap: wrap; justify-content: center; }
     .otras button { padding-inline: var(--espacio-1); }
+    :host-context(.vt-texto-muy-grande) .otras { flex-direction: column; align-items: center; }
   `,
   template: `
     <ion-header class="ion-no-border">

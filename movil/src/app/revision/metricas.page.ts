@@ -19,14 +19,14 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
     .ui-pagina { gap: var(--espacio-6); }
     section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
     h2 { font-size: var(--letra-seccion); font-weight: var(--peso-titulo); }
-    h3 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h3 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--espacio-3) var(--espacio-5); }
     .cifras .ui-cifra { font-size: var(--letra-cifra-s); }
     .cifras .ui-texto { margin-top: var(--espacio-1); }
     .grafico { display: grid; gap: var(--espacio-2); }
     .ui-filas { margin: 0; }
     .ui-linea { min-height: 48px; padding: var(--espacio-2) 0; }
-    .ui-linea .nombre { font-size: var(--letra-texto); font-weight: var(--peso-texto); }
+    .ui-linea .nombre { font-weight: var(--peso-texto); }
   `,
   template: `
     <ion-content>
@@ -90,7 +90,7 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
 
           @if (!error() || !sinIndice()) {
           <section>
-            <h2>Índice de ovitrampas</h2>
+            <h2>Positividad de ovitrampas (IPO)</h2>
             @if (ipo()) {
               @if (ipoSimulado()) { <app-etiqueta-simulado /> }
               <div>

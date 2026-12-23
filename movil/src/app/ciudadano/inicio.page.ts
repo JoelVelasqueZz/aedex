@@ -26,15 +26,15 @@ export const escalaDelRango = (superior: number): number => {
   styles: `
     .marca { display: flex; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-5) 0; color: var(--titulo); }
     .marca ui-logo { width: 26px; height: 26px; }
-    .marca h1 { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    .marca h1 { margin: 0; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     .aviso { display: block; margin: var(--espacio-3) var(--espacio-5) 0; }
     .carga { display: grid; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-5) 0; }
     .cuerpo { display: grid; gap: var(--espacio-6); padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2); }
     section { display: grid; gap: var(--espacio-3); }
-    h2 { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { margin: 0; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     .titulo { display: flex; align-items: center; justify-content: space-between; }
     .titulo button, .relacion { margin-inline: calc(-1 * var(--espacio-3)); }
-    .rango { margin: 0; font-size: var(--letra-subtitulo); line-height: 1.4; }
+    .rango { margin: 0; font-size: var(--letra-cuerpo); line-height: 1.4; }
     .enlaces { gap: 0; border-top: 1px solid var(--borde); }
     .enlaces ui-fila { --espacio-4: 0px; }
     .pie { gap: var(--espacio-1); }

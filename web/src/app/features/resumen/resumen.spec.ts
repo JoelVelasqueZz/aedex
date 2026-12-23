@@ -153,6 +153,30 @@ describe('Resumen', () => {
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(0);
   });
 
+  it('si falla todo hay un solo error con «Reintentar», que vuelve a pedirlo todo', async () => {
+    await crear();
+    const caer = async () => {
+      for (let i = 0; i < 3; i++) {
+        api.match(() => true).forEach((p) => p.flush({}, { status: 503, statusText: 'x' }));
+        await asentar();
+      }
+    };
+    await caer();
+    const visibles = () => [...el().querySelectorAll('[role=alert]')].filter((a) => !a.closest('[hidden]'));
+    expect(visibles()).toHaveLength(1);
+    expect(visibles()[0].textContent).toContain('Revisa tu conexión');
+    expect(el().querySelector('.graficos, app-silueta')).toBeNull();
+    visibles()[0].querySelector('button')!.click();
+    await asentar();
+    focos().flush({ features: FOCOS });
+    alertas([]);
+    graficos();
+    operacion();
+    await asentar();
+    expect(tarjetas()).toHaveLength(3);
+    expect(el().querySelector('app-operacion-semanal')!.hasAttribute('hidden')).toBe(false);
+  });
+
   it('sin focos dice que no hay datos', async () => {
     await cargar([]);
     expect(texto()).toContain('Sin datos en este periodo');

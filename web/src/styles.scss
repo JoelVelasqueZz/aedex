@@ -7,7 +7,7 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font: 400 var(--letra-texto)/1.5 var(--fuente-texto);
+  font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto);
   font-variant-numeric: tabular-nums;
 }
 
@@ -20,7 +20,7 @@ a { color: var(--acento-texto); }
 .cifra { font-family: var(--fuente-titulo); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 
 /* Rótulo discreto: acompaña a un título o a una cifra */
-.sobretitulo { margin: 0; color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-texto); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.sobretitulo { margin: 0; color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-cuerpo); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
 
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -81,7 +81,7 @@ label { font-weight: 600; }
   h2 { margin: var(--espacio-6) 0 var(--espacio-2); }
   p { margin: 0 0 var(--espacio-3); }
   ol, ul { display: grid; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); padding-inline-start: var(--espacio-5); }
-  .suave { font-size: var(--letra-texto); }
+  .suave { font-size: var(--letra-cuerpo); }
 }
 .vacio { padding: var(--espacio-6); border: 1px dashed var(--borde-control); border-radius: var(--radio-l); color: var(--suave); }
 

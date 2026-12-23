@@ -58,7 +58,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
     p { margin: 0; }
     .valor { font-size: var(--letra-cifra); font-weight: 600; line-height: 1.1; color: var(--titulo); }
     .cambio { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
-    .fuente { margin-top: auto; padding-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-etiqueta); }
+    .fuente { margin-top: auto; padding-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-detalle); }
   `,
 })
 export class TarjetaIndicador {

@@ -59,10 +59,10 @@ const tipoDe = (c: Columna): Tipo => (c.observado ? (c.observado.preliminar ? 'p
     .marco { width: 100%; max-height: 520px; overflow: auto; border-radius: var(--radio-s); }
     table { width: 100%; border-collapse: separate; border-spacing: 0; }
     th, td { padding: var(--espacio-1) var(--espacio-3); border-bottom: 1px solid var(--borde); text-align: left; white-space: nowrap; }
-    thead th { position: sticky; top: 0; z-index: 1; padding-block: var(--espacio-2); background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
+    thead th { position: sticky; top: 0; z-index: 1; padding-block: var(--espacio-2); background: var(--superficie); color: var(--suave); font-size: var(--letra-detalle); }
     tbody th { color: var(--titulo); font-weight: 400; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .dias { color: var(--suave); font-size: var(--letra-etiqueta); }
+    .dias { color: var(--suave); font-size: var(--letra-detalle); }
     .tipo { display: inline-flex; align-items: center; gap: var(--espacio-2); }
     svg { flex: none; }
     line { stroke: var(--titulo); stroke-width: 2.5; }
@@ -74,10 +74,10 @@ const tipoDe = (c: Columna): Tipo => (c.observado ? (c.observado.preliminar ? 'p
     .estimado line { stroke: var(--serie-1); stroke-dasharray: 6 5; }
     .vacio .tipo { color: var(--suave); }
     .mas { border: 0; background: none; color: var(--acento-texto); }
-    @media (max-width: 640px) {
+    @media (max-width: 40em) {
       th, td { padding-inline: var(--espacio-2); white-space: normal; }
       .dias, .tipo svg, th:nth-child(5), td:nth-child(5) { display: none; }
-      td[data-margen]:not([data-margen='—'])::after { content: attr(data-margen); display: block; color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 400; }
+      td[data-margen]:not([data-margen='—'])::after { content: attr(data-margen); display: block; color: var(--suave); font-size: var(--letra-detalle); font-weight: 400; }
     }
   `,
 })

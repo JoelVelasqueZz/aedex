@@ -39,7 +39,7 @@ export interface Barra {
     .fila { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(48px, max-content); align-items: center; gap: var(--espacio-3); }
     .nombre { overflow-wrap: anywhere; }
     .valor { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .detalle { grid-column: 1 / -1; color: var(--suave); font-size: var(--letra-etiqueta); }
+    .detalle { grid-column: 1 / -1; color: var(--suave); font-size: var(--letra-detalle); }
     rect { fill: var(--serie-1); transform-origin: left; animation: crecer 700ms cubic-bezier(0.16, 1, 0.3, 1) both; transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes crecer { from { transform: scaleX(0); } }
     rect.critica { fill: var(--sev-critica); }

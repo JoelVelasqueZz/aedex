@@ -419,14 +419,18 @@ Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 má
 | Commit | Contenido |
 |---|---|
 | `985aacb` | Etapa A: un solo sistema de avisos y Escanear, Inspección, Instalación y reubicación, Cola e Historial |
-| El siguiente | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
+| `787ddd1` | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
+| El siguiente | Últimos detalles y revisión final: movimiento de la entrada, dibujos vacíos, nombres legibles, «Cómo llegar» discreto, un solo error en Resumen, la misma escala de letra en las dos aplicaciones y el panel sin cortes con la letra del navegador al 150 % |
 
 Con esto todas las pantallas del panel y de la app tienen el diseño nuevo.
 
 ### Falta
 
 - El texto legal de Privacidad y Eliminar cuenta es provisional y se completa en otra fase. Hoy la app y el panel lo cuentan con nombres y detalle distintos: unificarlo entonces.
-- Panel: si no responde ningún servicio, Resumen repite el mismo error en cada bloque. Podría ser uno solo.
+- **Privacidad de la app contradice a la bienvenida:** dice que la sesión se guarda «sin cifrar», pero en Android va cifrada en el Keystore (`core/almacen-seguro.ts`). Corregirlo con el texto legal.
+- La ayuda («Escribe al equipo AEDEX de tu institución») no lleva ningún contacto: falta decidir cuál.
+- Por decidir, porque cambian un diseño aprobado o una función: nombre legible de la ovitrampa también en Inspecciones del panel; «Reintentar» en los envíos rechazados que hay que corregir; campos propios en «Cambiar contraseña»; «IPO» en palabras; un mismo bloque para el permiso de ubicación denegado; la pregunta sobre el panel en Inicio del ciudadano.
+- En el Resumen, los focos salen de la geobase simulada y «leídas con huevos» suma también las inspecciones guardadas: una inspección propia hace que difieran en una.
 
 Después:
 
@@ -468,6 +472,7 @@ npm test
 Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
 
 - [ ] Icono, pantalla de inicio y arranque sin parpadeo, en claro y oscuro.
+- [ ] Entrada: el logotipo y las curvas se dibujan una vez, con fluidez, y se puede escribir mientras tanto; al entrar, la ola hace una onda y pasa a la app.
 - [ ] La cola y la sesión que ya había siguen después de actualizar.
 - [ ] Lectura al sol en Hoy, Escanear e Inspección; tema claro y alto contraste.
 - [ ] Uso con una mano, botones cómodos y nada tapado por la barra de estado o la de gestos.

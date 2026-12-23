@@ -44,7 +44,7 @@ const uno = new Intl.NumberFormat('es-EC', { minimumFractionDigits: 1, maximumFr
     caption { padding-bottom: var(--espacio-2); color: var(--titulo); font-weight: 600; text-align: left; }
     th, td { padding: var(--espacio-2); border-bottom: 1px solid var(--borde); text-align: right; }
     th:first-child { text-align: left; }
-    thead th { color: var(--suave); font-size: var(--letra-etiqueta); vertical-align: bottom; }
+    thead th { color: var(--suave); font-size: var(--letra-detalle); vertical-align: bottom; }
     thead tr:first-child th[colspan] { color: var(--titulo); }
     .mejor { color: var(--acento-texto); font-weight: 700; }
   `,

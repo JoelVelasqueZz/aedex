@@ -24,7 +24,7 @@ docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim sh -c "pip install -q 
 
 ## Curvas de la app móvil
 
-`curvas.mjs` lee el mismo recorte y escribe `movil/src/assets/curvas.svg`: las curvas de nivel tenues de la bienvenida y la entrada. Usa solo Node:
+`curvas.mjs` lee el mismo recorte y escribe `movil/src/app/ui/curvas-trazos.ts`: las curvas de nivel tenues de la bienvenida y la entrada. Usa solo Node:
 
 ```powershell
 node scripts/relieve/curvas.mjs

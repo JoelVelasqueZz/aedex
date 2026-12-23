@@ -78,7 +78,7 @@ ion-app:has(.ion-page:not(.ion-page-hidden) > ion-header) {
 
 body {
   font-variant-numeric: tabular-nums;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
 }
 
 h1,
@@ -101,9 +101,9 @@ ion-toolbar.vt-barra {
 
 ion-toolbar.vt-barra ion-title {
   font-size: var(--letra-cifra-s);
-  font-weight: 700;
+  font-weight: var(--peso-titulo);
   letter-spacing: -0.01em;
-  padding-inline: var(--espacio-4);
+  padding-inline: var(--espacio-5);
 }
 
 /* Los botones de la barra: 48 px de toque y el dibujo del icono justo en el margen */
@@ -199,7 +199,7 @@ ion-toolbar.vt-barra ion-back-button {
   gap: var(--espacio-1);
   border-radius: var(--radio-s);
   padding: var(--espacio-1) var(--espacio-2);
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -275,7 +275,7 @@ app-aviso { display: block; flex: none; }
   border-radius: var(--radio-s);
   background: var(--superficie);
   color: var(--texto);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   line-height: 1.35;
   transition: transform var(--normal) var(--curva), opacity var(--normal) var(--curva);
   user-select: none;
@@ -388,7 +388,7 @@ ion-action-sheet .action-sheet-group .action-sheet-title {
 
 ion-action-sheet .action-sheet-group .action-sheet-button {
   min-height: 56px;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
 }
 
 /* Filtros en una sola fila: se deslizan y el borde derecho se desvanece */
@@ -410,7 +410,7 @@ ion-action-sheet .action-sheet-group .action-sheet-button {
   border-radius: var(--radio-l);
   background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--letra-texto) var(--fuente-texto);
+  font: 600 var(--letra-detalle) var(--fuente-texto);
 }
 
 .vt-filtro[aria-pressed='true'] {
@@ -436,7 +436,7 @@ ion-alert.ios .alert-wrapper.alert-wrapper {
 /* Objetivos táctiles de 48 px como mínimo */
 ion-button {
   min-height: var(--tactil);
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -473,7 +473,7 @@ ion-button.vt-principal {
 
 .vt-pie .guardado {
   margin: var(--espacio-1) 0 calc(-1 * var(--espacio-1));
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-detalle);
   text-align: center;
   color: var(--suave);
 }
@@ -547,7 +547,7 @@ ion-tab-bar.vt-tabs {
 }
 
 .vt-tabs ion-tab-button ion-label {
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   line-height: 1.2;
   margin: var(--espacio-1) 0 0;
   overflow: visible;
@@ -586,7 +586,7 @@ ion-tab-bar.vt-tabs {
 .vt-tabs ion-badge {
   top: 6px;
   left: calc(50% + 10px);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   font-weight: 700;
   min-width: 24px;
 }
@@ -658,7 +658,7 @@ ion-tab-bar.vt-tabs {
     align-items: center;
     height: 44px;
     white-space: pre;
-    font-size: var(--letra-etiqueta);
+    font-size: var(--letra-menor);
     font-weight: 600;
     color: var(--texto);
     pointer-events: none;
@@ -719,7 +719,7 @@ ion-tab-bar.vt-tabs {
   border-radius: var(--radio-s);
   background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--letra-texto) var(--fuente-texto);
+  font: 600 var(--letra-detalle) var(--fuente-texto);
 }
 
 .vt-segmentos button ion-icon {
@@ -755,7 +755,7 @@ ion-alert.ios .alert-button.alert-button {
   min-height: var(--tactil);
   color: var(--acento-texto);
   font-family: var(--fuente-texto);
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: var(--peso-etiqueta);
   letter-spacing: 0;
   text-transform: none;
@@ -764,20 +764,20 @@ ion-alert.ios .alert-button.alert-button {
 /* Marcadores del mapa: Leaflet los crea fuera de la vista de Angular */
 .vt-pin { display: grid; justify-items: center; align-content: center; background: none; border: 0; }
 .vt-marca { display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--mapa-borde);
-  outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+  outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-detalle) var(--fuente-texto); }
 .vt-marca--pendiente { border-radius: 50%; background: var(--mapa-pendiente); }
 .vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
 .vt-marca--rechazada { border-radius: var(--radio-s); background: var(--mapa-rechazada); }
 /* Con guantes, 30 px no se aciertan */
-.leaflet-touch .leaflet-control-zoom.leaflet-bar a { width: var(--tactil); height: var(--tactil); font-size: var(--letra-subtitulo); line-height: var(--tactil); color: var(--titulo); }
+.leaflet-touch .leaflet-control-zoom.leaflet-bar a { width: var(--tactil); height: var(--tactil); font-size: var(--letra-cuerpo); line-height: var(--tactil); color: var(--titulo); }
 /* En claro, el mapa también se calma: manda lo que está encima */
 .leaflet-tile-pane { filter: grayscale(0.35) contrast(0.94); }
 .vt-grupo { position: relative; display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
   border: 2px solid var(--mapa-borde); background: var(--mapa-texto);
-  color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+  color: var(--mapa-borde); font: 700 var(--letra-detalle) var(--fuente-texto); }
 .vt-grupo::after { content: ''; position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 8px; background: var(--mapa-texto); }
 .vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
-  color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
+  color: var(--mapa-texto); font: 600 var(--letra-menor) var(--fuente-texto); white-space: nowrap; }
 .vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
 /* Mapa en oscuro: OpenStreetMap solo da teselas claras. El filtro va solo en su panel;
    marcadores, avisos, controles y atribución quedan fuera. */
@@ -792,8 +792,6 @@ ion-alert.ios .alert-button.alert-button {
 :root.ion-palette-dark .leaflet-tooltip { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
 :root.ion-palette-dark .leaflet-tooltip-right::before { border-right-color: var(--superficie); }
 :root.ion-palette-dark .leaflet-tooltip-left::before { border-left-color: var(--superficie); }
-.vt-buscar { margin-bottom: var(--espacio-4); }
-.vt-buscar ion-icon[slot='start'] { color: var(--suave); }
 
 /* Flecha que avisa de que los filtros se deslizan */
 .deslizable {

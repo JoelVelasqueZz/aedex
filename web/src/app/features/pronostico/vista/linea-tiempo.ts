@@ -72,7 +72,7 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
           <circle [attr.class]="p.clase" [class.grande]="p.i === activa()" [attr.cx]="p.x" [attr.cy]="p.y" r="3.5" />
         }
         @for (r of g.rotulos; track r.clave) {
-          <text class="valor" [class.fin]="r.alLado" [class.estimado]="r.estimado" [attr.x]="r.x" [attr.y]="r.y">{{ r.texto }}</text>
+          <text class="valor" [class.estimado]="r.estimado" [attr.x]="r.x" [attr.y]="r.y">{{ r.texto }}</text>
         }
         @for (e of g.ejeX; track e.x) {
           <text class="eje" [class.fuerte]="e.hoy" [attr.x]="e.x" [attr.y]="g.base + 20">{{ e.texto }}</text>
@@ -99,13 +99,13 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
     .leyenda li { display: flex; align-items: center; gap: var(--espacio-2); }
     .marco { position: relative; touch-action: pan-y; border-radius: var(--radio-s); }
     .marco > svg { display: block; overflow: visible; }
-    text { fill: var(--suave); font-size: var(--letra-etiqueta); text-anchor: middle; }
+    text { fill: var(--suave); font-size: var(--letra-detalle); text-anchor: middle; }
     .fin { text-anchor: end; }
-    .rotulo { font-family: var(--fuente-titulo); font-size: var(--letra-texto); font-weight: 600; paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; stroke-linejoin: round; }
+    .rotulo { font-family: var(--fuente-titulo); font-size: var(--letra-cuerpo); font-weight: 600; paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; stroke-linejoin: round; }
     .hueco-texto { font-weight: 600; paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; stroke-linejoin: round; }
     .rotulo.estimado { fill: var(--acento-texto); }
     .rotulo.estimado:not(.fin) { text-anchor: start; }
-    .valor { fill: var(--titulo); font-size: var(--letra-texto); font-weight: 700; paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; stroke-linejoin: round; }
+    .valor { fill: var(--titulo); font-size: var(--letra-cuerpo); font-weight: 700; paint-order: stroke; stroke: var(--superficie); stroke-width: 4px; stroke-linejoin: round; }
     .valor.fin { text-anchor: end; }
     .valor.estimado { fill: var(--acento-texto); }
     .fuerte { fill: var(--titulo); font-weight: 700; }
@@ -130,7 +130,7 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
     .ficha { position: absolute; top: var(--espacio-7); display: grid; gap: var(--espacio-1); width: max-content; max-width: 290px; margin-left: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--superficie); box-shadow: var(--sombra-alta); pointer-events: none; }
     .ficha.izquierda { margin-left: calc(var(--espacio-3) * -1); translate: -100% 0; }
     .ficha p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espacio-2); margin: 0; }
-    .ficha span { color: var(--suave); font-size: var(--letra-etiqueta); }
+    .ficha span { color: var(--suave); font-size: var(--letra-detalle); }
     .ficha .dato { flex-wrap: nowrap; }
     .dato strong { color: var(--titulo); font-size: var(--letra-subtitulo); }
     /* Primero se dibuja lo que pasó y después se abre lo que se espera. Una sola vez */
@@ -184,6 +184,8 @@ export class LineaTiempo {
     const cols = this.cols();
     const { paso, salto, maximo, base, x, y } = this.escala();
     const hoy = this.hoy();
+    // Con la letra más grande caben menos rótulos: antes de pisarse, se quitan
+    const letra = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
     const xy = (i: number, v: number) => `${x(i).toFixed(1)} ${y(v).toFixed(1)}`;
     const linea = (puntos: string[]) => (puntos.length ? `M${puntos.join('L')}` : '');
     const serie = (valor: (c: Columna) => number | undefined) => cols.flatMap((c, i) => (valor(c) === undefined ? [] : [xy(i, valor(c)!)]));
@@ -206,15 +208,15 @@ export class LineaTiempo {
     });
     const ultima = observadas.at(-1);
     const rotulos = [
-      ...(ultima === undefined ? [] : [{ clave: 'real', x: x(ultima), y: y(cols[ultima].observado!.casos) - 12, texto: entero(cols[ultima].observado!.casos), estimado: false, alLado: false }]),
-      ...cols.flatMap((c, i) => (c.futura && c.previsto && (paso > 26 || c.fecha === hoy) ? [{ clave: c.fecha, x: x(i) - (c.fecha === hoy ? 8 : 0), y: y(c.previsto.casos) - 12, texto: entero(c.previsto.casos), estimado: true, alLado: c.fecha === hoy }] : [])),
+      ...(ultima === undefined ? [] : [{ clave: 'real', x: x(ultima), y: y(cols[ultima].observado!.casos) - 12, texto: entero(cols[ultima].observado!.casos), estimado: false }]),
+      ...cols.flatMap((c, i) => (c.futura && c.previsto && (paso > 26 * letra || c.fecha === hoy) ? [{ clave: c.fecha, x: x(i), y: y(c.previsto.casos) - 12, texto: entero(c.previsto.casos), estimado: true }] : [])),
     ];
 
     const primera = cols.findIndex((c) => c.futura);
     const fin = cols.map((c) => c.futura).lastIndexOf(true);
     const iHoy = cols.findIndex((c) => c.fecha === hoy);
     const pasaron = cols.flatMap((c, i) => (c.futura && c.fecha < hoy ? [i] : []));
-    const cada = Math.max(1, Math.ceil(34 / paso));
+    const cada = Math.max(1, Math.ceil((34 * letra) / paso));
     const sinPronostico = primera >= 0 && fin < cols.length - 1;
     return {
       base,
@@ -232,7 +234,7 @@ export class LineaTiempo {
       ejeX: cols.flatMap((c, i) => {
         const ancla = iHoy >= 0 ? iHoy : cols.length - 1;
         const cerca = primera >= 0 && i >= primera;
-        return (cerca && paso >= 20) || Math.abs(ancla - i) % Math.max(cada, cerca ? cada : 4) === 0 ? [{ x: x(i), texto: String(c.semana), hoy: i === iHoy }] : [];
+        return (cerca && paso >= 20 * letra) || Math.abs(ancla - i) % Math.max(cada, cerca ? cada : 4) === 0 ? [{ x: x(i), texto: String(c.semana), hoy: i === iHoy }] : [];
       }),
       segunda: [
         ...cols.flatMap((c, i) => {
@@ -240,7 +242,7 @@ export class LineaTiempo {
           const estrena = i === 0 || Number(cols[i - 1].fecha.slice(5, 7)) - 1 !== mes;
           return estrena && i > 0 && (primera < 0 || i < primera - 1) ? [{ x: x(i), texto: MESES[mes], hoy: false }] : [];
         }),
-        ...(pasaron.length && paso >= 30 ? [{ x: (x(pasaron[0]) + x(pasaron.at(-1)!)) / 2, texto: pasaron.length > 1 ? 'ya pasaron' : 'ya pasó', hoy: false }] : []),
+        ...(pasaron.length && paso >= 30 * letra ? [{ x: (x(pasaron[0]) + x(pasaron.at(-1)!)) / 2, texto: pasaron.length > 1 ? 'ya pasaron' : 'ya pasó', hoy: false }] : []),
         ...(iHoy >= 0 ? [{ x: x(iHoy), texto: 'hoy', hoy: true }] : []),
       ],
     };

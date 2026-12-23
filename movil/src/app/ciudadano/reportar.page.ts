@@ -90,7 +90,7 @@ export const TOTAL_PASOS = 3;
             </section>
 
             <section>
-              <h2 id="titulo-foto">Foto <span class="ui-texto ui-suave">(opcional)</span></h2>
+              <h2 id="titulo-foto">Foto <span class="ui-opcional">(opcional)</span></h2>
               <p class="ui-texto ui-suave">Que no salgan personas, rostros ni placas.</p>
               @if (foto(); as f) {
                 <img class="foto" [src]="f.url" alt="Foto del criadero" />
@@ -101,7 +101,7 @@ export const TOTAL_PASOS = 3;
             </section>
 
             <button type="button" class="ui-pliegue" (click)="elegirCanton()">
-              <span><strong>Cantón <span class="ui-texto ui-suave">(opcional)</span></strong><span class="detalle">{{ canton() ?? 'Sin elegir' }}</span></span>
+              <span><strong>Cantón <span class="ui-opcional">(opcional)</span></strong><span class="detalle">{{ canton() ?? 'Sin elegir' }}</span></span>
               <ion-icon name="chevron-forward" aria-hidden="true" />
             </button>
           }
@@ -188,9 +188,9 @@ export class ReportarPage {
   readonly falta = computed(() => {
     const sinTipo = !this.tipo();
     const sinUbicacion = !this.ubicacion();
-    if (this.paso() === 1) return sinTipo ? 'Falta elegir dónde hay agua acumulada.' : '';
+    if (this.paso() === 1) return sinTipo ? 'Falta elegir qué tiene agua acumulada.' : '';
     if (this.paso() === 2) return sinUbicacion ? 'Falta tu ubicación.' : '';
-    const partes = [sinTipo && 'elegir dónde hay agua acumulada', sinUbicacion && 'tu ubicación'].filter(Boolean);
+    const partes = [sinTipo && 'elegir qué tiene agua acumulada', sinUbicacion && 'tu ubicación'].filter(Boolean);
     return partes.length ? `Falta ${partes.join(' y ')}.` : '';
   });
   readonly puedeSeguir = computed(() => (this.paso() === 1 ? !!this.tipo() : !!this.ubicacion()));
@@ -317,7 +317,7 @@ export class ReportarPage {
     const ubicacion = this.ubicacion();
     const usuario = this.sesion.usuario();
     if (!tipo || !ubicacion) {
-      return this.error.set(!tipo ? 'Elige dónde hay agua acumulada.' : 'Falta la ubicación: vuelve al paso 2 y toca «Reintentar».');
+      return this.error.set(!tipo ? 'Elige qué tiene agua acumulada.' : 'Falta la ubicación: vuelve al paso 2 y toca «Reintentar».');
     }
     if (!usuario || this.guardando()) return;
 

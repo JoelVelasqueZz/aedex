@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injectable, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
@@ -8,11 +8,21 @@ import { DatosLocales } from '../core/datos-locales';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { UiBanner, UiBoton, UiCampo } from '../ui';
+import { UiCurvas } from '../ui/curvas';
 import { UiLogo } from '../ui/logo';
+
+/** Al abrir la app la marca se dibuja una sola vez, no cada vez que se vuelve a la entrada. */
+@Injectable({ providedIn: 'root' })
+export class Apertura {
+  private vista = false;
+  primera(): boolean {
+    return !this.vista && (this.vista = true);
+  }
+}
 
 @Component({
   selector: 'app-login',
-  imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo],
+  imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
   styles: `
     h1, p { margin: 0; }
     .entrada { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
@@ -20,18 +30,18 @@ import { UiLogo } from '../ui/logo';
     .marca { display: grid; justify-items: start; gap: var(--espacio-2); margin-bottom: var(--espacio-4); }
     .marca ui-logo { width: 56px; height: 56px; color: var(--titulo); }
     .marca h1 { font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
-    .marca p { font-size: var(--letra-subtitulo); color: var(--suave); }
+    .marca p { font-size: var(--letra-cuerpo); color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
     form > :last-child { justify-self: center; }
-    .pie { margin-top: auto; font-size: var(--letra-texto); text-align: center; }
+    .pie { margin-top: auto; font-size: var(--letra-detalle); text-align: center; }
   `,
   template: `
     @if (error()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
       <div class="entrada ui-bienvenida">
-        <div class="ui-curvas" aria-hidden="true"></div>
+        <ui-curvas [trazar]="alAbrir" />
         <header class="marca">
-          <ui-logo />
+          <ui-logo [dibujar]="alAbrir && !dentro()" [onda]="dentro()" />
           <h1>AEDEX</h1>
           <p>Vigilancia del dengue en El Oro</p>
         </header>
@@ -61,6 +71,9 @@ export class LoginPage {
   readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly datos = inject(DatosLocales);
+  readonly alAbrir = inject(Apertura).primera();
+  /** Entró bien: el agua del logotipo hace una onda mientras se abre la primera pantalla. */
+  readonly dentro = signal(false);
   email = '';
   password = '';
   readonly enviando = signal(false);
@@ -81,6 +94,7 @@ export class LoginPage {
     try {
       await this.sesion.entrar(this.email.trim(), this.password);
       this.password = '';
+      this.dentro.set(true);
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (e) {
       const estado = e instanceof HttpErrorResponse ? e.status : 0;

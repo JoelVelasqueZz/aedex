@@ -8,7 +8,7 @@
 .listado .filtros .fecha input { width: 148px; }
 .listado .buscar { position: relative; flex: 1 1 200px; max-width: 280px; }
 .listado .buscar app-icono { position: absolute; top: 50%; left: var(--espacio-3); translate: 0 -50%; color: var(--suave); pointer-events: none; }
-.listado .buscar input { width: 100%; padding-left: calc(var(--espacio-6) + var(--espacio-2)); }
+.listado .buscar input { width: 100%; padding-left: calc(var(--espacio-6) + var(--espacio-3)); }
 /* Acciones de segundo orden: texto, sin caja */
 .enlace { border-color: transparent; background: none; color: var(--acento-texto); }
 .enlace.suave { color: var(--suave); }
@@ -18,7 +18,7 @@
 .hoja table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .hoja th, .hoja td { padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); text-align: left; }
 .hoja td { height: 50px; overflow-wrap: break-word; }
-.hoja thead th { position: sticky; top: var(--barra-alto); z-index: 1; padding-block: var(--espacio-3); background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 600; }
+.hoja thead th { position: sticky; top: var(--barra-alto); z-index: 1; padding-block: var(--espacio-3); background: var(--superficie); color: var(--suave); font-size: var(--letra-detalle); font-weight: 600; }
 .hoja .numerica { text-align: right; }
 .hoja tbody { animation: llegar-filas 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .hoja tbody tr:last-child td { border-bottom-color: transparent; }
@@ -28,7 +28,7 @@
 .hoja tr[data-abre].elegida td { background: var(--acento-fondo); }
 .hoja .abrir { min-height: 0; padding: var(--espacio-1) 0; border: 0; background: none; color: var(--titulo); text-align: left; }
 @media (hover: hover) { .hoja tr:hover .abrir { color: var(--acento-texto); } }
-.hoja .menor { display: block; color: var(--suave); font-size: var(--letra-etiqueta); }
+.hoja .menor { display: block; color: var(--suave); font-size: var(--letra-detalle); }
 .hoja app-paginacion { display: block; padding: var(--espacio-3) var(--espacio-3) 0; }
 @keyframes llegar-filas { from { opacity: 0; translate: 0 8px; } }
 
@@ -38,7 +38,7 @@
 .marca-estado[data-estado='SIN_INSTALAR'] { border-color: var(--serie-1); }
 .marca-estado[data-estado='RETIRADO'] { background: var(--borde-control); }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .listado .filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .listado .filtros select, .listado .buscar { width: 100%; max-width: none; }
   .listado .filtros > .buscar, .listado .filtros > button { grid-column: 1 / -1; }

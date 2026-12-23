@@ -21,9 +21,9 @@ interface Situacion {
   styles: `
     h2, p { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); padding-top: var(--espacio-4); }
-    h2 { margin-bottom: var(--espacio-1); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    h2 { margin-bottom: var(--espacio-1); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
     ul { margin: 0; padding: 0; list-style: none; }
-    li { padding: var(--espacio-3) 0; border-bottom: 1px solid var(--borde); font-size: var(--letra-texto); line-height: 1.5; }
+    li { padding: var(--espacio-3) 0; border-bottom: 1px solid var(--borde); font-size: var(--letra-cuerpo); line-height: 1.5; }
     .fecha { margin-top: var(--espacio-1); }
   `,
   template: `

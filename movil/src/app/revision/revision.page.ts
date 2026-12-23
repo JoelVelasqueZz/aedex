@@ -13,7 +13,7 @@ import { Bandeja } from './bandeja';
 import { ReporteRevision, atrasado, nombreTipoRevision, textoEspera, textoEstado } from './revision';
 
 const SEGMENTOS: OpcionSegmento[] = [
-  { valor: 'RECIBIDO', etiqueta: 'Nuevos' },
+  { valor: 'RECIBIDO', etiqueta: 'Recibidos' },
   { valor: 'EN_REVISION', etiqueta: 'En revisión' },
   { valor: 'POR_CORREGIR', etiqueta: 'Por corregir' },
   { valor: '', etiqueta: 'Todos' },
@@ -28,9 +28,9 @@ const SEGMENTOS: OpcionSegmento[] = [
     .filtros { display: grid; gap: var(--espacio-1); }
     .mas-filtros { display: flex; flex-wrap: wrap; column-gap: var(--espacio-5); }
     .mas-filtros button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0; border: 0;
-      background: none; color: var(--suave); font: inherit; font-size: var(--letra-texto); }
+      background: none; color: var(--suave); font: inherit; font-size: var(--letra-detalle); }
     .mas-filtros .puesto { color: var(--titulo); font-weight: var(--peso-etiqueta); }
-    .grupo { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-texto); font-weight: var(--peso-etiqueta); color: var(--suave); }
+    .grupo { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); color: var(--suave); }
     .grupo.urge { color: var(--peligro-texto); }
     .grupo ion-icon { font-size: var(--icono); }
     .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
@@ -54,10 +54,7 @@ const SEGMENTOS: OpcionSegmento[] = [
         </div>
 
         @if (bandeja.error()) {
-          <ui-banner tono="error">
-            {{ bandeja.error() }}
-            <button uiBoton variante="texto" type="button" (click)="bandeja.cargar()">Reintentar</button>
-          </ui-banner>
+          <ui-banner tono="error" accion="Reintentar" (accionar)="bandeja.cargar()">{{ bandeja.error() }}</ui-banner>
         }
 
         @if (bandeja.cargando()) {

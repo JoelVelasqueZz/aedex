@@ -215,6 +215,13 @@ export class OperacionSemanal {
     };
   });
 
+  readonly todoFalla = computed(() => [this.ranking, this.cobertura, this.participacion].every((c) => c.estado() === 'error'));
+
+  reintentarTodo(): void {
+    if (this.zonas() === 'error') void this.cargarZonas();
+    for (const c of [this.ranking, this.cobertura, this.participacion]) void c.cargar();
+  }
+
   reintentarCobertura(): void {
     this.reintentar(this.cobertura);
   }

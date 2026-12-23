@@ -104,7 +104,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     .mostrar { position: absolute; right: var(--espacio-1); top: var(--espacio-1); bottom: var(--espacio-1); min-height: 0; padding: 0 var(--espacio-3); border: 0; background: transparent; color: var(--acento-texto); }
     .aviso { margin: var(--espacio-4) 0 0; }
     .principal { margin: var(--espacio-5) 0 0; }
-    footer { display: flex; align-items: center; margin: 0 calc(-1 * var(--espacio-8)) calc(-1 * var(--espacio-5)); padding: var(--espacio-2) var(--espacio-8); background: var(--vidrio); color: var(--texto); justify-content: space-between; gap: var(--espacio-5); min-height: 40px; font-size: var(--letra-etiqueta); }
+    footer { display: flex; align-items: center; margin: 0 calc(-1 * var(--espacio-8)) calc(-1 * var(--espacio-5)); padding: var(--espacio-2) var(--espacio-8); background: var(--vidrio); color: var(--texto); justify-content: space-between; gap: var(--espacio-5); min-height: 40px; font-size: var(--letra-detalle); }
     .lectura { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; min-width: 280px; pointer-events: none; }
     .lectura strong { font-family: var(--fuente-titulo); font-weight: 600; }
     .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-1) var(--espacio-4); margin-left: auto; color: var(--suave); }
@@ -114,7 +114,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     form { animation-delay: 90ms; }
     @keyframes llegar { from { opacity: 0; translate: 0 18px; } }
 
-    @media (max-width: 720px) {
+    @media (max-width: 45em) {
       main { padding: var(--espacio-5) var(--espacio-4) var(--espacio-4); }
       form { width: 100%; }
       footer { margin: 0 calc(-1 * var(--espacio-4)) calc(-1 * var(--espacio-4)); padding: var(--espacio-3) var(--espacio-4); }
@@ -122,7 +122,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
       .lectura { display: none; }
       .legal { justify-content: flex-start; margin: 0; }
     }
-    @media (max-height: 760px) and (min-width: 721px) {
+    @media (max-height: 760px) and (min-width: 45.0625em) {
       main { padding-top: var(--espacio-5); }
       form { margin-top: var(--espacio-4); }
       h1 { max-width: none; font-size: var(--letra-cifra-s); }

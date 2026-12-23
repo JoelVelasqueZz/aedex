@@ -81,11 +81,11 @@ import { Cifra } from '../cifra';
     .punto { position: absolute; left: 50%; width: 12px; height: 12px; translate: -50% 50%; border: 2.5px solid var(--superficie); border-radius: 50%; background: var(--serie-1); scale: 0; transition: scale 160ms ease; }
     .activo .punto { scale: 1; }
     .media { position: absolute; right: 0; left: 0; border-top: 1px dashed var(--borde-control); }
-    .mayor { position: absolute; left: 50%; translate: -50% 0; padding-bottom: var(--espacio-1); color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 600; }
-    .eje { display: flex; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-etiqueta); }
+    .mayor { position: absolute; left: 50%; translate: -50% 0; padding-bottom: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); font-weight: 600; }
+    .eje { display: flex; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-detalle); }
     .eje span { flex: 1; min-width: 0; text-align: center; }
     .eje .activo { color: var(--titulo); font-weight: 700; }
-    @media (max-width: 560px) { .eje span:nth-child(even):not(.activo) { visibility: hidden; } }
+    @media (max-width: 35em) { .eje span:nth-child(even):not(.activo) { visibility: hidden; } }
   `,
 })
 export class SerieSemanal {

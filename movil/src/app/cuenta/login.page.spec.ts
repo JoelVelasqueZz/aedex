@@ -74,4 +74,23 @@ describe('login', () => {
     await entrar(m, 200, { accessToken: tokenDePrueba() });
     expect([sesion.expirada(), sesion.cambiada()]).toEqual([false, false]);
   });
+
+  it('la marca se dibuja solo la primera vez y los campos se pueden usar desde el principio', async () => {
+    const primera = (await montar()).vista.nativeElement as HTMLElement;
+    expect(primera.querySelector('ui-logo.dibujar')).not.toBeNull();
+    expect(primera.querySelector('ui-curvas.trazar')).not.toBeNull();
+    expect([...primera.querySelectorAll('input, form button')].every((x) => !(x as HTMLInputElement).disabled)).toBe(true);
+    const segunda = (await montar()).vista.nativeElement as HTMLElement;
+    expect(segunda.querySelector('ui-logo.dibujar, ui-curvas.trazar')).toBeNull();
+  });
+
+  it('al entrar bien la ola hace una onda y se abre la app sin esperarla; si falla, no', async () => {
+    const mal = await montar();
+    await entrar(mal, 401, {});
+    expect((mal.vista.nativeElement as HTMLElement).querySelector('ui-logo.onda')).toBeNull();
+    const m = await montar();
+    await entrar(m, 200, { accessToken: tokenDePrueba() });
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
+    expect((m.vista.nativeElement as HTMLElement).querySelector('ui-logo.onda')).not.toBeNull();
+  });
 });

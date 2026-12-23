@@ -19,7 +19,7 @@ h1 { max-width: 22ch; font-size: var(--letra-portada); line-height: 1.1; }
 .elegir label { color: var(--suave); }
 
 .rango { display: flex; gap: var(--espacio-1); padding: var(--espacio-1); border-radius: var(--radio-s); background: var(--hundido); }
-.rango button { min-height: calc(var(--control) - var(--espacio-2)); border: 0; background: transparent; color: var(--suave); font-size: var(--letra-etiqueta); }
+.rango button { min-height: calc(var(--control) - var(--espacio-2)); border: 0; background: transparent; color: var(--suave); font-size: var(--letra-detalle); }
 .rango button[aria-pressed='true'] { background: var(--acento-fondo); color: var(--acento-texto); }
 
 .cinta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -36,12 +36,12 @@ app-dos-medidas { padding-top: var(--espacio-6); border-top: 1px solid var(--bor
 .marco { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: var(--espacio-1) var(--espacio-3); border-bottom: 1px solid var(--borde); text-align: left; }
-thead th { padding-block: var(--espacio-2); color: var(--suave); font-size: var(--letra-etiqueta); }
+thead th { padding-block: var(--espacio-2); color: var(--suave); font-size: var(--letra-detalle); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody button { padding-inline: 0; border: 0; background: none; color: var(--acento-texto); }
 .elegida { background: var(--acento-fondo); }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   .portada { grid-template-columns: minmax(0, 1fr); }
   .elegir { grid-row: 1; }
   .cinta { grid-template-columns: minmax(0, 1fr); gap: var(--espacio-5); }

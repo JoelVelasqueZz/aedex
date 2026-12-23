@@ -33,7 +33,7 @@ app-mapa {
   /* Mientras Leaflet escala la imagen, los nombres esperan */
   > .lienzo:has(.leaflet-zoom-anim) ~ app-rotulos-cantones { opacity: 0; }
 
-  .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-etiqueta)/1.6 var(--fuente-texto); pointer-events: none; }
+  .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-detalle)/1.6 var(--fuente-texto); pointer-events: none; }
   .nombre-barrio::before { display: none; }
   .con-nombres .nombre-barrio { display: block; }
 
@@ -44,7 +44,7 @@ app-mapa {
   .punto-focos svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; animation: clavar 420ms cubic-bezier(0.2, 1.2, 0.3, 1) both; }
   @keyframes clavar { from { opacity: 0; transform: translateY(-16px) scale(0.6); } }
   .punto-focos path { fill: var(--pin, var(--mapa-ovitrampa)); stroke: var(--pin-aro); stroke-width: 2; filter: drop-shadow(0 3px 3px var(--mapa-contorno)); }
-  .punto-focos b { position: absolute; inset: 0 0 20%; display: grid; place-items: center; color: var(--pin-texto, var(--mapa-aro)); font: 700 var(--letra-etiqueta)/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+  .punto-focos b { position: absolute; inset: 0 0 20%; display: grid; place-items: center; color: var(--pin-texto, var(--mapa-aro)); font: 700 var(--letra-detalle)/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
   .punto-focos:hover svg, .elegida svg { transform: scale(1.18); transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .sev-alta { --pin: var(--pin-alta); }
   .sev-media { --pin: var(--pin-media); --pin-texto: var(--pin-texto-claro); }
@@ -54,7 +54,7 @@ app-mapa {
   .sin-lectura:is(.punto-ovitrampas, .muestra-lectura) { background: var(--mapa-aro); border: 3px solid var(--mapa-vivienda); box-shadow: 0 0 0 1px var(--mapa-aro); }
   .desconocida:is(.punto-ovitrampas, .muestra-lectura) { background: var(--mapa-vivienda); }
   .muestra-lectura { position: relative; box-sizing: border-box; }
-  .punto-ovitrampas b, .muestra-lectura b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mapa-aro); font-size: var(--letra-etiqueta); line-height: 1; scale: 0.82; }
+  .punto-ovitrampas b, .muestra-lectura b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mapa-aro); font-size: var(--letra-detalle); line-height: 1; scale: 0.82; }
   .punto-ovitrampas.elegida::after { content: ''; position: absolute; inset: -4px; border: 3px solid var(--mapa-ovitrampa); border-radius: 50%; animation: onda 900ms ease-out both; }
   @keyframes onda { from { scale: 0.4; opacity: 1; } to { scale: 4; opacity: 0; } }
   /* De lejos las cifras no se leen: queda la forma */
@@ -81,7 +81,7 @@ app-mapa {
   path.radio { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; stroke-dasharray: 6 5; fill: var(--mapa-radio); fill-opacity: 0.12; }
   path.desde { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 2; }
   path.hacia-cercana { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; }
-  .distancia { font: 600 var(--letra-etiqueta) var(--fuente-texto); background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
+  .distancia { font: 600 var(--letra-detalle) var(--fuente-texto); background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
   .distancia::before { display: none; }
 
   .leaflet-container { font: inherit; }
@@ -89,9 +89,9 @@ app-mapa {
   .calles-oscuras .leaflet-tile-pane { filter: sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.92); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
   .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
-  .leaflet-popup-content { font: 400 var(--letra-texto)/1.5 var(--fuente-texto); }
+  .leaflet-popup-content { font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto); }
   .leaflet-popup-content .simulado { margin: var(--espacio-1) 0 0; }
-  .leaflet-control-attribution { line-height: 1.35; background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
+  .leaflet-control-attribution { line-height: 1.35; background: var(--superficie); color: var(--suave); font-size: var(--letra-detalle); }
   .leaflet-bar { border: 0; border-radius: var(--radio-s); box-shadow: var(--sombra); overflow: hidden; }
   .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
   .leaflet-container a { color: var(--acento-texto); }

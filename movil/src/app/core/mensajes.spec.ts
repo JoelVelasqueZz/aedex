@@ -36,8 +36,8 @@ describe('mensajeError con el servidor', () => {
   const http = (status: number, error: unknown = null) => mensajeError(new HttpErrorResponse({ status, error }));
 
   it('sin conexión, un fallo del servidor o su propio mensaje', () => {
-    expect(http(0)).toBe('No hay conexión con el servidor');
-    expect(http(503)).toBe('El servidor tuvo un problema. Inténtalo más tarde');
+    expect(http(0)).toBe('No hay conexión con el servidor. Revisa tu internet y vuelve a intentar.');
+    expect(http(503)).toBe('El servidor tuvo un problema. Vuelve a intentar en un momento.');
     expect(http(409, { message: 'La trampa está en estado INACTIVO' })).toBe('La ovitrampa está en estado INACTIVO');
   });
 });

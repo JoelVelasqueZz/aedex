@@ -38,7 +38,7 @@ export const mesDe = ({ anio, mes }: Oni) => MES.format(new Date(Date.UTC(anio, 
   styles: `
     :host { display: grid; gap: var(--espacio-4); min-width: 0; }
     h3, p, dl, dd { margin: 0; }
-    h3 { margin-bottom: var(--espacio-2); font-size: var(--letra-texto); }
+    h3 { margin-bottom: var(--espacio-2); font-size: var(--letra-cuerpo); }
     p { max-width: 75ch; }
     dl { max-width: 560px; }
     dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 80px; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-bottom: 1px solid var(--borde); }

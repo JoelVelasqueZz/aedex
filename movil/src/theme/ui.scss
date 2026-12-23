@@ -32,7 +32,7 @@
 
   p {
     margin: var(--espacio-1) 0 0;
-    font-size: var(--letra-texto);
+    font-size: var(--letra-detalle);
     color: var(--suave);
   }
 }
@@ -40,16 +40,29 @@
 .ui-titulo-seccion {
   margin: var(--espacio-2) 0 0;
   padding-inline: var(--espacio-1);
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: var(--peso-etiqueta);
   color: var(--titulo);
 }
 
+/* «(opcional)» y similares, junto a un título: acompañan, no pesan */
+.ui-opcional {
+  font-family: var(--fuente-texto);
+  font-size: var(--letra-detalle);
+  font-weight: var(--peso-texto);
+  color: var(--suave);
+}
+
 .ui-texto {
   margin: 0;
-  font-size: var(--letra-texto);
+  font-size: var(--letra-cuerpo);
   line-height: 1.5;
   color: var(--texto);
+}
+
+/* Lo secundario va en gris y a 14 */
+.ui-texto.ui-suave {
+  font-size: var(--letra-detalle);
 }
 
 .ui-cifra {
@@ -93,7 +106,7 @@
 
 .ui-tarjeta__titulo {
   margin: 0;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: var(--peso-etiqueta);
   color: var(--titulo);
 }
@@ -112,7 +125,7 @@
   background: var(--acento);
   color: var(--sobre-acento);
   font: inherit;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: var(--peso-etiqueta);
   line-height: 1.2;
   cursor: pointer;
@@ -165,7 +178,7 @@
   padding: 0 var(--espacio-3);
   background: transparent;
   color: var(--titulo);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   text-decoration: underline;
   text-decoration-color: var(--borde-control);
   text-decoration-thickness: 1px;
@@ -190,7 +203,7 @@
   border-radius: var(--radio-s);
   background: var(--neutro-fondo);
   color: var(--texto);
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   font-weight: var(--peso-etiqueta);
   line-height: 1;
   white-space: nowrap;
@@ -285,7 +298,7 @@ button.ui-fila {
 }
 
 .ui-fila__titulo {
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: var(--peso-etiqueta);
   line-height: 1.3;
   color: var(--titulo);
@@ -293,14 +306,14 @@ button.ui-fila {
 }
 
 .ui-fila__detalle {
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   line-height: 1.4;
   color: var(--suave);
 }
 
 .ui-fila__valor {
   flex: none;
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   color: var(--suave);
 }
 
@@ -384,7 +397,7 @@ button.ui-fila {
   background: transparent;
   color: var(--suave);
   font: inherit;
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   font-weight: var(--peso-etiqueta);
   line-height: 1.2;
   text-align: center;
@@ -416,6 +429,10 @@ button.ui-fila {
   border-bottom: 1px solid var(--borde);
   border-radius: 0;
   background: none;
+  // Con letra muy grande se deslizan de lado: una pestaña suelta en otra fila parecería rota
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 
   .ui-segmentos__opcion {
     padding: var(--espacio-2) var(--espacio-1);
@@ -436,7 +453,7 @@ button.ui-fila {
 }
 
 .ui-campo__etiqueta {
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   font-weight: var(--peso-etiqueta);
   color: var(--titulo);
 }
@@ -450,7 +467,7 @@ button.ui-fila {
   background: var(--superficie);
   color: var(--texto);
   font: inherit;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   transition: border-color var(--rapido) var(--curva), box-shadow var(--rapido) var(--curva);
 
   &::placeholder {
@@ -470,7 +487,7 @@ button.ui-fila {
 
 .ui-campo__ayuda {
   margin: 0;
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   line-height: 1.4;
   color: var(--suave);
 }
@@ -492,7 +509,7 @@ button.ui-fila {
   background: none;
   color: var(--titulo);
   font: inherit;
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   font-weight: var(--peso-etiqueta);
 }
 
@@ -501,7 +518,7 @@ button.ui-fila {
   align-items: center;
   gap: var(--espacio-1);
   margin: 0;
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-detalle);
   font-weight: var(--peso-etiqueta);
   color: var(--peligro-texto);
 
@@ -524,7 +541,7 @@ button.ui-fila {
   border-radius: var(--radio-s);
   background: var(--neutro-fondo);
   color: var(--texto);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   line-height: 1.4;
 
   > ion-icon {
@@ -617,30 +634,53 @@ button.ui-fila {
   p {
     max-width: 30ch;
     margin: 0 0 var(--espacio-3);
-    font-size: var(--letra-texto);
+    font-size: var(--letra-detalle);
     line-height: 1.5;
     color: var(--suave);
   }
 }
 
-.ui-ilustracion__linea {
-  fill: none;
-  stroke: var(--suave);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* La loma, sus curvas de nivel y el agua de la marca; el detalle que cambia dice qué pasa */
+.ui-dibujo {
+  path,
+  circle {
+    fill: none;
+    stroke: var(--titulo);
+    stroke-width: 2px;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .ladera {
+    stroke: var(--borde-control);
+    stroke-width: 1.25px;
+    opacity: 0.7;
+  }
+
+  .ladera:nth-of-type(2) {
+    opacity: 0.45;
+  }
+
+  .ladera:nth-of-type(3) {
+    opacity: 0.25;
+  }
+
+  .agua {
+    stroke: var(--marca-oro);
+    stroke-width: 2.5px;
+  }
+
+  .punto {
+    fill: var(--fondo);
+  }
 }
 
-.ui-ilustracion__gota {
-  fill: var(--acento-fondo);
-  stroke: var(--acento-texto);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ui-dibujo--sin-red .ladera {
+  stroke-dasharray: 36 28 36 0;
 }
 
-.ui-ilustracion__suelo {
-  fill: var(--neutro-fondo);
+.ui-dibujo--sin-resultados .ladera {
+  stroke-dasharray: 2 4;
 }
 
 // ---- Avatar, progreso ---------------------------------------------------
@@ -695,7 +735,7 @@ button.ui-fila {
 
 .ui-semaforo__contexto,
 .ui-semaforo__pie {
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   line-height: 1.4;
   color: var(--suave);
   text-wrap: balance;
@@ -732,7 +772,7 @@ button.ui-fila {
     display: flex;
     align-items: center;
     gap: var(--espacio-3);
-    font-size: var(--letra-texto);
+    font-size: var(--letra-detalle);
     line-height: 1.15;
     color: var(--suave);
     transform: translateY(-50%);
@@ -763,7 +803,7 @@ button.ui-fila {
 
 .ui-semaforo__texto {
   margin: 0;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   line-height: 1.45;
 }
 
@@ -774,6 +814,10 @@ button.ui-fila {
 // Con letra muy grande los rótulos se pisarían: quedan las marcas y el nivel de hoy
 .vt-texto-muy-grande .ui-semaforo__escala li:not(.actual) span {
   display: none;
+}
+
+.vt-texto-muy-grande .ui-semaforo__escala .actual {
+  white-space: normal;
 }
 
 // ---- Razones y rango ----------------------------------------------------
@@ -788,7 +832,7 @@ button.ui-fila {
   li {
     display: flex;
     gap: var(--espacio-3);
-    font-size: var(--letra-texto);
+    font-size: var(--letra-cuerpo);
     line-height: 1.5;
   }
 
@@ -833,7 +877,7 @@ button.ui-fila {
 .ui-rango__etiquetas {
   display: flex;
   justify-content: space-between;
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   color: var(--suave);
 }
 
@@ -910,7 +954,7 @@ button.ui-fila {
   background: transparent;
   color: var(--suave);
   font: inherit;
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   font-weight: var(--peso-etiqueta);
   line-height: 1.2;
   cursor: pointer;
@@ -950,7 +994,7 @@ button.ui-fila {
   border-radius: var(--radio-s);
   background: var(--peligro);
   color: var(--sobre-peligro);
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   font-weight: var(--peso-titulo);
   line-height: 20px;
   text-align: center;
@@ -972,7 +1016,7 @@ button.ui-fila {
 .ui-muestra {
   display: grid;
   gap: var(--espacio-1);
-  font-size: var(--letra-etiqueta);
+  font-size: var(--letra-menor);
   color: var(--suave);
 
   span {
@@ -1001,7 +1045,7 @@ button.ui-fila {
 .ui-nota {
   margin: 0;
   padding: var(--espacio-3) var(--espacio-4);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
 }
 
 /* Pantalla completa de «Actualización requerida» y «Mantenimiento» */
@@ -1022,20 +1066,6 @@ button.ui-fila {
   min-height: 100%;
 }
 
-// Las curvas de nivel de El Oro, de scripts/relieve/curvas.mjs: muy tenues y del color del texto
-.ui-curvas {
-  position: absolute;
-  inset: 0 0 auto 34%;
-  height: 62%;
-  background: var(--titulo);
-  opacity: 0.13;
-  pointer-events: none;
-  -webkit-mask: url('/assets/curvas.svg') center / cover no-repeat, var(--desvanecer);
-  -webkit-mask-composite: source-in;
-  mask: url('/assets/curvas.svg') center / cover no-repeat, var(--desvanecer);
-  mask-composite: intersect;
-}
-
 // ---- Línea de estados de un reporte ---------------------------------------
 
 .ui-pasos {
@@ -1049,7 +1079,7 @@ button.ui-fila {
     flex: 1;
     display: grid;
     gap: var(--espacio-1);
-    font-size: var(--letra-etiqueta);
+    font-size: var(--letra-menor);
     color: var(--suave);
 
     &::before {
@@ -1137,14 +1167,14 @@ button.ui-fila {
 }
 .ui-linea:active { background: var(--neutro-fondo); }
 .ui-linea:focus-visible, .ui-pliegue:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: -3px; }
-.ui-linea .nombre { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
+.ui-linea .nombre { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
 .ui-linea > .detalle { grid-column: 1; }
-:is(.ui-linea, .ui-pliegue) .detalle { font-size: var(--letra-texto); line-height: 1.35; color: var(--suave); }
+:is(.ui-linea, .ui-pliegue) .detalle { font-size: var(--letra-detalle); line-height: 1.35; color: var(--suave); }
 :is(.ui-linea, .ui-pliegue) .detalle.bien { color: var(--ok-texto); }
 :is(.ui-linea, .ui-pliegue) .detalle.mal { color: var(--peligro-texto); font-weight: var(--peso-etiqueta); }
 :is(.ui-linea, .ui-pliegue) .detalle ion-icon { vertical-align: -0.15em; }
 .ui-linea .dato, .ui-linea > ion-icon { grid-area: 1 / 2 / span 2; }
-.ui-linea .dato { max-width: 34vw; font-size: var(--letra-texto); font-weight: var(--peso-etiqueta); text-align: end; }
+.ui-linea .dato { max-width: 34vw; font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); text-align: end; }
 .ui-linea > ion-icon, .ui-pliegue ion-icon { flex: none; font-size: var(--icono); color: var(--suave); transition: transform var(--normal) var(--curva); }
 :is(.ui-linea, .ui-pliegue)[aria-expanded='true'] > ion-icon { transform: rotate(180deg); }
 
@@ -1170,7 +1200,7 @@ button.ui-fila {
   font: inherit;
   text-align: start;
 }
-.ui-pliegue strong { display: block; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+.ui-pliegue strong { display: block; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
 .ui-abre { animation: ui-abrir var(--normal) var(--curva); }
 
 @keyframes ui-abrir {
@@ -1178,13 +1208,6 @@ button.ui-fila {
     opacity: 0;
     transform: translateY(-6px);
   }
-}
-
-/* El botón de limpiar de Ionic mide 30 px: con guantes no se acierta */
-ion-input .input-clear-icon {
-  width: 48px;
-  min-width: 48px;
-  height: 48px;
 }
 
 // Sin nada que decir no ocupa sitio ni deja un hueco en la columna

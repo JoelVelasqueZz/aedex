@@ -20,7 +20,7 @@ import { Sesion } from '../core/sesion';
             <ion-icon [name]="p.icono" aria-hidden="true" />
             <ion-label>{{ p.etiqueta }}</ion-label>
             @if (p.cola && total()) {
-              <ion-badge [color]="cola.rechazadas() ? 'danger' : 'primary'">{{ total() }}</ion-badge>
+              <ion-badge [color]="cola.rechazadas() ? 'danger' : 'primary'">{{ cola.rechazadas() || total() }}</ion-badge>
             }
           </ion-tab-button>
         }

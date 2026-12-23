@@ -107,15 +107,15 @@ let siguiente = 0;
     :host(.plegable) .cuerpo { padding: 0 var(--espacio-3) var(--espacio-5); animation: abrir 300ms cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes abrir { from { opacity: 0; translate: 0 -8px; } }
     @media (hover: hover) { :host(.plegable) header:hover { background: var(--acento-fondo); } }
-    @media (max-width: 640px) { :host(.plegable) header { grid-template-columns: minmax(0, 1fr) auto; } .resumen { grid-row: 2; grid-column: 1 / -1; } }
+    @media (max-width: 40em) { :host(.plegable) header { grid-template-columns: minmax(0, 1fr) auto; } .resumen { grid-row: 2; grid-column: 1 / -1; } }
     .dibujo { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; }
     .dibujo[hidden] { display: none; }
     .nota-grafico { color: var(--suave); }
     .marco { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); font-variant-numeric: tabular-nums; }
-    th { color: var(--suave); font-size: var(--letra-etiqueta); }
-    .fuente { margin: auto 0 0; color: var(--suave); font-size: var(--letra-etiqueta); }
+    th { color: var(--suave); font-size: var(--letra-detalle); }
+    .fuente { margin: auto 0 0; color: var(--suave); font-size: var(--letra-detalle); }
   `,
 })
 export class TarjetaGrafico {

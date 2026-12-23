@@ -5,6 +5,7 @@ import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline, lockClosedOutline } from 'ionicons/icons';
 import { Bienvenida } from '../core/bienvenida';
 import { UiBoton } from '../ui';
+import { UiCurvas } from '../ui/curvas';
 import { UiLogo } from '../ui/logo';
 
 const PASOS = [
@@ -25,18 +26,18 @@ const PASOS = [
 /** Tres pantallas, una sola vez: qué es la app, que funciona sin señal y qué permisos pide y para qué. */
 @Component({
   selector: 'app-bienvenida',
-  imports: [IonContent, IonIcon, UiBoton, UiLogo],
+  imports: [IonContent, IonIcon, UiBoton, UiLogo, UiCurvas],
   styles: `
     h1, p { margin: 0; }
     .hoja { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
       padding: calc(var(--espacio-7) + var(--espacio-5)) var(--espacio-5) var(--espacio-5); }
-    .marca { display: flex; align-items: center; gap: var(--espacio-3); font-family: var(--fuente-titulo); font-size: var(--letra-subtitulo); font-weight: var(--peso-titulo); color: var(--titulo); }
+    .marca { display: flex; align-items: center; gap: var(--espacio-3); font-family: var(--fuente-titulo); font-size: var(--letra-cuerpo); font-weight: var(--peso-titulo); color: var(--titulo); }
     .marca ui-logo { width: 44px; height: 44px; }
     .paso { display: grid; gap: var(--espacio-3); margin-top: auto; animation: ui-abrir var(--normal) var(--curva) both; }
     h1 { font-size: var(--letra-titulo); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
-    .paso p { font-size: var(--letra-subtitulo); line-height: 1.5; }
+    .paso p { font-size: var(--letra-cuerpo); line-height: 1.5; }
     .permisos { display: grid; gap: var(--espacio-3); margin: var(--espacio-2) 0 0; padding: 0; list-style: none; }
-    .permisos li { display: flex; gap: var(--espacio-3); font-size: var(--letra-texto); line-height: 1.4; }
+    .permisos li { display: flex; gap: var(--espacio-3); font-size: var(--letra-cuerpo); line-height: 1.4; }
     .permisos ion-icon { flex: none; font-size: var(--icono); color: var(--titulo); }
     .permisos strong { display: block; font-weight: var(--peso-etiqueta); color: var(--titulo); }
     .pasos { display: flex; gap: var(--espacio-2); }
@@ -48,7 +49,7 @@ const PASOS = [
   template: `
     <ion-content>
       <div class="hoja ui-bienvenida">
-        <div class="ui-curvas" aria-hidden="true"></div>
+        <ui-curvas />
         <div class="marca"><ui-logo />AEDEX</div>
         @for (p of [paso()]; track p.titulo) {
           <div class="paso">

@@ -8,27 +8,26 @@ h2, h3, p { margin: 0; }
 /* ---- La siguiente: el texto manda, directo sobre el fondo ---- */
 .siguiente { display: grid; gap: var(--espacio-3); }
 .propuesta { display: grid; gap: var(--espacio-1); animation: llegar var(--normal) var(--curva) both; }
-.motivo, .lugar { text-wrap: balance; font-size: var(--letra-texto); line-height: 1.4; color: var(--suave); }
+.motivo, .lugar { text-wrap: balance; font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); }
 .codigo { display: inline-block; }
 .siguiente h2 { font-size: var(--letra-titulo); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -0.02em; color: var(--titulo); overflow-wrap: anywhere; text-wrap: balance; }
-.distancia { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+.distancia { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
 .distancia svg { flex: none; width: var(--icono); height: var(--icono); transition: transform var(--normal) var(--curva); }
 .distancia path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .escanear { margin-top: var(--espacio-3); }
 .otras { display: flex; justify-content: center; gap: var(--espacio-4); }
 
 /* ---- Avance ---- */
-.avance { display: grid; gap: var(--espacio-2); font-size: var(--letra-texto); color: var(--suave); }
+.avance { display: grid; gap: var(--espacio-2); font-size: var(--letra-detalle); color: var(--suave); }
 
 .ui-titulo-seccion { margin: 0; padding: 0; }
 .comun { font-weight: var(--peso-texto); color: var(--suave); }
 .comun::first-letter { text-transform: lowercase; }
-.grupo { display: flex; justify-content: space-between; padding-top: var(--espacio-4); font-size: var(--letra-texto); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+.grupo { display: flex; justify-content: space-between; padding-top: var(--espacio-4); font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); color: var(--titulo); }
 .grupo span { font-weight: var(--peso-texto); color: var(--suave); }
-.nota { padding-top: var(--espacio-3); }
+.nota { padding-block: var(--espacio-3); }
 
 .ruta { display: grid; gap: var(--espacio-3); padding-top: var(--espacio-4); }
-.ruta .vt-buscar { margin: 0; }
 .sector .ui-filas { margin: 0 0 var(--espacio-3) var(--espacio-3); }
 
 @keyframes llegar { from { opacity: 0; transform: translateX(12px); } }

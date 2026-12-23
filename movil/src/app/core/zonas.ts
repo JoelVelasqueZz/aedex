@@ -25,6 +25,12 @@ export class Zonas {
   private readonly http = inject(HttpClient);
   private readonly demo = inject(Demo);
 
+  /** Las que el teléfono ya tiene, reales y de demostración, sin pedir nada. */
+  async guardadas(): Promise<NombresZona> {
+    const listas = await Promise.all(['zonas', 'zonas-demo'].map((key) => Preferences.get({ key })));
+    return Object.assign({}, ...listas.map(({ value }) => JSON.parse(value ?? '{}') as NombresZona));
+  }
+
   async cargar(): Promise<NombresZona> {
     const clave = this.demo.datos() ? 'zonas-demo' : 'zonas';
     try {

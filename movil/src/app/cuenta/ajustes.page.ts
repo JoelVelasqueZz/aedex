@@ -117,7 +117,7 @@ export class AjustesPage {
     { valor: '14', etiqueta: '14 días' },
   ];
   readonly bandejas: OpcionSegmento[] = [
-    { valor: 'RECIBIDO', etiqueta: 'Nuevos' },
+    { valor: 'RECIBIDO', etiqueta: 'Recibidos' },
     { valor: 'EN_REVISION', etiqueta: 'En revisión' },
     { valor: 'POR_CORREGIR', etiqueta: 'Por corregir' },
     { valor: '', etiqueta: 'Todos' },

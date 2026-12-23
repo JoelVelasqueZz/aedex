@@ -80,6 +80,7 @@ describe.each([true, false])('interruptor de la etiqueta en %s', (mostrar) => {
     expect(login).not.toContain('SIMULADO');
     expect(login).toContain(PIE);
     expect(await crear(SinAcceso)).toContain(PIE);
+    expect(await crear(SinAcceso)).toContain('Entrar con otra cuenta');
   });
 
   it('el popup del mapa no repite la etiqueta: basta la de la pantalla', () => {

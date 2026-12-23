@@ -34,7 +34,7 @@ export interface Pestana {
   `,
   styles: `
     div { display: flex; gap: var(--espacio-1); padding: var(--espacio-1); border-radius: var(--radio-s); background: var(--hundido); }
-    button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: var(--espacio-2); padding: var(--espacio-2); border: 0; min-height: calc(var(--control) - var(--espacio-2)); background: transparent; color: var(--suave); font-size: var(--letra-etiqueta); }
+    button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: var(--espacio-2); padding: var(--espacio-2); border: 0; min-height: calc(var(--control) - var(--espacio-2)); background: transparent; color: var(--suave); font-size: var(--letra-detalle); }
     button[aria-selected='true'] { background: var(--superficie); box-shadow: var(--sombra); color: var(--titulo); }
   `,
 })

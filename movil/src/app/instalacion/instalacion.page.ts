@@ -12,6 +12,7 @@ import { ROLES_SUPERVISION } from '../core/guards';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { vibrarExito } from '../inspeccion/tacto';
 import { distanciaLegible } from '../ruta/progreso';
@@ -40,8 +41,8 @@ const PRECISION_DE_APROXIMADA_M = 100;
     .cual { display: grid; gap: var(--espacio-2); }
     h1 { font-size: var(--letra-titulo); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
     section { display: grid; justify-items: start; gap: var(--espacio-2); }
-    h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
-    .estado { display: flex; align-items: flex-start; gap: var(--espacio-2); font-size: var(--letra-subtitulo); line-height: 1.4; color: var(--titulo); }
+    h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .estado { display: flex; align-items: flex-start; gap: var(--espacio-2); font-size: var(--letra-cuerpo); line-height: 1.4; color: var(--titulo); }
     .estado :is(ion-icon, ion-spinner) { flex: none; width: var(--icono); height: var(--icono); font-size: var(--icono); color: var(--suave); }
     .estado.bien ion-icon { color: var(--ok-texto); }
     section > button { margin-inline-start: calc(-1 * var(--espacio-3)); }
@@ -58,7 +59,8 @@ const PRECISION_DE_APROXIMADA_M = 100;
     <ion-content>
       <div class="ui-pagina">
         <header class="cual">
-          <h1>{{ titulo() }}</h1>
+          <h1>{{ rotulo().nombre }}</h1>
+          @if (rotulo().codigo) { <p class="ui-texto ui-suave">{{ rotulo().codigo }}</p> }
           @if (!hecho() && !permisoNegado()) {
             <p class="ui-texto">{{ reubica() ? 'Ponte junto a la ovitrampa, en su lugar nuevo' : 'Ponte junto a la ovitrampa ya colocada' }}, con el teléfono quieto y a cielo abierto.</p>
           }
@@ -120,6 +122,7 @@ export class InstalacionPage {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly alertas = inject(AlertController);
+  private readonly nombres = inject(Nombres);
 
   // Del enlace: /instalacion/:objetoId?firma=&nombre=
   readonly objetoId = input.required<string>();
@@ -130,6 +133,9 @@ export class InstalacionPage {
   readonly reubica = computed(() => ROLES_SUPERVISION.includes(this.sesion.usuario()?.rol ?? ''));
   private readonly anterior = signal<Trampa | undefined>(undefined);
   readonly titulo = computed(() => nombreTrampa({ objeto_id: this.objetoId(), nombre: this.nombre() ?? this.anterior()?.nombre }));
+  /** Solo para leer: lo que se guarda y se envía sigue siendo `titulo`. */
+  private readonly legible = signal<Rotulo | null>(null);
+  readonly rotulo = computed<Rotulo>(() => this.legible() ?? { nombre: this.titulo(), codigo: '' });
   readonly limite = signal(PRECISION_POR_DEFECTO_M);
   readonly mejor = signal<GpsMedido | null>(null);
   readonly midiendo = signal(false);
@@ -173,6 +179,7 @@ export class InstalacionPage {
     this.mejor.set(null);
     this.limite.set(await this.limites.leer());
     this.anterior.set(await this.trampas.buscar(this.objetoId()));
+    this.legible.set(await this.nombres.de(this.titulo(), this.anterior()?.zona_id));
     if (this.firma()) await this.medir();
   }
 

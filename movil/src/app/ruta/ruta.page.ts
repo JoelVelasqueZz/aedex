@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
+import { IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, searchOutline, timeOutline } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, timeOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { IndicadorPendientes } from '../componentes/indicador-pendientes';
 import { RotuloDemo } from '../componentes/rotulo-demo';
@@ -25,7 +25,7 @@ import { Visitas } from '../core/visitas';
 import { Simulado } from '../core/simulado';
 import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
-import { UiBoton, UiProgreso, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
+import { UiBoton, UiCampo, UiProgreso, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CoberturaSemana } from './cobertura-semana';
 import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
@@ -61,8 +61,8 @@ const ESPERA_GPS = 4000;
     IndicadorPendientes,
     CoberturaSemana,
     EtiquetaSimulado,
-    IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent,
-    UiBoton, UiProgreso, UiSegmentos, UiSkeleton, UiVacio,
+    IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent,
+    UiBoton, UiCampo, UiProgreso, UiSegmentos, UiSkeleton, UiVacio,
   ],
   templateUrl: 'ruta.page.html',
   styleUrl: 'ruta.page.scss',
@@ -193,7 +193,7 @@ export class RutaPage {
       const dias = this.preferencias.diasSinLectura();
       untracked(() => void this.avisoLectura.sincronizar(n, dias));
     });
-    addIcons({ alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, searchOutline, timeOutline });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, timeOutline });
     // El envío en segundo plano puede cambiar una trampa a rechazada
     effect(() => {
       this.sincronizador.pendientes();

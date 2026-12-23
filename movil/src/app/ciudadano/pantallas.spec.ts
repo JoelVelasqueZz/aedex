@@ -56,9 +56,9 @@ describe('pantallas del ciudadano', () => {
       return [boton().disabled, falta()];
     };
 
-    expect(await ver(false, false)).toEqual([true, 'Falta elegir dónde hay agua acumulada y tu ubicación.']);
+    expect(await ver(false, false)).toEqual([true, 'Falta elegir qué tiene agua acumulada y tu ubicación.']);
     expect(await ver(true, false)).toEqual([true, 'Falta tu ubicación.']);
-    expect(await ver(false, true)).toEqual([true, 'Falta elegir dónde hay agua acumulada.']);
+    expect(await ver(false, true)).toEqual([true, 'Falta elegir qué tiene agua acumulada.']);
     expect(await ver(true, true)).toEqual([false, undefined]);
   });
 

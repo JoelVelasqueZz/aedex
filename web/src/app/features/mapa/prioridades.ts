@@ -80,19 +80,19 @@ const CORTA = 5;
     .sin { background: var(--parte-0); }
     .falta { background: var(--trama); }
     .espera { flex: 1; background: var(--hundido); }
-    .claves { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); margin: var(--espacio-2) 0 0; padding: 0; list-style: none; color: var(--suave); font-size: var(--letra-etiqueta); }
+    .claves { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-4); margin: var(--espacio-2) 0 0; padding: 0; list-style: none; color: var(--suave); font-size: var(--letra-detalle); }
     .claves li { display: inline-flex; align-items: center; gap: var(--espacio-1); }
     .claves i { width: 10px; height: 10px; border-radius: var(--radio-s); }
     .claves .cifra { color: var(--titulo); font-weight: 700; }
     section { margin-top: var(--espacio-4); }
-    h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding-bottom: var(--espacio-1); border-bottom: 1px solid var(--borde); font-size: var(--letra-etiqueta); }
+    h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding-bottom: var(--espacio-1); border-bottom: 1px solid var(--borde); font-size: var(--letra-detalle); }
     h3 span { color: var(--suave); font-weight: 400; }
     ol { margin: 0; padding: 0; list-style: none; }
     .fila { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3); width: calc(100% + var(--espacio-4)); min-height: 52px; margin: 0 calc(var(--espacio-2) * -1); padding: var(--espacio-1) var(--espacio-2); border: 0; border-radius: var(--radio-s); background: transparent; color: inherit; text-align: left; font-weight: 400; }
     .fila:hover, .fila.elegida { background: var(--acento-fondo); }
     .sitio { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
     .sitio strong { color: var(--titulo); font-weight: 600; }
-    .sitio span { overflow: hidden; color: var(--suave); font-size: var(--letra-etiqueta); text-overflow: ellipsis; white-space: nowrap; }
+    .sitio span { overflow: hidden; color: var(--suave); font-size: var(--letra-detalle); text-overflow: ellipsis; white-space: nowrap; }
     .huevos { color: var(--titulo); font-size: var(--letra-seccion); font-weight: 600; }
     .mas { width: 100%; margin-top: var(--espacio-3); }
   `,

@@ -37,6 +37,16 @@ describe('crear cuenta', () => {
     expect(pagina.error()).toBe(mensaje);
   });
 
+  it('con todo vacío marca los tres campos a la vez y no envía nada', async () => {
+    pagina.nombre = pagina.email = pagina.password = '';
+    await pagina.crear();
+    expect(pagina.errores()).toEqual({
+      nombre: 'Escribe tu nombre.',
+      email: 'Escribe un correo válido.',
+      password: 'La contraseña debe tener entre 8 y 72 caracteres.',
+    });
+  });
+
   it('registra sin elegir rol, entra y va a la app del ciudadano', async () => {
     const hecho = pagina.crear();
     const alta = http.expectOne('/api/auth/register');
@@ -54,7 +64,7 @@ describe('crear cuenta', () => {
     [409, 'Ese correo ya tiene una cuenta. Entra con él o usa otro.'],
     [429, 'Demasiados intentos. Espera un minuto y vuelve a probar.'],
     [400, 'Revisa el nombre, el correo y la contraseña.'],
-    [500, 'El servidor tuvo un problema. Inténtalo más tarde'],
+    [500, 'El servidor tuvo un problema. Vuelve a intentar en un momento.'],
   ])('con un %i lo explica en español', async (status, mensaje) => {
     const hecho = pagina.crear();
     http.expectOne('/api/auth/register').flush({}, { status, statusText: 'error' });

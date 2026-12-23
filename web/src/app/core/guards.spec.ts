@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { SinAcceso } from '../features/sin-acceso/sin-acceso';
 import { conSesion, soloAdmin } from './guards';
 import { token } from '../testing/pruebas';
 import { Sesion } from './sesion';
@@ -33,5 +34,15 @@ describe('guardas', () => {
     expect(correr(soloAdmin, '/usuarios')).toBe('/sin-acceso');
     como({ rol: 'ADMIN' });
     expect(correr(soloAdmin, '/usuarios')).toBe(true);
+  });
+
+  it('«Sin acceso» deja volver a quien supervisa y no le dice que el panel no es suyo', () => {
+    como({ rol: 'SUPERVISOR' });
+    const vista = TestBed.createComponent(SinAcceso);
+    vista.detectChanges();
+    const el = vista.nativeElement as HTMLElement;
+    expect(el.querySelector('p')!.textContent).toContain('Usuarios es solo para administración');
+    expect(el.querySelector('.principal')!.textContent).toBe('Volver al Resumen');
+    expect(el.querySelector('.principal')!.getAttribute('href')).toBe('/');
   });
 });

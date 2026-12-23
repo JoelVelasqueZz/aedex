@@ -142,20 +142,7 @@
           </button>
           @if (verRuta()) {
             <div class="ui-abre ruta">
-              <ion-input
-                class="vt-buscar"
-                label="Código de la ovitrampa"
-                labelPlacement="stacked"
-                fill="outline"
-                autocapitalize="characters"
-                [clearInput]="true"
-                placeholder="Ej. OV-0012"
-                [value]="codigo()"
-                (ionInput)="codigo.set($any($event).detail.value ?? '')"
-                (ionChange)="codigo.set($any($event).detail.value ?? '')"
-              >
-                <ion-icon slot="start" name="search-outline" aria-hidden="true" />
-              </ion-input>
+              <ui-campo etiqueta="Buscar por código" tipo="search" marcador="Ej. OV-0012" [(valor)]="codigo" />
               <ui-segmentos etiqueta="Filtrar por estado" [opciones]="filtros" [valor]="estado()" (valorChange)="estado.set($any($event))" />
               @for (g of grupos(); track g.id) {
                 <div class="sector">
@@ -193,7 +180,7 @@
         </section>
       } @else if (!cargando() && !error()) {
         @if (sinConexion()) {
-          <ui-vacio ilustracion="sin-red" titulo="No hay ruta guardada" texto="No hay ninguna ruta guardada en este teléfono. Conéctate y vuelve a intentar.">
+          <ui-vacio ilustracion="sin-red" titulo="No hay ruta guardada" texto="Conéctate y vuelve a intentar.">
             <button uiBoton variante="secundario" (click)="cargar()">Reintentar</button>
           </ui-vacio>
         } @else {

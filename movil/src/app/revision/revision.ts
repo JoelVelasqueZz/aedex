@@ -74,7 +74,7 @@ export interface Accion {
 }
 
 const ACCIONES: Record<EstadoReporte, Omit<Accion, 'motivos' | 'estado'>> = {
-  RECIBIDO: { etiqueta: 'Devolver a nuevos', icono: 'arrow-undo-outline' },
+  RECIBIDO: { etiqueta: 'Devolver a recibidos', icono: 'arrow-undo-outline' },
   EN_REVISION: { etiqueta: 'Tomar para revisión', icono: 'eye-outline' },
   POR_CORREGIR: { etiqueta: 'Pedir corrección', icono: 'create-outline' },
   ATENDIDO: { etiqueta: 'Marcar atendido', icono: 'checkmark-circle-outline' },

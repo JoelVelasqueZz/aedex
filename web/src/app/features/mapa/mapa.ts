@@ -65,7 +65,9 @@ const ESTILOS = [
   { id: 'oscuro', nombre: 'Oscuro' },
 ] as const;
 /** Ancho del panel flotante (`--panel` en mapa.scss) más sus márgenes. */
-const anchoPanel = (sala: boolean) => (window.innerWidth <= 1100 ? (sala ? 400 : 320) : sala ? 460 : 380) + 40;
+/** Los mismos cortes que las hojas de estilo, que van en `em`: con la letra del navegador más grande, llegan antes. */
+const hasta = (px: number) => window.matchMedia?.(`(max-width: ${px / 16}em)`)?.matches ?? window.innerWidth <= px;
+const anchoPanel = (sala: boolean) => (hasta(1100) ? (sala ? 400 : 320) : sala ? 460 : 380) + 40;
 const ANCHO_FICHA = 344;
 /** Lo que ocupan los botones de arriba. */
 const ALTO_BOTONES = 68;
@@ -374,7 +376,7 @@ export class Mapa {
   protected readonly margenRelieve = computed(() => {
     const [panel, ficha, muelle] = [!!this.abierto(), !!this.fichaTrampa(), !this.muellePlegado()];
     // En el teléfono el panel y la ficha son hojas que suben desde abajo
-    if (window.innerWidth <= 800) return { izquierda: 0, derecha: 0, arriba: ALTO_BOTONES, abajo: panel || ficha ? Math.round(window.innerHeight * 0.5) : muelle ? 290 : 150 };
+    if (hasta(800)) return { izquierda: 0, derecha: 0, arriba: ALTO_BOTONES, abajo: panel || ficha ? Math.round(window.innerHeight * 0.5) : muelle ? 290 : 150 };
     return { izquierda: panel ? anchoPanel(this.sala()) : 0, derecha: ficha ? ANCHO_FICHA : 72, arriba: ALTO_BOTONES, abajo: !muelle ? 60 : this.sala() ? 215 : 190 };
   });
   private readonly viviendas = computed(() => this.deCapa('viviendas'));
@@ -453,10 +455,12 @@ export class Mapa {
       d?.mostrarProvincia(ver);
     });
     effect(() => this.dibujo()?.senalarCanton(this.enPlano() ? this.bajoCursor() : null));
-    effect(() => {
+    effect((alLimpiar) => {
       this.margenRelieve();
       this.rotulosPlanos()?.olvidar();
-      requestAnimationFrame(() => this.rotularPlano());
+      // Al salir del mapa se cancela: rotularía sobre un mapa ya cerrado
+      const cuadro = requestAnimationFrame(() => this.rotularPlano());
+      alLimpiar(() => cancelAnimationFrame(cuadro));
     });
     // Datos y simbología
     let cantonDibujado = this.canton().id;
@@ -692,10 +696,10 @@ export class Mapa {
 
   private medirMargen(d: Dibujo): void {
     const { x, y } = d.mapa.getSize();
-    d.margenIzquierdo = this.abierto() && x > 800 ? anchoPanel(this.sala()) : 24;
+    d.margenIzquierdo = this.abierto() && !hasta(800) ? anchoPanel(this.sala()) : 24;
     // En el teléfono, el panel es una hoja que tapa la mitad de abajo
     const hoja = this.abierto() || this.fichaTrampa() ? 150 + Math.round(y / 2) : this.muellePlegado() ? 200 : 340;
-    d.margenAbajo = window.innerWidth <= 800 ? hoja : this.muellePlegado() ? 60 : y > 700 ? 170 : 112;
+    d.margenAbajo = hasta(800) ? hoja : this.muellePlegado() ? 60 : y > 700 ? 170 : 112;
   }
 
   /** Al plegar o abrir un panel, las calles se corren al centro del hueco sin cambiar de escala. */

@@ -15,10 +15,11 @@
 .totales .cifra { color: var(--titulo); font-size: var(--letra-seccion); font-weight: 600; line-height: 1.3; }
 .codigo, .fija { white-space: nowrap; }
 .nada { color: var(--suave); }
-@media (max-width: 760px) {
+@media (max-width: 47.5em) {
   #lote { grid-column: 1 / -1; }
   .fija { text-align: right; }
   .vacia { display: none; }
   .totales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: var(--espacio-1); }
   .totales button { justify-content: space-between; padding-inline: var(--espacio-2); }
 }
+.estado { white-space: nowrap; }

@@ -99,10 +99,11 @@
   --espacio-5: 24px;
   --espacio-6: 32px;
   --espacio-7: 48px;
-  /* Escala de letra: 13, 15, 17, 20, 28, 30 y 48 px (en rem, para «texto grande») */
-  --letra-etiqueta: 0.8125rem;
-  --letra-texto: 0.9375rem;
-  --letra-subtitulo: 1.0625rem;
+  /* Escala de letra: 13, 14, 16, 20, 28, 30 y 48 px (en rem, para «texto grande»). Cuerpo 16, secundario 14;
+     13 solo en la barra de pestañas, contadores y ejes. Mismos nombres que en el panel */
+  --letra-menor: 0.8125rem;
+  --letra-detalle: 0.875rem;
+  --letra-cuerpo: 1rem;
   --letra-seccion: 1.25rem;
   --letra-titulo: 1.75rem;
   --letra-cifra-s: 1.875rem;

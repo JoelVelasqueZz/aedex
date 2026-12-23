@@ -1,8 +1,7 @@
 h1, h2, p { margin: 0; }
 .ui-pagina { gap: var(--espacio-6); padding-top: var(--espacio-4); }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
-h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
-.comun { font-family: var(--fuente-texto); font-size: var(--letra-texto); font-weight: var(--peso-texto); color: var(--suave); }
+h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
 
 .cual { display: grid; gap: var(--espacio-1);
   h1 { font-size: var(--letra-titulo); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -13,7 +12,7 @@ h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
   > button { margin-inline-end: calc(-1 * var(--espacio-3)); }
   > p { grid-column: 1 / -1; }
 }
-.medida { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); line-height: 1.3; color: var(--titulo);
+.medida { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); line-height: 1.3; color: var(--titulo);
   ion-icon, ion-spinner { flex: none; width: var(--icono); height: var(--icono); font-size: var(--icono); color: var(--suave); }
   &.bien ion-icon { color: var(--ok-texto); }
   &.mal { color: var(--peligro-texto); ion-icon { color: inherit; } }
@@ -31,7 +30,7 @@ h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
   border-radius: var(--radio-s);
   background: transparent;
   color: var(--titulo);
-  font: var(--peso-etiqueta) var(--letra-subtitulo) var(--fuente-texto);
+  font: var(--peso-etiqueta) var(--letra-cuerpo) var(--fuente-texto);
   transition: background-color var(--rapido) var(--curva);
   ion-icon { flex: none; font-size: var(--icono); }
   &[aria-pressed='true'] { border-color: var(--acento-texto); background: var(--acento-fondo); box-shadow: inset 0 0 0 1px var(--acento-texto);
@@ -48,4 +47,4 @@ h2 { font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
   img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radio-s); }
 }
 ion-textarea { min-height: 0; }
-.destino { justify-items: start; app-como-llegar { width: 100%; } > button { margin-inline-start: calc(-1 * var(--espacio-3)); } }
+.destino { gap: var(--espacio-1); }
