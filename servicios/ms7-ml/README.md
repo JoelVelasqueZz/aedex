@@ -10,7 +10,7 @@ para reentrenar y publica `forecast.updated` en `eventos:pronosticos`.
 | Método y ruta | Rol |
 |---|---|
 | `GET /health` | — |
-| `GET /api/ml/pronostico?provincia=EL_ORO&semanas=4` | SUPERVISOR, ADMIN, SERVICIO |
+| `GET /api/ml/pronostico?provincia=EL_ORO&semanas=4` (1 a 16; 4 si no se indica) | SUPERVISOR, ADMIN, SERVICIO |
 | `GET /api/ml/riesgo` | SUPERVISOR, ADMIN, SERVICIO |
 | `GET /api/ml/semaforo?provincia=EL_ORO` | cualquier rol con sesión (el gateway abre solo esta ruta exacta, de solo lectura) |
 | `GET /api/ml/modelo` | SUPERVISOR, ADMIN, SERVICIO |
@@ -19,9 +19,30 @@ para reentrenar y publica `forecast.updated` en `eventos:pronosticos`.
 `/riesgo` da por provincia el nivel (BAJO a MUY_ALTO) y, aparte, la tendencia; `/pronostico` incluye
 el error por horizonte. Las reglas están en la ficha.
 
+`semanas` limita cuántas estimaciones por delante se devuelven. El modelo calcula hasta 10 desde la
+última semana confirmada; pedir más (hasta 16) devuelve las que haya. Los días en que quedan menos de
+4 por delante, la tendencia y el semáforo promedian solo las que quedan.
+
+### Activación y vuelta atrás
+
+Al entrenar, el modelo nuevo se activa según las reglas de la [ficha](FICHA_MODELO.md#activación-y-vuelta-atrás);
+nunca si deja a El Oro sin pronóstico. Para cambiarlo a mano:
+
+```powershell
+docker compose exec ml-service python -m app.activar --lista
+```
+
+```powershell
+docker compose exec ml-service python -m app.activar --anterior
+```
+
+También admite una versión concreta en lugar de `--anterior`. Ojo: el siguiente `datos.updated`
+reentrena y puede volver a activar un modelo más nuevo; para quedarse en el anterior, no ejecutar la
+ingesta.
+
 ### Semáforo de la app móvil
 
-`/semaforo` devuelve el nivel de la semana más reciente de la provincia (`VERDE`, `AMARILLO`, `NARANJA`, `ROJO` o `SIN_DATOS`), si es preliminar, las razones como códigos (la app compone los textos), el rango previsto de las próximas semanas y `nivelPanel`. Nunca datos por persona.
+`/semaforo` devuelve el nivel de la semana más reciente de la provincia (`VERDE`, `AMARILLO`, `NARANJA`, `ROJO` o `SIN_DATOS`), si es preliminar, las razones como códigos (la app compone los textos), el rango previsto de las próximas semanas (desde la actual, 4 como máximo) y `nivelPanel`. Nunca datos por persona.
 
 - **Regla del proyecto, no un umbral oficial:** compara los casos de la semana con la misma semana (±2) de hasta 14 años anteriores de la propia provincia (mínimo 3 años): verde hasta el P75, amarillo hasta el P90, naranja hasta 1,5 × P90 y rojo por encima.
 - **Relación con el nivel del panel (`/riesgo`):** no son lo mismo. El del panel mira el **pronóstico de la próxima semana**, por 100 000 habitantes, frente a los percentiles 50/75/90 de **todas las provincias**, y no pasa de MEDIO si el canal endémico está dentro o debajo. El semáforo mira lo **ya notificado esta semana** (incluye lo preliminar) frente a la historia de la misma provincia. Por eso pueden diferir, y la respuesta lleva `nivelPanel` para poder explicarlo; la app lo dice en «¿Cómo se relaciona con el panel?».

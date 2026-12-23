@@ -46,8 +46,20 @@ class Almacen:
         # Primero entero y sin activar: si algo falla antes, el modelo activo no cambia
         self.db.modelos.insert_one({**r, "_id": version, "creado": datetime.now(timezone.utc), "activo": False})
         if activar:
-            self.db.modelos.update_many({"_id": {"$ne": version}}, {"$set": {"activo": False}})
-            self.db.modelos.update_one({"_id": version}, {"$set": {"activo": True}})
+            self.activar(version)
+
+    def activar(self, version: str) -> None:
+        actual = self.activo()
+        if actual and actual["_id"] != version:
+            self.modelos_dir.mkdir(parents=True, exist_ok=True)
+            (self.modelos_dir / "anterior").write_text(actual["_id"], encoding="utf-8")
+        # Primero se enciende el nuevo y después se apaga el resto: nunca hay un instante sin modelo
+        self.db.modelos.update_one({"_id": version}, {"$set": {"activo": True}})
+        self.db.modelos.update_many({"_id": {"$ne": version}}, {"$set": {"activo": False}})
+
+    def anterior_activo(self) -> str | None:
+        archivo = self.modelos_dir / "anterior"
+        return archivo.read_text(encoding="utf-8").strip() if archivo.exists() else None
 
     def pronostico(self, version: str, provincia: str) -> dict | None:
         return self.db.predicciones.find_one({"version": version, "provincia": provincia}, {"_id": 0})

@@ -26,12 +26,12 @@ fuentes:
     atribucion: "MSP del Ecuador, obtenida y publicada por OBSALUD"
     enlace: "https://doi.org/10.5281/zenodo.24751583"
   gacetas_msp:
-    nombre: "Gaceta ETV SE48/2026 del MSP (CSV curado en el repositorio)"
+    nombre: "Gaceta ETV SE49/2026 del MSP (CSV curado en el repositorio)"
     archivo: "gacetas_msp.csv"
-    descargado: "2026-12-19"  # fecha en que se bajó el PDF del que sale el CSV
-    url: "https://www.salud.gob.ec/wp-content/uploads/2026/12/ETV_Gaceta_48.pdf"
+    descargado: "2026-12-23"  # fecha en que se bajó el PDF del que sale el CSV
+    url: "https://www.salud.gob.ec/wp-content/uploads/2026/12/ETV_Gaceta_49.pdf"
     licencia: "Información pública del MSP; sin licencia explícita"
-    cita: "Ministerio de Salud Pública del Ecuador. Gaceta de enfermedades transmitidas por vectores, SE 48 de 2026. Datos preliminares sujetos a validación"
+    cita: "Ministerio de Salud Pública del Ecuador. Gaceta de enfermedades transmitidas por vectores, SE 49 de 2026. Datos preliminares sujetos a validación"
     atribucion: "MSP del Ecuador, gacetas vectoriales"
     enlace: "https://www.salud.gob.ec/gacetas-vectoriales/"
   openmeteo:

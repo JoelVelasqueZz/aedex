@@ -10,7 +10,7 @@ import { ClimaContexto, mesDe, temperatura } from './vista/clima-contexto';
 import { DosMedidas } from './vista/dos-medidas';
 import { ErroresHorizonte } from './vista/errores-horizonte';
 import { LineaTiempo } from './vista/linea-tiempo';
-import { acierto, comparacion, entero, titular, vigencia } from './vista/respuesta';
+import { acierto, comparacion, entero, menosSegura, proximas, titular, vigencia } from './vista/respuesta';
 import { TablaSemanas } from './vista/tabla-semanas';
 import { Situacion, SituacionActual } from './vista/situacion-actual';
 import { DatosLinea, NOMBRE_TENDENCIA, Nivel, Oni } from './vista/tipos';
@@ -52,9 +52,19 @@ export class Pronostico {
     return p?.disponible ? vigencia(p.pronostico, this.hoy) : null;
   });
   protected readonly titular = computed(() => titular(this.listo()!.p.nombre, this.vigencia()!, this.listo()!.p.tendencia));
+  protected readonly menosSegura = menosSegura;
+  private readonly resumidas = computed(() => {
+    const v = this.vigencia();
+    return v ? proximas(v) : [];
+  });
+  /** El mismo promedio que usa el servidor para la tendencia: nunca sobre semanas que no existen. */
   protected readonly promedioPrevisto = computed(() => {
-    const l = this.listo()?.p.pronostico ?? [];
+    const l = this.resumidas();
     return l.reduce((s, x) => s + x.casos, 0) / Math.max(1, l.length);
+  });
+  protected readonly cuantasEstimadas = computed(() => {
+    const n = this.resumidas().length;
+    return n === 1 ? 'la única estimada que queda' : `las ${n} estimadas`;
   });
   protected readonly desvio = computed(() => this.listo()?.p.errorPorHorizonte?.[String(this.vigencia()?.foco.horizonte)] ?? null);
   /** Parte de las semanas de prueba que cayó dentro del margen, de cada 10. */
@@ -115,7 +125,9 @@ export class Pronostico {
     const v = this.focoProvincias();
     if (!v) return '';
     if (this.fallaSemanal()) return `No se pudo consultar la semana actual: estas cifras son de la semana ${v.foco.semana}, la primera del pronóstico.`;
-    return v.vencido ? `Es la última semana calculada y ya pasó.` : `Lo que se espera ${v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana'}, ${v.foco.dias}.`;
+    if (v.vencido) return `Es la última semana calculada y ya pasó.`;
+    const nota = menosSegura(v.foco) ? ' Está lejos del último dato confirmado: es menos segura.' : '';
+    return `Lo que se espera ${v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana'}, ${v.foco.dias}.${nota}`;
   });
   protected readonly lugarEntreProvincias = computed(() => {
     if (!Array.isArray(this.semanal()) && !this.fallaSemanal()) return 'Riesgo y casos esperados en cada una';

@@ -313,7 +313,7 @@ bash scripts/verificar-pronostico.sh
 
 Debe responder `SÍ: modelo …, riesgo …`. Con `NO:`, esperar a que termine el entrenamiento en curso y repetir. No seguir hasta que responda `SÍ`.
 
-**Por qué este orden.** Si `ml-service` entrena mientras se cargan las fuentes, puede activar un modelo hecho sin las gacetas, en el que El Oro queda «sin datos», y conservarlo (anotado en [BACKLOG.md](BACKLOG.md)). Al **actualizar los datos** más adelante, seguir el mismo orden.
+**Por qué este orden.** Si `ml-service` entrena mientras se cargan las fuentes, puede activar un modelo hecho sin las gacetas, en el que El Oro queda «sin datos» hasta el siguiente entrenamiento. Al **actualizar los datos** más adelante, seguir el mismo orden.
 
 ## 9. Cuentas y datos de demostración
 

@@ -117,7 +117,7 @@ export class DosMedidas {
   /** Si otras semanas del mismo pronóstico salieron con otro nivel, se dice: el resumen de provincias usa la primera. */
   protected readonly otras = computed(() => {
     const { semanas, foco } = this.vigencia();
-    const distintas = semanas.filter((s) => s.nivelRiesgo !== foco.nivelRiesgo);
+    const distintas = semanas.filter((s) => s.momento !== 'pasada' && s.nivelRiesgo !== foco.nivelRiesgo);
     if (!distintas.length) return '';
     return distintas.map((s) => `La semana ${s.semana} salió con riesgo ${NOMBRE_NIVEL[s.nivelRiesgo].toLowerCase()}.`).join(' ');
   });

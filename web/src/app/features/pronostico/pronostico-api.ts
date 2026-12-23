@@ -52,7 +52,7 @@ export class PronosticoApi {
     return firstValueFrom(this.http.get<T>(this.config.api(ruta)));
   }
 
-  pronostico = (provincia: string) => this.get<Pronostico>(`/api/ml/pronostico?provincia=${encodeURIComponent(provincia)}&semanas=4`);
+  pronostico = (provincia: string) => this.get<Pronostico>(`/api/ml/pronostico?provincia=${encodeURIComponent(provincia)}&semanas=16`);
   riesgo = () => this.get<{ provincias: ProvinciaRiesgo[] }>('/api/ml/riesgo');
   modelo = () => this.get<Modelo>('/api/ml/modelo');
   situacion = () => this.get<Situacion>('/api/datos/situacion');

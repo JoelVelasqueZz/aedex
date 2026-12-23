@@ -81,9 +81,12 @@ Un token de acceso de 10 a 15 minutos y uno de refresco opaco, de un solo uso, q
 10. Sesiones activas
 11. Registro de auditoría
 
-## ml-service: activación de modelos (pendiente, requiere permiso)
+## Pronóstico (anotado el 23/12/2026; cambian la API o los datos, requieren permiso)
 
-Visto el 21/12/2026 en una instalación nueva: se activó un modelo entrenado antes de cargar las gacetas, con El Oro `SIN_DATOS`, y el siguiente, que sí lo pronosticaba, quedó «guardado sin activar». `mejora` (`servicios/ms7-ml/app/entrenamiento.py`) compara solo las filas compartidas y no mira cuántas provincias tienen pronóstico. Mientras no se corrija, seguir el orden de carga de [DESPLIEGUE.md](DESPLIEGUE.md) y comprobar con `scripts/verificar-pronostico.sh`.
+- Exponer en `/semaforo` la distancia de cada semana al último dato confirmado. La app la deduce hoy de las fechas; si cambia el retraso entre lo publicado y lo confirmado, su marca «menos segura» puede no coincidir con la del panel.
+- Exponer los pronósticos pasados y el nivel del intervalo.
+- Usar las semanas preliminares como punto de partida. Para validarlo hacen falta las gacetas antiguas tal como se publicaron.
+- El extractor de la gaceta está fijado a 2026: revisarlo con la primera gaceta de 2027.
 
 ## Seguridad de las imágenes (visto el 21/12/2026 con Trivy 0.76.2)
 

@@ -5,6 +5,8 @@ Es una regla de este proyecto, no un umbral oficial del MSP. No es el nivel de r
 a todas las provincias; este mira lo ya notificado esta semana frente a la historia de la propia
 provincia. Los dos pueden diferir y por eso la respuesta lleva también `nivelPanel`.
 """
+from datetime import date
+
 import numpy as np
 import pandas as pd
 
@@ -15,6 +17,7 @@ NIVELES = ("VERDE", "AMARILLO", "NARANJA", "ROJO")
 ANIOS_MINIMOS = 3
 ANIOS_MAXIMOS = 14
 MARGEN = 1.5  # el naranja llega hasta 1,5 veces el percentil 90
+SEMANAS_VIGENTES = 4
 
 
 def referencia(t: pd.DataFrame, fecha: pd.Timestamp) -> tuple[list[float], int]:
@@ -73,3 +76,35 @@ def calcular(t: pd.DataFrame, hoy: pd.Timestamp, pronostico: list[dict], tendenc
         "nivelPanel": nivel_panel,
         "oni": oni,
     }
+
+
+def vigentes(pronostico: list[dict], hoy: date) -> list[dict]:
+    """Las semanas que quedan, desde la que corre y cuatro como mucho: cerca del final son 3, 2 o 1.
+    Si ya pasaron todas, devuelve las últimas, para que se vea que la estimación venció."""
+    actual = semana.de_fecha(hoy)
+    quedan = [x for x in pronostico if (x["anio"], x["semana"]) >= actual]
+    return quedan[:SEMANAS_VIGENTES] or pronostico[-SEMANAS_VIGENTES:]
+
+
+def con_tendencia_vigente(p: dict, hoy: date) -> dict:
+    """La tendencia sobre las semanas que quedan, no sobre las que ya pasaron."""
+    referencia_reciente = p.get("referenciaTendencia")
+    if not referencia_reciente or not p["pronostico"]:
+        return p
+    semanas = vigentes(p["pronostico"], hoy)
+    previsto = sum(x["casos"] for x in semanas) / len(semanas)
+    return {**p, "tendencia": riesgo.tendencia(referencia_reciente["casosPromedio"], previsto)}
+
+
+def al_dia(p: dict, hoy: date) -> dict:
+    """El semáforo guardado, con el rango y la tendencia de las semanas que quedan hoy."""
+    s = dict(p["semaforo"])
+    if s["nivel"] == "SIN_DATOS" or not p["pronostico"]:
+        return s
+    semanas = vigentes(p["pronostico"], hoy)
+    previsto = sum(x["casos"] for x in semanas) / len(semanas)
+    s["pronostico"] = [{k: x[k] for k in ("anio", "semana", "inferior", "superior")} for x in semanas]
+    s["razones"] = [
+        {**r, "tendencia": riesgo.tendencia(r["promedioReciente"], previsto), "promedioPrevisto": round(previsto, 1)}
+        if r["codigo"] == "TENDENCIA" else r for r in s["razones"]]
+    return s

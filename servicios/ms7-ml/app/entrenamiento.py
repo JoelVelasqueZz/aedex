@@ -13,7 +13,9 @@ from .variables import H_MAX, SEMANA, oni_mensual, tabla
 
 SELECCION = pd.Timestamp("2023-12-31")  # primera semana de 2024
 EVALUACION = pd.Timestamp("2024-12-29")  # primera semana de 2025
-SEMANAS_PRONOSTICO = 4
+SEMANAS_TENDENCIA = 4  # la tendencia y el semáforo miran como mucho las cuatro siguientes
+PROVINCIA_OBLIGATORIA = "EL_ORO"  # nunca se activa un modelo que la deje sin pronóstico
+TOLERANCIA_DATOS_NUEVOS = 1.02  # con datos más recientes se admite hasta un 2 % más de error
 
 
 def preparar(datos: dict, excluidos) -> tuple[dict, pd.Series]:
@@ -73,8 +75,6 @@ def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, l
         p["ultimaSemanaConfirmada"] = _punto(origen)
         for h in range(1, H_MAX + 1):
             fecha = origen + h * SEMANA
-            if fecha > ultima + SEMANAS_PRONOSTICO * SEMANA:
-                break
             d = matrices[h]
             d = d[(d["clave"] == provincia) & (d["origen"] == origen)]
             valor = modelo.aplicar(modelos[h], d, receta)
@@ -92,12 +92,13 @@ def pronosticar(tablas, oni, receta, q, semilla, hoy: pd.Timestamp, poblacion, l
             p["disponible"], p["nivelRiesgo"] = True, p["pronostico"][0]["nivelRiesgo"]
             confirmadas = t["casos"].dropna().tail(4)
             promedio = float(confirmadas.mean())
-            p["tendencia"] = riesgo.tendencia(promedio, sum(x["casos"] for x in p["pronostico"]) / len(p["pronostico"]))
+            siguientes = p["pronostico"][:SEMANAS_TENDENCIA]
+            p["tendencia"] = riesgo.tendencia(promedio, sum(x["casos"] for x in siguientes) / len(siguientes))
             p["referenciaTendencia"] = {"semanas": [_punto(f) for f in confirmadas.index],
                                         "casosPromedio": round(promedio, 1)}
         else:
             p["motivo"] = "El modelo no tiene datos suficientes de esta provincia"
-        p["semaforo"] = semaforo.calcular(t, hoy, p["pronostico"], p["tendencia"],
+        p["semaforo"] = semaforo.calcular(t, hoy, p["pronostico"][:SEMANAS_TENDENCIA], p["tendencia"],
                                           (p["referenciaTendencia"] or {}).get("casosPromedio"),
                                           p["nivelRiesgo"], ultimo_oni)
     return salida, modelos
@@ -154,3 +155,35 @@ def mejora(nuevo: pd.DataFrame, activo: pd.DataFrame | None) -> bool:
         return False
     error = lambda col: (j[col] - j["real"]).abs().mean()
     return bool(error("modelo") <= error("modelo_activo") + 1e-9)
+
+
+def casi_igual(nuevo: pd.DataFrame, activo: pd.DataFrame, tope: float) -> bool:
+    """El error nuevo no pasa de `tope` veces el del activo, en las filas que comparten."""
+    claves = ["clave", "fecha_objetivo", "h"]
+    j = nuevo.merge(activo[claves + ["modelo"]], on=claves, suffixes=("", "_activo"))
+    if j.empty:
+        return False
+    error = lambda col: (j[col] - j["real"]).abs().mean()
+    return bool(error("modelo") <= tope * error("modelo_activo") + 1e-9)
+
+
+def hay_pronostico(p: dict | None) -> bool:
+    """La provincia se ve: con pronóstico en el panel y con semáforo en la app."""
+    return bool(p and p.get("disponible") and p.get("pronostico") and p.get("semaforo"))
+
+
+def decidir(resultado: dict, activo: dict | None, previo: pd.DataFrame | None,
+            obligatoria_activa: dict | None) -> tuple[bool, str]:
+    """¿El modelo recién entrenado reemplaza al activo? Devuelve la decisión y el motivo."""
+    if not hay_pronostico(resultado["pronosticos"].get(PROVINCIA_OBLIGATORIA)):
+        return False, "dejaría a El Oro sin datos"
+    if activo is None:
+        return True, "no había modelo activo"
+    if not hay_pronostico(obligatoria_activa):
+        return True, "el activo no tenía pronóstico de El Oro"
+    if mejora(resultado["_backtest"], previo):
+        return True, "no empeora al activo"
+    if (resultado["datosHasta"]["fechaInicio"] > activo["datosHasta"]["fechaInicio"]
+            and casi_igual(resultado["_backtest"], previo, TOLERANCIA_DATOS_NUEVOS)):
+        return True, "trae datos más recientes y el error sube un 2 % como mucho"
+    return False, "no mejora al activo"

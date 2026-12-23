@@ -27,15 +27,17 @@ class Servicio:
         resultado["nombres"], resultado["fuentes"] = descarga["nombres"], descarga["fuentes"]
         anterior = self.almacen.activo()
         previo = self.almacen.backtest_de(anterior["_id"]) if anterior else None
-        activar = entrenamiento.mejora(resultado["_backtest"], previo)
+        obligatoria = (self.almacen.pronostico(anterior["_id"], entrenamiento.PROVINCIA_OBLIGATORIA)
+                       if anterior else None)
+        activar, motivo = entrenamiento.decidir(resultado, anterior, previo, obligatoria)
         version = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
         self.almacen.guardar(version, resultado, activar)
         if activar and self.redis is not None:
             self.redis.xadd(FLUJO, {"tipo": "forecast.updated", "version": version,
                                     "hasta": "{anio}-{semana:02d}".format(**resultado["datosHasta"])},
                             maxlen=1000, approximate=True)
-        log.info("modelo %s (%s) %s", version, resultado["nombreReceta"],
-                 "activado" if activar else "guardado sin activar: no mejora al activo")
+        log.info("modelo %s (%s) %s: %s", version, resultado["nombreReceta"],
+                 "activado" if activar else "guardado sin activar", motivo)
         return {"version": version, "activado": activar}
 
     def pedir(self) -> bool:
