@@ -5,7 +5,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import type { NivelSemaforo } from '../ui/semaforo';
 import { urlApi } from './api';
 import { codigoError } from './mensajes';
-import { diasEntreSemanas, semanaDe } from './semana';
+import { diasEntreSemanas, inicioDeSemana, semanaDe } from './semana';
 
 const CLAVE = 'semaforo-ultimo';
 const NIVELES: Record<string, NivelSemaforo> = { VERDE: 'verde', AMARILLO: 'amarillo', NARANJA: 'naranja', ROJO: 'rojo' };
@@ -34,10 +34,18 @@ export interface Semaforo {
   diasPrevistos: string;
   /** De qué semanas es el rango, en orden. */
   semanasPrevistas: number[];
+  /** De esas, las que quedan lejos del último dato publicado: son menos seguras. */
+  semanasLejanas: number[];
   /** Nivel del panel de supervisión, que mide otra cosa. */
   nivelPanel: string | null;
   datosHasta: string;
 }
+
+/**
+ * Desde la cuarta semana después del último dato publicado la estimación es menos segura (docs/fase5).
+ * El servicio no manda la distancia: se calcula con las fechas.
+ */
+const SEMANAS_DE_LEJANIA = 4;
 
 const numero = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const texto = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 40) : '');
@@ -77,6 +85,14 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
       }
     : null;
 
+  // El servicio lo manda como {anio, semana, fechaInicio}; se guarda solo la fecha
+  const datosHasta = texto(typeof r['datosHasta'] === 'object' && r['datosHasta'] ? (r['datosHasta'] as Record<string, unknown>)['fechaInicio'] : r['datosHasta']);
+  const lejana = Date.parse(datosHasta.slice(0, 10)) + SEMANAS_DE_LEJANIA * 7 * 86_400_000;
+  const semanasLejanas = previstas.flatMap((x) => {
+    const [a, s] = [numero(x['anio']), numero(x['semana'])];
+    return a !== null && s !== null && inicioDeSemana(a, s) >= lejana ? [s] : [];
+  });
+
   // Un promedio fuera de su propio rango no se enseña
   if (!rango || esperado === null || esperado < rango.inferior || esperado > rango.superior) esperado = null;
   const hasta = previstas.at(-1);
@@ -96,9 +112,9 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
     previstoHasta: anioHasta && semanaHasta ? `${anioHasta}-${String(semanaHasta).padStart(2, '0')}` : null,
     diasPrevistos: anioDesde && semanaDesde && anioHasta && semanaHasta ? diasEntreSemanas([anioDesde, semanaDesde], [anioHasta, semanaHasta]) : '',
     semanasPrevistas: previstas.map((x) => numero(x['semana'])).filter((n) => n !== null),
+    semanasLejanas,
     nivelPanel: texto(r['nivelPanel']) || null,
-    // El servicio lo manda como {anio, semana, fechaInicio}; se guarda solo la fecha
-    datosHasta: texto(typeof r['datosHasta'] === 'object' && r['datosHasta'] ? (r['datosHasta'] as Record<string, unknown>)['fechaInicio'] : r['datosHasta']),
+    datosHasta,
   };
 }
 
@@ -128,10 +144,11 @@ export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[]
               : `${marca} Supera lo que se vio en la misma semana de años anteriores.`,
       });
     } else if (r.codigo === 'TENDENCIA' && !estimacionVencida(s, hoy)) {
+      const cuando = s.semanasPrevistas.length === 1 ? 'en la última semana estimada' : 'en las próximas semanas';
       const frases = {
-        SUBE: 'Se espera que los casos suban en las próximas semanas.',
-        BAJA: 'Se espera que los casos bajen en las próximas semanas.',
-        ESTABLE: 'Se espera que los casos se mantengan en las próximas semanas.',
+        SUBE: `Se espera que los casos suban ${cuando}.`,
+        BAJA: `Se espera que los casos bajen ${cuando}.`,
+        ESTABLE: `Se espera que los casos se mantengan ${cuando}.`,
       };
       lista.push({ icono: r.tendencia === 'SUBE' ? 'trending-up-outline' : r.tendencia === 'BAJA' ? 'trending-down-outline' : 'remove-outline', texto: frases[r.tendencia] });
     }
@@ -151,6 +168,10 @@ export function textoIncertidumbre(s: Semaforo): string {
     ? 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública, sin los datos preliminares: por eso puede quedar por debajo de los casos ya notificados. Puede cambiar.'
     : 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública y puede cambiar.';
 }
+
+/** El aviso de que la estimación llega lejos del último dato; vacío si ninguna de sus semanas lo está. */
+export const textoLejania = (s: Semaforo): string =>
+  s.semanasLejanas.length ? 'Esta estimación es menos segura: está lejos del último dato del Ministerio.' : '';
 
 /** Enero a mayo, la época de lluvias de la costa. */
 export const esTemporadaDeLluvias = (fecha: Date): boolean => fecha.getMonth() <= 4;

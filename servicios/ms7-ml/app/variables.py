@@ -4,7 +4,9 @@ import numpy as np
 import pandas as pd
 
 SEMANA = pd.Timedelta(weeks=1)
-H_MAX = 8  # de la última semana confirmada a cuatro semanas después de la última publicada
+# Semanas desde la última confirmada: hasta donde el estudio de docs/fase5 sostiene la estimación.
+# De la 8 en adelante el intervalo sale más ancho de lo debido: el panel y la app las marcan
+H_MAX = 10
 
 VARIABLES = ["y0", "y1", "y2", "y3", "estacional", "lluvia4", "lluvia4_r4", "temp4",
              "temp4_r4", "humedad4", "sen", "cos", "oni", "provincia"]

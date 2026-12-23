@@ -1,6 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { Columna, columnas } from './linea';
-import { diasDeLaSemana, domingoDeHoy, entero } from './respuesta';
+import { diasDeLaSemana, domingoDeHoy, entero, menosSegura } from './respuesta';
 import { DatosLinea } from './tipos';
 
 /** Con las estimadas arriba, caben sin desplazarse. */
@@ -97,7 +97,7 @@ export class TablaSemanas {
           semana: c.semana,
           dias: diasDeLaSemana(c.fecha) + (c.fecha === hoy ? ', esta semana' : ''),
           tipo,
-          nombre: NOMBRE[tipo],
+          nombre: tipo === 'estimado' && menosSegura(c.previsto!) ? 'Estimado, menos seguro' : NOMBRE[tipo],
           real: c.observado ? entero(c.observado.casos) : '—',
           estimado: c.previsto ? entero(c.previsto.casos) : '—',
           margen: c.previsto ? `${entero(c.previsto.inferior)} a ${entero(c.previsto.superior)}` : '—',

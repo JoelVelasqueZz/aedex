@@ -20,6 +20,9 @@
           <p class="suave">Hace falta cargar los casos nuevos del Ministerio y volver a calcular. Mientras tanto, decide con las ovitrampas del mapa.</p>
         } @else {
           <p class="lead">Cerca de <strong>{{ n(v.foco.casos) }} casos</strong> {{ v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana' }}, {{ v.foco.dias }}. Pueden ser desde {{ n(v.foco.inferior) }} hasta {{ n(v.foco.superior) }}.</p>
+          @if (menosSegura(v.foco)) {
+            <p class="menos-segura"><strong>Menos segura:</strong> está a {{ v.foco.horizonte }} semanas del último dato confirmado. Guíate por el margen, no por la cifra.</p>
+          }
           <p class="riesgo"><app-chip-riesgo [nivel]="v.foco.nivelRiesgo" />&ngsp;<span class="suave">frente a las demás provincias</span></p>
           @if (porque(); as t) {
             <p class="suave">{{ t }}</p>
@@ -65,7 +68,7 @@
           <dt>{{ v.vencido ? 'Hacia dónde iba' : 'Hacia dónde va' }}</dt>
           @if (d.p.tendencia && d.p.referenciaTendencia; as r) {
             <dd class="cifra"><app-icono [nombre]="d.p.tendencia === 'SUBE' ? 'sube' : d.p.tendencia === 'BAJA' ? 'baja' : 'igual'" />{{ v.vencido ? iba[d.p.tendencia] : nombreTendencia[d.p.tendencia] }}</dd>
-            <dd>De {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }} casos por semana, entre las últimas 4 confirmadas y las {{ v.semanas.length }} estimadas.</dd>
+            <dd>De {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }} casos por semana, entre las últimas 4 confirmadas y {{ cuantasEstimadas() }}.</dd>
           } @else {
             <dd>No se pudo comparar con las semanas anteriores.</dd>
           }

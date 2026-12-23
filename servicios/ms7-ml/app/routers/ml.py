@@ -5,6 +5,7 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from .. import semaforo as reglas
 from ..riesgo import ANTIGUEDAD_MAXIMA
 
 router = APIRouter(prefix="/api/ml")
@@ -38,6 +39,10 @@ def _activo(request: Request) -> dict:
     return m
 
 
+def _hoy() -> date:
+    return date.today()
+
+
 def _base(m: dict) -> dict:
     return {"version": m["_id"], "datosHasta": m["datosHasta"], "aviso": AVISO,
             "cortesRiesgo": m.get("cortesRiesgo", [])}
@@ -45,12 +50,13 @@ def _base(m: dict) -> dict:
 
 @router.get("/pronostico", dependencies=[exigir(*LECTURA)])
 def pronostico(request: Request, provincia: str = Query("EL_ORO", pattern="^[A-Z_]{3,40}$"),
-               semanas: int = Query(4, ge=1, le=4)):
+               semanas: int = Query(4, ge=1, le=16)):
     m = _activo(request)
     p = request.app.state.almacen.pronostico(m["_id"], provincia)
     if p is None:
         raise HTTPException(404, "Provincia desconocida")
     p.pop("version", None)
+    p = reglas.con_tendencia_vigente(p, _hoy())
     p["pronostico"] = p["pronostico"][:semanas]
     return {**_base(m), **p, "nombre": m["nombres"].get(provincia, provincia), "fuentes": m["fuentes"]}
 
@@ -62,14 +68,13 @@ def semaforo(request: Request, provincia: str = Query("EL_ORO", pattern="^[A-Z_]
     p = request.app.state.almacen.pronostico(m["_id"], provincia)
     if p is None:
         raise HTTPException(404, "Provincia desconocida")
-    s = p.get("semaforo")
-    if s is None:
+    if p.get("semaforo") is None:
         raise HTTPException(503, "El modelo activo aún no calcula el semáforo")
-    s = dict(s)
+    s = reglas.al_dia(p, _hoy())
     if s["nivel"] != "SIN_DATOS":
         # Con más de seis semanas sin publicar, la app dice «sin datos recientes» en vez de pintar un color
         desde = date.fromisoformat(s["fechaInicio"])
-        s["semanasSinDato"] = max(0, (date.today() - desde).days // 7)
+        s["semanasSinDato"] = max(0, (_hoy() - desde).days // 7)
         s["desactualizado"] = s["semanasSinDato"] > ANTIGUEDAD_MAXIMA
     return {"provincia": provincia, "nombre": m["nombres"].get(provincia, provincia), **s,
             "datosHasta": m["datosHasta"], "version": m["_id"], "aviso": AVISO, "regla": REGLA}
@@ -78,12 +83,13 @@ def semaforo(request: Request, provincia: str = Query("EL_ORO", pattern="^[A-Z_]
 @router.get("/riesgo", dependencies=[exigir(*LECTURA)])
 def riesgo(request: Request):
     m = _activo(request)
+    hoy = _hoy()
     return {**_base(m), "provincias": [{
         "provincia": p["provincia"], "nombre": m["nombres"].get(p["provincia"], p["provincia"]),
         "disponible": p["disponible"], "motivo": p["motivo"], "nivelRiesgo": p["nivelRiesgo"],
         "proximaSemana": p["pronostico"][0] if p["pronostico"] else None,
         "mejoraLineaBase": p["mejoraLineaBase"], "tendencia": p.get("tendencia"),
-    } for p in request.app.state.almacen.pronosticos(m["_id"])]}
+    } for p in (reglas.con_tendencia_vigente(x, hoy) for x in request.app.state.almacen.pronosticos(m["_id"]))]}
 
 
 @router.get("/modelo", dependencies=[exigir(*LECTURA)])

@@ -20,6 +20,9 @@ export function semanaDe(fecha: Date, desplazar = 0): string {
 
 const corta = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+/** El domingo en que empieza una semana epidemiológica, a medianoche UTC. */
+export const inicioDeSemana = (anio: number, semana: number): number => miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;
+
 /** Del domingo de una semana al sábado de otra: «6 dic al 2 ene». */
 export function diasEntreSemanas(desde: [anio: number, semana: number], hasta: [anio: number, semana: number]): string {
   const domingo = ([anio, semana]: [number, number]) => miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;

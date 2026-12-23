@@ -1,6 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Columna, columnas } from './linea';
-import { diasDeLaSemana, domingoDeHoy, entero } from './respuesta';
+import { diasDeLaSemana, domingoDeHoy, entero, menosSegura } from './respuesta';
 import { DatosLinea } from './tipos';
 
 const IZQUIERDA = 40;
@@ -22,6 +22,9 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
       <li><svg width="28" height="12" aria-hidden="true"><line class="preliminar" x1="0" x2="28" y1="6" y2="6" /><circle class="hueco" cx="14" cy="6" r="3.5" /></svg>Casos reales sin confirmar, aún pueden cambiar</li>
       <li><svg width="28" height="12" aria-hidden="true"><line class="modelo" x1="0" x2="28" y1="6" y2="6" /></svg>Estimado por el sistema</li>
       <li><svg width="28" height="12" aria-hidden="true"><rect class="banda" width="28" height="12" /></svg>Margen: 8 de cada 10 veces cae aquí</li>
+      @if (g.lejana) {
+        <li><svg width="28" height="12" aria-hidden="true"><rect class="banda lejana" width="28" height="12" /><rect width="28" height="12" fill="url(#menos-seguro)" /></svg>Menos seguro: lejos del último dato</li>
+      }
       @if (g.sin; as s) {
         <!-- En el teléfono la franja no da para el rótulo: lo dice la leyenda -->
         @if (s.ancho < 66) {
@@ -33,6 +36,7 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
       <svg [attr.width]="ancho()" [attr.height]="alto()" aria-hidden="true" focusable="false">
         <defs>
           <pattern id="sin-pronostico" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="raya" x1="0" x2="0" y1="0" y2="8" /></pattern>
+          <pattern id="menos-seguro" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line class="raya" x1="0" x2="0" y1="0" y2="5" /></pattern>
         </defs>
         @if (g.zona; as z) {
           <rect class="zona" [attr.x]="z.x" y="0" [attr.width]="z.ancho" [attr.height]="g.base" />
@@ -49,6 +53,10 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
             <text class="hueco-texto fin" [attr.x]="ancho() - derecha" y="36">pronóstico</text>
           }
         }
+        @if (g.lejana; as l) {
+          <line class="desde-lejos" [attr.x1]="l.x" [attr.x2]="l.x" [attr.y1]="arriba" [attr.y2]="g.base" />
+          <text class="rotulo estimado fin" [attr.x]="ancho() - derecha" [attr.y]="g.sin ? 52 : 36">menos seguro</text>
+        }
         @for (m of g.marcas; track m.valor) {
           <line class="rejilla" [attr.x1]="izquierda" [attr.x2]="ancho() - derecha" [attr.y1]="m.y" [attr.y2]="m.y" />
           <text class="eje fin" [attr.x]="izquierda - 8" [attr.y]="m.y + 4">{{ m.valor }}</text>
@@ -58,6 +66,11 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
         }
         <g class="estimacion" [class.vencida]="g.sin">
           <path class="banda" [attr.d]="g.banda" />
+          @if (g.lejana; as l) {
+            <path class="banda lejana" [attr.d]="l.banda" />
+            <!-- El relleno va en el propio elemento: la regla de estilo de los trazos anularía el atributo -->
+            <path class="rayado" [attr.d]="l.banda" style="fill: url(#menos-seguro)" />
+          }
           <path class="modelo" [attr.d]="g.modelo" />
         </g>
         <g class="publicado">
@@ -119,6 +132,8 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
     .lleno { fill: var(--titulo); }
     .hueco { fill: var(--superficie); stroke: var(--est-preliminar); stroke-width: 2; }
     .banda { fill: var(--est-banda); }
+    .banda.lejana { opacity: 0.45; }
+    .desde-lejos { stroke: var(--borde-control); stroke-dasharray: 3 3; }
     .vencida { opacity: 0.55; }
     .modelo { stroke: var(--serie-1); stroke-width: 2.5; stroke-dasharray: 6 5; stroke-linecap: round; }
     .previsto { fill: var(--superficie); stroke: var(--serie-1); stroke-width: 2.5; }
@@ -193,9 +208,20 @@ export class LineaTiempo {
     const origen = cols.findIndex((c) => c.fecha === d.ultimaSemanaConfirmada?.fechaInicio);
     const desdeOrigen = origen >= 0 ? [xy(origen, cols[origen].observado?.casos ?? 0)] : [];
     const previstas = cols.flatMap((c, i) => (c.previsto ? [{ i, p: c.previsto }] : []));
-    const banda = previstas.length
-      ? `${linea([...desdeOrigen, ...previstas.map(({ i, p }) => xy(i, p.superior))])}L${[...previstas].reverse().map(({ i, p }) => xy(i, p.inferior)).join('L')}${desdeOrigen.length ? `L${desdeOrigen[0]}` : ''}Z`
-      : '';
+    const area = (tramo: typeof previstas, desde: string[]) =>
+      tramo.length
+        ? `${linea([...desde, ...tramo.map(({ i, p }) => xy(i, p.superior))])}L${[...tramo].reverse().map(({ i, p }) => xy(i, p.inferior)).join('L')}${desde.length ? `L${desde[0]}` : ''}Z`
+        : '';
+    // Las semanas lejanas van aparte, más tenues y rayadas; arrancan donde acaban las otras
+    const corte = previstas.findIndex(({ p }) => menosSegura(p));
+    const banda = area(corte < 0 ? previstas : previstas.slice(0, corte), desdeOrigen);
+    const lejana =
+      corte < 0
+        ? null
+        : {
+            banda: area(previstas.slice(Math.max(0, corte - 1)), corte === 0 ? desdeOrigen : []),
+            x: x(previstas[corte].i) - paso / 2,
+          };
     const confirmadas = serie((c) => (c.observado && !c.observado.preliminar ? c.observado.casos : undefined));
     const preliminares = serie((c) => (c.observado?.preliminar ? c.observado.casos : undefined));
     const observadas = cols.flatMap((c, i) => (c.observado ? [i] : []));
@@ -222,6 +248,7 @@ export class LineaTiempo {
       base,
       marcas: Array.from({ length: maximo / salto + 1 }, (_, n) => ({ valor: n * salto, y: y(n * salto) })),
       banda,
+      lejana,
       confirmado: linea(confirmadas),
       preliminar: linea(preliminares.length ? [...confirmadas.slice(-1), ...preliminares] : []),
       modelo: linea([...desdeOrigen, ...previstas.map(({ i, p }) => xy(i, p.casos))]),
@@ -254,7 +281,7 @@ export class LineaTiempo {
     if (!c) return null;
     const filas = [
       ...(c.observado ? [{ valor: entero(c.observado.casos), nombre: c.observado.preliminar ? 'casos publicados, sin confirmar' : 'casos confirmados' }] : []),
-      ...(c.previsto ? [{ valor: entero(c.previsto.casos), nombre: `estimados, entre ${entero(c.previsto.inferior)} y ${entero(c.previsto.superior)}` }] : []),
+      ...(c.previsto ? [{ valor: entero(c.previsto.casos), nombre: `estimados, entre ${entero(c.previsto.inferior)} y ${entero(c.previsto.superior)}${menosSegura(c.previsto) ? ', menos seguro' : ''}` }] : []),
     ];
     if (!filas.length) filas.push({ valor: 'Sin datos', nombre: 'esta semana no tiene cifra publicada ni pronóstico' });
     const dias = diasDeLaSemana(c.fecha);

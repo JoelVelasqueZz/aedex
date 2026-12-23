@@ -317,7 +317,7 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 - Capturas propias para la entrega (Compass y Redis).
 - Ingesta programada de los datos reales (hoy se lanza a mano).
 - Pruebas con un teléfono real: el APK de depuración ya se compila e instala por USB (Samsung SM-A566E); falta recorrer con él la lista de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
-- **Antes de enero:** actualizar los datos reales y reentrenar; el pronóstico termina en la semana 52 de 2026.
+- **Antes de la defensa:** cargar la gaceta más reciente. El pronóstico llega hoy a la semana 3 de 2027.
 - Las dos mejoras del cierre por inactividad del [BACKLOG](BACKLOG.md).
 
 ## App móvil, Fase A, H5a: revisión de reportes (ms3 y ms0)
@@ -436,7 +436,7 @@ Con esto todas las pantallas del panel y de la app tienen el diseño nuevo. Prue
 Después:
 
 - Lo que falta de la prueba en el Samsung (lista más abajo).
-- **El pronóstico vence el 3 de enero de 2027.** Si la defensa es después, antes hay que cargar datos y recalcular; vencido, la pantalla lo dice con claridad.
+- **El pronóstico llega hasta el 23 de enero de 2027** (ver abajo); después hay que cargar datos, y la pantalla lo dice.
 - `docs/evidencias/instalacion-qr/H5/cola.png` está sin guardar a propósito: no agregarla ni borrarla.
 
 Forma de trabajo acordada: por hitos, con capturas en claro y oscuro y una parada para aprobar. Cada commit es local, con permiso expreso y revisión de secretos. Al final de cada etapa, una crítica externa y una sola ronda de correcciones.
@@ -511,3 +511,11 @@ Falta por probar:
 - [ ] Mi patio: «Compartir mi revisión» abre el menú de compartir.
 - [ ] Métricas: el punto final del gráfico se ve redondo.
 - [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
+
+## Pronóstico hasta enero de 2027 (23/12/2026, rama `feature/pronostico-2027`, sin integrar)
+
+- Datos: gaceta SE 49 (confirmado hasta la SE 45).
+- [Estudio](fase5/ESTUDIO-PRONOSTICO.md): ningún candidato mejora de forma consistente; se queda el procedimiento de siempre, que eligió ONI 8.
+- El pronóstico llega a la SE 3/2027; las SE 1 a 3 van marcadas «menos seguras». El criterio se relajó después de ver los resultados ([ficha](../servicios/ms7-ml/FICHA_MODELO.md)). Febrero no es fiable.
+- La activación nunca deja a El Oro sin datos y se puede volver atrás (`python -m app.activar`).
+- En el teléfono, la marca «menos segura» aparece al instalar un APK nuevo. Falta desplegar en la VM.

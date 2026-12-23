@@ -24,6 +24,16 @@ export interface Vigencia {
   desde: string;
 }
 
+/** Desde esta distancia a la última semana confirmada, el estudio (docs/fase5) da la estimación por menos segura. */
+export const HORIZONTE_MENOS_SEGURO = 8;
+export const menosSegura = (s: Previsto) => s.horizonte >= HORIZONTE_MENOS_SEGURO;
+
+/** Las que se resumen: las que quedan, cuatro como mucho (cerca del final son 3, 2 o 1). Vencido: las últimas. */
+export function proximas(v: Vigencia): SemanaPrevista[] {
+  const quedan = v.semanas.filter((s) => s.momento !== 'pasada');
+  return quedan.length ? quedan.slice(0, 4) : v.semanas.slice(-4);
+}
+
 const local = (fecha: string) => new Date(`${fecha}T12:00:00Z`);
 const partes = (d: Date) => ({ dia: d.getUTCDate(), mes: new Intl.DateTimeFormat('es-EC', { month: 'long', timeZone: 'UTC' }).format(d) });
 

@@ -13,7 +13,7 @@ Comprobado con descargas reales el 19/12/2026. La configuración vigente está e
 |---|---|---|---|
 | [OpenDengue V1.4](https://opendengue.org) | Casos semanales nacionales 2014–2025; provinciales solo en 2013 y 2018–2020, con huecos | El sitio web dice CC BY 4.0; el registro de figshare no declara licencia | Datos de OpenDengue (Clarke et al. 2024) |
 | [Base del MSP obtenida por OBSALUD](https://doi.org/10.5281/zenodo.24751583) | Casos por provincia y cantón, SE 1/2021 a SE 36/2025 | CC BY 4.0 en Zenodo. La página de OBSALUD no declara licencia; solo pide citar | MSP del Ecuador, obtenida y publicada por OBSALUD |
-| [Gacetas vectoriales del MSP](https://www.salud.gob.ec/gacetas-vectoriales/) (SE 48/2026) | Casos por provincia, SE 37/2025 a SE 48/2026 | Información pública; sin licencia explícita | MSP del Ecuador |
+| [Gacetas vectoriales del MSP](https://www.salud.gob.ec/gacetas-vectoriales/) (SE 49/2026) | Casos por provincia, SE 37/2025 a SE 49/2026 | Información pública; sin licencia explícita | MSP del Ecuador |
 | [Open-Meteo, archivo histórico](https://open-meteo.com/) | Lluvia, temperatura y humedad en la capital de cada provincia desde 2012 | CC BY 4.0 | [Weather data by Open-Meteo.com](https://open-meteo.com/) |
 | [NOAA CPC, índice ONI](https://www.cpc.ncep.noaa.gov/data/indices/) | El Niño, mensual desde 1950 | Dominio público (Gobierno de EE. UU.) | NOAA Climate Prediction Center |
 
@@ -73,7 +73,7 @@ Cuando dos fuentes cubren la misma semana vale, en orden: gaceta, OBSALUD, OpenD
 |---|---|---|
 | 2013 y 2018–2020 (con huecos) | OpenDengue | no lo declara |
 | SE 1/2021 a SE 36/2025 | OBSALUD | notificación |
-| SE 37/2025 a SE 48/2026 | Gacetas | inicio de síntomas |
+| SE 37/2025 a SE 49/2026 | Gacetas | inicio de síntomas |
 
 Comparación de totales nacionales (gaceta SE 48/2026 frente a OBSALUD):
 

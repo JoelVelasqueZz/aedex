@@ -7,7 +7,7 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CantonServicio, ResumenCanton, textoCanton } from '../core/canton';
 import { fechaCorta } from '../core/frescura';
 import { diasDeSemana, semanaDe } from '../core/semana';
-import { NOTA_COLOR, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
+import { NOTA_COLOR, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoLejania, textoRango, textosRazones } from '../core/semaforo';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { Simulado } from '../core/simulado';
 import { UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton } from '../ui';
@@ -107,6 +107,9 @@ export const escalaDelRango = (superior: number): number => {
             <section>
               <h2>{{ tituloRango() }}</h2>
               <p class="rango">{{ r.frase }}</p>
+              @if (lejania(); as aviso) {
+                <p class="ui-texto lejania"><strong>{{ aviso }}</strong></p>
+              }
               @if (r.margen) {
                 <p class="ui-texto">{{ r.margen }}</p>
               }
@@ -209,6 +212,7 @@ export class InicioPage {
   });
   protected readonly razones = computed(() => (this.datos() ? textosRazones(this.datos()!).map((r) => ({ ...r, texto: this.alDia() ? r.texto : r.texto.replace('en la provincia esta semana', 'en la provincia esa semana') })) : []));
   protected readonly incertidumbre = computed(() => (this.datos() ? textoIncertidumbre(this.datos()!) : ''));
+  protected readonly lejania = computed(() => (this.datos() ? textoLejania(this.datos()!) : ''));
   /** Con las semanas a la vista: el cálculo llega hasta la 52 y alguna ya puede haber pasado. */
   protected readonly tituloRango = computed(() => {
     const dias = this.datos()?.diasPrevistos;

@@ -29,7 +29,7 @@ describe('Pronóstico', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const vista = TestBed.createComponent(Pronostico);
     const api = TestBed.inject(HttpTestingController);
-    api.expectOne(`${BASE}/ml/pronostico?provincia=EL_ORO&semanas=4`).flush(p);
+    api.expectOne(`${BASE}/ml/pronostico?provincia=EL_ORO&semanas=16`).flush(p);
     await new Promise((r) => setTimeout(r));
     api.expectOne(`${BASE}/datos/series?provincia=EL_ORO&desde=${desde}`).flush({ clima: [{ fechaInicio: '2026-11-01T00:00:00Z', lluviaMm: 12 }] });
     api.expectOne(`${BASE}/datos/enos`).flush([{ anio: 2026, mes: 11, oni: 2.7 }]);
@@ -134,7 +134,7 @@ describe('Pronóstico', () => {
       await new Promise((r) => setTimeout(r, 30));
       return { api, tarjeta };
     };
-    const una = (c: string) => `${BASE}/ml/pronostico?provincia=${c}&semanas=4`;
+    const una = (c: string) => `${BASE}/ml/pronostico?provincia=${c}&semanas=16`;
 
     it('al abrirla pide cada una y muestra la semana en curso, no la primera del pronóstico', async () => {
       const { api, tarjeta } = await conDos();
