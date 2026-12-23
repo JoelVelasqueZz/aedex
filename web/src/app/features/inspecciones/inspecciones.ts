@@ -60,6 +60,17 @@ export class Inspecciones {
     return !!desde && !!hasta && desde > hasta;
   });
 
+  protected readonly hayFiltros = computed(() => Object.values(this.filtros()).some(Boolean));
+  protected readonly resumen = computed(() => {
+    const d = this.datos();
+    return `Más recientes primero${typeof d === 'string' || !d.total ? '' : `, ${numero.format(d.total)} ${this.hayFiltros() ? 'con estos filtros' : 'en total'}`}`;
+  });
+  /** La lectura más alta de la página: con ella se comparan las demás. */
+  protected readonly mayor = computed(() => {
+    const d = this.datos();
+    return Math.max(1, ...(typeof d === 'string' ? [] : d.items.map((i) => i.formulario.huevos)));
+  });
+
   constructor() {
     void this.cargar();
     void this.catalogo.zonas().then((z) => this.zonas.set(z), () => {});

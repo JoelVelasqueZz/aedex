@@ -48,6 +48,7 @@ describe('Ovitrampas', () => {
     campo.dispatchEvent(new Event(evento, { bubbles: true }));
     await asentar();
   };
+  const estado = (nombre: string) => todos<HTMLButtonElement>('.totales button').find((b) => texto(b).startsWith(nombre))!;
   const listas = async (trampas = [VIEJA, NUEVA, INSTALADA, RETIRADA], lotes = [lote()]) => {
     api.expectOne(`${API}/objetos?tipo=OVITRAMPA`).flush(trampas);
     api.expectOne(`${API}/objetos/lotes`).flush(lotes);
@@ -96,20 +97,35 @@ describe('Ovitrampas', () => {
       ]);
     });
 
+    it('un lote sin nota se nombra por su fecha, sin su código interno', async () => {
+      await cargar(undefined, [{ ...lote(), nota: null }]);
+      const celda = texto(todos('tbody tr')[0].querySelector('td:last-child')!);
+      expect(celda).toMatch(/^Del \d\d\/\d\d\/\d{4}$/);
+      expect(texto(el().querySelector('tbody')!)).not.toContain(LOTE.slice(0, 8));
+    });
+
     it('cuenta cuántas hay en cada estado', async () => {
       await cargar();
-      expect(todos('.totales div').map((d) => [...d.children].map((c) => texto(c)))).toEqual([
+      expect(todos('.totales button').map((d) => [...d.children].map((c) => texto(c)))).toEqual([
         ['Instaladas', '2'], ['Sin instalar', '1'], ['Fuera de servicio', '0'], ['Retiradas', '1'],
       ]);
     });
 
     it('filtra por estado, por lote y por código', async () => {
       await cargar();
-      await poner('#estado', 'SIN_INSTALAR');
+      await pulsar(estado('Sin instalar'));
       expect(codigos()).toEqual(['OV-0010']);
-      await poner('#estado', '');
+      expect(estado('Sin instalar').getAttribute('aria-pressed')).toBe('true');
+      expect(estado('Instaladas').getAttribute('aria-pressed')).toBe('false');
+      // Pulsarlo otra vez las muestra todas
+      await pulsar(estado('Sin instalar'));
+      expect(codigos()).toHaveLength(4);
+      const columnas = () => todos('thead th').map((c) => texto(c));
+      expect(columnas()).toContain('Lote');
       await poner('#lote', LOTE);
       expect(codigos()).toEqual(['OV-0002', 'OV-0003', 'OV-0010']);
+      // Todas son de ese lote: la columna sobra
+      expect(columnas()).not.toContain('Lote');
       await poner('#buscar', 'ov-0003', 'input');
       expect(codigos()).toEqual(['OV-0003']);
       await pulsar(boton('Limpiar filtros'));
@@ -241,6 +257,13 @@ describe('Ovitrampas', () => {
       expect(t).toContain('Usuario 5');
       expect(t).toMatch(/Instalación.*Usuario 4.*precisión de 8,4 m.*sin conexión/);
       expect(t).toContain('Barrio norte');
+    });
+
+    it('una reubicación dentro de la misma zona no dice «de X a X»', async () => {
+      await cargar();
+      await abrir('OV-0002', [mov('REUBICACION', { zona_anterior: 'z-b', zona_id: 'z-b' })]);
+      expect(texto(panel()!)).toContain('Dentro de Norte');
+      expect(texto(panel()!)).not.toContain('De Norte a Norte');
     });
 
     it('una registrada con coordenadas lo dice, sin historial', async () => {

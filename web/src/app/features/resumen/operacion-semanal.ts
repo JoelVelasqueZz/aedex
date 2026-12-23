@@ -183,7 +183,7 @@ export class OperacionSemanal {
   }
 
   private nombre(id: string, dado?: string | null): string {
-    return this.simulado.nombre(dado || this.porId().get(id)?.nombre || id);
+    return quitarSufijoSimulado(dado || this.porId().get(id)?.nombre || id);
   }
 
   /** Las zonas del cantón elegido, por su parroquia. */

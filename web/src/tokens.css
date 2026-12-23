@@ -144,7 +144,7 @@
   --letra-cifra: 2.75rem;
   --letra-portada: clamp(2.125rem, 1.35rem + 1.9vw, 3.375rem);
   --control: 44px;
-  --barra-ancho: 96px;
+  --barra-ancho: 104px;
   --barra-alto: 0px;
   --transicion: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --entrada: 620ms cubic-bezier(0.16, 1, 0.3, 1);

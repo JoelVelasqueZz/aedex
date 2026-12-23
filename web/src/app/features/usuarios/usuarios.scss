@@ -1,31 +1,49 @@
-.contenido { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--espacio-4); }
-app-encabezado-pagina { margin: 0; }
-p, h2 { margin: 0; }
-h2 { margin-bottom: var(--espacio-3); }
 .aviso { margin: 0; }
 .aviso span { flex: 1 1 320px; }
-.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espacio-4); }
-label { display: block; margin: 0 0 var(--espacio-2); }
-.marco { overflow-x: auto; margin-bottom: var(--espacio-4); }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); white-space: nowrap; }
-th { color: var(--suave); font-size: var(--letra-etiqueta); letter-spacing: 0.08em; text-transform: uppercase; }
-tr.elegida, tr.confirmar { background: var(--acento-fondo); }
-tr.elegida td { border-bottom: 0; }
-.acciones { display: flex; gap: var(--espacio-2); }
-.confirmar td { white-space: normal; padding-bottom: var(--espacio-4); }
-.confirmar [role='group'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); max-width: 72ch; }
+/* La inicial va por CSS: es un adorno y no la leen los lectores de pantalla como parte del nombre */
+.correo { overflow-wrap: anywhere; }
+.quien { color: var(--titulo); font-weight: 600; }
+.quien::before { content: attr(data-inicial); display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: var(--espacio-3); border-radius: 50%; background: var(--acento-fondo); color: var(--acento-texto); font-weight: 700; }
+.inactiva .quien { color: var(--suave); }
+.inactiva .quien::before { background: var(--hundido); color: var(--suave); }
+.estado { white-space: nowrap; }
+.hacer { text-align: right; }
+.acciones { display: flex; justify-content: flex-end; }
+.acciones .suave { font-weight: 500; }
+.acciones button { min-height: 36px; padding: var(--espacio-1) var(--espacio-2); white-space: nowrap; }
+.tu { padding-right: var(--espacio-2); }
+
+.confirmar td { padding-bottom: var(--espacio-4); background: var(--acento-fondo); }
+.confirmar [role='group'] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); max-width: 76ch; padding-left: calc(var(--espacio-6) + var(--espacio-3)); animation: abrir 260ms cubic-bezier(0.16, 1, 0.3, 1); }
 .confirmar [role='group']:focus { outline: none; }
 .confirmar p { flex-basis: 100%; }
 .confirmar label { margin: 0; }
+tr.elegida { background: var(--acento-fondo); }
+tr.elegida td { border-bottom-color: transparent; background: none; }
+tr.elegida .quien::before { background: var(--superficie); }
+@keyframes abrir { from { opacity: 0; translate: 0 -8px; } }
 
-/* Lleno o hueco: repite lo que dice el texto, sin colores de severidad. */
-.marca { display: inline-block; width: 10px; height: 10px; margin-right: var(--espacio-2); border: 2px solid var(--borde-control); border-radius: 50%; }
-.marca.activa { border-color: var(--acento-texto); background: var(--acento-texto); }
+/* Más estrecho, el correo baja bajo el nombre: ninguna columna se corta */
+@media (min-width: 761px) and (max-width: 1100px) {
+  table, thead, tbody { display: block; }
+  thead tr, tbody tr:not(.confirmar) { display: grid; grid-template-columns: minmax(0, 1fr) 156px 124px 204px; align-items: center; border-bottom: 1px solid var(--borde); }
+  tbody tr:nth-last-child(1), tbody tr.elegida { border-bottom-color: transparent; }
+  tr:not(.confirmar) > * { grid-row: 1 / 3; height: auto; border: 0; }
+  thead th:nth-child(2) { display: none; }
+  tr > .quien { grid-area: 1 / 1; padding-bottom: 0; }
+  tr > .correo { grid-area: 2 / 1; margin-top: calc(-1 * var(--espacio-2)); padding: 0 var(--espacio-3) var(--espacio-2) calc(var(--espacio-7) + var(--espacio-2)); color: var(--suave); font-size: var(--letra-etiqueta); }
+  .confirmar, .confirmar td { display: block; height: auto; }
+}
 
-@media (max-width: 800px) {
-  .filtros > div { flex: 1 1 100%; }
-  .filtros input, .filtros select { width: 100%; }
-  /* La tabla se desplaza de lado; la confirmación se queda a la vista. */
-  .confirmar [role='group'] { position: sticky; left: var(--espacio-3); max-width: calc(100vw - 6 * var(--espacio-4)); }
+@media (pointer: coarse) { .acciones button { min-height: var(--control); } }
+@media (max-width: 760px) {
+  #estado { grid-column: 1 / -1; }
+  .correo, .hacer { grid-column: 1 / -1; }
+  .estado { grid-area: 1 / 2; align-self: center; }
+  .acciones { justify-content: flex-start; margin-left: calc(-1 * var(--espacio-2)); }
+  .hacer { text-align: left; }
+  tbody tr.elegida { margin-inline: calc(-1 * var(--espacio-3)); padding: var(--espacio-3) var(--espacio-3) 0; border-bottom: 0; border-radius: var(--radio-s) var(--radio-s) 0 0; }
+  tbody tr.confirmar { margin-inline: calc(-1 * var(--espacio-3)); padding: 0; border-radius: 0 0 var(--radio-s) var(--radio-s); background: var(--acento-fondo); }
+  .confirmar td { grid-column: 1 / -1; padding: var(--espacio-3); background: none; }
+  .confirmar [role='group'] { padding: 0; }
 }

@@ -1,5 +1,7 @@
 # Progreso de la Fase 3 (inspection-service y app móvil)
 
+**Trabajo en curso (23/12/2026): [Rediseño v2](#rediseño-v2-rama-featurerediseno-v2), al final de este archivo. Empezar por ahí.**
+
 Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md. **La Fase 3 está terminada (H1 a H8). Todo está en `main`.**
 
 | Hito | Contenido | Estado |
@@ -396,3 +398,81 @@ Recargar el panel ya no pide entrar, y administración puede listar, desactivar 
 - **Probado en un teléfono (Samsung SM-A566E, APK de cable, backend local, 22/12/2026):** un técnico instaló OV-0028 y guardó una inspección sin conexión; administración lo desactivó desde el panel. Al volver la conexión, el servidor respondió 401 y la inspección siguió en la cola. Al reactivarlo y entrar de nuevo se envió sola: un 201 y una sola inspección en el servidor.
 - **Sin probar:** en el teléfono, el aviso «Tu cuenta está desactivada» con el recuento (sí en el navegador) y el cambio de rol; las APK ya instaladas; un equipo suspendido de verdad y el despliegue en la VM.
 - **Unido a `main`** el 22/12/2026 (PR 6). **Pendiente:** desplegar ([pasos](DESPLIEGUE.md#actualizar-a-la-gestión-de-usuarios)) y generar la APK. El refresh token queda descrito como etapa posterior en [BACKLOG.md](BACKLOG.md#etapa-posterior-refresh-token).
+
+## Rediseño v2 (rama `feature/rediseno-v2`)
+
+Estado al 23/12/2026. Solo local: sin push, sin merge y sin desplegar. Antes de tocar una pantalla, leer [DISENO.md](DISENO.md): reglas, componentes y lo que ya se aprobó o rechazó. No cambian API, servicios, sesión, roles, sincronización, cálculos ni claves de almacenamiento.
+
+### Hecho y aprobado
+
+| Commit | Contenido |
+|---|---|
+| `b2667fe` | Identidad, relieve 3D, Entrada, Resumen, Mapa, Hoy del técnico e Inicio del ciudadano |
+| `a4753bd` | App más tranquila (Bienvenida, Entrada, Hoy, Inicio, Revisión y detalle, Mapa del técnico), paneles plegables, «Gráficos 3D» y fluidez en Edge |
+| `79c710c` | Pronóstico, Alertas, desplegables corregidos y `MOSTRAR_ETIQUETA_SIMULADO` en producción |
+| El que añade esta sección | Ovitrampas, Inspecciones, Usuarios y Ajustes; DISENO.md y PROGRESO.md al día |
+
+Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 más 45 de reglas. Las dos compilan (avisos de tamaño conocidos en `mapa.scss` e `inspeccion.page.scss`).
+
+### Falta
+
+Estas pantallas ya usan los colores y la letra nuevos, pero no están rediseñadas:
+
+- **Panel:** Privacidad, Eliminar cuenta y Sin acceso.
+- **App, técnico:** Escanear, Inspección, Instalación, Cola e Historial.
+- **App, supervisión:** Métricas.
+- **App, ciudadanía:** Reportar, Mis reportes, Prevención y Mi patio.
+- **App, comunes:** Más (ajustes), Registro, Avisos, Privacidad y Sin acceso.
+
+Después:
+
+- Prueba en el Samsung (lista más abajo).
+- Documentos con restos del diseño anterior: [MAPA.md](MAPA.md), los README de `web` (símbolos del mapa) y `movil` (descripción del icono), [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md) (la gota del logo) y [ESTRUCTURA.md](ESTRUCTURA.md) (la portada antigua).
+- **El pronóstico vence el 3 de enero de 2027.** Si la defensa es después, antes hay que cargar datos y recalcular; vencido, la pantalla lo dice con claridad.
+- `docs/evidencias/instalacion-qr/H5/cola.png` está sin guardar a propósito: no agregarla ni borrarla.
+
+Forma de trabajo acordada: por hitos, con capturas en claro y oscuro y una parada para aprobar. Cada commit es local, con permiso expreso y revisión de secretos. Al final de cada etapa, una crítica externa y una sola ronda de correcciones.
+
+### Levantar los servidores
+
+Desde la raíz, con Docker Desktop abierto. Si los contenedores ya están activos, basta con los dos últimos, cada uno en su terminal.
+
+```powershell
+docker compose up -d
+```
+
+```powershell
+npm --prefix web start
+```
+
+```powershell
+cd movil; npx ionic serve
+```
+
+- Panel: <http://127.0.0.1:4200>. App: <http://localhost:8100>. Si es la primera vez, `npm install` en `web` y en `movil`.
+- La cuenta de administración usa `ADMIN_PASSWORD` de `.env`. Las demás cuentas locales están fuera del repositorio.
+- En Usuarios y Ovitrampas los cambios son reales en la base local: al probar, abrir la confirmación y cancelar.
+- El inicio de sesión admite 10 intentos por minuto y dirección.
+
+Pruebas del panel (desde `web`) y de la app (desde `movil`), en los dos casos:
+
+```powershell
+npm test
+```
+
+### Probar en el Samsung
+
+Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
+
+- [ ] Icono, pantalla de inicio y arranque sin parpadeo, en claro y oscuro.
+- [ ] La cola y la sesión que ya había siguen después de actualizar.
+- [ ] Lectura al sol en Hoy, Escanear e Inspección; tema claro y alto contraste.
+- [ ] Uso con una mano, botones cómodos y nada tapado por la barra de estado o la de gestos.
+- [ ] Tanque del ciudadano: sube una vez, hace una onda al tocarlo y se queda quieto; fluidez y batería.
+- [ ] Tamaños de letra Grande y Muy grande sin cortes.
+- [ ] Hoy: la más cercana con el GPS real, «Cómo llegar» y mapa sin señal con lo ya visto.
+- [ ] Escanear, guardar y enviar: animación corta y vibración, sin retrasar nada.
+- [ ] Cola sin conexión: un solo aviso, sin rojo, y envío único al volver.
+- [ ] Ovitrampa nueva: no enseña código interno antes de enviar y después muestra su `OV-000x`.
+- [ ] «Reducir animaciones» en la app y en Android.
+- [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).

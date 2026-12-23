@@ -1,0 +1,56 @@
+/* Ovitrampas, Inspecciones y Usuarios: una línea de filtros y una tabla que cabe sin desplazarla de lado */
+.listado { display: flex; flex-direction: column; gap: var(--espacio-5); max-width: 1200px; margin: 0 auto; }
+.listado p { margin: 0; }
+.listado .filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); }
+.listado .filtros select { max-width: 230px; }
+.listado .filtros .fecha { display: flex; align-items: center; gap: var(--espacio-2); }
+.listado .filtros .fecha label { color: var(--suave); }
+.listado .filtros .fecha input { width: 148px; }
+.listado .buscar { position: relative; flex: 1 1 200px; max-width: 280px; }
+.listado .buscar app-icono { position: absolute; top: 50%; left: var(--espacio-3); translate: 0 -50%; color: var(--suave); pointer-events: none; }
+.listado .buscar input { width: 100%; padding-left: calc(var(--espacio-6) + var(--espacio-2)); }
+/* Acciones de segundo orden: texto, sin caja */
+.enlace { border-color: transparent; background: none; color: var(--acento-texto); }
+.enlace.suave { color: var(--suave); }
+@media (hover: hover) { .enlace:hover:not(:disabled) { border-color: transparent; background: var(--acento-fondo); } }
+
+.hoja { padding: var(--espacio-2) var(--espacio-4) var(--espacio-3); border-radius: var(--radio-l); background: var(--superficie); box-shadow: var(--sombra); }
+.hoja table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.hoja th, .hoja td { padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); text-align: left; }
+.hoja td { height: 50px; overflow-wrap: break-word; }
+.hoja thead th { position: sticky; top: var(--barra-alto); z-index: 1; padding-block: var(--espacio-3); background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 600; }
+.hoja .numerica { text-align: right; }
+.hoja tbody { animation: llegar-filas 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hoja tbody tr:last-child td { border-bottom-color: transparent; }
+.hoja tr[data-abre] { cursor: pointer; }
+.hoja tr[data-abre] td { transition: background-color var(--transicion); }
+@media (hover: hover) { .hoja tr[data-abre]:hover td { background: var(--acento-fondo); } }
+.hoja tr[data-abre].elegida td { background: var(--acento-fondo); }
+.hoja .abrir { min-height: 0; padding: var(--espacio-1) 0; border: 0; background: none; color: var(--titulo); text-align: left; }
+@media (hover: hover) { .hoja tr:hover .abrir { color: var(--acento-texto); } }
+.hoja .menor { display: block; color: var(--suave); font-size: var(--letra-etiqueta); }
+.hoja app-paginacion { display: block; padding: var(--espacio-3) var(--espacio-3) 0; }
+@keyframes llegar-filas { from { opacity: 0; translate: 0 8px; } }
+
+/* El mismo relleno que su tramo de la barra; el texto siempre lo acompaña. Sin colores de severidad */
+.marca-estado { display: inline-block; flex: none; width: 10px; height: 10px; margin-right: var(--espacio-2); border: 2px solid var(--borde-control); border-radius: 50%; }
+.marca-estado[data-estado='ACTIVO'] { border-color: var(--serie-1); background: var(--serie-1); }
+.marca-estado[data-estado='SIN_INSTALAR'] { border-color: var(--serie-1); }
+.marca-estado[data-estado='RETIRADO'] { background: var(--borde-control); }
+
+@media (max-width: 760px) {
+  .listado .filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .listado .filtros select, .listado .buscar { width: 100%; max-width: none; }
+  .listado .filtros > .buscar, .listado .filtros > button { grid-column: 1 / -1; }
+  .listado .filtros .fecha { flex-direction: column; align-items: stretch; gap: 0; }
+  .listado .filtros .fecha input { width: 100%; }
+  /* Cada fila se lee como una ficha corta */
+  .hoja thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hoja table, .hoja tbody { display: block; }
+  .hoja tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacio-1) var(--espacio-3); padding: var(--espacio-3) 0; border-bottom: 1px solid var(--borde); }
+  .hoja tbody tr:last-child { border-bottom: 0; }
+  .hoja td { height: auto; padding: 0; border: 0; }
+  .hoja td[data-campo]::before { content: attr(data-campo) ' '; color: var(--suave); }
+  .hoja td.solo-ancho { display: none; }
+  .hoja app-paginacion { padding-inline: 0; }
+}

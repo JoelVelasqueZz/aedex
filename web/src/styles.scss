@@ -1,4 +1,5 @@
 // Estilos base. Los valores viven en tokens.css.
+@use './listado';
 
 *, *::before, *::after { box-sizing: border-box; }
 

@@ -70,13 +70,14 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
             <button type="button" (click)="verEnMapa(t.ubicacion)">Ver en el mapa</button>
           }
           @if (!confirmando()) {
-            <button type="button" (click)="confirmando.set(true)">Retirar ovitrampa</button>
+            <button type="button" class="enlace suave" (click)="confirmando.set(true)">Retirar ovitrampa</button>
           }
         </div>
         @if (confirmando()) {
-          <div class="aviso medio" role="group" aria-label="Confirmar el retiro">
+          <div class="confirmar" role="group" aria-label="Confirmar el retiro">
+            <strong>¿Retirar {{ t.nombre }}?</strong>
             <p>Su QR dejará de servir y saldrá del mapa. No se puede deshacer. Las inspecciones guardadas se conservan.</p>
-            <button type="button" [disabled]="ocupado()" (click)="retirar()">Sí, retirar</button>
+            <button type="button" class="principal" [disabled]="ocupado()" (click)="retirar()">Sí, retirar</button>
             <button type="button" [disabled]="ocupado()" (click)="confirmando.set(false)">Cancelar</button>
           </div>
         }
@@ -88,8 +89,17 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
     dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); margin: 0; }
     dt { color: var(--suave); }
     dd { margin: 0; overflow-wrap: anywhere; }
-    ol { display: flex; flex-direction: column; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+    ol { margin: 0; padding: 0; list-style: none; }
+    li { position: relative; padding: 0 0 var(--espacio-4) var(--espacio-5); }
+    li::before { content: ''; position: absolute; left: 0; top: 7px; width: 9px; height: 9px; border: 2px solid var(--serie-1); border-radius: 50%; }
+    li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 20px; bottom: -3px; width: 1px; background: var(--borde); }
+    li.suave { padding: 0; }
+    li.suave::before { content: none; }
     li span { display: block; }
+    .confirmar { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-3); padding: var(--espacio-4); border-radius: var(--radio-s); background: var(--acento-fondo); animation: abrir 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .confirmar strong, .confirmar p { flex-basis: 100%; }
+    .confirmar strong { color: var(--titulo); }
+    @keyframes abrir { from { opacity: 0; translate: 0 -8px; } }
     .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
   `,
 })
@@ -169,7 +179,7 @@ export class FichaOvitrampa {
     const nombre = this.zona();
     return [
       this.nombres().get(m.usuario_id) ?? `Usuario ${m.usuario_id}`,
-      m.tipo === 'REUBICACION' && `De ${nombre(m.zona_anterior)} a ${nombre(m.zona_id)}`,
+      m.tipo === 'REUBICACION' && (m.zona_anterior === m.zona_id ? `Dentro de ${nombre(m.zona_id)}` : `De ${nombre(m.zona_anterior)} a ${nombre(m.zona_id)}`),
       m.tipo === 'REUBICACION' && m.ubicacion_anterior && `antes en ${this.coordenadas(m.ubicacion_anterior)}`,
       m.precision_m !== null && `precisión de ${numero.format(m.precision_m)} m`,
       m.capturado_offline && 'sin conexión',

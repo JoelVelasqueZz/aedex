@@ -26,7 +26,7 @@ let siguiente = 0;
     .caja:focus { outline: none; }
     header { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); }
     h2 { margin: 0; }
-    .cerrar { display: inline-flex; align-items: center; justify-content: center; width: var(--control); padding: 0; flex: none; }
+    .cerrar { display: inline-flex; align-items: center; justify-content: center; width: var(--control); padding: 0; flex: none; border-color: transparent; background: none; }
     @media (max-width: 800px) {
       .caja { top: auto; left: 0; width: 100%; max-height: 75dvh; border-left: 0; border-top: 1px solid var(--borde); border-radius: var(--radio-l) var(--radio-l) 0 0; animation-name: subir; }
     }
