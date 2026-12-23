@@ -12,6 +12,15 @@ import { Mapa } from './mapa';
 
 const API = 'http://127.0.0.1:8080/api';
 
+/** Registro de ovitrampas: `ovi-02` y `ovi-03` están; el resto de nombres no. */
+const TRAMPAS = ['ovi-01', 'ovi-02', 'ovi-03'].map((nombre, i) => ({ id: `uuid-${i}`, nombre, tipo: 'OVITRAMPA', estado: 'ACTIVO' }));
+const LEIDAS = [{ nombre: 'ovi-01', huevos: 78 }, { nombre: 'ovi-02', huevos: 0 }];
+const inspeccion = ({ nombre, huevos, fecha = '2026-11-24T13:00:00.000Z' }: { nombre: string; huevos: number; fecha?: string }) => ({
+  objeto_id: TRAMPAS.find((t) => t.nombre === nombre)?.id ?? 'uuid-ajeno',
+  timestamp: fecha,
+  formulario: { huevos },
+});
+
 describe('Mapa', () => {
   let vista: ComponentFixture<Mapa>;
   let api: HttpTestingController;
@@ -22,12 +31,16 @@ describe('Mapa', () => {
 
   // jsdom no calcula tamaños: sin esto Leaflet no encuadra
   beforeEach(() => {
+    // Un miércoles con los dos focos del ejemplo en los últimos 7 días
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-25T15:00:00Z') });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
+    trampas = TRAMPAS;
   });
 
   const asentar = async () => {
@@ -36,14 +49,28 @@ describe('Mapa', () => {
     await new Promise((r) => setTimeout(r));
   };
   const pedida = (ruta: string): TestRequest => api.expectOne((r) => r.urlWithParams.startsWith(`${API}${ruta}`));
+  /** Contesta la unión de inspecciones y ovitrampas; sin nada que contestar no hace nada. */
+  const responderLecturas = async (leidas: { nombre: string; huevos: number; fecha?: string }[] = LEIDAS, estado = 200) => {
+    for (const p of api.match((r) => r.url.startsWith(`${API}/objetos`))) p.flush(trampas);
+    for (const p of api.match((r) => r.url === `${API}/zonas`)) p.flush([{ id: 'z-1', nombre: 'Zona nueva', parroquia: 'Machala' }]);
+    for (const p of api.match((r) => r.url === `${API}/inspecciones`)) {
+      if (estado !== 200) p.flush({}, { status: estado, statusText: 'x' });
+      else p.flush(leidas.map(inspeccion), { headers: { 'X-Total-Count': String(leidas.length) } });
+    }
+    await asentar();
+  };
   const responder = async (geobase: object = EJEMPLO, densidad: object = DENSIDAD) => {
     const g = pedida('/geolab/geojson');
     g.flush(geobase);
     pedida('/geolab/barrios/densidad').flush({ simulado: true, aviso: 'x', datos: densidad });
     await asentar();
+    if (contestarLecturas) await responderLecturas();
     return g.request.urlWithParams;
   };
-  const crear = async ({ umbrales = true, datos = true } = {}) => {
+  let trampas: object[] = TRAMPAS;
+  let contestarLecturas = true;
+  const crear = async ({ umbrales = true, datos = true, lecturas = true } = {}) => {
+    contestarLecturas = lecturas;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Mapa);
@@ -86,7 +113,7 @@ describe('Mapa', () => {
     expect(todos('path[class*="coro-"]').length).toBe(2);
     await cambiar('#metrica', 'huevos');
     expect($('.leyenda').textContent).toContain('huevos');
-    expect($('.leyenda').textContent).toContain('0–22');
+    expect($('.leyenda').textContent).toContain('0–25');
     expect($('.leyenda').textContent!.match(/huevos/g)).toHaveLength(1);
   });
 
@@ -136,7 +163,7 @@ describe('Mapa', () => {
 
   it('un filtro pide al servidor, muestra etiqueta y contador, y «Limpiar» lo quita', async () => {
     await crear();
-    expect($('.contador-capas').textContent).toContain('2 focos');
+    expect($('.contador-capas').textContent).toContain('1 de 2 leídas con huevos');
     expect($('.contador-capas').closest('.leyenda-compacta')).toBeTruthy();
     await cambiar('#huevos-min', '50');
     const url = await responder({ ...EJEMPLO, features: EJEMPLO.features.filter((f) => f.id !== 'foco-02') });
@@ -257,6 +284,9 @@ describe('Mapa', () => {
     pedida('/geolab/barrios/densidad').flush({ datos: DENSIDAD });
     await asentar();
     expect($('[role=alert]').textContent).toContain('No se pudo cargar el mapa');
+    // Un fallo no es un cero
+    expect($('.contador-capas').textContent).toContain('Sin datos');
+    expect($('.contador-capas').textContent).not.toMatch(/\d/);
     await pulsar(boton('Reintentar'));
     await responder();
     expect(todos('.punto-focos')).toHaveLength(2);
@@ -265,21 +295,22 @@ describe('Mapa', () => {
   const panel = () => $('#panel-mapa');
   const riel = (id: string) => $<HTMLButtonElement>(`#riel-${id}`);
 
-  it('abre Capas solo la primera vez y lo recuerda', async () => {
-    await crear();
-    expect(panel().hidden).toBe(false);
-    expect(riel('capas').getAttribute('aria-expanded')).toBe('true');
-    expect(TestBed.inject(Preferencias).valor().mapaVisto).toBe(true);
-    TestBed.resetTestingModule();
-    await crear();
-    expect(panel().hidden).toBe(true);
+  it('siempre abre en Prioridades, que dice dónde actuar', async () => {
+    for (let vez = 0; vez < 2; vez++) {
+      await crear();
+      expect(panel().hidden).toBe(false);
+      expect(riel('prioridades').getAttribute('aria-expanded')).toBe('true');
+      expect($('app-prioridades h2').textContent).toContain('Empieza por');
+      expect($('app-prioridades .fila').textContent).toContain('78');
+      TestBed.resetTestingModule();
+    }
   });
 
   it('el riel abre un panel a la vez y el mismo botón lo cierra', async () => {
     localStorage.setItem('vt-panel-preferencias', JSON.stringify({ mapaVisto: true }));
     await crear();
-    expect(todos('.riel button').map((b) => b.getAttribute('aria-label'))).toEqual(['Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
-    expect(todos('.riel .rotulo').map((r) => r.textContent)).toEqual(['Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
+    expect(todos('.riel button').map((b) => b.getAttribute('aria-label'))).toEqual(['Prioridades', 'Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
+    expect(todos('.riel .rotulo').map((r) => r.textContent)).toEqual(['Prioridades', 'Capas', 'Filtros', 'Herramientas', 'Leyenda', 'Acerca de los datos']);
     await pulsar(riel('filtros'));
     expect(panel().hidden).toBe(false);
     expect($('#panel-filtros').hidden).toBe(false);
@@ -289,6 +320,79 @@ describe('Mapa', () => {
     expect(todos('.riel [aria-expanded=true]')).toHaveLength(1);
     await pulsar(riel('leyenda'));
     expect(panel().hidden).toBe(true);
+  });
+
+  describe('paneles plegables', () => {
+    const asa = (cual: 'panel' | 'muelle') => $<HTMLButtonElement>(`.asa-${cual}`);
+    const muelle = () => $('#muelle-mapa');
+    const atajo = async (mas: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent('keydown', { key: 'p', altKey: true, bubbles: true, cancelable: true, ...mas });
+      (document.activeElement ?? document.body).dispatchEvent(e);
+      await asentar();
+      return e;
+    };
+
+    it('cada uno se pliega con su botón y deja una pestaña con su nombre para volver a abrirlo', async () => {
+      await crear();
+      for (const [cual, seccion, nombre] of [['panel', panel, 'Prioridades'], ['muelle', muelle, 'Semanas y leyenda']] as const) {
+        expect(asa(cual).getAttribute('aria-expanded')).toBe('true');
+        expect(asa(cual).getAttribute('aria-controls')).toBe(seccion().id);
+        await pulsar(asa(cual));
+        expect(seccion().hidden).toBe(true);
+        expect(asa(cual).getAttribute('aria-expanded')).toBe('false');
+        expect(asa(cual).textContent).toContain(nombre);
+        expect(asa(cual).getAttribute('aria-label')).toContain(nombre);
+        await pulsar(asa(cual));
+        expect(seccion().hidden).toBe(false);
+      }
+    });
+
+    it('plegar no cambia lo elegido: ni el panel, ni la semana, ni la ovitrampa', async () => {
+      await crear();
+      await pulsar(riel('capas'));
+      await pulsar(riel('prioridades'));
+      await pulsar($('app-prioridades .fila'));
+      await pulsar(todos('.semana').at(-2)!);
+      const antes = [$('.periodo').textContent, $('app-ficha-ovitrampa').textContent, $('.semana[aria-pressed=true]').textContent];
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([false, false]);
+      expect([$('.periodo').textContent, $('app-ficha-ovitrampa').textContent, $('.semana[aria-pressed=true]').textContent]).toEqual(antes);
+      expect(riel('prioridades').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('«Ocultar paneles» pliega los dos aunque uno ya lo esté, y luego muestra los dos', async () => {
+      await crear();
+      await pulsar(asa('panel'));
+      await pulsar(boton('Ocultar paneles'));
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      expect(todos('[role=status]').some((x) => x.textContent!.includes('Paneles ocultos'))).toBe(true);
+      await pulsar(boton('Mostrar paneles'));
+      expect([panel().hidden, muelle().hidden]).toEqual([false, false]);
+    });
+
+    it('el atajo no salta al escribir, y nadie se queda con el foco en un panel oculto', async () => {
+      await crear();
+      await atajo({ altKey: false });
+      await atajo({ ctrlKey: true });
+      expect(panel().hidden).toBe(false);
+      document.body.append(el());
+      $('app-prioridades .fila').focus();
+      const e = await atajo();
+      expect(e.defaultPrevented).toBe(true);
+      expect(panel().hidden).toBe(true);
+      expect(document.activeElement).toBe($('.alternar-paneles'));
+    });
+
+    it('en modo sala también, y «Simulado» sigue a la vista', async () => {
+      await crear();
+      await pulsar(boton('Modo sala'));
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      expect($('.chip-simulado').closest('[hidden]')).toBeNull();
+      expect($('app-pie-demo').closest('[hidden]')).toBeNull();
+    });
   });
 
   it('las pestañas cambian entre Capas, Filtros y Mapa base', async () => {
@@ -324,12 +428,21 @@ describe('Mapa', () => {
     expect(info).toContain('no se registra');
   });
 
-  it('muestra coordenadas y escala', async () => {
+  it('muestra la escala, sin coordenadas', async () => {
     await crear();
-    const barra = $('.coordenadas').textContent!;
-    expect(barra).toMatch(/LAT\s*-3\.\d{5}/);
-    expect(barra).toMatch(/LON\s*-79\.\d{5}/);
-    expect(barra).toMatch(/\d+ (m|km)/);
+    expect($('.regla').textContent).toMatch(/\d+ (m|km)/);
+    expect(texto()).not.toMatch(/\bLAT\b|\bLON\b/);
+  });
+
+  it('cuenta también las ovitrampas activas que solo están en el registro', async () => {
+    trampas = [...TRAMPAS, { id: 'uuid-9', nombre: 'OV-0009', tipo: 'OVITRAMPA', estado: 'ACTIVO', zona_id: 'z-1', ubicacion: { type: 'Point', coordinates: [-79.95, -3.26] } }];
+    await crear();
+    expect($('.contador-capas').textContent).toContain('de 3 ovitrampas');
+    expect(todos('.punto-ovitrampas')).toHaveLength(3);
+    // Un filtro no la hace reaparecer donde no toca
+    await cambiar('#barrio', 'barrio-02');
+    await responder();
+    expect((vista.componentInstance as any).ovitrampas().some((o: { id: string }) => o.id === 'OV-0009')).toBe(false);
   });
 
   it('la herramienta elegida sigue puesta al cerrar el panel, y el mapa lo dice', async () => {
@@ -354,14 +467,14 @@ describe('Mapa', () => {
       await asentar();
     };
 
-    it('chip, «Acerca de los datos» y ficha', async () => {
+    it('una sola etiqueta en la pantalla, y «Acerca de los datos»; la ficha no la repite', async () => {
       await abrir();
-      expect(!!el().querySelector('.chip-simulado')).toBe(mostrar);
+      expect(todos('.chip-simulado')).toHaveLength(mostrar ? 1 : 0);
       expect($('.acerca').textContent!.includes('SIMULADO')).toBe(mostrar);
       await cambiar('#buscar', 'Centro (simulado)');
       await pulsar(boton('Buscar'));
-      expect($('.ficha').textContent!.includes('SIMULADO')).toBe(mostrar);
-      expect($('.ficha h2').textContent!.trim()).toBe(mostrar ? 'Centro (simulado)' : 'Centro');
+      expect($('.ficha').textContent).not.toContain('SIMULADO');
+      expect($('.ficha h2').textContent!.trim()).toBe('Centro');
     });
 
     it.each(['Centro', 'Centro (simulado)'])('el buscador encuentra el barrio por «%s»', async (texto) => {
@@ -374,14 +487,114 @@ describe('Mapa', () => {
 
     it('filtros y sugerencias usan el nombre que se ve, y el filtro sigue yendo por id', async () => {
       await abrir();
-      const visto = mostrar ? 'Centro (simulado)' : 'Centro';
+      const visto = 'Centro';
       expect(todos('#sugerencias option').map((o) => o.getAttribute('value'))).toContain(visto);
       expect(todos('#barrio option').map((o) => o.textContent!.trim())).toContain(visto);
       await cambiar('#barrio', 'barrio-01');
       expect(await responder()).toContain('barrio-01');
       expect($('.etiquetas').textContent).toContain(visto);
-      expect($('.etiquetas').textContent!.includes('(simulado)')).toBe(mostrar);
+      expect($('.etiquetas').textContent).not.toContain('(simulado)');
     });
+  });
+
+  describe('lecturas', () => {
+    const estados = () => ({ sin: todos('.punto-ovitrampas.sin-huevos').length, falta: todos('.punto-ovitrampas.sin-lectura').length, nose: todos('.punto-ovitrampas.desconocida').length });
+    const con = (id: string) => ({ ...EJEMPLO, features: [...EJEMPLO.features, { ...EJEMPLO.features.find((f) => f.id === 'ovi-02')!, id }] });
+
+    it('distingue con huevos, leída sin huevos, sin lectura y nombre que no coincide', async () => {
+      await crear({ datos: false });
+      const base = con('ovi-03');
+      await responder({ ...base, features: [...base.features, { ...base.features.at(-1)!, id: 'OTRA' }].filter((f) => f.id !== 'foco-02') });
+      expect(estados()).toEqual({ sin: 1, falta: 1, nose: 1 });
+      expect($('.claves').textContent!.replace(/\s+/g, ' ')).toContain('sin lectura conocida');
+    });
+
+    it('si la consulta falla nadie sale como «sin huevos», lo dice y deja reintentar', async () => {
+      await crear({ lecturas: false });
+      await responderLecturas([], 503);
+      expect(estados()).toEqual({ sin: 0, falta: 0, nose: 1 });
+      expect(texto()).toContain('No se pudo saber qué ovitrampas se leyeron');
+      await pulsar(boton('Reintentar'));
+      await responderLecturas();
+      expect(estados()).toEqual({ sin: 1, falta: 0, nose: 0 });
+      expect(texto()).not.toContain('No se pudo saber');
+    });
+
+    it('mientras llegan las lecturas no enseña cifras a medias', async () => {
+      await crear({ lecturas: false });
+      expect($('app-prioridades').textContent).toContain('Contando las lecturas');
+      expect($('app-prioridades').textContent).not.toContain('sin huevos');
+      expect($('.contador-capas').textContent).toContain('Contando las lecturas');
+      await responderLecturas();
+      expect($('app-prioridades').textContent).not.toContain('Contando');
+      expect($('.contador-capas').textContent).toContain('1 de 2 leídas con huevos');
+    });
+
+    it('pide todas las páginas', async () => {
+      await crear({ lecturas: false });
+      for (const p of api.match((r) => r.url.startsWith(`${API}/objetos`))) p.flush(TRAMPAS);
+      pedida('/zonas').flush([]);
+      pedida('/inspecciones').flush([], { headers: { 'X-Total-Count': '230' } });
+      await asentar();
+      const resto = api.match((r) => r.url === `${API}/inspecciones`);
+      expect(resto.map((r) => r.request.params.get('pagina'))).toEqual(['2', '3']);
+      resto.forEach((r) => r.flush([]));
+    });
+  });
+
+  describe('tiempo', () => {
+    it('sin focos en 7 días abre en la última semana con datos y dice cuál', async () => {
+      vi.setSystemTime(new Date('2026-12-16T15:00:00Z'));
+      await crear();
+      expect($('.periodo').textContent).toContain('Semana 47');
+      expect($('.periodo').textContent).toContain('la última con datos');
+      expect(todos('.punto-focos')).toHaveLength(2);
+    });
+
+    it('«Ver en el mapa» del Resumen lo abre en esa semana; la que está en curso no es una semana pasada', async () => {
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap({ semana: '2026-11-22' }) } } });
+      await crear();
+      expect($('.periodo').textContent).toContain('Semana 47, 22 al 28 de noviembre');
+      expect($('app-prioridades h2').textContent).toContain('Empieza por');
+    });
+
+    it('cambiar de semana no pide nada a la red y mueve focos, densidad y texto', async () => {
+      await crear();
+      const barras = todos('app-barra-tiempo .semana');
+      expect(barras).toHaveLength(12);
+      await pulsar(barras.at(-2)!);
+      expect(todos('.punto-focos')).toHaveLength(0);
+      expect($('.contador-capas').textContent).toContain('Sin lecturas');
+      expect($('.periodo').textContent).toContain('Semana 46');
+      api.verify();
+      await pulsar(boton('Últimos 7 días'));
+      expect(todos('.punto-focos')).toHaveLength(2);
+      api.verify();
+    });
+
+    it('tocar una ovitrampa abre su ficha con sus semanas', async () => {
+      await crear();
+      await pulsar($('.punto-ovitrampas.sin-huevos'));
+      const ficha = $('app-ficha-ovitrampa').textContent!;
+      expect(ficha).toContain('ovi-02');
+      expect(ficha.toLowerCase()).toContain('sin huevos');
+      expect(todos('app-ficha-ovitrampa .historia li')).toHaveLength(12);
+      await pulsar($('app-ficha-ovitrampa .cerrar'));
+      expect(el().querySelector('app-ficha-ovitrampa')).toBeNull();
+    });
+  });
+
+  it('modo sala: agranda, avanza a mano con las flechas y se sale', async () => {
+    await crear();
+    await pulsar(boton('Modo sala'));
+    expect(el().classList.contains('sala')).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await asentar();
+    expect($('.periodo').textContent).toContain('Semana 47');
+    await pulsar(boton('Siguiente lugar'));
+    expect(el().querySelector('app-ficha-ovitrampa')).toBeTruthy();
+    await pulsar(boton('Salir de sala'));
+    expect(el().classList.contains('sala')).toBe(false);
   });
 
   it('usa las unidades elegidas en Ajustes en la ficha y en las distancias', async () => {

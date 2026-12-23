@@ -1,3 +1,17 @@
+h2, h3, p { margin: 0; }
+.ui-pagina, .avanzado { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-6); }
+.avanzado { padding: var(--espacio-5) 0 0; }
+section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-2); }
+h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+h3 { font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); }
+.quien { color: var(--titulo); overflow-wrap: anywhere; }
+.quien + p { margin: 0; }
+.nombre { font-weight: var(--peso-etiqueta); }
+.nombre + .quien { color: var(--suave); }
+.opcion { display: grid; gap: var(--espacio-2); margin-block: var(--espacio-2); }
+section > .ui-suave { margin-top: var(--espacio-1); }
+.al-ras { padding-inline: 0; }
+
 .licencias {
   margin: 0 0 var(--espacio-4);
   padding: 0;

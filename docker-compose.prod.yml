@@ -181,7 +181,7 @@ services:
     environment:
       TRUST_PROXY_HOPS: 1
       CORS_ORIGINS: ${CORS_ORIGINS:-https://${DOMINIO},https://localhost,capacitor://localhost}
-      MOSTRAR_ETIQUETA_SIMULADO: "true"
+      MOSTRAR_ETIQUETA_SIMULADO: ${MOSTRAR_ETIQUETA_SIMULADO:-true}
 
   panel-web:
     <<: *interno

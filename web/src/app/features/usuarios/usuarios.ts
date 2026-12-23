@@ -5,6 +5,7 @@ import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
+import { Icono } from '../../ui/icono';
 import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { AltaUsuario } from './alta-usuario';
@@ -17,7 +18,7 @@ const ESPERA_BUSQUEDA_MS = 300;
 /** Lista de cuentas: buscar, activar o desactivar y cambiar el rol. Las reglas las impone auth-service. */
 @Component({
   selector: 'app-usuarios',
-  imports: [AltaUsuario, EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Paginacion, PanelLateral],
+  imports: [AltaUsuario, EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Icono, Paginacion, PanelLateral],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
 })

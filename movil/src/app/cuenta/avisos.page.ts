@@ -2,17 +2,27 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, informationCircle } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, informationCircleOutline } from 'ionicons/icons';
 import { Avisos } from '../core/avisos';
-import { ROL_CIUDADANO, Sesion } from '../core/sesion';
-import { UiBoton, UiTarjeta, UiVacio } from '../ui';
+import { masDe } from '../core/pestanas';
+import { Sesion } from '../core/sesion';
+import { UiBoton, UiVacio } from '../ui';
 
-const ICONO = { ok: 'checkmark-circle', alerta: 'alert-circle', info: 'information-circle' } as const;
+const ICONO = { ok: 'checkmark-circle-outline', alerta: 'alert-circle-outline', info: 'information-circle-outline' } as const;
 
 /** Bandeja de avisos de este teléfono. Lo nuevo sale arriba; al abrirla todo queda leído. */
 @Component({
   selector: 'app-avisos',
-  imports: [DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBoton, UiTarjeta, UiVacio],
+  imports: [DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBoton, UiVacio],
+  styles: `
+    .ui-filas { margin: 0; }
+    .ui-linea { display: flex; align-items: flex-start; justify-content: flex-start; gap: var(--espacio-3); padding: var(--espacio-3) 0; }
+    ion-icon { flex: none; font-size: var(--icono); color: var(--suave); }
+    .ok ion-icon { color: var(--ok-texto); }
+    .alerta ion-icon { color: var(--peligro-texto); }
+    .texto { display: grid; gap: var(--espacio-1); min-width: 0; overflow-wrap: anywhere; }
+    button { justify-self: start; padding-inline: 0; }
+  `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
@@ -23,21 +33,19 @@ const ICONO = { ok: 'checkmark-circle', alerta: 'alert-circle', info: 'informati
     <ion-content>
       <div class="ui-pagina">
         @if (avisos.lista().length) {
-          <ui-tarjeta lista>
+          <ul class="ui-filas">
             @for (a of avisos.lista(); track a.id) {
-              <div class="ui-fila">
-                <span class="ui-fila__icono" [class.ui-fila__icono--aviso]="a.tono === 'alerta'">
-                  <ion-icon [name]="icono[a.tono]" aria-hidden="true" />
+              <li class="ui-linea {{ a.tono }}">
+                <ion-icon [name]="icono[a.tono]" aria-hidden="true" />
+                <span class="texto">
+                  <span class="nombre">{{ a.titulo }}</span>
+                  <span class="detalle">{{ a.texto }}</span>
+                  <span class="detalle">{{ a.fecha | date: 'dd/MM, HH:mm' }}</span>
                 </span>
-                <span class="ui-fila__texto">
-                  <span class="ui-fila__titulo">{{ a.titulo }}</span>
-                  <span class="ui-fila__detalle">{{ a.texto }}</span>
-                  <span class="ui-fila__detalle">{{ a.fecha | date: 'dd/MM HH:mm' }}</span>
-                </span>
-              </div>
+              </li>
             }
-          </ui-tarjeta>
-          <button uiBoton variante="secundario" (click)="avisos.vaciar()">Borrar los avisos</button>
+          </ul>
+          <button uiBoton variante="texto" type="button" (click)="avisos.vaciar()">Borrar todos los avisos</button>
         } @else {
           <ui-vacio ilustracion="cola" titulo="Sin avisos" texto="Aquí verás cuando un reporte o una inspección se envíe o necesite tu atención." />
         }
@@ -48,10 +56,10 @@ const ICONO = { ok: 'checkmark-circle', alerta: 'alert-circle', info: 'informati
 export class AvisosPage {
   readonly avisos = inject(Avisos);
   readonly icono = ICONO;
-  readonly volver = inject(Sesion).usuario()?.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
+  readonly volver = masDe(inject(Sesion).usuario()?.rol);
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, informationCircle });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, informationCircleOutline });
   }
 
   /** Mostrarlos ya es leerlos. */

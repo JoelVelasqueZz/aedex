@@ -8,6 +8,9 @@ export const CAPAS: { id: Capa; nombre: string }[] = [
   { id: 'viviendas', nombre: 'Viviendas' },
 ];
 
+/** Qué se sabe de una ovitrampa en el lapso que se mira. */
+export type EstadoLectura = 'con-huevos' | 'sin-huevos' | 'sin-lectura' | 'desconocida';
+
 export interface Elemento {
   type: 'Feature';
   id: string;
@@ -28,6 +31,10 @@ export interface Elemento {
     focos?: number;
     /** Solo en ovitrampas de demostración: lecturas sembradas, con o sin huevos. */
     lecturas?: number;
+    /** Lo calcula el panel para el lapso elegido (periodo.ts). */
+    lectura?: EstadoLectura;
+    /** La lectura más alta del lapso. */
+    mayor?: number;
   };
 }
 

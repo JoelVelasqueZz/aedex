@@ -1,4 +1,5 @@
 // Estilos base. Los valores viven en tokens.css.
+@use './listado';
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -6,28 +7,20 @@ body {
   margin: 0;
   background: var(--fondo);
   color: var(--texto);
-  font: 400 var(--letra-texto)/1.5 var(--fuente-texto);
+  font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto);
   font-variant-numeric: tabular-nums;
 }
 
-h1, h2, h3 { font-family: var(--fuente-titulo); font-weight: 600; color: var(--titulo); letter-spacing: -0.01em; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--fuente-titulo); font-weight: 600; color: var(--titulo); letter-spacing: -0.02em; text-wrap: balance; }
 h1 { font-size: var(--letra-cifra-s); line-height: 1.2; margin: 0 0 var(--espacio-2); }
 h2 { font-size: var(--letra-seccion); line-height: 1.3; }
 h3 { font-size: var(--letra-subtitulo); line-height: 1.35; }
 a { color: var(--acento-texto); }
 .suave { color: var(--suave); }
-.cifra { font-family: var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+.cifra { font-family: var(--fuente-titulo); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 
-/* Etiqueta pequeña sobre los títulos de sección */
-.sobretitulo {
-  margin: 0;
-  color: var(--suave);
-  font-family: var(--fuente-mono);
-  font-size: var(--letra-etiqueta);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
+/* Rótulo discreto: acompaña a un título o a una cifra */
+.sobretitulo { margin: 0; color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-cuerpo); font-weight: 600; letter-spacing: 0; line-height: 1.4; }
 
 .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -41,21 +34,55 @@ input, select, button {
   background: var(--superficie);
   color: var(--texto);
   padding: var(--espacio-2) var(--espacio-3);
-  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion);
+  transition: background-color var(--transicion), border-color var(--transicion), color var(--transicion), translate var(--transicion), filter var(--transicion), box-shadow var(--transicion);
 }
 /* El gris del navegador no llega a AA sobre la superficie oscura */
 :root.oscuro ::placeholder { color: var(--suave); opacity: 1; }
 input[type='checkbox'], input[type='radio'] { min-height: 0; accent-color: var(--acento); }
 button { cursor: pointer; font-weight: 600; }
+button:active:not(:disabled) { translate: 0 1px; }
+@media (hover: hover) { button:hover:not(:disabled) { border-color: var(--acento-texto); } }
 button:disabled { cursor: progress; opacity: 0.7; }
-button.principal { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+button.principal, a.principal { background: var(--boton); border: 1px solid var(--acento); box-shadow: var(--boton-luz); color: var(--sobre-acento); }
+a.principal { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); padding: 0 var(--espacio-4); border-radius: var(--radio-s); font-weight: 600; text-decoration: none; }
+@media (hover: hover) { button.principal:hover:not(:disabled), a.principal:hover { filter: brightness(1.08) saturate(1.05); } }
 label { font-weight: 600; }
 
 .panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
-.aviso { padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-s); margin: var(--espacio-2) 0; }
-.aviso.error { background: var(--peligro-fondo); color: var(--peligro-texto); }
-.aviso.ok { background: var(--ok-fondo); color: var(--ok-texto); }
-.aviso.medio { background: var(--aviso-fondo); color: var(--aviso-texto); display: flex; flex-wrap: wrap; gap: var(--espacio-3); align-items: center; }
+/* Avisos: superficie neutra y el color solo en el icono, como en la app. El borde rojo es de lo que pide hacer algo */
+.aviso {
+  --icono-aviso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7v.01'/%3E%3C/svg%3E");
+  position: relative;
+  margin: var(--espacio-2) 0;
+  padding: var(--espacio-3) var(--espacio-4) var(--espacio-3) calc(var(--espacio-3) + var(--espacio-6));
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  background: var(--superficie);
+  color: var(--texto);
+
+  &::before { content: ''; position: absolute; top: calc(var(--espacio-3) + 1px); left: var(--espacio-3); width: 20px; height: 20px; background: var(--suave); mask: var(--icono-aviso) center / contain no-repeat; }
+}
+.aviso.error { --icono-aviso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v6M12 17v.01'/%3E%3C/svg%3E"); border-color: var(--peligro-texto); }
+.aviso.error::before { background: var(--peligro-texto); }
+.aviso.ok { --icono-aviso: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.7 2.7L16 9.5'/%3E%3C/svg%3E"); }
+.aviso.ok::before { background: var(--ok-texto); }
+.aviso:has(> button) { display: flex; flex-wrap: wrap; gap: var(--espacio-2) var(--espacio-4); align-items: center; }
+.aviso:has(> button)::before { top: calc(var(--espacio-3) + (var(--control) - 20px) / 2); }
+
+/* Páginas públicas de texto: una columna de lectura con la marca, sin tarjeta */
+.lectura-publica {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100dvh;
+
+  .marca { display: inline-flex; align-items: center; gap: var(--espacio-3); justify-self: start; margin: var(--espacio-5) var(--espacio-5) 0; color: var(--titulo); font: 600 var(--letra-seccion)/1 var(--fuente-titulo); letter-spacing: 0.02em; text-decoration: none; }
+  main { width: 100%; max-width: 688px; margin: 0 auto; padding: var(--espacio-7) var(--espacio-5); font-size: var(--letra-subtitulo); line-height: 1.6; }
+  h1 { margin: 0 0 var(--espacio-3); font-size: var(--letra-cifra); line-height: 1.1; }
+  h2 { margin: var(--espacio-6) 0 var(--espacio-2); }
+  p { margin: 0 0 var(--espacio-3); }
+  ol, ul { display: grid; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); padding-inline-start: var(--espacio-5); }
+  .suave { font-size: var(--letra-cuerpo); }
+}
 .vacio { padding: var(--espacio-6); border: 1px dashed var(--borde-control); border-radius: var(--radio-l); color: var(--suave); }
 
 :root.sin-animaciones *, :root.sin-animaciones *::before, :root.sin-animaciones *::after {
@@ -63,7 +90,20 @@ label { font-weight: 600; }
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+:root.sin-animaciones::view-transition-group(*), :root.sin-animaciones::view-transition-old(*), :root.sin-animaciones::view-transition-new(*) { animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Entre pantallas: la que se va se apaga y la nueva sube un poco. La barra no se mueve */
+/* Mientras dura, el navegador ignora los clics de lo que se anima: solo se anima el contenido y el menú sigue vivo */
+:root { view-transition-name: none; }
+main { view-transition-name: pantalla; }
+::view-transition { pointer-events: none; }
+::view-transition-group(pantalla) { animation: none; }
+::view-transition-old(pantalla) { animation: salir-vista 140ms ease both; }
+::view-transition-new(pantalla) { animation: entrar-vista 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes salir-vista { to { opacity: 0; } }
+@keyframes entrar-vista { from { opacity: 0; translate: 0 10px; } }

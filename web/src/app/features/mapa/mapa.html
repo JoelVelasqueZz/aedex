@@ -1,6 +1,12 @@
 <h1 class="solo-lectores">Mapa</h1>
 
-<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13"></div>
+<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13" [class.calles-oscuras]="callesOscuras()" [class.lejos]="zoom() < 12" [class.provincia]="enPlano()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
+@if (enPlano() && modo() === 'explorar') {
+  <app-rotulos-cantones #rotulosPlanos [etiquetas]="etiquetasCanton()" (elegir)="elegirCanton($event)" (senalar)="bajoCursor.set($event)" (cambio)="rotularPlano()" />
+}
+@if (montado3d() && puede3d()) {
+  <app-relieve modo="mapa" [class.fuera]="!capa3d()" [inert]="!capa3d()" [tintes]="tintes()" [columnas]="columnas()" [etiquetas]="etiquetasCanton()" [margen]="margenRelieve()" [senalada]="trampa()" (elegir)="elegirCanton($event)" (lectura)="lecturaRelieve.set($event)" />
+}
 
 <div class="arriba">
   @if (activo() && simulado.visible() && geobase(); as g) {
@@ -9,25 +15,29 @@
   @if (!activo()) {
     <p class="mensaje" role="status">{{ canton().nombre }}: sin datos todavía. Elige toda la provincia o un cantón con datos.</p>
   } @else if (error()) {
-    <div class="mensaje error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
+    <div class="mensaje aviso error" role="alert">No se pudo cargar el mapa. <button type="button" (click)="cargar()">Reintentar</button></div>
   } @else if (cargando()) {
     <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {
-    <p class="mensaje" role="status">La geobase está vacía. Falta ejecutar la siembra de datos simulados.</p>
+    <p class="mensaje" role="status">Todavía no hay ovitrampas en el mapa.</p>
   } @else if (sinFocos()) {
-    <p class="mensaje" role="status">{{ canton().nombre }}: {{ sinFocos() }} en la geobase.</p>
+    <p class="mensaje" role="status">{{ canton().nombre }}: {{ sinFocos() }} en este periodo.</p>
   } @else if (nadaCumple()) {
     <p class="mensaje" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
   }
   @if (sinUmbrales() && activo()) {
-    <p class="mensaje">Sin umbrales de alerta: los símbolos se dibujan sin tamaño por severidad.</p>
+    <p class="mensaje">Sin umbrales de alerta: los focos se ordenan solo por huevos.</p>
   }
-  @if (fondoRespaldo()) {
-    <p class="mensaje" role="status">El mapa base principal no respondió; se usa OpenStreetMap.</p>
+  @if (lecturasFallidas()) {
+    <p class="mensaje" role="status">No se pudo saber qué ovitrampas se leyeron. <button type="button" (click)="cargarLecturas()">Reintentar</button></p>
   }
-  @if (activo() && modo() !== 'explorar' && panel() !== 'herramientas') {
+  @if (fondoRespaldo() && !capa3d()) {
+    <p class="mensaje" role="status">Las calles se muestran con OpenStreetMap: el proveedor principal no respondió.</p>
+  }
+  @if (activo() && modo() !== 'explorar' && abierto() !== 'herramientas') {
     <p class="mensaje herramienta-activa">Herramienta activa: {{ nombreModo() }}</p>
   }
+  <app-aviso-graficos (ligero)="plano.set(true)" />
   <ul class="etiquetas" aria-label="Filtros activos">
     @for (e of etiquetas(); track e.texto) {
       <li><button type="button" [attr.aria-label]="'Quitar filtro ' + e.texto" (click)="quitar(e)">{{ e.texto }} <app-icono nombre="cerrar" /></button></li>
@@ -37,14 +47,39 @@
 
 <nav class="riel" aria-label="Paneles del mapa">
   @for (r of riel; track r.id) {
-    <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="panel() === r.id || (r.id === 'capas' && panel() === 'base')" (click)="alternarPanel(r.id)">
+    <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="abierto() === r.id || (r.id === 'capas' && abierto() === 'base')" (click)="alternarPanel(r.id)">
       <app-icono [nombre]="r.icono" />
       <span class="rotulo" aria-hidden="true">{{ r.nombre }}</span>
     </button>
   }
 </nav>
+<div class="vistas">
+  <button type="button" class="alternar-paneles" aria-keyshortcuts="Alt+P" [title]="textoPaneles() + ' (Alt + P)'" (click)="alternarPaneles()"><app-icono nombre="paneles" /><span>{{ textoPaneles() }}</span></button>
+  @if (puede3d() && canton().id === 'el-oro') {
+    <button type="button" (click)="plano.set(!plano())"><app-icono [nombre]="en3d() ? 'plano' : 'relieve'" /><span>{{ en3d() ? 'Ver en plano' : 'Ver en 3D' }}</span></button>
+  } @else if (canton().id !== 'el-oro') {
+    <button type="button" (click)="elegirCanton('el-oro')"><app-icono nombre="atras" /><span>Toda la provincia</span></button>
+  }
+  <button type="button" (click)="alternarSala()"><app-icono [nombre]="sala() ? 'cerrar' : 'pantalla'" /><span>{{ sala() ? 'Salir de sala' : 'Modo sala' }}</span></button>
+</div>
 
-<section id="panel-mapa" class="flotante panel-mapa" [attr.aria-label]="tituloPanel()" [hidden]="!panel()">
+<p class="solo-lectores" role="status">{{ avisoPaneles() }}</p>
+
+<div class="caja-panel">
+<button type="button" class="asa asa-panel" aria-controls="panel-mapa" [attr.aria-label]="'Panel ' + tituloPanel()" [attr.aria-expanded]="!!abierto()" [title]="abierto() ? 'Plegar' : 'Mostrar ' + tituloPanel()" (click)="panelPlegado.set(!panelPlegado())">
+  <span class="texto-asa">{{ tituloPanel() }}</span>
+  <app-icono [nombre]="abierto() ? 'atras' : 'adelante'" />
+</button>
+<section #seccionPanel id="panel-mapa" class="flotante plegable panel-mapa" [attr.aria-label]="tituloPanel()" [hidden]="!abierto()">
+  <div [hidden]="panel() !== 'prioridades'">
+    <app-prioridades [lista]="prioridades()" [cuentas]="cuentas()" [contando]="contando()" [umbrales]="umbrales()" [periodo]="textoPeriodo()" [pasado]="pasado()" [lugar]="lugar()" [vacio]="sinPrioridades()" [elegida]="trampa()" (elegir)="abrirTrampa($event)" />
+    @if (sala() && prioridades().length) {
+      <div class="par avance">
+        <button type="button" (click)="pasarPrioridad(-1)">Anterior</button>
+        <button type="button" class="principal" (click)="pasarPrioridad(1)">Siguiente lugar</button>
+      </div>
+    }
+  </div>
   <div [hidden]="!conPestanas()">
     <form class="buscador" (submit)="buscar($event, buscarCampo.value)">
       <fieldset [disabled]="!activo()">
@@ -64,7 +99,7 @@
         <p class="aviso error" role="alert">{{ avisoBusqueda() }}</p>
       }
     </form>
-    <app-pestanas [opciones]="pestanas" [activa]="panel() ?? 'capas'" (activaChange)="panel.set($any($event))" nombre="Panel del mapa" />
+    <app-pestanas [opciones]="pestanas" [activa]="panel()" (activaChange)="panel.set($any($event))" nombre="Panel del mapa" />
   </div>
 
   <div id="panel-capas" class="contenido" role="tabpanel" aria-labelledby="pestana-capas" [hidden]="panel() !== 'capas'">
@@ -77,6 +112,9 @@
           {{ c.nombre }}
         </label>
       }
+      @if (capa3d() || enPlano()) {
+        <p class="suave ayuda">Los barrios y las viviendas se ven al entrar en un cantón.</p>
+      }
       @if (sinViviendas()) {
         <p class="suave ayuda">{{ canton().nombre }} no tiene capa de viviendas.</p>
       }
@@ -84,8 +122,8 @@
         <p class="suave ayuda">Acerca el mapa para ver las viviendas.</p>
       }
     </fieldset>
-    <fieldset [disabled]="!activo()">
-      <legend class="sobretitulo">Colorear por</legend>
+    <fieldset [disabled]="!activo()" [hidden]="capa3d() || enPlano()">
+      <legend class="sobretitulo">Color de los barrios</legend>
       <label for="metrica" class="solo-lectores">Colorear barrios por</label>
       <select #metricaSel id="metrica" (change)="elegirMetrica(metricaSel.value)">
         @for (m of metricas; track m.id) {
@@ -160,10 +198,7 @@
         }
         @if (modo() === 'radio') {
           @if (radio(); as r) {
-            <h2>Foco {{ r.foco.id }}: {{ r.total }} viviendas a {{ distancia(r.radio_m) }}</h2>
-            @if (simulado.visible()) {
-              <p class="simulado">SIMULADO</p>
-            }
+            <h2>{{ r.total }} viviendas a {{ distancia(r.radio_m) }} del foco</h2>
             @if (r.total) {
               <button type="button" (click)="exportar(r)">Exportar CSV</button>
               <ul class="lista">
@@ -177,7 +212,7 @@
           }
           <ul class="opciones" aria-label="Focos">
             @for (f of focos(); track f.id) {
-              <li><button type="button" (click)="verRadio(f)">{{ f.id }}, {{ f.properties.huevos }} huevos</button></li>
+              <li><button type="button" (click)="verRadio(f)">{{ f.properties.ovitrampa_id ?? f.id }}, {{ f.properties.huevos }} huevos</button></li>
             }
           </ul>
           @if (plan(); as p) {
@@ -193,9 +228,6 @@
           </select>
           <button type="button" (click)="desdeElCentro()">Usar el centro del mapa</button>
           @if (cercanas(); as lista) {
-            @if (simulado.visible()) {
-              <p class="simulado">SIMULADO</p>
-            }
             <ol class="lista">
               @for (o of lista; track o.id) {
                 <li><span>{{ o.id }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
@@ -216,27 +248,39 @@
     </ul>
     <p class="suave ayuda">Cada tramo incluye su límite superior.</p>
     @if (umbrales(); as u) {
-      <p class="sobretitulo">Huevos por punto</p>
+      <p class="sobretitulo">Focos: huevos de la lectura más alta</p>
       <ul>
-        <li><span class="rombo t-baja" aria-hidden="true"></span>Baja: menos de {{ u.media }}</li>
-        <li><span class="rombo t-media" aria-hidden="true"></span>Media: {{ u.media }} a {{ u.alta - 1 }}</li>
-        <li><span class="rombo t-alta" aria-hidden="true"></span>Alta: {{ u.alta }} o más</li>
-        <li><span class="aro" aria-hidden="true"></span>Ovitrampa sin focos</li>
+        <li><span class="muestra-pin sev-alta" aria-hidden="true"></span>Alta: {{ u.alta }} o más</li>
+        <li><span class="muestra-pin sev-media" aria-hidden="true"></span>Media: {{ u.media }} a {{ u.alta - 1 }}</li>
+        <li><span class="muestra-pin sev-baja" aria-hidden="true"></span>Baja: menos de {{ u.media }}</li>
       </ul>
+    }
+    <p class="sobretitulo">Ovitrampas</p>
+    <ul>
+      <li><span class="muestra-lectura sin-huevos" aria-hidden="true"></span>Leída sin huevos</li>
+      <li><span class="muestra-lectura sin-lectura" aria-hidden="true"></span>Sin lectura</li>
+      <li><span class="muestra-lectura desconocida" aria-hidden="true"><b>?</b></span>Sin lectura conocida</li>
+    </ul>
+    @if (puede3d()) {
+      <p class="suave ayuda">En el relieve, la altura de cada columna son los huevos. El color del cantón dice qué parte de sus ovitrampas leídas tenía huevos: sale solo de las ovitrampas, nunca de los casos ni del pronóstico. Las montañas se ven 2,6 veces más altas de lo que son.</p>
     }
   </div>
 
   <div class="contenido acerca" [hidden]="panel() !== 'info'">
     @if (simulado.visible()) {
       <p class="simulado">SIMULADO</p>
-    }
-    <p>Geobase de demostración de El Oro: zonas aproximadas y puntos generados. No son datos reales. Solo Machala tiene viviendas, puestas al azar.</p>
-    @if (geobase(); as g) {
-      <p>{{ g.aviso }}</p>
+      <p>Mapa de demostración de El Oro: zonas aproximadas y puntos generados. No son datos reales. Solo Machala tiene viviendas, puestas al azar.</p>
+      @if (geobase(); as g) {
+        <p>{{ g.aviso }}</p>
+      }
+    } @else {
+      <p>Las zonas son aproximadas y solo Machala muestra viviendas.</p>
     }
     <dl>
       <dt>Fuente</dt>
-      <dd>inspection-service (vectortrack_geolab)</dd>
+      <dd>ovitrampas de AEDEX y sus inspecciones</dd>
+      <dt>Relieve y cantones</dt>
+      <dd>{{ atribucionRelieve }}</dd>
       <dt>Periodo de los focos mostrados</dt>
       <dd>{{ periodo() }}</dd>
       <dt>Fecha de generación</dt>
@@ -244,6 +288,7 @@
     </dl>
   </div>
 </section>
+</div>
 
 @if (activo() && ficha(); as b) {
   <div class="derecha">
@@ -251,9 +296,51 @@
   </div>
 }
 
-<div class="flotante leyenda-compacta">
-  <span class="contador-capas" aria-live="polite">{{ activo() ? contador() : '' }}</span>
-  @if (activo()) {
+@if (fichaTrampa(); as t) {
+  <div class="derecha">
+    <app-ficha-ovitrampa [datos]="t" [umbrales]="umbrales()" [textoAcercar]="en3d() ? 'Ver en las calles' : 'Acercar'" (cerrar)="cerrarTrampa()" (acercar)="acercarTrampa(t.id)" (radio)="radioDeTrampa(t.id)" />
+  </div>
+}
+
+<div class="caja-muelle">
+<button type="button" class="asa asa-muelle" aria-controls="muelle-mapa" aria-label="Semanas y leyenda" [attr.aria-expanded]="!muellePlegado()" [title]="muellePlegado() ? 'Mostrar semanas y leyenda' : 'Plegar'" (click)="muellePlegado.set(!muellePlegado())">
+  <span class="texto-asa">Semanas y leyenda</span>
+  <app-icono [nombre]="muellePlegado() ? 'arriba' : 'abajo'" />
+</button>
+<div #seccionMuelle id="muelle-mapa" class="flotante plegable muelle" [hidden]="muellePlegado()"><div class="muelle-dentro">
+@if (activo() && todos().length) {
+  <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" (elegir)="elegirPeriodo($event)" />
+}
+<div class="leyenda-compacta">
+  <span class="contador-capas" [class.solo-lectores]="abierto() === 'prioridades'" aria-live="polite">{{ activo() ? contador() : '' }}</span>
+  @if (activo() && (capa3d() || enPlano()) && umbrales(); as u) {
+    <div class="simbolos">
+      <span class="unidad">{{ capa3d() ? 'Columnas, huevos' : 'Huevos' }}</span>
+      <ul>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-baja" aria-hidden="true"></span>menos de {{ u.media }}</li>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-media" aria-hidden="true"></span>{{ u.media }} a {{ u.alta - 1 }}</li>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-alta" aria-hidden="true"></span>{{ u.alta }} o más</li>
+      </ul>
+    </div>
+  } @else if (activo() && !capa3d()) {
+    <div class="simbolos">
+      <ul>
+        <li><span class="muestra-pin" [class.sev-media]="umbrales()" aria-hidden="true"></span>Con huevos</li>
+        <li><span class="muestra-lectura sin-huevos" aria-hidden="true"></span>Sin huevos</li>
+        <li><span class="muestra-lectura sin-lectura" aria-hidden="true"></span>Sin lectura</li>
+      </ul>
+    </div>
+  }
+  @if (activo() && (capa3d() || enPlano())) {
+    <div class="leyenda">
+      <span class="unidad">Ovitrampas leídas con huevos</span>
+      <ul>
+        @for (p of leyendaPartes; track p.nivel) {
+          <li><span class="tono parte-{{ p.nivel }}" aria-hidden="true"></span>{{ p.texto }}</li>
+        }
+      </ul>
+    </div>
+  } @else if (activo()) {
     <div class="leyenda">
       <span class="unidad">{{ metrica().unidad }}</span>
       <ul [attr.aria-label]="'Escala en ' + metrica().unidad">
@@ -264,13 +351,19 @@
     </div>
   }
 </div>
+</div></div>
+</div>
 
-@if (cursor(); as p) {
-  <div class="flotante coordenadas" aria-hidden="true">
-    <span>LAT {{ p.lat.toFixed(5) }}</span>
-    <span>LON {{ p.lng.toFixed(5) }}</span>
-    @if (regla(); as r) {
-      <span class="regla"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</span>
+@if (sala()) {
+  <app-pie-demo />
+}
+@if (capa3d()) {
+  <p class="credito">
+    @if (lecturaRelieve(); as l) {
+      <strong>{{ l.canton ?? 'Fuera de El Oro' }}, {{ n(l.metros) }} m de altura.</strong>
     }
-  </div>
+    {{ atribucionRelieve }}
+  </p>
+} @else if (regla(); as r) {
+  <div class="flotante regla" aria-hidden="true"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</div>
 }

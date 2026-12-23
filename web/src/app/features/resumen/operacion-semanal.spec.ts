@@ -72,7 +72,7 @@ describe('OperacionSemanal', () => {
   it('tiene tres tarjetas con su selector: la semana actual y las 4 anteriores', async () => {
     await cargar();
     expect(tarjetas().map((t) => t.querySelector('h2')!.textContent)).toEqual([
-      'Zonas por positividad (IPO)', 'Cobertura de ovitrampas', 'Ciudadanos que reportan',
+      'Ovitrampas con huevos, por zona', 'Cobertura de ovitrampas', 'Ciudadanos que reportan',
     ]);
     for (const i of [0, 1, 2]) {
       expect([...selector(i).options].map((o) => o.value)).toEqual(['2026-50', '2026-49', '2026-48', '2026-47', '2026-46']);
@@ -88,12 +88,12 @@ describe('OperacionSemanal', () => {
     expect([...selector(0).options].map((o) => o.value)).toEqual(['2026-01', '2025-53', '2025-52', '2025-51', '2025-50']);
   });
 
-  it('el ranking muestra IPO en orden, leídas, origen y aparte las zonas sin lecturas', async () => {
+  it('el ranking muestra IPO en orden, leídas y aparte las zonas sin lecturas', async () => {
     await cargar();
     const t = texto(0);
     expect(t.indexOf('Zona a')).toBeLessThan(t.indexOf('Zona b'));
     expect(t).toContain('75 %');
-    expect(t).toContain('4 ovitrampas leídas, 3 positivas · origen SIMULADO');
+    expect(t).toContain('4 ovitrampas leídas, 3 positivas');
     expect(t).toContain('Sin lecturas (no cuentan como 0 %): Zona c');
     expect(tarjetas()[0].querySelectorAll('rect')).toHaveLength(2);
     expect(tarjetas()[0].querySelector('rect')!.getAttribute('width')).toBe('75.0%');
@@ -109,23 +109,31 @@ describe('OperacionSemanal', () => {
     expect(texto(2)).toContain('Últimas 4 semanas: 11');
   });
 
-  it('con el interruptor en true rotula lo simulado', async () => {
+  it('con el interruptor en true no repite la etiqueta: la lleva el encabezado de la pantalla', async () => {
     await cargar(true);
-    for (const i of [0, 1, 2]) expect(tarjetas()[i].querySelector('.fuente')!.textContent).toContain('· SIMULADO');
-    expect(texto(0)).toContain('origen SIMULADO');
+    expect(el().textContent).not.toContain('SIMULADO');
+    for (const i of [0, 1, 2]) expect(tarjetas()[i].querySelector('.fuente')!.textContent).toMatch(/Fuente: \S+/);
   });
 
-  it('con el interruptor en false no aparece «simulado» en ninguna tarjeta, y CAMPO se sigue viendo', async () => {
+  it('con el interruptor en true distingue lo leído en campo y la mezcla', async () => {
+    await cargar(true, ranking('2026-50', [zona('a', 75, 4, 3), zona('b', 50, 2, 1, 'MIXTO'), zona('d', 10, 10, 1, 'CAMPO')]));
+    expect(texto(0)).toContain('2 ovitrampas leídas, 1 positiva, de campo y simuladas');
+    expect(texto(0)).toContain('10 ovitrampas leídas, 1 positiva, dato de campo');
+  });
+
+  it('con el interruptor en false no aparece «simulado» en ninguna tarjeta, y lo leído en campo se sigue viendo', async () => {
     await cargar(false, ranking('2026-50', [zona('a', 75, 4, 3), zona('b', 50, 2, 1, 'MIXTO'), zona('d', 10, 10, 1, 'CAMPO')]));
     expect(el().textContent!.toLowerCase()).not.toContain('simulad');
     expect(texto(0)).toContain('4 ovitrampas leídas, 3 positivas');
-    expect(texto(0)).toContain('origen CAMPO');
+    expect(texto(0)).toContain('10 ovitrampas leídas, 1 positiva, dato de campo');
+    // La mezcla solo se explica con la etiqueta encendida: apagada, no se nombra lo simulado
+    expect(texto(0)).not.toContain('de campo y simuladas');
   });
 
-  it('avisa cuando la cifra se calculó en MongoDB', async () => {
+  it('avisa cuando la cifra se recalculó desde el registro completo', async () => {
     await cargar(true, ranking('2026-50', undefined, 'mongodb'));
-    expect(texto(0)).toContain('Calculado desde MongoDB');
-    expect(texto(1)).not.toContain('Calculado desde MongoDB');
+    expect(texto(0)).toContain('Cifra recalculada desde el registro completo');
+    expect(texto(1)).not.toContain('Cifra recalculada');
   });
 
   it('elegir una semana la pide solo en esa tarjeta', async () => {

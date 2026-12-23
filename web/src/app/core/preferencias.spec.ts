@@ -29,6 +29,14 @@ describe('Preferencias', () => {
     expect(leer(crudo)).toEqual(POR_DEFECTO);
   });
 
+  it('el 3D empieza en automático, y un valor desconocido vuelve a él', () => {
+    expect(POR_DEFECTO.graficos).toBe('auto');
+    expect(leer(JSON.stringify({ graficos: 'ligero' })).graficos).toBe('ligero');
+    expect(leer(JSON.stringify({ graficos: 'ultra', avisoGraficos: 'sí' }))).toMatchObject({ graficos: 'auto', avisoGraficos: false });
+    // Lo guardado antes de que existiera la opción
+    expect(leer(JSON.stringify({ texto: 'grande' }))).toMatchObject({ texto: 'grande', graficos: 'auto' });
+  });
+
   it('descarta valores y claves que no existen', () => {
     const p = leer(JSON.stringify({ texto: 'enorme', distancia: 'km', token: 'abc', severidades: ['ALTA', 'X'], capas: { focos: false, otra: true } }));
     expect(p.texto).toBe('normal');

@@ -2,13 +2,15 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { analytics, arrowDown, arrowUp, camera, chevronDown, chevronUp, leaf, listOutline, rainy, remove, trendingDown, trendingUp } from 'ionicons/icons';
+import { analyticsOutline, arrowDownOutline, arrowUpOutline, bulbOutline, cameraOutline, chevronDown, chevronUp, leafOutline, listOutline, rainyOutline, removeOutline, trendingDownOutline, trendingUpOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CantonServicio, ResumenCanton, textoCanton } from '../core/canton';
 import { fechaCorta } from '../core/frescura';
-import { NOTA_PANEL, SemaforoServicio, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
+import { diasDeSemana, semanaDe } from '../core/semana';
+import { NOTA_COLOR, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
 import { ConfigMovilServicio } from '../core/config-movil';
-import { UiBanner, UiBoton, UiChip, UiFila, UiSemaforo, UiSkeleton, UiTarjeta } from '../ui';
+import { Simulado } from '../core/simulado';
+import { UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton } from '../ui';
 import { pedirCanton } from './elegir-canton';
 
 /** Máximo «redondo» para la escala del rango: 0 a 150, 0 a 300... */
@@ -20,101 +22,115 @@ export const escalaDelRango = (superior: number): number => {
 /** Inicio del ciudadano: cómo está la semana, por qué, y qué puede hacer hoy. */
 @Component({
   selector: 'app-inicio',
-  imports: [EtiquetaSimulado, IonContent, IonIcon, UiBanner, UiBoton, UiChip, UiFila, UiSemaforo, UiSkeleton, UiTarjeta],
+  imports: [EtiquetaSimulado, IonContent, IonIcon, UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton],
   styles: `
-    .carga { display: grid; gap: var(--espacio-3); }
-    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
-    .detalle { display: grid; gap: var(--espacio-2); }
-    button.enlace-mas { justify-self: start; }
+    .marca { display: flex; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-5) 0; color: var(--titulo); }
+    .marca ui-logo { width: 26px; height: 26px; }
+    .marca h1 { margin: 0; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .aviso { display: block; margin: var(--espacio-3) var(--espacio-5) 0; }
+    .carga { display: grid; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-5) 0; }
+    .cuerpo { display: grid; gap: var(--espacio-6); padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2); }
+    section { display: grid; gap: var(--espacio-3); }
+    h2 { margin: 0; font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .titulo { display: flex; align-items: center; justify-content: space-between; }
+    .titulo button, .relacion { margin-inline: calc(-1 * var(--espacio-3)); }
+    .rango { margin: 0; font-size: var(--letra-cuerpo); line-height: 1.4; }
+    .enlaces { gap: 0; border-top: 1px solid var(--borde); }
+    .enlaces ui-fila { --espacio-4: 0px; }
+    .pie { gap: var(--espacio-1); }
   `,
   template: `
     <ion-content>
-      <header class="ui-cabecera">
-        <div>
-          <h1>Inicio</h1>
-          <p>Vigilancia del dengue en El Oro</p>
-        </div>
-      </header>
-      <div class="ui-pagina">
-        @if (semaforo.sinConexion() && semaforo.visto(); as visto) {
-          <ui-banner tono="sinred" titulo="Sin conexión" accion="Reintentar" (accionar)="cargar()">
-            Esto es lo último que se vio, el {{ fecha(visto) }}.
-          </ui-banner>
-        }
+      <header class="marca"><ui-logo /><h1>El dengue en El Oro</h1></header>
+      @if (semaforo.sinConexion() && semaforo.visto(); as visto) {
+        <ui-banner class="aviso" tono="sinred" titulo="Sin conexión" accion="Reintentar" (accionar)="cargar()">
+          Esto es lo último que se vio, el {{ fecha(visto) }}.
+        </ui-banner>
+      }
 
-        @switch (semaforo.estado()) {
-          @case ('cargando') {
-            <ui-tarjeta aria-busy="true">
-              <div class="carga">
-                <ui-skeleton ancho="60%" alto="20px" />
-                <ui-skeleton alto="120px" />
-                <ui-skeleton ancho="80%" />
-              </div>
-            </ui-tarjeta>
-          }
-          @case ('sin-datos') {
-            <ui-semaforo nivel="sin-datos" contexto="El Oro" guia="Cuando haya casos recientes publicados, aquí verás cómo está la semana. Mientras tanto, sigue revisando tu patio." />
-          }
-          @case ('sin-modelo') {
-            <ui-semaforo nivel="sin-datos" contexto="El Oro" guia="La estimación de esta semana aún no está lista. Vuelve a intentar más tarde." />
-          }
-          @default {
-            @if (datos(); as s) {
-              <ui-semaforo [nivel]="s.nivel" [contexto]="'El Oro, semana ' + s.semana" [preliminar]="s.preliminar" />
-            } @else {
-              <ui-banner tono="error" titulo="No se pudo cargar" accion="Reintentar" (accionar)="cargar()">
-                Revisa tu conexión e inténtalo de nuevo. Código {{ semaforo.codigo() }}.
-              </ui-banner>
-            }
+      @switch (semaforo.estado()) {
+        @case ('cargando') {
+          <div class="carga" role="status" aria-label="Cargando la situación de la semana">
+            <ui-skeleton ancho="40%" />
+            <ui-skeleton ancho="85%" alto="64px" />
+            <ui-skeleton ancho="64%" alto="210px" />
+          </div>
+        }
+        @case ('sin-datos') {
+          <ui-semaforo nivel="sin-datos" contexto="El Oro" guia="Cuando haya casos recientes publicados, aquí verás cómo está la semana. Mientras tanto, sigue revisando tu patio." />
+        }
+        @case ('sin-modelo') {
+          <ui-semaforo nivel="sin-datos" contexto="El Oro" guia="La estimación de esta semana aún no está lista. Vuelve a intentar más tarde." />
+        }
+        @default {
+          @if (datos(); as s) {
+            <ui-semaforo [nivel]="s.nivel" [contexto]="contexto()" [preliminar]="s.preliminar" />
+          } @else {
+            <ui-banner class="aviso" tono="error" titulo="No se pudo cargar" accion="Reintentar" (accionar)="cargar()">
+              Revisa tu conexión e inténtalo de nuevo.
+            </ui-banner>
           }
         }
+      }
 
+      <div class="cuerpo">
         <button uiBoton principal type="button" (click)="ir('/ciudadano/reportar')">
-          <ion-icon name="camera" aria-hidden="true" />
+          <ion-icon name="camera-outline" aria-hidden="true" />
           Reportar un criadero
         </button>
 
         @if (datos(); as s) {
           @if (razones().length) {
-            <ui-tarjeta titulo="¿Por qué este color?">
+            <section>
+              <h2>¿Por qué este nivel?</h2>
               <ul class="ui-razones">
                 @for (r of razones(); track r.texto) {
                   <li><ion-icon [name]="r.icono" aria-hidden="true" />{{ r.texto }}</li>
                 }
               </ul>
-              <p class="ui-texto ui-suave">{{ incertidumbre() }}</p>
-              <button uiBoton variante="texto" type="button" class="enlace-mas" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
-                ¿Cómo se relaciona con el panel?
+              <button uiBoton variante="texto" type="button" class="relacion" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
+                ¿Con qué se compara este color?
                 <ion-icon [name]="nota() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
               </button>
               @if (nota()) {
-                <p class="ui-texto ui-suave">{{ notaPanel }}</p>
+                <p class="ui-texto ui-suave">{{ notaColor }}</p>
               }
-            </ui-tarjeta>
+            </section>
           }
 
-          @if (rango(); as r) {
-            <ui-tarjeta titulo="Próximas semanas">
-              <p class="ui-texto">{{ r.frase }}</p>
-              <div class="ui-rango" role="img" [attr.aria-label]="r.frase + ' En una escala de 0 a ' + r.escala + '.'">
-                <span class="ui-rango__banda" [style.left.%]="r.desde" [style.width.%]="r.ancho"></span>
+          @if (vencida(); as hasta) {
+            <section>
+              <h2>Sin estimación para esta semana</h2>
+              <p class="ui-texto">La última llegaba hasta la semana {{ hasta }}. Habrá una nueva cuando se publiquen más casos.</p>
+            </section>
+          } @else if (rango(); as r) {
+            <section>
+              <h2>{{ tituloRango() }}</h2>
+              <p class="rango">{{ r.frase }}</p>
+              @if (r.margen) {
+                <p class="ui-texto">{{ r.margen }}</p>
+              }
+              <div>
+                <div class="ui-rango" role="img" [attr.aria-label]="r.frase + ' ' + r.margen + ' En una escala de 0 a ' + r.escala + '.'">
+                  <span class="ui-rango__banda" [style.left.%]="r.desde" [style.width.%]="r.ancho"></span>
+                  @if (r.marca !== null) {
+                    <span class="ui-rango__marca" [style.left.%]="r.marca"></span>
+                  }
+                </div>
+                <div class="ui-rango__etiquetas ui-rango__etiquetas--cenidas" [style.margin-left.%]="r.desde" [style.width.%]="r.ancho"><span>{{ r.inferior }}</span><span>{{ r.superior }}</span></div>
               </div>
-              <div class="ui-rango__etiquetas"><span>0</span><span>{{ r.escala }}</span></div>
-              <ui-chip>Estimación</ui-chip>
-            </ui-tarjeta>
+              <p class="ui-texto ui-suave">{{ incertidumbre() }}</p>
+            </section>
           }
         }
 
-        @if (config.config().elNino === 'FUERTE') {
-          <ui-tarjeta titulo="Este año hay El Niño fuerte">
-            <p class="ui-texto">
-              Suele traer más lluvias a la costa. Con más agua acumulada, los criaderos aparecen más fácil: revisa tu patio con más cuidado y
-              vacía lo que se haya llenado después de cada lluvia.
-            </p>
-          </ui-tarjeta>
-        }
-
-        <ui-tarjeta [titulo]="canton.elegido() ? 'Tu cantón: ' + canton.elegido() : 'Tu cantón'">
+        <section>
+          <div class="titulo">
+            <h2>{{ canton.elegido() ? 'Tu cantón: ' + canton.elegido() : 'Tu cantón' }}</h2>
+            @if (canton.elegido()) {
+              <button uiBoton variante="texto" type="button" aria-label="Cambiar cantón" (click)="elegirCanton()">Cambiar</button>
+            }
+          </div>
           @if (!canton.elegido()) {
             <p class="ui-texto">Elige tu cantón para ver si las ovitrampas recogieron más o menos huevos que la semana pasada.</p>
             <button uiBoton variante="secundario" type="button" (click)="elegirCanton()">Elegir mi cantón</button>
@@ -125,31 +141,43 @@ export const escalaDelRango = (superior: number): number => {
               <p class="ui-texto">No se pudo cargar la información de tu cantón.</p>
               <button uiBoton variante="secundario" type="button" (click)="cargarCanton()">Reintentar</button>
             } @else if (resumen(); as c) {
-              @if (c.origen && c.origen !== 'CAMPO') {
-                <div class="grupo"><app-etiqueta-simulado /><span class="ui-texto ui-suave">Ovitrampas de demostración</span></div>
-              }
               <div class="ui-flecha">
                 @if (c.tendencia) {
-                  <ion-icon [name]="c.tendencia === 'SUBE' ? 'arrow-up' : c.tendencia === 'BAJA' ? 'arrow-down' : 'remove'" aria-hidden="true" />
+                  <ion-icon [name]="c.tendencia === 'SUBE' ? 'arrow-up-outline' : c.tendencia === 'BAJA' ? 'arrow-down-outline' : 'remove-outline'" aria-hidden="true" />
                 }
                 <p class="ui-texto">{{ textoCanton(c) }}</p>
               </div>
-              @if (c.tendencia) {
-                <p class="ui-texto ui-suave">Con {{ c.lecturas }} lecturas de ovitrampas esta semana.</p>
+              @let deDemo = !!c.origen && c.origen !== 'CAMPO' && simulado.visible();
+              @if (c.tendencia || deDemo) {
+                <p class="ui-texto ui-suave">
+                  {{ c.tendencia ? 'Con ' + c.lecturas + ' lecturas' : 'Ovitrampas' }}{{ deDemo ? ' de demostración.' : ' de ovitrampas esta semana.' }}
+                  @if (deDemo) { <app-etiqueta-simulado /> }
+                </p>
               }
             }
-            <button uiBoton variante="texto" type="button" class="enlace-mas" (click)="elegirCanton()">Cambiar cantón</button>
           }
-        </ui-tarjeta>
+        </section>
 
-        <ui-tarjeta lista>
-          <ui-fila icono="leaf" titulo="Mi patio" detalle="Lista semanal y recordatorio" enlace (click)="ir('/ciudadano/inicio/patio')" />
-          <ui-fila icono="list-outline" titulo="Consejos de prevención" detalle="Qué revisar y cómo evitar picaduras" enlace (click)="ir('/ciudadano/inicio/prevencion')" />
-        </ui-tarjeta>
+        @if (config.config().elNino === 'FUERTE') {
+          <section>
+            <h2>Este año hay El Niño fuerte</h2>
+            <p class="ui-texto">
+              Suele traer más lluvias a la costa. Con más agua acumulada, los criaderos aparecen más fácil: revisa tu patio con más cuidado y
+              vacía lo que se haya llenado después de cada lluvia.
+            </p>
+          </section>
+        }
 
-        <p class="ui-texto ui-suave">
-          AEDEX no ofrece diagnóstico ni consejo médico. Fuentes: Ministerio de Salud Pública y OpenDengue.
-        </p>
+        <section class="enlaces">
+          <ui-fila icono="leaf-outline" titulo="Mi patio" detalle="Lista semanal y recordatorio" enlace (click)="ir('/ciudadano/inicio/patio')" />
+          <ui-fila icono="bulb-outline" titulo="Consejos de prevención" detalle="Qué revisar y cómo evitar picaduras" enlace (click)="ir('/ciudadano/inicio/prevencion')" />
+        </section>
+
+        <section class="pie">
+          <p class="ui-texto ui-suave">
+            AEDEX no ofrece diagnóstico ni consejo médico. Fuentes: Ministerio de Salud Pública y OpenDengue.
+          </p>
+        </section>
       </div>
     </ion-content>
   `,
@@ -158,33 +186,58 @@ export class InicioPage {
   protected readonly semaforo = inject(SemaforoServicio);
   protected readonly canton = inject(CantonServicio);
   protected readonly config = inject(ConfigMovilServicio);
+  protected readonly simulado = inject(Simulado);
   private readonly router = inject(Router);
   private readonly hoja = inject(ActionSheetController);
 
-  protected readonly notaPanel = NOTA_PANEL;
+  protected readonly notaColor = NOTA_COLOR;
   protected readonly textoCanton = textoCanton;
   protected readonly nota = signal(false);
   protected readonly resumen = signal<ResumenCanton | null>(null);
   protected readonly cargaCanton = signal(false);
   protected readonly errorCanton = signal(false);
   protected readonly datos = this.semaforo.datos;
-  protected readonly razones = computed(() => (this.datos() ? textosRazones(this.datos()!) : []));
+  /** El último dato publicado puede ser de hace semanas: se dice cuál es, no «esta semana». */
+  private readonly alDia = computed(() => {
+    const s = this.datos();
+    return !!s && semanaDe(new Date()) === `${s.anio}-${String(s.semana).padStart(2, '0')}`;
+  });
+  protected readonly contexto = computed(() => {
+    const s = this.datos();
+    if (!s) return '';
+    return `${this.alDia() ? '' : 'Último dato: '}El Oro, semana ${s.semana}, ${diasDeSemana(s.anio, s.semana)}`;
+  });
+  protected readonly razones = computed(() => (this.datos() ? textosRazones(this.datos()!).map((r) => ({ ...r, texto: this.alDia() ? r.texto : r.texto.replace('en la provincia esta semana', 'en la provincia esa semana') })) : []));
   protected readonly incertidumbre = computed(() => (this.datos() ? textoIncertidumbre(this.datos()!) : ''));
+  /** Con las semanas a la vista: el cálculo llega hasta la 52 y alguna ya puede haber pasado. */
+  protected readonly tituloRango = computed(() => {
+    const dias = this.datos()?.diasPrevistos;
+    return dias ? `Estimación del ${dias}` : 'Estimación para las próximas semanas';
+  });
+  protected readonly vencida = computed(() => {
+    const s = this.datos();
+    return s && estimacionVencida(s) ? s.semanasPrevistas.at(-1) : null;
+  });
   protected readonly rango = computed(() => {
     const s = this.datos();
-    const frase = s && textoRango(s);
-    if (!s?.rango || !frase) return null;
+    const rango = s && textoRango(s);
+    if (!s?.rango || !rango) return null;
+    const esperado = textoEsperado(s);
     const escala = escalaDelRango(s.rango.superior);
     return {
-      frase,
+      frase: esperado ?? rango,
+      margen: esperado && s.rango.inferior !== s.rango.superior ? `Pueden ser desde ${s.rango.inferior} hasta ${s.rango.superior}: el margen es amplio.` : '',
+      marca: esperado ? (s.esperado! / escala) * 100 : null,
       escala,
+      inferior: s.rango.inferior,
+      superior: s.rango.superior,
       desde: (s.rango.inferior / escala) * 100,
       ancho: Math.max(2, ((s.rango.superior - s.rango.inferior) / escala) * 100),
     };
   });
 
   constructor() {
-    addIcons({ analytics, arrowDown, arrowUp, camera, chevronDown, chevronUp, leaf, listOutline, rainy, remove, trendingDown, trendingUp });
+    addIcons({ analyticsOutline, arrowDownOutline, arrowUpOutline, bulbOutline, cameraOutline, chevronDown, chevronUp, leafOutline, listOutline, rainyOutline, removeOutline, trendingDownOutline, trendingUpOutline });
   }
 
   protected readonly fecha = fechaCorta;

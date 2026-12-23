@@ -74,24 +74,23 @@ describe.each([true, false])('interruptor de la etiqueta en %s', (mostrar) => {
     expect(await crear(TarjetaIndicador, { titulo: 'Casos', fuente: 'MSP' })).not.toContain('SIMULADO');
   });
 
-  it('el login y «Sin acceso» llevan el pie; la etiqueta del login sigue al interruptor', async () => {
+  it('el login y «Sin acceso» llevan el pie; el login no enseña datos, así que no lleva etiqueta', async () => {
     conValor(mostrar);
     const login = await crear(Login);
-    esperado(login);
+    expect(login).not.toContain('SIMULADO');
     expect(login).toContain(PIE);
     expect(await crear(SinAcceso)).toContain(PIE);
+    expect(await crear(SinAcceso)).toContain('Entrar con otra cuenta');
   });
 
-  it('el popup del mapa', () => {
-    const simulado = conValor(mostrar);
+  it('el popup del mapa no repite la etiqueta: basta la de la pantalla', () => {
+    conValor(mostrar);
     const caja = popup(
-      { id: 'b1', properties: { capa: 'barrios', source: 'SIMULADO', nombre: 'Centro (simulado)', barrio_id: 'b1' } } as unknown as Elemento,
-      new Map([['b1', 'Centro (simulado)']]),
-      simulado,
-    ).textContent!;
-    esperado(caja);
-    expect(caja.includes('(simulado)')).toBe(mostrar);
-    expect(caja).toContain('Barrio: Centro');
+      { id: 'viv-1', properties: { capa: 'viviendas', source: 'SIMULADO', barrio_id: 'b1' } } as unknown as Elemento,
+      new Map([['b1', '<b>Centro</b> (simulado)']]),
+    );
+    expect(caja.textContent).toBe('Vivienda viv-1<b>Centro</b>');
+    expect(caja.querySelector('b')).toBeNull();
   });
 
   it('nombre() solo quita el sufijo cuando la etiqueta está oculta', () => {

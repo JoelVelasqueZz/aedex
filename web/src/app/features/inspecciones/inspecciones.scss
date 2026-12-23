@@ -1,18 +1,42 @@
-.contenido { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--espacio-4); }
-app-encabezado-pagina { margin: 0; }
-p, h2, h3 { margin: 0; }
-h2 { margin-bottom: var(--espacio-3); }
-.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espacio-4); }
-label { display: block; margin: 0 0 var(--espacio-2); }
-.marco { overflow-x: auto; margin-bottom: var(--espacio-4); }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: var(--espacio-2) var(--espacio-3); border-bottom: 1px solid var(--borde); white-space: nowrap; }
-th { color: var(--suave); font-size: var(--letra-etiqueta); letter-spacing: 0.08em; text-transform: uppercase; }
-tbody tr { cursor: pointer; }
-tbody tr:hover, tbody tr.elegida { background: var(--acento-fondo); }
-.numerica { text-align: right; font-variant-numeric: tabular-nums; }
-.abrir { padding: 0; border: 0; background: transparent; color: var(--acento-texto); text-decoration: underline; font-weight: 600; }
+p, h3 { margin: 0; }
+.cuando, .huevos, .entera { white-space: nowrap; }
+.zona-corta { display: none; }
+.punto { color: var(--titulo); font-weight: 600; }
+.punto .menor { font-weight: 400; }
+/* Los huevos se comparan con la lectura más alta de la página */
+.cuantos { display: inline-block; min-width: 3.1em; margin-right: var(--espacio-2); color: var(--titulo); font-weight: 700; text-align: right; }
+.cuantos.ninguno { color: var(--suave); font-weight: 400; }
+.pista { display: inline-block; width: 72px; height: 6px; vertical-align: middle; }
+.pista span { display: block; height: 100%; border-radius: var(--radio-s); background: var(--serie-1); transform-origin: left; animation: crecer 520ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
+@keyframes crecer { from { transform: scaleX(0); } }
+
+.resultado { display: flex; align-items: baseline; justify-content: space-between; gap: var(--espacio-3); padding-bottom: var(--espacio-3); border-bottom: 1px solid var(--borde); }
+.resultado p { color: var(--titulo); font-weight: 600; }
+.resultado .suave { color: var(--suave); font-weight: 400; }
+.resultado .cifra { margin-right: var(--espacio-1); font-size: var(--letra-cifra); line-height: 1; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); margin: 0; }
 dt { color: var(--suave); }
 dd { margin: 0; overflow-wrap: anywhere; }
-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--borde); border-radius: var(--radio-s); }
+dd .menor { display: block; color: var(--suave); font-size: var(--letra-detalle); }
+img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio-s); }
+
+/* Más estrecho, la zona baja bajo el punto: ninguna columna se corta */
+@media (max-width: 68.75em) {
+  .pista { width: 56px; }
+  .zona { display: none; }
+  .zona-corta { display: block; }
+}
+@media (min-width: 47.5625em) and (max-width: 68.75em) {
+  .hoja th, .hoja td { padding-inline: var(--espacio-2); }
+  .hoja .menor { white-space: nowrap; }
+  .hoja .punto { text-wrap: balance; }
+  .hoja .punto .menor { white-space: normal; }
+  .pista { width: 32px; }
+}
+@media (max-width: 47.5em) {
+  #tipo { grid-column: 1 / -1; }
+  .huevos { grid-area: 1 / 2 / 3 / 3; text-align: right; }
+  .pista { display: none; }
+  .cuantos { min-width: 0; margin: 0; }
+  .punto { white-space: normal; }
+}

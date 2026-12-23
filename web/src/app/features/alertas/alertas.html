@@ -1,7 +1,8 @@
 <div class="contenido">
-  <app-encabezado-pagina titulo="Alertas" [simulado]="true">
-    <p sobretitulo class="sobretitulo flujo" role="status">
-      <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false" [attr.data-forma]="conexion().forma">
+  <header class="portada">
+    <div>
+      <p class="flujo" role="status">
+        <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false" [attr.data-forma]="conexion().forma">
         @switch (conexion().forma) {
           @case ('vivo') {
             <circle cx="6" cy="6" r="5" />
@@ -14,96 +15,191 @@
           }
         }
       </svg>
-      {{ conexion().nombre }}
-    </p>
-  </app-encabezado-pagina>
+        {{ conexion().nombre }}
+      </p>
+      <h1>{{ titulo() }}</h1>
+      <app-etiqueta-simulado />
+    </div>
+    <div class="orden" role="group" aria-label="Orden de las alertas">
+      <button type="button" [attr.aria-pressed]="orden() === 'importancia'" (click)="ordenar('importancia')">Por importancia</button>
+      <button type="button" [attr.aria-pressed]="orden() === 'fecha'" (click)="ordenar('fecha')">Por fecha</button>
+    </div>
+  </header>
 
   @if (conexion().forma !== 'vivo' && flujo.estado() !== 'conectando') {
     <p class="aviso medio reconectando" role="status">{{ conexion().nombre }}{{ conexion().forma === 'reconectando' ? '…' : '.' }} Las alertas nuevas aparecerán al recuperar la conexión.</p>
   }
 
-  <section class="panel filtros" aria-label="Filtros">
-    <fieldset>
-      <legend class="sobretitulo">Severidad</legend>
-      <div class="chips">
-        @for (s of severidades; track s.id) {
-          <button type="button" class="chip" [attr.aria-pressed]="filtros().severidades.includes(s.id)" (click)="alternar(s.id)">
-            <app-chip-severidad [severidad]="s.id" />
-          </button>
-        }
-      </div>
-    </fieldset>
-    <div>
-      <label class="sobretitulo" for="regla">Tipo</label>
-      <select #regla id="regla" (change)="filtrar({ regla: $any(regla.value) })">
-        <option value="" [selected]="!filtros().regla">Todos</option>
-        @for (r of reglas; track r[0]) {
-          <option [value]="r[0]" [selected]="filtros().regla === r[0]">{{ r[1] }}</option>
-        }
-      </select>
+  <section class="filtros" aria-label="Filtros">
+    <div class="chips" role="group" aria-label="Severidad">
+      @for (s of severidades; track s.id) {
+        <button type="button" [attr.aria-pressed]="filtros().severidades.includes(s.id)" (click)="alternar(s.id)">
+          <app-chip-severidad [severidad]="s.id" />
+        </button>
+      }
     </div>
-    <div>
-      <label class="sobretitulo" for="zona">Zona</label>
-      <select #zonaElegida id="zona" (change)="filtrar({ zona: zonaElegida.value })">
-        <option value="" [selected]="!filtros().zona">Todas</option>
-        @for (z of zonas(); track z.id) {
-          <option [value]="z.id" [selected]="filtros().zona === z.id">{{ z.nombre }}</option>
-        }
-      </select>
-    </div>
-    <div>
-      <label class="sobretitulo" for="desde">Desde</label>
+    <label class="solo-lectores" for="regla">Tipo</label>
+    <select #regla id="regla" (change)="filtrar({ regla: $any(regla.value) })">
+      <option value="" [selected]="!filtros().regla">Todos los tipos</option>
+      @for (r of reglas; track r[0]) {
+        <option [value]="r[0]" [selected]="filtros().regla === r[0]">{{ r[1] }}</option>
+      }
+    </select>
+    <label class="solo-lectores" for="zona">Zona</label>
+    <select #zonaElegida id="zona" (change)="filtrar({ zona: zonaElegida.value })">
+      <option value="" [selected]="!filtros().zona">Todas las zonas</option>
+      @for (z of zonas(); track z.id) {
+        <option [value]="z.id" [selected]="filtros().zona === z.id">{{ z.nombre }}</option>
+      }
+    </select>
+    <span class="fecha">
+      <label for="desde">Desde</label>
       <input #desde id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: desde.value })" />
-    </div>
-    <div>
-      <label class="sobretitulo" for="hasta">Hasta</label>
+    </span>
+    <span class="fecha">
+      <label for="hasta">Hasta</label>
       <input #hasta id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: hasta.value })" />
-    </div>
-    <button type="button" (click)="limpiar()">Limpiar filtros</button>
-  </section>
-
-  @if (local()) {
-    <p class="suave nota">El tipo y las fechas se filtran en este navegador, sobre las 1.000 alertas más recientes.</p>
-  }
-
-  <section class="panel" aria-label="Lista de alertas">
-    @switch (estado()) {
-      @case ('cargando') {
-        <app-esqueleto [lineas]="8" />
-      }
-      @case ('error') {
-        <app-estado-error mensaje="No se pudieron cargar las alertas." (reintentar)="cargar()" />
-      }
-      @default {
-        @if (visibles().length) {
-          <ul class="lista">
-            @for (a of visibles(); track a.id) {
-              <li [attr.data-id]="a.id">
-                <button type="button" [attr.aria-current]="detalle()?.id === a.id" (click)="abrir(a)">
-                  <app-chip-severidad [severidad]="a.severidad" />
-                  <span class="que">
-                    <span class="mensaje">{{ a.mensaje }}</span>
-                    <span class="suave">{{ nombreRegla[a.regla] }} · {{ zona(a.zona_id) }}</span>
-                  </span>
-                  @if (nuevas().has(a.id)) {
-                    <span class="marca">Nueva</span>
-                  }
-                  <span class="cuando">
-                    <span>{{ hace(a.ocurrida_en) }}</span>
-                    <time class="suave" [attr.datetime]="a.ocurrida_en">{{ fechaHora(a.ocurrida_en) }}</time>
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
-        } @else {
-          <app-estado-vacio titulo="Sin alertas con estos filtros" texto="Cambia o limpia los filtros para ver más." />
-        }
-        <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" (cambiar)="ir($event)" />
-      }
+    </span>
+    @if (hayFiltros()) {
+      <button type="button" class="limpiar" (click)="limpiar()">Limpiar filtros</button>
     }
   </section>
+
+  @if (orden() === 'fecha' && local()) {
+    <p class="suave">El tipo y las fechas se filtran en este navegador, sobre las 1.000 alertas más recientes.</p>
+  }
+  @if (orden() === 'importancia' && recortada()) {
+    <p class="suave">Se muestran las 1.000 más recientes de cada severidad.</p>
+  }
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <app-esqueleto [lineas]="8" />
+    }
+    @case ('error') {
+      <app-estado-error mensaje="No se pudieron cargar las alertas." (reintentar)="cargar()" />
+    }
+    @default {
+      @if (orden() === 'fecha') {
+        <section aria-label="Lista de alertas">
+          @if (visibles().length) {
+            <ul class="lista">
+              @for (a of visibles(); track a.id) {
+                <ng-container [ngTemplateOutlet]="fila" [ngTemplateOutletContext]="{ $implicit: a, chip: true }" />
+              }
+            </ul>
+          } @else {
+            <ng-container [ngTemplateOutlet]="vacio" />
+          }
+          <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="total()" (cambiar)="ir($event)" />
+        </section>
+      } @else {
+        @for (g of graves(); track g.id) {
+          <section [class]="'grave ' + g.id.toLowerCase()" [attr.aria-label]="g.nombre">
+            <h2>
+              <button type="button" class="plegar" [attr.aria-expanded]="!cerrados().has(g.id)" [attr.aria-controls]="'grupo-' + g.id" (click)="plegarGrave(g.id)">
+                <app-chip-severidad [severidad]="g.id" [nombre]="g.nombre" />&ngsp;
+                <span class="suave">{{ g.semana || 'ninguna' }} en los últimos 7 días, {{ g.total }} en total</span>
+                @if (g.nuevas && cerrados().has(g.id)) {
+                  <span class="marca">{{ g.nuevas }} {{ g.nuevas === 1 ? 'nueva' : 'nuevas' }}</span>
+                }
+                <app-icono nombre="abajo" />
+              </button>
+            </h2>
+            @if (!cerrados().has(g.id)) {
+            <ul class="lista" [id]="'grupo-' + g.id">
+              @for (a of g.items; track a.id) {
+                <ng-container [ngTemplateOutlet]="fila" [ngTemplateOutletContext]="{ $implicit: a, chip: false }" />
+              }
+            </ul>
+            @if (g.faltan) {
+              <button type="button" class="mas" (click)="alternarGrupo(g.id)">{{ g.faltan === 1 ? 'Ver la anterior' : 'Ver las ' + g.faltan + ' anteriores' }}</button>
+            } @else if (abiertos().has(g.id)) {
+              <button type="button" class="mas" (click)="alternarGrupo(g.id)">Ver solo las recientes</button>
+            }
+            }
+          </section>
+        }
+        @if (leves().length) {
+          <div class="leves">
+            @for (g of leves(); track g.id) {
+              <section [attr.aria-label]="g.nombre">
+                <h2>
+                  <button type="button" class="plegar" [attr.aria-expanded]="abiertos().has(g.id)" [attr.aria-controls]="'grupo-' + g.id" (click)="alternarGrupo(g.id)">
+                    <app-chip-severidad [severidad]="g.id" [nombre]="g.nombre" /> <span class="cuantas">{{ g.total }}</span>&ngsp;
+                    <span class="suave">en {{ g.zonas.length }} {{ g.zonas.length === 1 ? 'zona' : 'zonas' }}</span>
+                    @if (g.nuevas) {
+                      <span class="marca">{{ g.nuevas }} {{ g.nuevas === 1 ? 'nueva' : 'nuevas' }}</span>
+                    }
+                    <app-icono nombre="abajo" />
+                  </button>
+                </h2>
+                @if (abiertos().has(g.id)) {
+                  <ul class="zonas" [id]="'grupo-' + g.id">
+                    @for (z of g.zonas; track z.zona) {
+                      @let clave = g.id + z.zona;
+                      <li>
+                        <button type="button" class="plegar" [attr.aria-expanded]="abiertos().has(clave)" (click)="alternarGrupo(clave)">
+                          <strong>{{ zona(z.zona) }}</strong>&ngsp;
+                          <span>{{ z.items.length }} {{ z.items.length === 1 ? 'alerta' : 'alertas' }}</span>&ngsp;
+                          <span class="suave">{{ z.huevos }}</span>&ngsp;
+                          <span class="suave">Última: {{ hace(z.ultima) }}</span>
+                          <app-icono nombre="abajo" />
+                        </button>
+                        @if (abiertos().has(clave)) {
+                          <ul class="lista">
+                            @for (a of z.items; track a.id) {
+                              <ng-container [ngTemplateOutlet]="fila" [ngTemplateOutletContext]="{ $implicit: a, chip: false, sinZona: true }" />
+                            }
+                          </ul>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+            }
+          </div>
+        }
+        @if (!filtradasHay()) {
+          <ng-container [ngTemplateOutlet]="vacio" />
+        }
+      }
+    }
+  }
 </div>
+
+<ng-template #vacio>
+  <app-estado-vacio titulo="Sin alertas con estos filtros" texto="Cambia o limpia los filtros para ver más." />
+</ng-template>
+
+<ng-template #fila let-a let-chip="chip" let-sinZona="sinZona">
+  <li [attr.data-id]="a.id" [class.nueva]="nuevas().has(a.id)">
+    <button type="button" [class.con-chip]="chip" [attr.aria-current]="detalle()?.id === a.id" (click)="abrir(a)">
+      @if (chip) {
+        <app-chip-severidad [severidad]="a.severidad" />
+      }
+      <span class="que">
+        @if (sinZona) {
+          <span>{{ a.mensaje }}</span>
+        } @else if (chip) {
+          <span class="mensaje">{{ a.mensaje }}</span>
+          <span class="suave">{{ zona(a.zona_id) }}, {{ tipo(a) }}</span>
+        } @else {
+          <span class="mensaje">{{ zona(a.zona_id) }}</span>&ngsp;
+          <span>{{ a.mensaje }}</span>
+        }
+      </span>
+      @if (nuevas().has(a.id)) {
+        <span class="marca">Nueva</span>
+      }
+      <span class="cuando">
+        <span>{{ hace(a.ocurrida_en) }}</span>
+        <time class="suave" [attr.datetime]="a.ocurrida_en">{{ fechaHora(a.ocurrida_en) }}</time>
+      </span>
+    </button>
+  </li>
+</ng-template>
 
 @if (detalle(); as a) {
   <app-panel-lateral titulo="Detalle de la alerta" (cerrar)="detalle.set(null)">
@@ -124,11 +220,11 @@
       }
       @if (a.ovitrampas !== undefined) {
         <dt>Ovitrampas</dt>
-        <dd>{{ a.ovitrampas }} ({{ a.semana }})</dd>
+        <dd>{{ a.ovitrampas }}{{ a.semana ? ' (' + a.semana + ')' : '' }}</dd>
       }
-      @if (lugar(); as l) {
+      @if (otroLugar(); as l) {
         <dt>Lugar</dt>
-        <dd>{{ l.etiqueta }}</dd>
+        <dd>{{ l }}</dd>
       }
       <dt>Inspección</dt>
       <dd>{{ fechaHora(a.ocurrida_en) }}</dd>

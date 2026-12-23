@@ -1,91 +1,91 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController, IonContent, IonRefresher, IonRefresherContent } from '@ionic/angular';
+import { ActionSheetController, IonContent, IonIcon, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { imageOutline, timeOutline, warning } from 'ionicons/icons';
+import { chevronDownOutline, timeOutline } from 'ionicons/icons';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CANTONES, Canton } from '../core/canton';
 import { TIPOS_CRIADERO, TipoCriadero } from '../ciudadano/reporte';
-import { UiBanner, UiBoton, UiChip, UiSegmentos, UiSkeleton, UiTarjeta, UiVacio, type OpcionSegmento } from '../ui';
+import { UiBanner, UiBoton, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
 import { Preferencias } from '../core/preferencias';
 import { Bandeja } from './bandeja';
 import { ReporteRevision, atrasado, nombreTipoRevision, textoEspera, textoEstado } from './revision';
 
 const SEGMENTOS: OpcionSegmento[] = [
-  { valor: 'RECIBIDO', etiqueta: 'Nuevos' },
+  { valor: 'RECIBIDO', etiqueta: 'Recibidos' },
   { valor: 'EN_REVISION', etiqueta: 'En revisión' },
   { valor: 'POR_CORREGIR', etiqueta: 'Por corregir' },
   { valor: '', etiqueta: 'Todos' },
 ];
 
-const TONO = { RECIBIDO: 'neutro', EN_REVISION: 'acento', POR_CORREGIR: 'aviso', ATENDIDO: 'ok', DESCARTADO: 'neutro' } as const;
-
 /** Bandeja de reportes ciudadanos para supervisión y administración. */
 @Component({
   selector: 'app-revision',
-  imports: [DatePipe, IonContent, IonRefresher, IonRefresherContent, UiBanner, UiBoton, UiChip, UiSegmentos, UiSkeleton, UiTarjeta, UiVacio],
+  imports: [DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonRefresher, IonRefresherContent, UiBanner, UiBoton, UiSegmentos, UiSkeleton, UiVacio],
   styles: `
-    .lista { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
-    .reporte { display: grid; gap: var(--espacio-2); width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .nombre { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
-    .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
-    .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-2); }
+    h2, p { margin: 0; }
+    .filtros { display: grid; gap: var(--espacio-1); }
+    .mas-filtros { display: flex; flex-wrap: wrap; column-gap: var(--espacio-5); }
+    .mas-filtros button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0; border: 0;
+      background: none; color: var(--suave); font: inherit; font-size: var(--letra-detalle); }
+    .mas-filtros .puesto { color: var(--titulo); font-weight: var(--peso-etiqueta); }
+    .grupo { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); color: var(--suave); }
+    .grupo.urge { color: var(--peligro-texto); }
+    .grupo ion-icon { font-size: var(--icono); }
+    .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
+    .filtros ui-segmentos { margin-inline: calc(-1 * var(--espacio-2)); }
+    .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `
     <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
       <header class="ui-cabecera">
-        <div>
-          <h1>Revisión</h1>
-          <p>Reportes de criaderos de la ciudadanía</p>
-        </div>
+        <h1>Revisión</h1>
       </header>
       <div class="ui-pagina">
-        <ui-segmentos etiqueta="Estado de los reportes" [opciones]="segmentos" [valor]="bandeja.filtros().estado ?? ''" (valorChange)="cambiarEstado($any($event))" />
         <div class="filtros">
-          <button uiBoton variante="suave" type="button" (click)="elegirCanton()">{{ bandeja.filtros().canton || 'Todos los cantones' }}</button>
-          <button uiBoton variante="suave" type="button" (click)="elegirTipo()">{{ tipoActual() }}</button>
+          <ui-segmentos lineas etiqueta="Estado de los reportes" [opciones]="segmentos" [valor]="bandeja.filtros().estado ?? ''" (valorChange)="cambiarEstado($any($event))" />
+          <div class="mas-filtros">
+            <button type="button" [class.puesto]="bandeja.filtros().canton" (click)="elegirCanton()">{{ bandeja.filtros().canton || 'Todos los cantones' }}<ion-icon name="chevron-down-outline" aria-hidden="true" /></button>
+            <button type="button" [class.puesto]="bandeja.filtros().tipo" (click)="elegirTipo()">{{ tipoActual() }}<ion-icon name="chevron-down-outline" aria-hidden="true" /></button>
+          </div>
+          @if (simulados()) { <app-etiqueta-simulado /> }
         </div>
 
         @if (bandeja.error()) {
-          <ui-banner tono="error">
-            {{ bandeja.error() }}
-            <button uiBoton variante="texto" type="button" (click)="bandeja.cargar()">Reintentar</button>
-          </ui-banner>
+          <ui-banner tono="error" accion="Reintentar" (accionar)="bandeja.cargar()">{{ bandeja.error() }}</ui-banner>
         }
 
         @if (bandeja.cargando()) {
-          <ul class="lista" role="status" aria-label="Cargando reportes">
-            @for (n of [1, 2, 3]; track n) {
-              <li><ui-tarjeta><ui-skeleton ancho="45%" /><ui-skeleton ancho="70%" /><ui-skeleton ancho="30%" alto="32px" /></ui-tarjeta></li>
+          <div class="carga" role="status" aria-label="Cargando reportes">
+            @for (n of [1, 2, 3, 4]; track n) {
+              <ui-skeleton ancho="70%" /><ui-skeleton ancho="45%" />
             }
-          </ul>
+          </div>
         } @else {
-          <ul class="lista">
-            @for (r of bandeja.items(); track r.id) {
-              <li>
-                <ui-tarjeta>
-                  <button type="button" class="reporte" (click)="abrir(r)" [attr.aria-label]="nombre(r) + ', ' + estado(r) + ', ' + espera(r)">
-                    <p class="nombre">{{ nombre(r) }}</p>
-                    <p class="ui-texto ui-suave">{{ r.canton ?? 'Cantón sin dato' }} · {{ espera(r) }} · {{ r.creado_en | date: 'dd/MM HH:mm' }}</p>
-                    <span class="marcas">
-                      <ui-chip [tono]="tono(r)">{{ estado(r) }}</ui-chip>
-                      @if (atrasado(r)) { <ui-chip tono="peligro" icono="time-outline">Más de 48 h</ui-chip> }
-                      @if (r.ubicacion_aproximada) { <ui-chip tono="aviso" icono="warning">Ubicación aproximada</ui-chip> }
-                      @if (r.tiene_foto) { <ui-chip icono="image-outline">Con foto</ui-chip> }
-                      @if (r.simulado) { <ui-chip tono="aviso" icono="warning">Simulado</ui-chip> }
-                    </span>
-                  </button>
-                </ui-tarjeta>
-              </li>
-            } @empty {
-              @if (!bandeja.error()) {
-                <li>
-                  <ui-vacio ilustracion="sin-resultados" titulo="Nada por revisar aquí" texto="No hay reportes con estos filtros. Prueba con otro estado o cantón." />
-                </li>
+          @for (g of grupos(); track g.titulo) {
+            <section>
+              @if (g.titulo) {
+                <h2 class="grupo" [class.urge]="g.urge">@if (g.urge) { <ion-icon name="time-outline" aria-hidden="true" /> }{{ g.titulo }}</h2>
               }
+              <ul class="ui-filas">
+                @for (r of g.items; track r.id) {
+                  <li>
+                    <button type="button" class="ui-linea" (click)="abrir(r)">
+                      <span class="nombre">{{ nombre(r) }}</span>
+                      <span class="detalle">{{ r.canton ?? 'Cantón sin dato' }}{{ bandeja.filtros().estado ? '' : ', ' + estado(r).toLowerCase() }}{{ r.ubicacion_aproximada ? ', ubicación aproximada' : '' }}{{ r.tiene_foto ? '' : ', sin foto' }}</span>
+                      <span class="dato" [attr.title]="r.creado_en | date: 'dd/MM/yyyy HH:mm'">{{ espera(r) }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+          } @empty {
+            @if (!bandeja.error()) {
+              <ui-vacio ilustracion="sin-resultados" titulo="Nada por revisar aquí" texto="No hay reportes con estos filtros. Prueba con otro estado o cantón." />
             }
-          </ul>
+          }
           @if (bandeja.siguiente()) {
             <button uiBoton variante="secundario" type="button" [disabled]="bandeja.cargandoMas()" (click)="bandeja.cargarMas()">
               {{ bandeja.cargandoMas() ? 'Cargando…' : 'Ver más' }}
@@ -102,18 +102,28 @@ export class RevisionPage {
   private readonly hojas = inject(ActionSheetController);
   private readonly preferencias = inject(Preferencias);
   readonly segmentos = SEGMENTOS;
-  readonly atrasado = (r: ReporteRevision) => atrasado(r, new Date());
+  /** Lo que pide atención va delante y lo dice el título, no cada fila. */
+  readonly grupos = computed(() => {
+    const ahora = new Date();
+    const items = this.bandeja.items();
+    const urgen = items.filter((r) => atrasado(r, ahora));
+    const resto = items.filter((r) => !atrasado(r, ahora));
+    return [
+      { titulo: 'Más de 48 h sin revisar', urge: true, items: urgen },
+      { titulo: urgen.length ? 'Los demás' : '', urge: false, items: resto },
+    ].filter((g) => g.items.length);
+  });
+  readonly simulados = computed(() => this.bandeja.items().some((r) => r.simulado));
   readonly nombre = (r: ReporteRevision) => nombreTipoRevision(r.tipo_criadero);
   readonly estado = (r: ReporteRevision) => textoEstado(r.estado);
   readonly espera = (r: ReporteRevision) => textoEspera(r.creado_en, new Date());
-  readonly tono = (r: ReporteRevision) => TONO[r.estado];
   readonly tipoActual = computed(() => {
     const t = this.bandeja.filtros().tipo;
     return t ? nombreTipoRevision(t as TipoCriadero) : 'Todos los tipos';
   });
 
   constructor() {
-    addIcons({ imageOutline, timeOutline, warning });
+    addIcons({ chevronDownOutline, timeOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {

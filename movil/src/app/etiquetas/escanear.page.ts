@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar } from '@ionic/angular';
+import { AlertController, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronDown, qrCodeOutline, radioOutline } from 'ionicons/icons';
+import { checkmarkOutline, chevronDown, qrCodeOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { PermisoDenegado, camaraNegada } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
@@ -21,6 +21,7 @@ import { ApiInstalacion, Verificacion } from '../instalacion/api-instalacion';
 import { CANALES_LECTURA, CanalLectura, Lectura, canalesDisponibles } from './canales';
 import { MENSAJE_FORMATO_ANTERIOR, esFormatoAnterior, parsearUrlEtiqueta } from './url';
 import { vibrarLectura } from '../inspeccion/tacto';
+import { UiBoton, UiCampo } from '../ui';
 
 /** El servidor no llegó a contestar (o el gateway no lo alcanza): se sigue como sin señal. */
 const sinRespuesta = (e: unknown): boolean =>
@@ -28,7 +29,7 @@ const sinRespuesta = (e: unknown): boolean =>
 
 @Component({
   selector: 'app-escanear',
-  imports: [Aviso, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonTitle, IonToolbar],
+  imports: [Aviso, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBoton, UiCampo],
   templateUrl: 'escanear.page.html',
   styleUrl: 'escanear.page.scss',
 })
@@ -49,17 +50,25 @@ export class EscanearPage {
 
   readonly nativo = Capacitor.isNativePlatform();
   readonly canales = signal<CanalLectura[]>([]);
-  /** Mientras NFC no esté conectado se explica en una tarjeta; al conectarlo sale como botón. */
-  readonly sinNfc = computed(() => !this.canales().some((c) => c.canal === 'NFC'));
   readonly leyendo = signal(false);
+  private readonly leido = signal(false);
   /** Preguntando al servidor por la etiqueta leída. */
   readonly consultando = signal(false);
   /** Lo que se sabe de la etiqueta cuando no hay pantalla que abrir. */
-  readonly aviso = signal<{ texto: string; accion: '' | 'Ver cola' } | null>(null);
+  readonly aviso = signal<{ tipo: 'error' | 'neutro'; texto: string; accion: '' | 'Corregir' | 'Ver cola' } | null>(null);
   /** Supervisión llega desde «Más»; el técnico, desde su barra. */
   readonly volver = computed(() => (this.supervision() ? '/ajustes' : '/ruta'));
   readonly manual = signal(false);
   readonly error = signal('');
+  /** La dirección escrita a mano no sirve: se dice junto a su campo. */
+  readonly errorUrl = signal('');
+  /** Señal breve de que el código se leyó: no retrasa lo que sigue y se apaga si no hay pantalla que abrir. */
+  readonly confirmado = computed(() => this.leido() && !this.aviso() && !this.error());
+  readonly frase = computed(() => {
+    if (this.consultando()) return this.confirmado() ? 'Código leído. Comprobando la ovitrampa…' : 'Comprobando la ovitrampa…';
+    if (this.confirmado()) return 'Código leído';
+    return this.leyendo() ? 'Pon el código dentro del marco' : 'Busca el código QR en la ovitrampa';
+  });
   /** La cámara está bloqueada: en vez de un aviso, la tarjeta que lleva a los ajustes. */
   readonly camaraBloqueada = signal(false);
   /** Solo los fallos de lectura se pueden reintentar con el mismo canal. */
@@ -67,13 +76,15 @@ export class EscanearPage {
   url = '';
 
   constructor() {
-    addIcons({ chevronDown, qrCodeOutline, radioOutline });
+    addIcons({ checkmarkOutline, chevronDown, qrCodeOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
     this.error.set('');
     this.aviso.set(null);
     this.camaraBloqueada.set(false);
+    this.leido.set(false);
+    this.errorUrl.set('');
     this.url = '';
     this.manual.set(false);
     this.canales.set(await canalesDisponibles(this.registrados));
@@ -87,11 +98,15 @@ export class EscanearPage {
     this.error.set('');
     this.aviso.set(null);
     this.ultimo = canal;
+    this.manual.set(false); // el visor vuelve a ocupar su sitio
+    this.camaraBloqueada.set(false);
+    this.leido.set(false);
     this.lectura = new AbortController();
     this.leyendo.set(true);
     try {
       const leida = await canal.leer({ video: this.video().nativeElement, señal: this.lectura.signal });
       if (leida) {
+        this.leido.set(true);
         void vibrarLectura();
         await this.abrir(leida);
       }
@@ -115,10 +130,11 @@ export class EscanearPage {
   async usarUrl(): Promise<void> {
     const etiqueta = parsearUrlEtiqueta(this.url);
     if (!etiqueta) {
-      this.reintentable.set(false);
-      return this.error.set(esFormatoAnterior(this.url) ? MENSAJE_FORMATO_ANTERIOR : 'Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?\u2060s=».');
+      return this.errorUrl.set(esFormatoAnterior(this.url) ? MENSAJE_FORMATO_ANTERIOR : 'Esa dirección no es de una etiqueta. Cópiala completa, con la parte que sigue a «?\u2060s=».');
     }
+    this.errorUrl.set('');
     this.error.set('');
+    this.leido.set(false);
     // Es el contenido del QR escrito a mano, así que cuenta como canal QR
     try {
       await this.abrir({ ...etiqueta, canal: 'QR' });
@@ -138,26 +154,26 @@ export class EscanearPage {
     // Mientras no llegue, el servidor no conoce la ubicación y rechazaría la inspección
     const instalacion = (await this.sincronizador.propias()).find((p) => esInstalacion(p.datos) && p.datos.objeto_id === l.objetoId);
     if (instalacion) {
-      const texto =
+      return this.aviso.set(
         instalacion.estado === 'rechazada'
-          ? 'Su instalación fue rechazada. Revísala en la cola.'
-          : 'Falta enviar la instalación. Después podrás inspeccionarla.';
-      return this.aviso.set({ texto, accion: 'Ver cola' });
+          ? { tipo: 'error', texto: 'La instalación de esta ovitrampa fue rechazada.', accion: 'Corregir' }
+          : { tipo: 'neutro', texto: 'Falta enviar la instalación. Después podrás inspeccionarla.', accion: 'Ver cola' },
+      );
     }
     if (await this.trampas.buscar(l.objetoId)) return this.inspeccionar(l);
 
     const r = await this.consultar(l);
     if (!r) return this.sinRed(l);
-    if (!r.valida || !r.objeto) return this.aviso.set({ texto: 'Etiqueta no válida o retirada. Avisa a supervisión.', accion: '' });
+    if (!r.valida || !r.objeto) return this.aviso.set({ tipo: 'neutro', texto: 'Etiqueta no válida o retirada. Avisa a supervisión.', accion: '' });
     const nombre = r.objeto.nombre ?? undefined;
     if (r.objeto.estado === 'SIN_INSTALAR') {
       if (this.supervision()) {
-        return this.aviso.set({ texto: `${nombre ?? 'Esta ovitrampa'} está sin instalar. La instala el personal técnico al escanearla en su sitio.`, accion: '' });
+        return this.aviso.set({ tipo: 'neutro', texto: `${nombre ?? 'Esta ovitrampa'} está sin instalar. La instala el personal técnico al escanearla en su sitio.`, accion: '' });
       }
       return this.instalar(l, nombre);
     }
     if (r.objeto.estado !== 'ACTIVO') {
-      return this.aviso.set({ texto: `${nombre ?? 'Esta ovitrampa'} está fuera de servicio.`, accion: '' });
+      return this.aviso.set({ tipo: 'neutro', texto: `${nombre ?? 'Esta ovitrampa'} está fuera de servicio.`, accion: '' });
     }
     await this.trampas.recordar(r.objeto);
     await this.inspeccionar(l);
@@ -181,7 +197,7 @@ export class EscanearPage {
     if (this.supervision()) return this.inspeccionar(l);
     const alerta = await this.alertas.create({
       header: 'Sin conexión',
-      message: 'No conozco esta trampa. ¿La acabas de colocar aquí?',
+      message: 'Esta ovitrampa no está en tu ruta. ¿La acabas de colocar aquí?',
       buttons: [
         { text: 'Sí, instalarla', role: 'instalar' },
         { text: 'No, inspeccionarla', role: 'inspeccionar' },
@@ -192,11 +208,12 @@ export class EscanearPage {
     const { role } = await alerta.onDidDismiss();
     if (role === 'instalar') return this.instalar(l);
     if (role === 'inspeccionar') return this.inspeccionar(l);
+    this.leido.set(false);
   }
 
   private async instalar({ objetoId, firma }: Lectura, nombre?: string): Promise<void> {
     if (this.demo.datos()) {
-      return this.aviso.set({ texto: 'Con los datos de demostración no se instalan trampas. Apágalos en «Más».', accion: '' });
+      return this.aviso.set({ tipo: 'neutro', texto: 'Con los datos de demostración no se instalan ovitrampas. Apágalos en «Más».', accion: '' });
     }
     await this.router.navigate(['/instalacion', objetoId], { queryParams: { firma, nombre } });
   }

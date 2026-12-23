@@ -3,82 +3,95 @@
    diseno.test.mjs y diseno-semaforo.test.mjs comprueban estas reglas. */
 
 :root {
-  --fondo: #eef4f3;
+  --fondo: #f6f9fa;
   --superficie: #ffffff;
-  --elevada: #f6faf9;
-  --borde: #d3dfdc;
-  --borde-control: #5b6b68;
-  --texto: #10201e;
-  --titulo: #0a3a35;
-  --suave: #3d4f4c;
-  --neutro-fondo: #e3ecea;
+  --elevada: #edf2f5;
+  --borde: #d5dfe5;
+  --borde-control: #5a6e7e;
+  --texto: #0f202e;
+  --titulo: #0a2238;
+  --suave: #354959;
+  --neutro-fondo: #e6edf1;
 
-  --acento: #0f766e;
+  --acento: #0c4a78;
   --sobre-acento: #ffffff;
-  --acento-texto: #0b5f58;
-  --acento-fondo: #d9eeeb;
+  --acento-texto: #0b4570;
+  --acento-fondo: #d6e4ef;
 
-  --peligro: #c62828;
+  --peligro: #b3152a;
   --sobre-peligro: #ffffff;
-  --peligro-texto: #991b1b;
-  --peligro-fondo: #fdecec;
-  --ok: #2e7d32;
-  --ok-texto: #1b5e20;
-  --ok-fondo: #e4f1e5;
-  --aviso: #f59e0b;
-  --sobre-aviso: #1f1300;
-  --aviso-texto: #7c350c; /* también la etiqueta SIMULADO */
-  --aviso-fondo: #fef3c7;
+  --peligro-texto: #8f0f20;
+  --peligro-fondo: #fbe4e4;
+  --ok: #1f6b3b;
+  --ok-texto: #14532d;
+  --ok-fondo: #dcefe1;
+  --aviso: #e2a31c;
+  --sobre-aviso: #241700;
+  --aviso-texto: #6a3f00; /* también la etiqueta SIMULADO */
+  --aviso-fondo: #fbeac4;
 
-  --sev-critica-texto: #991b1b;
-  --sev-critica-fondo: #fdecec;
-  --sev-alta-texto: #9a3412;
-  --sev-alta-fondo: #ffedd5;
-  --sev-media-texto: #713f12;
-  --sev-media-fondo: #fef9c3;
-  --sev-baja-texto: #115e59;
-  --sev-baja-fondo: #dff0ee;
+  --sev-critica-texto: #8b0d20;
+  --sev-critica-fondo: #fadfe1;
+  --sev-alta-texto: #8a3003;
+  --sev-alta-fondo: #fde4d2;
+  --sev-media-texto: #674600;
+  --sev-media-fondo: #fbeec2;
+  --sev-baja-texto: #24506f;
+  --sev-baja-fondo: #dbe8f1;
 
   /* Semáforo semanal: texto y fondo van juntos (AA); «agua» es el relleno del depósito */
-  --sem-verde-texto: #14532d;
-  --sem-verde-fondo: #dcf1e2;
-  --sem-verde-agua: #1f8a4c;
-  --sem-amarillo-texto: #6b4a00;
-  --sem-amarillo-fondo: #fdf0c4;
-  --sem-amarillo-agua: #e0a400;
-  --sem-naranja-texto: #8a3408;
-  --sem-naranja-fondo: #fee6d3;
-  --sem-naranja-agua: #e8681a;
-  --sem-rojo-texto: #8f1d2c;
-  --sem-rojo-fondo: #fce1e4;
-  --sem-rojo-agua: #c9283e;
+  --sem-verde-texto: #12492a;
+  --sem-verde-fondo: #cfe8dc;
+  --sem-verde-agua: #2f9c6a;
+  --sem-amarillo-texto: #5c4000;
+  --sem-amarillo-fondo: #faeab4;
+  --sem-amarillo-agua: #e3ad16;
+  --sem-naranja-texto: #7a2c04;
+  --sem-naranja-fondo: #fcd9be;
+  --sem-naranja-agua: #e5661b;
+  --sem-rojo-texto: #7f1022;
+  --sem-rojo-fondo: #f8cfd2;
+  --sem-rojo-agua: #c81f3a;
 
   /* Visor de la cámara: igual en los dos temas */
-  --visor-fondo: #0f1514;
-  --visor-marca: #8fa6a3;
-  --visor-esquina: #5eead4;
+  --visor-fondo: #07141f;
+  --visor-marca: #8ea4b5;
+  --visor-esquina: #a9d5f6;
+  --visor-leido: #7ddca0;
+  /* Marca: el golfo de noche y la primera luz sobre la sierra (el dorado, solo en el logotipo) */
+  --marca-fondo: #08233a;
+  --marca-texto: #f3f8fb;
+  --marca-oro: #e9b44c;
+  /* Mismo color que la pantalla de arranque de Android y capacitor.config.ts: así no parpadea */
+  --arranque: #08233a;
+
+  /* Agua del tanque: los azules del panel, casi planos */
+  --agua: #a9cbe2;
+  --agua-honda: #9bc1dc;
+
   /* Marco de teléfono de escritorio */
-  --marco-fondo: #12302d;
-  --marco-borde: #16201f;
-  --marco-canto: #3a4a48;
+  --marco-fondo: #0a2033;
+  --marco-borde: #0d1720;
+  --marco-canto: #33475a;
   --marco-isla: #000000;
 
   /* Marcadores del mapa: iguales en los dos temas, con borde blanco y contorno oscuro */
   --mapa-borde: #ffffff;
-  --mapa-texto: #12201e;
-  --mapa-pendiente: #0f766e;
-  --mapa-visitada: #2e7d32;
-  --mapa-rechazada: #c62828;
+  --mapa-texto: #0b1c2a;
+  --mapa-pendiente: #0c4a78;
+  --mapa-visitada: #1f6b3b;
+  --mapa-rechazada: #b3152a;
   --mapa-yo: #1d4ed8;
 
-  /* Dos radios: controles (12) y tarjetas (20) */
-  --radio-s: 12px;
-  --radio-l: 20px;
-  /* Tres niveles de sombra: fila elevada, tarjeta destacada, hoja o menú */
-  --sombra-1: 0 1px 2px rgb(11 59 54 / 0.06);
-  --sombra-2: 0 2px 8px rgb(11 59 54 / 0.08), 0 1px 2px rgb(11 59 54 / 0.06);
-  --sombra-3: 0 12px 32px rgb(11 59 54 / 0.16), 0 2px 6px rgb(11 59 54 / 0.08);
-  --sombra: var(--sombra-1);
+  /* Dos radios: controles (10) y superficies grandes (18) */
+  --radio-s: 10px;
+  --radio-l: 18px;
+  /* Con esto se desvanecen por abajo las curvas de nivel de la entrada */
+  --desvanecer: linear-gradient(#000 45%, transparent);
+  /* y por la izquierda, donde empieza el dibujo: sin esto se cortan en seco */
+  --desvanecer-lado: linear-gradient(to right, transparent, #000 45%);
+  /* Una sola sombra, casi invisible: separan el espacio y las líneas */
+  --sombra: 0 1px 1px rgb(10 34 56 / 0.05);
 
   /* Escala de 4 px */
   --espacio-1: 4px;
@@ -88,14 +101,15 @@
   --espacio-5: 24px;
   --espacio-6: 32px;
   --espacio-7: 48px;
-  /* Escala de letra: 12, 14, 16, 20, 24, 28 y 40 px (en rem, para «texto grande») */
-  --letra-etiqueta: 0.75rem;
-  --letra-texto: 0.875rem;
-  --letra-subtitulo: 1rem;
+  /* Escala de letra: 13, 14, 16, 20, 28, 30 y 48 px (en rem, para «texto grande»). Cuerpo 16, secundario 14;
+     13 solo en la barra de pestañas, contadores y ejes. Mismos nombres que en el panel */
+  --letra-menor: 0.8125rem;
+  --letra-detalle: 0.875rem;
+  --letra-cuerpo: 1rem;
   --letra-seccion: 1.25rem;
-  --letra-titulo: 1.5rem;
-  --letra-cifra-s: 1.75rem;
-  --letra-cifra: 2.5rem;
+  --letra-titulo: 1.75rem;
+  --letra-cifra-s: 1.875rem;
+  --letra-cifra: 3rem;
   --icono-s: 16px;
   --icono: 24px;
   --icono-l: 32px;
@@ -103,7 +117,7 @@
   /* Pesos: cuerpo, etiquetas y subtítulos, títulos y cifras */
   --peso-texto: 400;
   --peso-etiqueta: 600;
-  --peso-titulo: 700;
+  --peso-titulo: 650;
 
   /* Toques: 48 px como mínimo y 56 px en la acción principal; 8 px entre controles */
   --tactil: 48px;
@@ -114,9 +128,9 @@
   --normal: 220ms;
   --curva: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Una sola familia, Inter Variable: la jerarquía sale del peso y del tamaño */
-  --fuente-titulo: 'Inter Variable', system-ui, sans-serif;
-  --fuente-texto: 'Inter Variable', system-ui, sans-serif;
+  /* Geologica para títulos y cifras; Instrument Sans para leer */
+  --fuente-titulo: 'Geologica Variable', system-ui, sans-serif;
+  --fuente-texto: 'Instrument Sans Variable', system-ui, sans-serif;
 }
 
 /* «Texto grande» de Ajustes: la escala está en rem y se agranda desde la raíz (en %, para
@@ -130,58 +144,58 @@
 }
 
 :root.ion-palette-dark {
-  --fondo: #1f1f1e;
-  --superficie: #2d2d2c;
-  --elevada: #383837;
-  --borde: rgb(255 255 255 / 0.1);
-  --borde-control: #8f8f8d;
-  --texto: #ececea;
-  --titulo: #f4f4f2;
-  --suave: #b4b4b2;
-  --neutro-fondo: #353534;
+  --fondo: #0b1722;
+  --superficie: #132432;
+  --elevada: #1b3041;
+  --borde: #2a4052;
+  --borde-control: #8299ab;
+  --texto: #e6eef4;
+  --titulo: #f4f8fb;
+  --suave: #b3c4d1;
+  --neutro-fondo: #1d3242;
 
-  --acento: #2dd4bf;
-  --sobre-acento: #04201c;
-  --acento-texto: #2dd4bf;
-  --acento-fondo: #1d403b;
+  --acento: #8cc4ef;
+  --sobre-acento: #05192a;
+  --acento-texto: #9accf2;
+  --acento-fondo: #1b3a54;
 
-  --peligro: #ff5d78;
+  --peligro: #ff6b78;
   --sobre-peligro: #1f0309;
-  --peligro-texto: #ff8a9b;
-  --peligro-fondo: #4a222b;
-  --ok: #93d897;
-  --ok-texto: #93d897;
-  --ok-fondo: #263f29;
-  --aviso: #fbbf24;
-  --aviso-texto: #fbbf24;
-  --aviso-fondo: #413518;
+  --peligro-texto: #ffa3aa;
+  --peligro-fondo: #47212a;
+  --ok: #9adcae;
+  --ok-texto: #9adcae;
+  --ok-fondo: #1d3b2a;
+  --aviso: #f3c76a;
+  --aviso-texto: #f3c76a;
+  --aviso-fondo: #3b3015;
 
-  --sev-critica-texto: #ffb3bf;
-  --sev-critica-fondo: #4a222b;
-  --sev-alta-texto: #fdba74;
-  --sev-alta-fondo: #47301c;
-  --sev-media-texto: #fde047;
-  --sev-media-fondo: #413818;
-  --sev-baja-texto: #5eead4;
-  --sev-baja-fondo: #1d403b;
+  --sev-critica-texto: #ffb6bb;
+  --sev-critica-fondo: #47212a;
+  --sev-alta-texto: #ffc08f;
+  --sev-alta-fondo: #452c1a;
+  --sev-media-texto: #f5da7c;
+  --sev-media-fondo: #3b3315;
+  --sev-baja-texto: #b3d3ea;
+  --sev-baja-fondo: #1c3549;
 
-  --sem-verde-texto: #9be0b3;
-  --sem-verde-fondo: #1f3a2a;
-  --sem-verde-agua: #46b877;
-  --sem-amarillo-texto: #fcd75a;
-  --sem-amarillo-fondo: #3d3414;
-  --sem-amarillo-agua: #f0bd2c;
-  --sem-naranja-texto: #ffbd8a;
-  --sem-naranja-fondo: #452b19;
-  --sem-naranja-agua: #f58a42;
-  --sem-rojo-texto: #ffb3bd;
-  --sem-rojo-fondo: #4a2229;
-  --sem-rojo-agua: #f0566c;
+  --sem-verde-texto: #a8e6c6;
+  --sem-verde-fondo: #12362a;
+  --sem-verde-agua: #37a877;
+  --sem-amarillo-texto: #fbdc75;
+  --sem-amarillo-fondo: #3a3012;
+  --sem-amarillo-agua: #e5b32a;
+  --sem-naranja-texto: #ffc39a;
+  --sem-naranja-fondo: #43281a;
+  --sem-naranja-agua: #ec7430;
+  --sem-rojo-texto: #ffb9c0;
+  --sem-rojo-fondo: #451c28;
+  --sem-rojo-agua: #d93a52;
 
-  /* En oscuro la elevación es una superficie más clara; solo las hojas llevan sombra */
-  --sombra-1: none;
-  --sombra-2: none;
-  --sombra-3: 0 12px 32px rgb(0 0 0 / 0.5);
+  /* En oscuro la elevación es una superficie más clara */
+  --sombra: none;
+  --agua: #255a82;
+  --agua-honda: #205277;
 }
 
 /* Alto contraste (Ajustes): texto y bordes al máximo, en los dos temas */
@@ -193,12 +207,12 @@
   --borde-control: #000000;
   --texto: #000000;
   --titulo: #000000;
-  --suave: #1c2826;
+  --suave: #1c2833;
   --neutro-fondo: #e8e8e8;
 
-  --acento: #0b5f58;
-  --acento-texto: #064a44;
-  --acento-fondo: #cfe8e5;
+  --acento: #083a60;
+  --acento-texto: #062f4e;
+  --acento-fondo: #cfe0ee;
 
   --peligro: #a31d1d;
   --peligro-texto: #7a1212;
@@ -222,9 +236,9 @@
   --suave: #e6e6e6;
   --neutro-fondo: #1f1f1f;
 
-  --acento: #5eead4;
-  --acento-texto: #5eead4;
-  --acento-fondo: #0f3a35;
+  --acento: #b9dcf7;
+  --acento-texto: #b9dcf7;
+  --acento-fondo: #12304a;
 
   --peligro: #ff5d78;
   --peligro-texto: #ffc2cb;

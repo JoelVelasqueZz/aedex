@@ -14,7 +14,7 @@ import { UiBoton, UiVacio } from '../ui';
     @if (actualizar()) {
       <div class="ui-bloqueo" role="alertdialog" aria-labelledby="bloqueo-titulo">
         <ui-vacio ilustracion="error" titulo="Hace falta actualizar la app" texto="Esta versión ya no es compatible con el servidor. Lo que no hayas enviado sigue guardado en tu teléfono.">
-          <p class="ui-suave">Versión instalada {{ config.version }}, mínima {{ config.config().versionMinima }}. Pide la versión nueva al equipo AEDEX.</p>
+          <p class="ui-suave">Versión instalada {{ config.version }}, mínima {{ config.config().versionMinima }}. Instala la versión nueva para seguir.</p>
           <button uiBoton variante="secundario" (click)="reintentar()">Ya la actualicé</button>
         </ui-vacio>
       </div>

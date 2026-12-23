@@ -7,7 +7,8 @@ import { ActionSheetController, AlertController, Platform } from '@ionic/angular
 import { IDBFactory } from 'fake-indexeddb';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
-import { NOTA_PANEL } from '../core/semaforo';
+import { NOTA_COLOR } from '../core/semaforo';
+import { Simulado } from '../core/simulado';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
 import { ApiReportes } from './api-reportes';
@@ -68,23 +69,40 @@ describe('Inicio del ciudadano', () => {
 
   beforeEach(() => preparar([{ provide: ActionSheetController, useValue: { create: async () => hoja('Machala') } }]));
 
-  it('pinta el nivel con texto, razones, rango y una nota que lo separa del panel', async () => {
+  it('pinta el nivel con texto, razones, rango y una nota que dice con qué se compara', async () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo()));
     const s = raiz.querySelector('ui-semaforo')!;
     expect(s.classList).toContain('ui-semaforo--rojo');
     expect(s.textContent).toContain('Muy por encima de lo habitual');
     expect(s.textContent).toContain('El Oro, semana 48');
+    expect(s.textContent).toContain('Último dato'); // no es de esta semana y lo dice
     expect(s.textContent).toContain('Datos preliminares');
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeGreaterThanOrEqual(2);
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeLessThanOrEqual(3);
     expect(raiz.textContent).toContain('Entre 70 y 110 casos por semana en la provincia.');
     expect(raiz.textContent).toContain('Estimación');
-    expect(raiz.textContent).not.toContain(NOTA_PANEL);
-    [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('relaciona con el panel'))!.click();
+    expect(raiz.textContent).not.toContain(NOTA_COLOR);
+    [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('¿Con qué se compara este color?'))!.click();
     await vi.waitFor(() => {
       TestBed.tick();
-      expect(raiz.textContent).toContain(NOTA_PANEL);
+      expect(raiz.textContent).toContain(NOTA_COLOR);
     });
+  });
+
+  it('muestra primero el valor esperado y después el margen', async () => {
+    const { raiz } = await abrir(async () =>
+      (await pedida(SEMAFORO)).flush(semaforo({ razones: [{ codigo: 'TENDENCIA', tendencia: 'SUBE', promedioPrevisto: 91.4 }] })),
+    );
+    const texto = raiz.textContent!;
+    expect(texto).toContain('Cerca de 91 casos por semana en la provincia.');
+    expect(texto.indexOf('Pueden ser desde 70 hasta 110')).toBeGreaterThan(texto.indexOf('Cerca de 91'));
+  });
+
+  it('con la estimación vencida lo dice y no enseña cifras viejas', async () => {
+    const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo({ pronostico: [{ anio: 2025, semana: 52, inferior: 70, superior: 110 }] })));
+    expect(raiz.textContent).toContain('Sin estimación para esta semana');
+    expect(raiz.textContent).toContain('hasta la semana 52');
+    expect(raiz.textContent).not.toContain('Entre 70 y 110');
   });
 
   it('sin cantón elegido pide elegirlo y no consulta nada; al elegirlo muestra la tendencia con SIMULADO', async () => {
@@ -106,6 +124,10 @@ describe('Inicio del ciudadano', () => {
     });
     expect(raiz.textContent).toContain('Tu cantón: Machala');
     expect(raiz.querySelector('app-etiqueta-simulado .vt-chip')!.textContent).toContain('SIMULADO');
+    TestBed.inject(Simulado).usar(false);
+    TestBed.tick();
+    await f.whenStable();
+    expect(raiz.textContent).not.toMatch(/simulad|demostraci/i);
   });
 
   it('con pocas lecturas no hay flecha: dice que aún no alcanza', async () => {
@@ -134,7 +156,10 @@ describe('Inicio del ciudadano', () => {
   it('un error de red sin nada guardado ofrece reintentar con un código', async () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush('x', { status: 500, statusText: 'x' }));
     expect(raiz.querySelector('ui-banner')!.textContent).toContain('No se pudo cargar');
-    expect(raiz.querySelector('ui-banner')!.textContent).toContain('E-500');
+    const aviso = raiz.querySelector('ui-banner')!.textContent!;
+    expect(aviso).toContain('No se pudo cargar');
+    expect(aviso).toContain('Reintentar');
+    expect(raiz.textContent).not.toMatch(/E-\d{3}|E-RED|Código/);
     expect(raiz.querySelector('ui-semaforo')).toBeNull();
   });
 
@@ -174,7 +199,7 @@ describe('«Mis reportes» con estados', () => {
 
   it('cada reporte enviado muestra su línea de estados y el motivo en palabras de ayuda', async () => {
     const { raiz } = await abrir();
-    const tarjetas = [...raiz.querySelectorAll('section.vt-tarjeta')].filter((t) => t.querySelector('.ui-pasos'));
+    const tarjetas = [...raiz.querySelectorAll('li.reporte')].filter((t) => t.querySelector('.ui-pasos'));
     expect(tarjetas).toHaveLength(4);
     const texto = (i: number) => tarjetas[i].textContent!.replace(/\s+/g, ' ');
     expect(texto(0)).toContain('Recibido');
@@ -191,7 +216,7 @@ describe('«Mis reportes» con estados', () => {
 
   it('solo un reporte «Por corregir» ofrece Corregir', async () => {
     const { raiz } = await abrir();
-    const botones = [...raiz.querySelectorAll('ion-button')].filter((b) => b.textContent!.trim() === 'Corregir');
+    const botones = [...raiz.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Corregir');
     expect(botones).toHaveLength(1);
   });
 
@@ -245,6 +270,15 @@ describe('botón atrás del teléfono en el reporte', () => {
     expect(salir).toHaveBeenCalledTimes(1);
   });
 
+  it('lo último que se eligió queda en el borrador aunque se salga al instante', async () => {
+    const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
+    await pagina.ionViewWillEnter();
+    pagina.tipo.set('TANQUE');
+    pagina.ionViewWillLeave();
+    const cola = TestBed.inject(ColaInspecciones);
+    await vi.waitFor(async () => expect((await cola.borradores('9'))[0]?.tipoCriadero).toBe('TANQUE'));
+  });
+
   it('al salir de la pantalla deja de escuchar el botón', async () => {
     const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
     await pagina.ionViewWillEnter();
@@ -267,7 +301,7 @@ describe('reportar en tres pasos', () => {
   it('avanza solo cuando el paso está completo y se puede volver', () => {
     expect(pagina.paso()).toBe(1);
     expect(pagina.puedeSeguir()).toBe(false);
-    expect(pagina.falta()).toBe('Falta elegir dónde hay agua acumulada.');
+    expect(pagina.falta()).toBe('Falta elegir qué tiene agua acumulada.');
     pagina.siguiente();
     expect(pagina.paso()).toBe(1);
 

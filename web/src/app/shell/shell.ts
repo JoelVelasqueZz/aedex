@@ -28,6 +28,7 @@ const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
   { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },
 ];
+const USUARIOS = { ruta: '/usuarios', texto: 'Usuarios', icono: 'usuarios' as NombreIcono };
 
 @Component({
   selector: 'app-shell',
@@ -52,7 +53,8 @@ export class Shell {
   protected readonly plegado = signal(false);
   protected readonly menu = signal(false);
   protected readonly menuCanton = signal(false);
-  protected readonly pestanas = PESTANAS;
+  /** Usuarios, solo para quien administra; la ruta y el servidor lo comprueban aparte. */
+  protected readonly pestanas = computed(() => (this.admin() ? [...PESTANAS, USUARIOS] : PESTANAS));
   protected readonly cantones = CANTONES;
   protected readonly temaActual = computed(() => TEMAS[this.tema.apariencia()]);
   private readonly siguiente = computed(() => APARIENCIAS[(APARIENCIAS.indexOf(this.tema.apariencia()) + 1) % APARIENCIAS.length]);
@@ -60,6 +62,8 @@ export class Shell {
 
   protected readonly admin = computed(() => this.sesion.usuario()?.rol === 'ADMIN');
   protected readonly rol = computed(() => (this.admin() ? 'Administración' : 'Supervisión'));
+  /** En la barra cabe el nombre corto; el completo va en la etiqueta y en la lista. */
+  protected readonly cantonCorto = computed(() => this.canton.actual().nombre.replace(' (provincia)', ''));
   protected readonly inicial = computed(() => this.sesion.usuario()?.email.charAt(0).toUpperCase() || '?');
 
   constructor() {

@@ -25,8 +25,17 @@ export interface ObjetoCampo {
   ubicacion: { type: string; coordinates: number[] } | null;
 }
 
-export const nombreTrampa = (t: Pick<Trampa, 'objeto_id' | 'nombre'>) => t.nombre || `Trampa ${t.objeto_id.slice(0, 8)}`;
+const NUEVA = 'Ovitrampa nueva';
+/** El código OV-000x lo pone el servidor; hasta conocerlo, nunca se muestra el identificador interno. */
+export const nombreTrampa = (t: Pick<Trampa, 'objeto_id' | 'nombre'>) => t.nombre || NUEVA;
 
+/** ¿Se guardó sin saber su código? Las versiones anteriores escribían «Trampa» y parte del identificador. */
+const SIN_CODIGO = /(?:Trampa [0-9a-f]{8}|Ovitrampa nueva)$/i;
+export const sinCodigo = (nombre: string): boolean => SIN_CODIGO.test(nombre);
+
+/** Cómo se lee un nombre guardado en la cola: con su código si ya se conoce. Lo guardado no se toca. */
+export const nombreGuardado = (nombre: string, codigo?: string): string =>
+  nombre.replace(SIN_CODIGO, (_, sitio: number) => codigo ?? (sitio ? NUEVA.toLowerCase() : NUEVA));
 
 /** Ruta del día. La última descarga se guarda para poder trabajar sin señal. */
 @Injectable({ providedIn: 'root' })

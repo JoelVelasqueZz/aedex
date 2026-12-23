@@ -34,12 +34,13 @@ describe('Componentes base', () => {
     ['ALTA', 'Alta'],
     ['MEDIA', 'Media'],
     ['BAJA', 'Baja'],
-  ])('chip %s: texto «%s» y una forma propia', async (severidad, nombre) => {
+  ])('chip %s: texto «%s» y tantos pasos llenos como su gravedad', async (severidad, nombre) => {
     const { el, texto } = await crear(ChipSeveridad, { severidad });
     expect(texto()).toBe(nombre);
     expect(el.querySelector(`svg[data-forma="${severidad}"]`)).toBeTruthy();
-    // Solo la crítica lleva un signo de exclamación calado: a 14 px el octágono solo parecía un círculo
-    expect(el.querySelector('path')!.getAttribute('fill-rule')).toBe(severidad === 'CRITICA' ? 'evenodd' : null);
+    // Se distingue sin ver el color: de uno a cuatro pasos
+    expect(el.querySelectorAll('rect')).toHaveLength(4);
+    expect(el.querySelectorAll('rect.lleno')).toHaveLength({ BAJA: 1, MEDIA: 2, ALTA: 3, CRITICA: 4 }[severidad]!);
   });
 
   it('tarjeta de indicador: valor, cambio, promedio y fuente', async () => {
@@ -101,6 +102,19 @@ describe('Componentes base', () => {
     expect(el.querySelector('h2')!.textContent).toBe('Huevos por semana');
     expect(texto()).toContain('Sin datos');
     expect(texto()).toContain('Fuente: Geobase');
+  });
+
+  it('gráfico plegable: se abre y se cierra pulsando en cualquier punto de la fila, no solo en el título', async () => {
+    const { vista, el } = await crear(TarjetaGrafico, { titulo: 'Cómo se calcula', fuente: 'x', plegable: true, resumen: 'Método y fuentes' });
+    const boton = el.querySelector('.plegar')!;
+    const cuerpo = el.querySelector<HTMLElement>('.cuerpo')!;
+    for (const zona of ['.plegar', '.resumen', '.flecha', 'header']) {
+      for (const abierta of [true, false]) {
+        el.querySelector(zona)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await vista.whenStable();
+        expect([zona, boton.getAttribute('aria-expanded'), cuerpo.hidden]).toEqual([zona, String(abierta), !abierta]);
+      }
+    }
   });
 
   it('tabla: filtra sin distinguir mayúsculas y dice cuando no queda nada', async () => {

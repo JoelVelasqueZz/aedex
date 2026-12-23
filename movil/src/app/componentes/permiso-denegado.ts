@@ -1,22 +1,29 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline } from 'ionicons/icons';
 import { Permisos } from '../core/permisos';
-import { UiBoton, UiTarjeta } from '../ui';
+import { UiBoton } from '../ui';
 
 const TEXTOS = {
   camara: {
     icono: 'camera-outline',
     titulo: 'La cámara está bloqueada',
-    para: 'Se usa para leer el código de la trampa y para la foto del criadero.',
+    para: 'Se usa para leer el código de la ovitrampa y para la foto del criadero.',
     alternativa: 'Puedes escribir la dirección impresa bajo el QR.',
   },
   ubicacion: {
     icono: 'location-outline',
     titulo: 'La ubicación está bloqueada',
-    para: 'Se usa para comprobar que estás junto a la trampa o para ubicar el criadero de forma aproximada.',
+    para: 'Se usa para comprobar que estás junto a la ovitrampa.',
     alternativa: 'Sin ella no se puede enviar el registro.',
+  },
+  /** Al reportar un criadero hay otra salida, y la pantalla la ofrece justo debajo. */
+  zona: {
+    icono: 'location-outline',
+    titulo: 'La ubicación está bloqueada',
+    para: 'Se usa para ubicar el criadero.',
+    alternativa: '',
   },
 } as const;
 
@@ -26,29 +33,33 @@ const TEXTOS = {
  */
 @Component({
   selector: 'app-permiso-denegado',
-  imports: [IonIcon, UiBoton, UiTarjeta],
-  template: `
-    <ui-tarjeta>
-      <div class="ui-identidad">
-        <span class="ui-fila__icono ui-fila__icono--aviso"><ion-icon [name]="texto().icono" aria-hidden="true" /></span>
-        <div class="ui-fila__texto">
-          <span class="ui-fila__titulo">{{ texto().titulo }}</span>
-          <span class="ui-fila__detalle">{{ texto().para }}</span>
-        </div>
-      </div>
-      <p class="ui-suave">{{ texto().alternativa }}</p>
-      @if (permisos.nativo) {
-        <button uiBoton principal (click)="abrir()">Abrir ajustes</button>
-      } @else {
-        <p class="ui-suave">Permítela en los ajustes del sitio (el candado junto a la dirección) y vuelve a intentar.</p>
-      }
-      <button uiBoton variante="texto" (click)="ahoraNo.emit()">Ahora no</button>
-    </ui-tarjeta>
+  imports: [IonIcon, UiBoton],
+  styles: `
+    :host { display: grid; justify-items: start; gap: var(--espacio-3); padding: var(--espacio-4) 0; }
+    :host(.en-formulario) { padding: 0; }
+    ion-icon { font-size: var(--icono-l); color: var(--suave); }
+    h2 { margin: 0; font-size: var(--letra-seccion); font-weight: var(--peso-titulo); text-wrap: balance; }
+    .no { margin-inline-start: calc(-1 * var(--espacio-3)); }
+    .principal { width: 100%; margin-top: var(--espacio-2); }
   `,
+  template: `
+    <ion-icon [name]="texto().icono" aria-hidden="true" />
+    <h2>{{ texto().titulo }}</h2>
+    <p class="ui-texto">{{ texto().para }} {{ texto().alternativa }}</p>
+    @if (permisos.nativo) {
+      <button uiBoton principal class="principal" type="button" [variante]="enFormulario() ? 'secundario' : 'primario'" (click)="abrir()">Abrir ajustes del teléfono</button>
+    } @else {
+      <p class="ui-texto">Permítela en los ajustes del sitio (el candado junto a la dirección) y vuelve a intentar.</p>
+    }
+    <button uiBoton variante="texto" type="button" class="no" (click)="ahoraNo.emit()">{{ enFormulario() ? 'Reintentar' : 'Ahora no' }}</button>
+  `,
+  host: { '[class.en-formulario]': 'enFormulario()' },
 })
 export class PermisoDenegado {
   readonly permisos = inject(Permisos);
-  readonly permiso = input.required<'camara' | 'ubicacion'>();
+  readonly permiso = input.required<keyof typeof TEXTOS>();
+  /** Dentro de un formulario: la acción principal es la de la pantalla, y al volver de los ajustes se reintenta. */
+  readonly enFormulario = input(false, { transform: booleanAttribute });
   readonly ahoraNo = output<void>();
   protected readonly texto = computed(() => TEXTOS[this.permiso()]);
 

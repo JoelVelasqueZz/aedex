@@ -5,22 +5,18 @@ import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import { ActionSheetController, AlertController, IonContent, IonIcon, IonModal } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
-  locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
-  sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-  imageOutline, serverOutline, helpCircleOutline, scan, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
-} from 'ionicons/icons';
+import { chevronDown, moonOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, wifiOutline } from 'ionicons/icons';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
-import { UiAvatar, UiBanner, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
+import { UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos, type OpcionSegmento } from '../ui';
 import { FUENTES, LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes } from '../core/ajustes';
 import { Avisos } from '../core/avisos';
 import { DatosLocales } from '../core/datos-locales';
 import { filasDiagnostico } from '../core/diagnostico';
 import { Demo, OpcionDemo } from '../core/demo/demo';
+import { Simulado } from '../core/simulado';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
@@ -34,6 +30,7 @@ import { ConfigMovilServicio } from '../core/config-movil';
 import { armarExportacion, nombreExportacion, textoBytes } from '../core/mis-datos';
 import { Preferencias } from '../core/preferencias';
 import { ApiCuenta, errorCuenta } from '../core/cuenta';
+import { CambiarClave } from './cambiar-clave';
 import { Lecturas, sinLectura } from '../core/lecturas';
 import { Patio } from '../ciudadano/patio';
 import { Recordatorio, resumenRecordatorio } from '../ciudadano/recordatorio';
@@ -42,14 +39,16 @@ import { AvisoSinLectura } from '../ruta/aviso-sin-lectura';
 
 const inspecciones = (n: number) => `${n} ${n === 1 ? 'inspección' : 'inspecciones'}`;
 
-const TONO_PERMISO: Record<string, 'ok' | 'peligro'> = { 'vt-chip--bajo': 'ok', 'vt-chip--critico': 'peligro' };
+type Valores = Record<string, string>;
+const faltaNombre = (v: Valores) => (v['nombre']?.trim() ? '' : 'Escribe un nombre.');
+const faltaConfirmar = (v: Valores) => (v['password'] ? '' : 'Escribe tu contraseña para confirmar. No se ha borrado nada.');
 
 const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR: 'Supervisión', ADMIN: 'Administración', CIUDADANO: 'Ciudadanía' };
 
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiAvatar, UiBanner, UiBoton, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta],
+  imports: [Aviso, CambiarClave, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -58,6 +57,7 @@ export class AjustesPage {
   readonly tema = inject(Tema);
   readonly avisos = inject(Avisos);
   readonly demo = inject(Demo);
+  readonly simulado = inject(Simulado);
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
   private readonly sincronizador = inject(Sincronizador);
@@ -70,12 +70,15 @@ export class AjustesPage {
   private readonly apiReportes = inject(ApiReportes);
   private readonly configMovil = inject(ConfigMovilServicio);
   private readonly patio = inject(Patio);
-  private readonly recordatorio = inject(Recordatorio);
+  protected readonly recordatorio = inject(Recordatorio);
   readonly contacto = computed(() => this.configMovil.config().contacto);
   private readonly cuentaApi = inject(ApiCuenta);
+  readonly nombre = this.cuentaApi.nombre;
   private readonly lecturas = inject(Lecturas);
   readonly avisoLectura = inject(AvisoSinLectura);
   readonly sinPermisoAviso = signal(false);
+  /** La hoja para cambiar la contraseña. */
+  readonly clave = signal(false);
   readonly espacio = signal('');
   readonly fuentes = signal(false);
   readonly esSupervision = computed(() => ['SUPERVISOR', 'ADMIN'].includes(this.sesion.usuario()?.rol ?? ''));
@@ -94,7 +97,7 @@ export class AjustesPage {
   readonly sinEnviar = signal(0);
   /** Lo propio que espera en la cola; supervisión no tiene esa pestaña. Vacío si no hay nada. */
   readonly enCola = signal('');
-  readonly aviso = signal<{ tipo: 'ok' | 'error'; icono: string; texto: string } | null>(null);
+  readonly aviso = signal<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   readonly apariencias: OpcionSegmento[] = [
     { valor: 'sistema', etiqueta: 'Sistema', icono: 'phone-portrait-outline' },
@@ -116,7 +119,7 @@ export class AjustesPage {
     { valor: '14', etiqueta: '14 días' },
   ];
   readonly bandejas: OpcionSegmento[] = [
-    { valor: 'RECIBIDO', etiqueta: 'Nuevos' },
+    { valor: 'RECIBIDO', etiqueta: 'Recibidos' },
     { valor: 'EN_REVISION', etiqueta: 'En revisión' },
     { valor: 'POR_CORREGIR', etiqueta: 'Por corregir' },
     { valor: '', etiqueta: 'Todos' },
@@ -129,7 +132,7 @@ export class AjustesPage {
   readonly notaApariencia = computed(() =>
     this.ajustes.apariencia() === 'sistema'
       ? `Sigue al teléfono: ahora ${this.tema.actual().oscuro ? 'oscuro' : 'claro'}.`
-      : 'Queda fijo aunque el teléfono cambie.',
+      : '',
   );
   readonly notaMovimiento = computed(() =>
     this.ajustes.reducirMovimiento() === null
@@ -152,12 +155,14 @@ export class AjustesPage {
   readonly vibracionDetalle = computed(
     () => (this.esCiudadano() ? 'Al guardar un reporte.' : 'Al leer una etiqueta y al guardar una inspección.') + ' La app no emite sonidos.',
   );
-  readonly permisosVista = computed(() =>
-    [
-      { nombre: 'Cámara', icono: 'camera-outline', estado: TEXTO_PERMISO[this.permisos.camara()] },
-      { nombre: 'Ubicación', icono: 'location-outline', estado: TEXTO_PERMISO[this.permisos.ubicacion()] },
-    ].map((p) => ({ ...p, tono: TONO_PERMISO[p.estado.clase] ?? ('neutro' as const) })),
-  );
+  readonly permisosVista = computed(() => [
+    { nombre: 'Cámara', estado: TEXTO_PERMISO[this.permisos.camara()].texto },
+    { nombre: 'Ubicación', estado: TEXTO_PERMISO[this.permisos.ubicacion()].texto },
+  ]);
+  /** Dónde está «Enviar ahora» para cada quien. */
+  readonly lugarDeEnvio = computed(() => (this.esCiudadano() ? 'Mis reportes' : 'Cola'));
+  /** Lo que casi nadie toca va plegado. */
+  readonly avanzado = signal(false);
 
   async cambiarEnvioAutomatico(activo: boolean): Promise<void> {
     await this.ajustes.poner('envioAutomatico', activo);
@@ -181,16 +186,12 @@ export class AjustesPage {
   }
 
   constructor() {
-    addIcons({
-      imageOutline, serverOutline, helpCircleOutline, scan, alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
-      locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline,
-      speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-      downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
-    });
+    addIcons({ chevronDown, moonOutline, phonePortraitOutline, sunnyOutline, swapVerticalOutline, wifiOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
     this.aviso.set(null);
+    void this.cuentaApi.cargarNombre();
     // Al volver de los ajustes del sistema, el permiso pudo cambiar
     if (this.nativo) this.alVolver = await App.addListener('resume', () => void this.permisos.revisar());
     await Promise.all([this.permisos.revisar(), this.contar(), this.medirEspacio()]);
@@ -204,12 +205,26 @@ export class AjustesPage {
     this.sinPermisoAviso.set(r === 'sin-permiso');
   }
 
-  private async pedir(header: string, message: string, inputs: { name: string; type: 'text' | 'password'; placeholder: string; attributes?: Record<string, unknown> }[], confirmar: string, peligro = false): Promise<Record<string, string> | null> {
+  private async pedir(header: string, message: string, inputs: { name: string; type: 'text' | 'password'; placeholder: string; attributes?: Record<string, unknown> }[], confirmar: string, revisar: (v: Record<string, string>) => string, peligro = false): Promise<Record<string, string> | null> {
     const alerta = await this.alertas.create({
       header,
       message,
       inputs,
-      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: confirmar, role: peligro ? 'destructive' : 'confirm' }],
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        {
+          text: confirmar,
+          role: peligro ? 'destructive' : 'confirm',
+          // Si algo falta, el diálogo sigue abierto y lo dice encima del campo
+          handler: (v: Record<string, string>) => {
+            const falta = revisar(v ?? {});
+            if (!falta) return true;
+            alerta.message = falta;
+            alerta.classList.add('vt-con-error');
+            return false;
+          },
+        },
+      ],
     });
     await alerta.present();
     const r = await alerta.onDidDismiss();
@@ -217,33 +232,21 @@ export class AjustesPage {
   }
 
   async cambiarNombre(): Promise<void> {
-    const v = await this.pedir('Cambiar nombre', 'Así te llamamos en la app.', [{ name: 'nombre', type: 'text', placeholder: 'Tu nombre', attributes: { maxlength: 120 } }], 'Guardar');
+    const v = await this.pedir('Cambiar nombre', 'Así te llamamos en la app.', [{ name: 'nombre', type: 'text', placeholder: 'Tu nombre', attributes: { maxlength: 120 } }], 'Guardar', faltaNombre);
     if (!v) return;
-    const nombre = (v['nombre'] ?? '').trim();
-    if (!nombre) return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe un nombre.' });
+    if (faltaNombre(v)) return this.aviso.set({ tipo: 'error', texto: faltaNombre(v) });
+    const nombre = v['nombre'].trim();
     try {
       await this.cuentaApi.renombrar(nombre);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: 'Nombre guardado.' });
+      this.aviso.set({ tipo: 'ok', texto: 'Nombre guardado.' });
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: errorCuenta(e) });
+      this.aviso.set({ tipo: 'error', texto: errorCuenta(e) });
     }
   }
 
-  async cambiarPassword(): Promise<void> {
-    const v = await this.pedir('Cambiar contraseña', 'Escribe la actual y la nueva (al menos 8 caracteres).', [
-      { name: 'actual', type: 'password', placeholder: 'Contraseña actual' },
-      { name: 'nueva', type: 'password', placeholder: 'Contraseña nueva', attributes: { maxlength: 72 } },
-    ], 'Cambiar');
-    if (!v) return;
-    if (!v['actual'] || (v['nueva'] ?? '').length < 8) {
-      return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe la contraseña actual y una nueva de al menos 8 caracteres.' });
-    }
-    try {
-      await this.cuentaApi.cambiarPassword(v['actual'], v['nueva']);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: 'Contraseña cambiada.' });
-    } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: errorCuenta(e) });
-    }
+  claveCambiada(): void {
+    this.clave.set(false);
+    this.aviso.set({ tipo: 'ok', texto: 'Contraseña cambiada.' });
   }
 
   /** Solo ciudadanía. Pide la contraseña; borra primero los reportes y después la cuenta. */
@@ -253,15 +256,16 @@ export class AjustesPage {
       'Se borrarán tu cuenta y todos tus reportes, con sus fotos. No se puede deshacer. Escribe tu contraseña para confirmar.',
       [{ name: 'password', type: 'password', placeholder: 'Tu contraseña' }],
       'Eliminar',
+      faltaConfirmar,
       true,
     );
     if (!v) return;
-    if (!v['password']) return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe tu contraseña para confirmar.' });
+    if (faltaConfirmar(v)) return this.aviso.set({ tipo: 'error', texto: faltaConfirmar(v) });
     try {
       await this.cuentaApi.eliminarTodo(v['password']);
       await this.router.navigateByUrl('/login', { replaceUrl: true });
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: `${errorCuenta(e)} Si algo quedó a medias, puedes repetirlo.` });
+      this.aviso.set({ tipo: 'error', texto: `${errorCuenta(e)} Si algo quedó a medias, puedes repetirlo.` });
     }
   }
 
@@ -293,10 +297,10 @@ export class AjustesPage {
         ...(this.esCiudadano() && { recordatorio: resumenRecordatorio(this.recordatorio.plan()), patio: this.patio.resumen() }),
       });
       const r = await entregarTexto(nombreExportacion(fecha), json);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: r === 'descargado' ? 'Archivo descargado.' : 'Archivo listo para guardar o compartir.' });
+      this.aviso.set({ tipo: 'ok', texto: r === 'descargado' ? 'Archivo descargado.' : 'Archivo listo para guardar o compartir.' });
     } catch (e) {
       if (/cancel/i.test(mensajeError(e))) return;
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: `No se pudo preparar el archivo. ${mensajeError(e)}` });
+      this.aviso.set({ tipo: 'error', texto: `No se pudo preparar el archivo. ${mensajeError(e)}` });
     }
   }
 
@@ -317,7 +321,7 @@ export class AjustesPage {
     try {
       await this.permisos.abrirAjustesDeNotificaciones();
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: mensajeError(e) });
+      this.aviso.set({ tipo: 'error', texto: mensajeError(e) });
     }
   }
 
@@ -325,7 +329,7 @@ export class AjustesPage {
     try {
       await this.permisos.abrirAjustesDelSistema();
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: mensajeError(e) });
+      this.aviso.set({ tipo: 'error', texto: mensajeError(e) });
     }
   }
 
@@ -350,7 +354,7 @@ export class AjustesPage {
     await alerta.present();
     if ((await alerta.onDidDismiss()).role !== 'destructive') return;
     await this.datos.borrarCacheYEnviados();
-    this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: `Datos borrados.${conservadas}` });
+    this.aviso.set({ tipo: 'ok', texto: `Datos borrados.${conservadas}` });
   }
 
   private async contar(): Promise<void> {

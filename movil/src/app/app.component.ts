@@ -7,6 +7,7 @@ import { PieDemo } from './componentes/pie-demo';
 import { Avisos } from './core/avisos';
 import { ConfigMovilServicio } from './core/config-movil';
 import { Red } from './core/red';
+import { Volver } from './core/volver';
 
 @Component({
   selector: 'app-root',
@@ -21,6 +22,7 @@ export class AppComponent {
     const config = inject(ConfigMovilServicio);
     const red = inject(Red);
     void cola.escucharRed();
+    inject(Volver).escuchar();
 
     // Al volver la señal se vuelve a leer la configuración (versión mínima, mantenimiento)
     effect(() => {

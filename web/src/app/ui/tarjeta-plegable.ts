@@ -21,12 +21,15 @@ let siguiente = 0;
   `,
   styles: `
     :host { display: block; border: 1px solid var(--borde); border-radius: var(--radio-s); }
-    h3 { margin: 0; font-size: var(--letra-texto); }
+    h3 { margin: 0; font-size: var(--letra-cuerpo); }
     button { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; border: 0; background: transparent; text-align: left; }
     .nombre { flex: none; }
-    .chip { padding: 0 var(--espacio-2); border-radius: var(--radio-s); background: var(--acento-fondo); color: var(--acento-texto); font-size: var(--letra-etiqueta); }
-    .estado { flex: 1; min-width: 0; text-align: right; color: var(--suave); font-weight: 400; font-family: var(--fuente-texto); font-size: var(--letra-etiqueta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip { padding: 0 var(--espacio-2); border-radius: var(--radio-s); background: var(--acento-fondo); color: var(--acento-texto); font-size: var(--letra-detalle); }
+    .estado { flex: 1; min-width: 0; text-align: right; color: var(--suave); font-weight: 400; font-family: var(--fuente-texto); font-size: var(--letra-detalle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     button[aria-expanded='true'] app-icono { rotate: 180deg; }
+    app-icono { transition: rotate var(--transicion); }
+    .cuerpo { animation: abrir 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes abrir { from { opacity: 0; translate: 0 -8px; } }
     .cuerpo { padding: 0 var(--espacio-4) var(--espacio-4); }
   `,
 })

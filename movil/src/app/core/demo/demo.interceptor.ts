@@ -29,7 +29,7 @@ export const demoInterceptor: HttpInterceptorFn = (req, next) => {
         switchMap(() =>
           objeto_id === TRAMPA_QUE_RECHAZA
             ? throwError(() => new HttpErrorResponse({
-                status: 422, url: req.url, error: { message: 'La captura está fuera de la geocerca de la trampa' },
+                status: 422, url: req.url, error: { message: 'Se tomó muy lejos de la ovitrampa' },
               }))
             : of(new HttpResponse({ status: 201, body: {} })),
         ),

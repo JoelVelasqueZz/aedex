@@ -12,7 +12,7 @@ import { Component, computed, input } from '@angular/core';
   `,
   styles: `
     div { display: flex; flex-direction: column; gap: var(--espacio-2); }
-    .linea { height: 16px; border-radius: var(--radio-s); background: var(--borde); animation: latido 1.2s ease-in-out infinite alternate; }
+    .linea { height: 16px; border-radius: var(--radio-s); background: var(--hundido); animation: latido 900ms ease-in-out infinite alternate; }
     .linea:last-child { width: 60%; }
     @keyframes latido { to { opacity: 0.45; } }
   `,

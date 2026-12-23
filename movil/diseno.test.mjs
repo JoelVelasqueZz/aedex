@@ -119,3 +119,11 @@ test('espacios: margin, padding y gap solo con la escala', () => {
       .every((x) => /^(0|auto|var\(--espacio-[1-7]\))$/.test(x));
   assert.deepEqual(malas(lista, valido), []);
 });
+
+/** El gesto de Android pulsa la flecha (core/volver.ts): una flecha sin marca no volvería. */
+test('volver: toda flecha propia lleva data-volver y toda barra con título tiene su flecha', () => {
+  const pantallas = archivos.filter((f) => /<ion-toolbar/.test(leer(f)) && !f.startsWith('app/catalogo/'));
+  assert.ok(pantallas.length >= 10);
+  assert.deepEqual(pantallas.filter((f) => !/<ion-back-button|data-volver/.test(leer(f))), []);
+  assert.deepEqual(buscar(/<ion-button(?![^>]*data-volver)[^>]*>\s*<ion-icon[^>]*arrow-back/g), []);
+});

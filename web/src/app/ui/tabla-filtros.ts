@@ -49,11 +49,11 @@ let siguiente = 0;
   styles: `
     :host { display: block; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-4); }
     .filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--espacio-4); margin-bottom: var(--espacio-4); }
-    .filtros label { display: block; font-size: var(--letra-texto); margin-bottom: var(--espacio-1); }
+    .filtros label { display: block; font-size: var(--letra-cuerpo); margin-bottom: var(--espacio-1); }
     .marco { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: var(--espacio-3); border-bottom: 1px solid var(--borde); }
-    th { color: var(--suave); font-size: var(--letra-etiqueta); letter-spacing: 0.08em; text-transform: uppercase; }
+    th { color: var(--suave); font-size: var(--letra-detalle); font-weight: 600; }
     .numerica { text-align: right; font-variant-numeric: tabular-nums; }
   `,
 })

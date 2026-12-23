@@ -42,6 +42,13 @@ describe('interruptor de la etiqueta: lectura y caché', () => {
   const sinRed = () => api.expectOne('/api/config').error(new ProgressEvent('error'));
   const asentar = () => new Promise((r) => setTimeout(r));
 
+  it('el prefijo de los códigos de demostración se va con la etiqueta, y solo al mostrar', () => {
+    simulado.usar(true);
+    expect(simulado.codigo('SIM-MACHALA-05')).toBe('SIM-MACHALA-05');
+    simulado.usar(false);
+    expect([simulado.codigo('SIM-MACHALA-05'), simulado.codigo('OV-0001')]).toEqual(['MACHALA-05', 'OV-0001']);
+  });
+
   it('en el navegador pide /api/config', () => expect(urlConfig()).toBe('/api/config'));
 
   it('nunca leído y sin conexión: se muestra', async () => {
@@ -141,7 +148,9 @@ describe.each([true, false])('interruptor de la etiqueta en %s', (mostrar) => {
     expect(pendientes.textContent).toContain('OV-01');
     expect(chips(pendientes)).toHaveLength(mostrar ? 1 : 0);
     const historial = await crear(HistorialPage, true);
-    expect(historial.querySelectorAll('li .vt-chip')).toHaveLength(mostrar ? 1 : 0);
+    // Una por pantalla: no se repite en cada fila
+    expect(chips(historial)).toHaveLength(mostrar ? 1 : 0);
+    expect(historial.querySelectorAll('li .vt-chip')).toHaveLength(0);
   });
 
   it('el rótulo del modo demostración sigue a la vista, con o sin la palabra', async () => {

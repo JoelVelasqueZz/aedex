@@ -20,6 +20,7 @@ describe('página pública para eliminar la cuenta', () => {
     expect(t).toContain('Eliminar mi cuenta');
     expect(t).toContain('con sus fotos');
     expect(t).toContain('Pide la baja de tu cuenta');
+    expect(t).not.toContain('Escribe al equipo'); // todavía no hay un contacto
     expect(el.querySelectorAll('input, form, button')).toHaveLength(0);
   });
 });

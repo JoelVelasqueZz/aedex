@@ -1,18 +1,15 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTextarea, IonTitle,
+  AlertController, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTextarea, IonTitle,
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
-  timeOutline, warning, water,
-} from 'ionicons/icons';
+import { alertCircleOutline, cameraOutline, checkmarkCircleOutline, checkmarkOutline, locateOutline, sunnyOutline, warningOutline, waterOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { ComoLlegarBloque } from '../componentes/como-llegar';
-import { FranjaSync } from '../componentes/franja-sync';
+import { PermisoDenegado } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -24,12 +21,15 @@ import { ROLES_SUPERVISION } from '../core/guards';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
 import { MAXIMO_FOTOS, obtenerGps, tomarFoto } from './dispositivo';
+import { motivoGps, ubicacionNegada } from '../instalacion/medidor';
+import { distanciaLegible } from '../ruta/progreso';
 import { vibrarExito } from './tacto';
-import { Borrador, Gps, chipUbicacion, validarBorrador } from './formulario';
-import { UiBoton, UiTarjeta } from '../ui';
+import { Borrador, GEOCERCA_M, Gps, chipUbicacion, erroresPorCampo } from './formulario';
+import { UiBoton } from '../ui';
 import { Tecla, UiTeclado, teclear } from './teclado';
 import { Lecturas, diasDesde, textoUltima } from '../core/lecturas';
 
@@ -37,11 +37,14 @@ interface FotoVista extends FotoGuardada {
   url: string;
 }
 
+/** En el orden en que se ven. */
+const CAMPOS = ['gps', 'estado', 'huevos', 'observaciones'] as const;
+
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, ComoLlegarBloque, FranjaSync, RotuloDemo, FormsModule, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
-    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiBoton, UiTarjeta, UiTeclado,
+    Aviso, ComoLlegarBloque, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader,
+    IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiBoton, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
   styleUrl: 'inspeccion.page.scss',
@@ -58,6 +61,7 @@ export class InspeccionPage {
   private readonly ajustes = inject(Ajustes);
   private readonly lecturas = inject(Lecturas);
   private readonly alertas = inject(AlertController);
+  private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   // Del enlace: /inspeccion/:objetoId?canal=&firma=
   readonly objetoId = input.required<string>();
@@ -66,9 +70,13 @@ export class InspeccionPage {
 
   private readonly trampa = signal<Trampa | undefined>(undefined);
   readonly titulo = computed(() => nombreTrampa(this.trampa() ?? { objeto_id: this.objetoId() }));
+  private readonly nombres = inject(Nombres);
+  /** Lo que se lee arriba: el lugar y el código. Lo que se guarda y se envía sigue siendo `titulo`. */
+  readonly rotulo = signal<Rotulo | null>(null);
   readonly gps = signal<Gps | undefined>(undefined);
   readonly buscandoGps = signal(false);
   readonly errorGps = signal('');
+  readonly gpsNegado = signal(false);
   readonly distancia = computed(() => {
     const g = this.gps();
     const t = this.trampa();
@@ -110,9 +118,24 @@ export class InspeccionPage {
   readonly errorGuardado = signal('');
   readonly guardando = signal(false);
   readonly chip = computed(() => chipUbicacion(this.buscandoGps(), this.gps(), this.distancia()));
+  /** Con espacio duro: «±6 m» no se parte en dos líneas. */
+  readonly gpsTexto = computed(() =>
+    (this.lejos() ? `Estás a ${distanciaLegible(this.distancia())} de la ovitrampa` : this.chip().texto).replace(/(\d) (k?m)\b/g, '$1\u00a0$2'),
+  );
+  private readonly lejos = computed(() => !this.buscandoGps() && (this.distancia() ?? 0) > GEOCERCA_M);
+  /** Rojo solo si hay que acercarse; sin ubicación también, pero cuando ya se intentó guardar. */
+  readonly gpsTono = computed(() => (this.lejos() || this.porCampo().gps ? 'mal' : this.chip().clase === 'vt-chip--bajo' ? 'bien' : ''));
+  /** Qué hacer con lo que dice el GPS, junto a él. */
+  readonly ayudaGps = computed(() => {
+    if (this.buscandoGps()) return '';
+    if (!this.gps()) return this.errorGps() || this.porCampo().gps || '';
+    const impreciso = (this.gps()?.precision ?? 0) > GEOCERCA_M;
+    if (this.lejos()) return `Acércate a ${GEOCERCA_M} m o menos${impreciso ? ', a cielo abierto,' : ''} y toca «Actualizar».`;
+    return impreciso ? 'Sal a cielo abierto y toca «Actualizar».' : '';
+  });
   readonly opciones = [
-    { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water' },
-    { valor: 'SECA', texto: 'Seca', icono: 'sunny' },
+    { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water-outline' },
+    { valor: 'SECA', texto: 'Seca', icono: 'sunny-outline' },
   ] as const;
   readonly huevos = signal<number | string | null>(null);
   readonly observaciones = signal('');
@@ -125,9 +148,8 @@ export class InspeccionPage {
       gps: this.gps(),
     };
   });
-  readonly errores = computed(() => (this.intentado() ? validarBorrador(this.borrador()) : []));
-  /** Sin errores ya se puede enviar; si no, es un borrador. */
-  readonly completo = computed(() => !validarBorrador(this.borrador()).length);
+  /** Se recalculan con cada cambio: desaparecen en cuanto el campo está bien. */
+  readonly porCampo = computed(() => (this.intentado() ? erroresPorCampo(this.borrador()) : {}));
   /** Lo que se guarda solo mientras se escribe. La ubicación no: se vuelve a medir. */
   private readonly contenido = computed(() => {
     const { estado, huevos, observaciones } = this.borrador();
@@ -140,10 +162,7 @@ export class InspeccionPage {
   private id = crypto.randomUUID();
 
   constructor() {
-    addIcons({
-      alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
-      timeOutline, warning, water,
-    });
+    addIcons({ alertCircleOutline, cameraOutline, checkmarkCircleOutline, checkmarkOutline, locateOutline, sunnyOutline, warningOutline, waterOutline });
     effect(() => {
       const contenido = this.contenido();
       if (this.listo()) untracked(() => void this.autoguardar(contenido));
@@ -161,12 +180,15 @@ export class InspeccionPage {
     // La fecha de la última lectura es un dato extra: si no llega, la ficha se ve igual
     if (!this.lecturas.lista().length) void this.lecturas.cargar();
     this.trampa.set(await this.trampas.buscar(this.objetoId()));
+    this.rotulo.set(await this.nombres.de(this.titulo(), this.trampa()?.zona_id));
     await this.recuperar();
     this.listo.set(true);
     await this.ubicar();
   }
 
   ionViewWillLeave(): void {
+    // Lo último que se tocó quizá no llegó a autoguardarse
+    if (this.listo()) void this.autoguardar(this.contenido());
     this.listo.set(false);
   }
 
@@ -180,6 +202,7 @@ export class InspeccionPage {
 
   async ubicar(): Promise<void> {
     this.buscandoGps.set(true);
+    this.gpsNegado.set(false);
     this.errorGps.set('');
     try {
       // En la demostración el teléfono «está» a unos metros de la trampa simulada
@@ -187,7 +210,8 @@ export class InspeccionPage {
       this.gps.set(simulada ? { lat: simulada[1] + 0.00005, lng: simulada[0], precision: 5 } : await obtenerGps());
     } catch (e) {
       this.gps.set(undefined);
-      this.errorGps.set(`No se pudo obtener la ubicación: ${mensajeError(e)}.`);
+      this.gpsNegado.set(ubicacionNegada(e));
+      this.errorGps.set(`No se pudo obtener la ubicación: ${motivoGps(e)}.`);
     } finally {
       this.buscandoGps.set(false);
     }
@@ -216,7 +240,9 @@ export class InspeccionPage {
     this.errorGuardado.set('');
     const borrador = this.borrador();
     const usuario = this.sesion.usuario();
-    if (this.errores().length || !usuario || this.guardando()) return;
+    const [falta] = CAMPOS.filter((c) => this.porCampo()[c]);
+    if (falta) return this.mostrar(falta);
+    if (!usuario || this.guardando()) return;
 
     this.guardando.set(true);
     try {
@@ -235,6 +261,11 @@ export class InspeccionPage {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  /** Lleva a la vista el primer campo que falta: el botón está siempre abajo y el campo puede no verse. */
+  private mostrar(campo: (typeof CAMPOS)[number]): void {
+    this.raiz.querySelector(`[data-campo=${campo}]`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 
   private async confirmar(b: Borrador): Promise<boolean> {

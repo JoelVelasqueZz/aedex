@@ -21,6 +21,12 @@ describe('coropleta', () => {
     expect(claseDe(0.51, c)).toBe(1);
   });
 
+  it('los tramos son números redondos aunque el máximo no lo sea', () => {
+    expect(clases([2.94], metrica('focos_por_km2')).map((x) => x.etiqueta)).toEqual(['0–1', '1–2', '2–3']);
+    expect(clases([183], metrica('huevos')).map((x) => x.etiqueta)).toEqual(['0–50', '51–100', '101–150', '151–200']);
+    expect(clases([9], metrica('huevos')).map((x) => x.etiqueta)).toEqual(['0–5', '6–10']);
+  });
+
   it('con pocos valores enteros no repite intervalos', () => {
     const c = clases([0, 1, 2], metrica('ovitrampas_con_focos'));
     expect(c.map((x) => x.etiqueta)).toEqual(['0–1', '2']);

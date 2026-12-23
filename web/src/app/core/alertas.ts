@@ -6,10 +6,17 @@ import { Sonido } from './sonido';
 
 /** Las que cuenta la pestaña; Ajustes puede ocultar alguna. */
 const URGENTES: SeveridadAlerta[] = ['CRITICA', 'ALTA'];
+const SEMANA = 7 * 86_400_000;
+const LOTE = 100;
+/** Las mismas que revisa la pantalla de Alertas por severidad. */
+const TOPE = 1000;
+
+/** Lo que se considera «de los últimos 7 días», igual en el contador y en la pantalla de Alertas. */
+export const esDeLaSemana = (a: Alerta, ahora: number) => ahora - Date.parse(a.ocurrida_en) < SEMANA;
 
 /**
  * Número de la pestaña «Alertas» y aviso de las que llegan. Las alertas no tienen estado de
- * lectura: se cuentan las urgentes. Se recuenta cuando el flujo trae una, no por sondeo.
+ * lectura: se cuentan las urgentes de los últimos 7 días, las mismas que abren esa pantalla. Se recuenta cuando el flujo trae una, no por sondeo.
  */
 @Injectable({ providedIn: 'root' })
 export class ContadorAlertas {
@@ -48,12 +55,25 @@ export class ContadorAlertas {
     const pedido = ++this.pedido;
     const severidades = this.visibles();
     try {
-      const paginas = await Promise.all(severidades.map((severidad) => this.api.listar({ severidad, tamano: 1 })));
+      const cuentas = await Promise.all(severidades.map((s) => this.deLaSemana(s)));
       if (pedido !== this.pedido) return;
-      this.cuenta.set(severidades.length ? paginas.reduce((suma, p) => suma + p.total, 0) : null);
+      this.cuenta.set(severidades.length ? cuentas.reduce((suma, n) => suma + n, 0) : null);
     } catch {
       if (pedido === this.pedido) this.cuenta.set(null);
     }
+  }
+
+  /** La API no filtra por fecha y ordena por creación: se avanza hasta las creadas hace más de una semana. */
+  private async deLaSemana(severidad: SeveridadAlerta): Promise<number> {
+    const ahora = Date.now();
+    let n = 0;
+    for (let pagina = 1; pagina <= TOPE / LOTE; pagina++) {
+      const { items } = await this.api.listar({ severidad, pagina, tamano: LOTE });
+      n += items.filter((a) => esDeLaSemana(a, ahora)).length;
+      const ultima = items.at(-1);
+      if (!ultima || items.length < LOTE || ahora - Date.parse(ultima.creada_en) >= SEMANA) break;
+    }
+    return n;
   }
 
   descartarAviso(): void {

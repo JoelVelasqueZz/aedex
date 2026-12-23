@@ -1,23 +1,33 @@
+.titulo { flex: 1; min-width: 0; }
 .fecha::first-letter { text-transform: uppercase; }
-h2 { margin: 0; }
+h2, h3, p { margin: 0; }
+.ui-pagina { gap: var(--espacio-6); }
+/* El icono, y no su área táctil, llega al margen */
+.ui-cabecera button { margin-inline-end: calc(-1 * var(--espacio-4)); }
 
-.lista { display: grid; gap: var(--espacio-4); margin: 0; padding: 0; list-style: none; }
-.trampa {
-  display: flex;
-  align-items: center;
-  gap: var(--espacio-4);
-  width: 100%;
-  padding: var(--espacio-4);
-  text-align: left;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-l);
-  background: var(--superficie);
-  color: var(--ion-text-color);
-  font-family: var(--ion-font-family);
-}
-.datos { display: grid; flex: 1; min-width: 0; }
-.nombre { font-size: var(--letra-subtitulo); font-weight: 700; overflow-wrap: anywhere; }
-.detalle { font-size: var(--letra-texto); }
-.pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-4); margin-top: var(--espacio-2); }
-.distancia { display: inline-flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-texto); }
-.rotulo { display: block; }
+/* ---- La siguiente: el texto manda, directo sobre el fondo ---- */
+.siguiente { display: grid; gap: var(--espacio-3); }
+.propuesta { display: grid; gap: var(--espacio-1); animation: llegar var(--normal) var(--curva) both; }
+.motivo, .lugar { text-wrap: balance; font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); }
+.codigo { display: inline-block; }
+.siguiente h2 { font-size: var(--letra-titulo); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -0.02em; color: var(--titulo); overflow-wrap: anywhere; text-wrap: balance; }
+.distancia { display: flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+.distancia svg { flex: none; width: var(--icono); height: var(--icono); transition: transform var(--normal) var(--curva); }
+.distancia path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.escanear { margin-top: var(--espacio-3); }
+.otras { display: flex; justify-content: center; gap: var(--espacio-4); }
+
+/* ---- Avance ---- */
+.avance { display: grid; gap: var(--espacio-2); font-size: var(--letra-detalle); color: var(--suave); }
+
+.ui-titulo-seccion { margin: 0; padding: 0; }
+.comun { font-weight: var(--peso-texto); color: var(--suave); }
+.comun::first-letter { text-transform: lowercase; }
+.grupo { display: flex; justify-content: space-between; padding-top: var(--espacio-4); font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+.grupo span { font-weight: var(--peso-texto); color: var(--suave); }
+.nota { padding-block: var(--espacio-3); }
+
+.ruta { display: grid; gap: var(--espacio-3); padding-top: var(--espacio-4); }
+.sector .ui-filas { margin: 0 0 var(--espacio-3) var(--espacio-3); }
+
+@keyframes llegar { from { opacity: 0; transform: translateX(12px); } }

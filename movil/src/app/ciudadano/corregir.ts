@@ -13,7 +13,7 @@ export async function pedirCorreccion(alertas: AlertController, r: Reporte): Pro
   let tipo: TipoCriadero = r.tipo_criadero;
   const alerta = await alertas.create({
     header: 'Corregir reporte',
-    message: 'Elige dónde hay agua acumulada. Puedes volver a marcar tu ubicación actual.',
+    message: 'Elige qué tiene agua acumulada. Puedes volver a marcar tu ubicación actual.',
     inputs: TIPOS_CRIADERO.map((t) => ({ type: 'radio' as const, label: t.texto, value: t.valor, checked: t.valor === r.tipo_criadero, handler: () => void (tipo = t.valor) })),
     buttons: [
       { text: 'Cancelar', role: 'cancel' },

@@ -42,7 +42,7 @@ describe('«Sin lecturas» solo nombra zonas con ovitrampas', () => {
     await asentar();
     contestar('/zonas', ZONAS);
     // Con una zona leída, la tarjeta muestra el ranking y la frase
-    contestar('/ranking', { ...RANKING, zonas: [{ zona_id: 'a', zona_nombre: 'Zona a', indice_positividad: 50, ovitrampas_leidas: 4, ovitrampas_positivas: 2, origen: 'SIMULADO' }] });
+    contestar('/ranking', { ...RANKING, zonas: [{ zona_id: 'a', zona_nombre: 'Zona a (simulado)', indice_positividad: 50, ovitrampas_leidas: 4, ovitrampas_positivas: 2, origen: 'SIMULADO' }] });
     await asentar();
   });
   afterEach(() => vi.useRealTimers());
@@ -53,6 +53,11 @@ describe('«Sin lecturas» solo nombra zonas con ovitrampas', () => {
     await asentar();
     expect(frase()).toContain('Zona b');
     expect(el().textContent).not.toContain('Cantón Machala');
+  });
+
+  it('las filas no repiten «(simulado)»: la pantalla ya lo dice una vez', () => {
+    expect(el().textContent).toContain('Zona a');
+    expect(el().textContent).not.toContain('(simulado)');
   });
 
   it('si la cobertura falla las nombra todas: no inventa', async () => {

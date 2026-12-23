@@ -3,11 +3,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  chatbubbleEllipsesOutline, cloudDownloadOutline, colorPaletteOutline, documentTextOutline, helpCircleOutline, imageOutline,
-  informationCircleOutline, locationOutline, moonOutline, notificationsOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
-  sunnyOutline, textOutline, timeOutline, trashOutline, wifiOutline,
-} from 'ionicons/icons';
+import { chatbubbleEllipsesOutline, cloudDownloadOutline, colorPaletteOutline, documentTextOutline, helpCircleOutline, imageOutline, informationCircleOutline, locationOutline, moonOutline, notificationsOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline, sunnyOutline, textOutline, timeOutline, trashOutline, wifiOutline } from 'ionicons/icons';
 import { UiAvatar, UiChip, UiFila, UiInterruptor, UiSegmentos, UiTarjeta, type OpcionSegmento } from '../ui';
 import { aplicarParametros, aplicarVista, leerVista, type Letra } from './control';
 
@@ -111,10 +107,6 @@ export class PantallaConfiguracion {
     effect(() =>
       aplicarVista(this.doc, { oscuro: this.oscuro(), letra: this.letra(), contraste: this.contraste(), sinMovimiento: this.quieto() }),
     );
-    addIcons({
-      chatbubbleEllipsesOutline, cloudDownloadOutline, colorPaletteOutline, documentTextOutline, helpCircleOutline, imageOutline,
-      informationCircleOutline, locationOutline, moonOutline, notificationsOutline, phonePortraitOutline, shieldCheckmarkOutline,
-      speedometerOutline, sunnyOutline, textOutline, timeOutline, trashOutline, wifiOutline,
-    });
+    addIcons({ chatbubbleEllipsesOutline, cloudDownloadOutline, colorPaletteOutline, documentTextOutline, helpCircleOutline, imageOutline, informationCircleOutline, locationOutline, moonOutline, notificationsOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline, sunnyOutline, textOutline, timeOutline, trashOutline, wifiOutline });
   }
 }

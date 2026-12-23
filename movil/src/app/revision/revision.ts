@@ -74,11 +74,11 @@ export interface Accion {
 }
 
 const ACCIONES: Record<EstadoReporte, Omit<Accion, 'motivos' | 'estado'>> = {
-  RECIBIDO: { etiqueta: 'Devolver a nuevos', icono: 'arrow-undo' },
-  EN_REVISION: { etiqueta: 'Tomar para revisión', icono: 'eye' },
-  POR_CORREGIR: { etiqueta: 'Pedir corrección', icono: 'create' },
-  ATENDIDO: { etiqueta: 'Marcar atendido', icono: 'checkmark-circle' },
-  DESCARTADO: { etiqueta: 'Descartar', icono: 'close-circle' },
+  RECIBIDO: { etiqueta: 'Devolver a recibidos', icono: 'arrow-undo-outline' },
+  EN_REVISION: { etiqueta: 'Tomar para revisión', icono: 'eye-outline' },
+  POR_CORREGIR: { etiqueta: 'Pedir corrección', icono: 'create-outline' },
+  ATENDIDO: { etiqueta: 'Marcar atendido', icono: 'checkmark-circle-outline' },
+  DESCARTADO: { etiqueta: 'Descartar', icono: 'close-circle-outline' },
 };
 
 /** Lo que se puede hacer con un reporte según su estado actual, en el orden en que se muestra. */

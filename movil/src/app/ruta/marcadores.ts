@@ -4,9 +4,8 @@ const SIGNOS: Record<EstadoTrampa, string> = { PENDIENTE: '', VISITADA: '✓', R
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function grupoHtml(cuantas: number): string {
-  return `<span class="vt-grupo">${cuantas}</span><span class="vt-marca__nombre">trampas</span>`;
-}
+/** Solo el número: qué cuenta lo dicen la lista de abajo y el nombre accesible del marcador. */
+export const grupoHtml = (cuantas: number): string => `<span class="vt-grupo">${cuantas}</span>`;
 
 /** Marcador con forma (círculo, cuadro, rombo), signo y nombre: no depende solo del color. */
 export function marcadorHtml(estado: EstadoTrampa, nombre: string): string {

@@ -1,11 +1,13 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { CANTONES } from '../../core/cantones';
 import { ContadorAlertas } from '../../core/alertas';
 import { descargar } from '../../core/csv';
-import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';
+import { ModoGraficos, Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';
 import { Sesion } from '../../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../../core/tema';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
+import { Icono } from '../../ui/icono';
 import { CAPAS, Capa } from '../mapa/tipos';
 import { ROLES_PERSONAL } from '../usuarios/roles';
 
@@ -16,11 +18,19 @@ const LICENCIAS = [
   'Angular y componentes: MIT',
   'RxJS: Apache 2.0',
   'Leaflet: BSD de 2 cláusulas',
-  'Inter y Space Grotesk: SIL Open Font License 1.1',
+  'Geologica e Instrument Sans: SIL Open Font License 1.1',
+  'three.js: MIT',
+  'Relieve: Copernicus DEM GLO-90, © DLR y Airbus, proporcionado por la Unión Europea y la ESA',
+  'Límites cantonales: geoBoundaries e INEC (2019), CC BY 3.0 IGO',
   'Datos del mapa: © OpenStreetMap (ODbL), © OpenMapTiles, teselas de Stadia Maps',
 ];
 
 const APARIENCIA: Record<Apariencia, string> = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
+const GRAFICO: Record<ModoGraficos, string> = {
+  auto: 'Se adapta al equipo: baja el detalle al moverse solo si hace falta.',
+  alta: 'No baja la calidad al moverse. Puede ir muy lento en equipos sin aceleración gráfica.',
+  ligero: 'Sin 3D: la entrada muestra una imagen fija del relieve y el Mapa abre en plano, con los mismos datos.',
+};
 const SEVERIDAD: Record<SeveridadAlerta, string> = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
 
 /** Hasta dos iniciales de la parte local del correo. */
@@ -34,94 +44,121 @@ interface Grupo {
   titulo: string;
   elegido: string;
   opciones: [valor: string, nombre: string][];
+  /** Qué hace la opción elegida. */
+  ayuda?: string;
   elegir: (valor: string) => void;
 }
 
 @Component({
   selector: 'app-ajustes',
-  imports: [EncabezadoPagina],
+  imports: [EncabezadoPagina, Icono, NgTemplateOutlet],
   template: `
+    <ng-template #segmentos let-g>
+      <div class="linea" role="radiogroup" [attr.aria-labelledby]="'t-' + g.id">
+        <div class="que">
+          <span class="nombre" [id]="'t-' + g.id">{{ g.titulo }}</span>
+          @if (g.ayuda) {
+            <p class="ayuda" aria-live="polite">{{ g.ayuda }}</p>
+          }
+        </div>
+        <div class="segmentos">
+          @for (o of g.opciones; track o[0]) {
+            <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
+          }
+        </div>
+      </div>
+    </ng-template>
+
     <div class="contenido">
-      <app-encabezado-pagina titulo="Ajustes" sobretitulo="Se guardan en este navegador" />
-      <div class="rejilla">
-        <section class="panel" aria-labelledby="s-apariencia">
-          <h2 id="s-apariencia">Apariencia</h2>
+      <app-encabezado-pagina titulo="Ajustes" sobretitulo="Se aplican al momento y se guardan en este navegador" />
+
+      <section aria-labelledby="s-apariencia">
+        <header><h2 id="s-apariencia">Apariencia</h2></header>
+        <div class="grupo">
           @for (g of apariencia(); track g.id) {
-            <fieldset>
-              <legend class="sobretitulo">{{ g.titulo }}</legend>
-              <div class="fila">
-                @for (o of g.opciones; track o[0]) {
-                  <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
-                }
-              </div>
-            </fieldset>
+            <ng-container [ngTemplateOutlet]="segmentos" [ngTemplateOutletContext]="{ $implicit: g }" />
           }
-          <label for="sinAnimaciones"><input type="checkbox" id="sinAnimaciones" [checked]="valor().sinAnimaciones" (change)="cambiar({ sinAnimaciones: !valor().sinAnimaciones })" />Reducir animaciones</label>
-        </section>
+          <label class="linea" for="sinAnimaciones">
+            <span class="que"><span class="nombre">Reducir animaciones</span></span>
+            <input class="interruptor" type="checkbox" role="switch" id="sinAnimaciones" [checked]="valor().sinAnimaciones" (change)="cambiar({ sinAnimaciones: !valor().sinAnimaciones })" />
+          </label>
+        </div>
+      </section>
 
-        <section class="panel" aria-labelledby="s-mapa">
-          <h2 id="s-mapa">Mapa</h2>
-          @for (g of mapa(); track g.id) {
-            <fieldset>
-              <legend class="sobretitulo">{{ g.titulo }}</legend>
-              <div class="fila">
-                @for (o of g.opciones; track o[0]) {
-                  <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
-                }
-              </div>
-            </fieldset>
-          }
-          <label for="canton" class="sobretitulo">Cantón al abrir</label>
-          <select #canton id="canton" (change)="cambiar({ canton: canton.value })">
-            @for (c of cantones; track c.id) {
-              <option [value]="c.id" [selected]="c.id === valor().canton">{{ c.nombre }}{{ c.conDatos ? '' : ' (sin datos)' }}</option>
-            }
-          </select>
-          <fieldset>
-            <legend class="sobretitulo">Capas al abrir</legend>
-            <div class="fila">
-              @for (c of capas; track c.id) {
-                <label [for]="'capa-' + c.id"><input type="checkbox" [id]="'capa-' + c.id" [checked]="valor().capas[c.id]" (change)="alternarCapa(c.id)" />{{ c.nombre }}</label>
+      <section aria-labelledby="s-mapa">
+        <header><h2 id="s-mapa">Mapa</h2><p>Cómo se abre y en qué unidades mide.</p></header>
+        <div class="grupo">
+          <div class="linea">
+            <label class="que nombre" for="canton">Cantón al abrir</label>
+            <select #canton id="canton" (change)="cambiar({ canton: canton.value })">
+              @for (c of cantones; track c.id) {
+                <option [value]="c.id" [selected]="c.id === valor().canton">{{ c.nombre }}{{ c.conDatos ? '' : ' (sin datos)' }}</option>
               }
-            </div>
-          </fieldset>
-        </section>
-
-        <section class="panel" aria-labelledby="s-alertas">
-          <h2 id="s-alertas">Alertas</h2>
-          <label for="sonido"><input type="checkbox" id="sonido" [checked]="valor().sonido" (change)="cambiar({ sonido: !valor().sonido })" />Sonido al llegar alertas nuevas</label>
-          <p class="suave ayuda">El navegador solo lo permite después de que hayas tocado la página.</p>
-          <fieldset>
-            <legend class="sobretitulo">Severidades visibles</legend>
-            <div class="fila">
-              @for (s of severidades; track s.id) {
-                <label [for]="'severidad-' + s.id"><input type="checkbox" [id]="'severidad-' + s.id" [checked]="valor().severidades.includes(s.id)" (change)="alternarSeveridad(s.id)" />{{ s.nombre }}</label>
-              }
-            </div>
-          </fieldset>
-          <p class="suave ayuda">Afectan a los avisos de alertas nuevas y al contador de la barra, que suma las críticas y altas que dejes visibles.</p>
-        </section>
-
-        <section class="panel" id="cuenta" aria-labelledby="s-cuenta">
-          <h2 id="s-cuenta">Perfil</h2>
-          <div class="perfil">
-            <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
-            <dl>
-              <dt>Correo</dt>
-              <dd>{{ usuario()?.email }}</dd>
-              <dt>Rol</dt>
-              <dd>{{ rol() }}</dd>
-            </dl>
+            </select>
           </div>
-          <p class="suave ayuda">Cambiar la contraseña y ver las sesiones activas llegará más adelante.</p>
-        </section>
+          <div class="linea" role="group" aria-labelledby="t-capas">
+            <span class="que nombre" id="t-capas">Capas al abrir</span>
+            <div class="varias">
+              @for (c of capas; track c.id) {
+                <label [for]="'capa-' + c.id"><input type="checkbox" [id]="'capa-' + c.id" [checked]="valor().capas[c.id]" (change)="alternarCapa(c.id)" /><app-icono nombre="elegido" />{{ c.nombre }}</label>
+              }
+            </div>
+          </div>
+          @for (g of mapa(); track g.id) {
+            <ng-container [ngTemplateOutlet]="segmentos" [ngTemplateOutletContext]="{ $implicit: g }" />
+          }
+        </div>
+      </section>
 
-        <section class="panel ancho" aria-labelledby="s-preferencias">
-          <h2 id="s-preferencias">Mis preferencias</h2>
-          <p>Llévalas a otro navegador en un archivo. No incluye tu sesión, tu correo ni ningún dato del sistema.</p>
-          <div class="fila">
-            <button type="button" id="exportar" (click)="exportar()">Exportar preferencias</button>
-            <label for="importar">Importar desde un archivo <input #archivo type="file" id="importar" accept="application/json,.json" (change)="importar(archivo)" /></label>
+      <section aria-labelledby="s-alertas">
+        <header><h2 id="s-alertas">Alertas</h2><p>Qué te avisa y cómo.</p></header>
+        <div class="grupo">
+          <div class="linea" role="group" aria-labelledby="t-severidades">
+            <div class="que">
+              <span class="nombre" id="t-severidades">Severidades visibles</span>
+              <p class="ayuda">Afectan a los avisos nuevos y al contador del menú, que suma las críticas y altas de los últimos 7 días que dejes visibles.</p>
+            </div>
+            <div class="varias">
+              @for (s of severidades; track s.id) {
+                <label [for]="'severidad-' + s.id"><input type="checkbox" [id]="'severidad-' + s.id" [checked]="valor().severidades.includes(s.id)" (change)="alternarSeveridad(s.id)" /><app-icono nombre="elegido" />{{ s.nombre }}</label>
+              }
+            </div>
+          </div>
+          <label class="linea" for="sonido">
+            <span class="que">
+              <span class="nombre">Sonido al llegar alertas nuevas</span>
+              <span class="ayuda">El navegador solo lo permite después de que hayas tocado la página.</span>
+            </span>
+            <input class="interruptor" type="checkbox" role="switch" id="sonido" [checked]="valor().sonido" (change)="cambiar({ sonido: !valor().sonido })" />
+          </label>
+        </div>
+      </section>
+
+      <section id="cuenta" aria-labelledby="s-cuenta">
+        <header><h2 id="s-cuenta">Perfil</h2><p>La cuenta con la que entraste.</p></header>
+        <div class="grupo">
+          <div class="linea perfil">
+            <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+            <div class="que">
+              <span class="nombre">{{ usuario()?.email }}</span>
+              <p class="ayuda">{{ rol() }}. La contraseña se cambia en la app móvil, en Más.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="s-preferencias">
+        <header><h2 id="s-preferencias">Mis preferencias</h2><p>Llévalas a otro navegador.</p></header>
+        <div class="grupo">
+          <div class="linea">
+            <div class="que">
+              <span class="nombre">Archivo de preferencias</span>
+              <p class="ayuda">No incluye tu sesión, tu correo ni ningún dato del sistema.</p>
+            </div>
+            <div class="botones">
+              <button type="button" id="exportar" (click)="exportar()">Exportar</button>
+              <label class="boton" for="importar">Importar<input #archivo type="file" id="importar" accept="application/json,.json" (change)="importar(archivo)" /></label>
+            </div>
           </div>
           @if (importado()) {
             <p class="aviso ok" role="status">Preferencias importadas. Ya están aplicadas.</p>
@@ -129,43 +166,89 @@ interface Grupo {
           @if (errorImportar()) {
             <p class="aviso error" role="alert">Ese archivo no es un archivo de preferencias de AEDEX. No se cambió nada.</p>
           }
-        </section>
+        </div>
+      </section>
 
-        <section class="panel ancho" aria-labelledby="s-privacidad">
-          <h2 id="s-privacidad">Privacidad y acerca de</h2>
-          <p>El mapa base lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
-          <p>AEDEX, panel web, versión {{ version }}.</p>
-          <ul>
-            @for (l of licencias; track l) {
-              <li>{{ l }}</li>
-            }
-          </ul>
-        </section>
-      </div>
+      <section aria-labelledby="s-privacidad">
+        <header><h2 id="s-privacidad">Privacidad y acerca de</h2><p>AEDEX, panel web, versión {{ version }}.</p></header>
+        <div class="grupo">
+          <p class="texto">El mapa base lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
+          <details>
+            <summary><span class="nombre">Licencias y fuentes</span><app-icono nombre="abajo" /></summary>
+            <ul>
+              @for (l of licencias; track l) {
+                <li>{{ l }}</li>
+              }
+            </ul>
+          </details>
+        </div>
+      </section>
     </div>
   `,
   styles: `
-    .contenido { max-width: 960px; margin: 0 auto; }
-    .rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-4); }
-    .panel { display: flex; flex-direction: column; gap: var(--espacio-4); }
-    .ancho { grid-column: 1 / -1; }
-    h2, p, ul, dl, dd { margin: 0; }
-    ul { padding: 0 0 0 var(--espacio-5); }
-    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-    legend { padding: 0; margin: 0 0 var(--espacio-2); }
-    .fila { display: flex; flex-wrap: wrap; gap: var(--espacio-1) var(--espacio-5); }
-    label:not(.sobretitulo) { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); font-weight: 400; }
-    label input[type='radio'], label input[type='checkbox'] { width: 16px; height: 16px; padding: 0; }
-    label[for='importar'] { flex-wrap: wrap; }
-    .perfil { display: flex; align-items: center; gap: var(--espacio-4); }
-    .avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--acento-fondo); color: var(--acento-texto); font-weight: 700; }
-    select { margin: calc(-1 * var(--espacio-2)) 0 0; }
-    .ayuda { font-size: var(--letra-etiqueta); }
-    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); }
-    dt { color: var(--suave); }
-    dd { overflow-wrap: anywhere; }
-    @media (max-width: 800px) {
-      .rejilla { grid-template-columns: minmax(0, 1fr); }
+    .contenido { display: flex; flex-direction: column; gap: var(--espacio-6); max-width: 1200px; margin: 0 auto; }
+    section { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--espacio-3) var(--espacio-6); scroll-margin-top: calc(var(--barra-alto) + var(--espacio-4)); }
+    header { align-self: start; position: sticky; top: calc(var(--barra-alto) + var(--espacio-5)); padding-top: var(--espacio-3); }
+    h2, p, ul { margin: 0; }
+    header p { margin-top: var(--espacio-1); color: var(--suave); }
+
+    .grupo { padding: 0 var(--espacio-5); border-radius: var(--radio-l); background: var(--superficie); box-shadow: var(--sombra); }
+    .linea { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3) var(--espacio-5); min-height: 68px; padding: var(--espacio-3) 0; }
+    .linea ~ .linea, details { border-top: 1px solid var(--borde); }
+    label.linea { cursor: pointer; }
+    .que { flex: 1 1 200px; min-width: 0; }
+    .nombre { color: var(--titulo); font-weight: 600; overflow-wrap: anywhere; }
+    .ayuda { display: block; max-width: 52ch; margin-top: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); font-weight: 400; }
+    .linea select { width: 232px; max-width: 100%; }
+
+    /* Una sola opción: segmentos. El campo cubre su etiqueta, así todo el segmento responde */
+    .segmentos { display: flex; flex: none; padding: var(--espacio-1); border-radius: var(--radio-s); background: var(--hundido); }
+    .segmentos label, .varias label { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--espacio-1); min-height: calc(var(--control) - var(--espacio-2)); padding: 0 var(--espacio-3); border-radius: var(--radio-s); color: var(--suave); cursor: pointer; white-space: nowrap; transition: background-color var(--transicion), color var(--transicion), box-shadow var(--transicion); }
+    .segmentos input, .varias input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+    .segmentos label:has(:checked) { background: var(--superficie); box-shadow: var(--sombra); color: var(--acento-texto); }
+
+    /* Varias a la vez: cada una con su marca */
+    .varias { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espacio-2); }
+    .varias label { border: 1px solid var(--borde-control); }
+    .varias app-icono { width: 0; opacity: 0; transition: width var(--transicion), opacity var(--transicion); }
+    .varias label:has(:checked) { border-color: var(--acento-texto); background: var(--acento-fondo); color: var(--acento-texto); }
+    .varias label:has(:checked) app-icono { width: 18px; opacity: 1; }
+    label:has(:focus-visible) { outline: 3px solid var(--acento-texto); outline-offset: 2px; }
+
+    .interruptor { appearance: none; position: relative; flex: none; width: 48px; height: 28px; margin: 0; padding: 0; border: 2px solid var(--borde-control); border-radius: var(--radio-l); background: var(--hundido); cursor: pointer; }
+    .interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--borde-control); transition: translate var(--transicion), background-color var(--transicion); }
+    .interruptor:checked { border-color: var(--acento); background: var(--acento); }
+    .interruptor:checked::after { translate: 20px 0; background: var(--sobre-acento); }
+    .interruptor:focus-visible { outline: none; }
+
+    .perfil { justify-content: flex-start; }
+    .avatar { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--acento-fondo); color: var(--acento-texto); font-weight: 700; }
+    .botones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    .boton { position: relative; display: inline-flex; align-items: center; min-height: var(--control); padding: 0 var(--espacio-3); border: 1px solid var(--borde-control); border-radius: var(--radio-s); cursor: pointer; }
+    .boton input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .texto { padding: var(--espacio-4) 0; max-width: 72ch; }
+    .aviso { margin: 0 0 var(--espacio-4); }
+    summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary app-icono { transition: rotate var(--transicion); }
+    details[open] summary app-icono { rotate: 180deg; }
+    ul { padding: 0 0 var(--espacio-4) var(--espacio-5); color: var(--suave); }
+
+    @media (hover: hover) {
+      .segmentos label:hover, .varias label:hover, .boton:hover { color: var(--acento-texto); }
+      .boton:hover { border-color: var(--acento-texto); }
+    }
+    @media (max-width: 62.5em) {
+      section { grid-template-columns: minmax(0, 1fr); }
+      header { position: static; padding: 0; }
+    }
+    @media (max-width: 40em) {
+      .grupo { padding: 0 var(--espacio-4); }
+      .linea:not(label):not(.perfil) { flex-direction: column; align-items: stretch; }
+      .que { flex-basis: auto; }
+      .segmentos label { flex: 1; padding: 0 var(--espacio-1); }
+      .varias { justify-content: flex-start; }
+      .linea select { width: 100%; }
     }
   `,
 })
@@ -201,7 +284,9 @@ export class Ajustes {
       const datos = JSON.parse(await archivo.text());
       if (!datos?.preferencias || typeof datos.preferencias !== 'object') throw new Error('sin preferencias');
       // leer() deja pasar solo claves y valores conocidos
-      this.preferencias.cambiar(leer(JSON.stringify(datos.preferencias)));
+      // El aviso de que el 3D va lento es de cada equipo, no viaja en el archivo
+      const { avisoGraficos } = this.valor();
+      this.preferencias.cambiar({ ...leer(JSON.stringify(datos.preferencias)), avisoGraficos });
       const apariencia = APARIENCIAS.find((a) => a === datos.apariencia);
       if (apariencia) this.tema.elegir(apariencia);
       this.importado.set(true);
@@ -221,8 +306,9 @@ export class Ajustes {
       opciones: APARIENCIAS.map((a) => [a, APARIENCIA[a]]),
       elegir: (v) => this.tema.elegir(v as Apariencia),
     },
-    this.grupo('texto', 'Tamaño del texto', [['normal', 'Normal'], ['grande', 'Grande']]),
+    this.grupo('texto', 'Tamaño de letra', [['normal', 'Normal'], ['grande', 'Grande']]),
     this.grupo('densidad', 'Densidad', [['comoda', 'Cómoda'], ['compacta', 'Compacta']]),
+    { ...this.grupo('graficos', 'Gráficos 3D', [['auto', 'Automático'], ['alta', 'Alta calidad'], ['ligero', 'Ligero']]), ayuda: GRAFICO[this.valor().graficos] },
   ]);
 
   protected readonly mapa = computed<Grupo[]>(() => [
@@ -231,7 +317,7 @@ export class Ajustes {
     this.grupo('area', 'Áreas', [['km2', 'km²'], ['ha', 'Hectáreas']]),
   ]);
 
-  private grupo(id: 'texto' | 'densidad' | 'mapaBase' | 'distancia' | 'area', titulo: string, opciones: Grupo['opciones']): Grupo {
+  private grupo(id: 'graficos' | 'texto' | 'densidad' | 'mapaBase' | 'distancia' | 'area', titulo: string, opciones: Grupo['opciones']): Grupo {
     return { id, titulo, opciones, elegido: this.valor()[id], elegir: (v) => this.cambiar({ [id]: v }) };
   }
 

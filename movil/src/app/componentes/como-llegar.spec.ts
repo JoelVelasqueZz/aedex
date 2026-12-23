@@ -215,25 +215,26 @@ describe('«Cómo llegar» en la ficha de la ovitrampa', () => {
     return f.nativeElement as HTMLElement;
   }
 
-  it('la tarjeta tiene el botón grande y las coordenadas de la ovitrampa con 5 decimales', async () => {
+  it('va discreto, como texto, con las coordenadas de la ovitrampa con 5 decimales', async () => {
     const raiz = await abrir(trampa);
-    const tarjeta = raiz.querySelector('ui-tarjeta.destino')!;
+    const tarjeta = raiz.querySelector('section.destino')!;
     expect(tarjeta).not.toBeNull();
     expect(texto(tarjeta)).toContain('Ubicación de la ovitrampa');
-    expect(texto(tarjeta.querySelector('button.ui-boton--principal')!)).toBe('Cómo llegar');
+    expect(tarjeta.querySelector('.ui-boton--principal, .ui-boton--secundario')).toBeNull();
+    expect(texto(tarjeta.querySelector('button.ui-boton--texto')!)).toBe('Cómo llegar');
     expect(texto(tarjeta)).toContain('Coordenadas: -3.25812, -79.95543');
   });
 
   it('al tocarlo abre la ruta hacia la ovitrampa (en el orden latitud, longitud)', async () => {
     const raiz = await abrir(trampa);
-    raiz.querySelector<HTMLButtonElement>('ui-tarjeta.destino button.ui-boton--principal')!.click();
+    raiz.querySelector<HTMLButtonElement>('section.destino button.ui-boton--texto')!.click();
     await vi.waitFor(() => expect(abrirUrl).toHaveBeenCalledOnce());
     expect(abrirUrl).toHaveBeenCalledWith('https://www.google.com/maps/dir/?api=1&destination=-3.25812,-79.95543');
   });
 
   it('si la ovitrampa no está en la ruta guardada no hay tarjeta', async () => {
     const raiz = await abrir(undefined);
-    expect(raiz.querySelector('ui-tarjeta.destino')).toBeNull();
+    expect(raiz.querySelector('section.destino')).toBeNull();
     expect(raiz.querySelector('app-como-llegar')).toBeNull();
   });
 });

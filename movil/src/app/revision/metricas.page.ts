@@ -1,12 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent, IonRefresher, IonRefresherContent } from '@ionic/angular';
-import { addIcons } from 'ionicons';
-import { warning } from 'ionicons/icons';
-import { codigoError, mensajeError } from '../core/mensajes';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
+import { mensajeError, puntuar } from '../core/mensajes';
 import { semanaDe } from '../core/semana';
 import { TEXTO_ESTADO } from '../ciudadano/reporte';
-import { UiBanner, UiBoton, UiChip, UiFila, UiSkeleton, UiSparkline, UiTarjeta } from '../ui';
+import { UiBanner, UiBoton, UiSkeleton, UiSparkline } from '../ui';
 import { ApiRevision } from './api-revision';
 import { ESTADOS, PuntoIpo, ResumenRevision, ipoProvincial, nombreTipoRevision, topCantones } from './revision';
 import { TIPOS_CRIADERO } from '../ciudadano/reporte';
@@ -14,82 +13,104 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
 /** Cómo va la revisión de reportes y el índice de ovitrampas de la provincia. */
 @Component({
   selector: 'app-metricas',
-  imports: [IonContent, IonRefresher, IonRefresherContent, UiBanner, UiBoton, UiChip, UiFila, UiSkeleton, UiSparkline, UiTarjeta],
+  imports: [EtiquetaSimulado, IonContent, IonRefresher, IonRefresherContent, UiBanner, UiBoton, UiSkeleton, UiSparkline],
   styles: `
-    .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3); }
-    .cifra { display: grid; gap: var(--espacio-1); }
-    .cifra .ui-cifra { font-size: var(--letra-cifra-s); }
-    .linea { display: block; width: 100%; height: 64px; color: var(--acento-texto); }
-    .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); align-items: center; }
+    h2, h3, p { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); }
+    section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+    h2 { font-size: var(--letra-seccion); font-weight: var(--peso-titulo); }
+    h3 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: var(--espacio-3) var(--espacio-5); }
+    .cifras .ui-cifra { font-size: var(--letra-cifra-s); }
+    .cifras .ui-texto { margin-top: var(--espacio-1); }
+    .grafico { display: grid; gap: var(--espacio-2); }
+    .ui-filas { margin: 0; }
+    .ui-linea { min-height: 48px; padding: var(--espacio-2) 0; }
+    .ui-linea .nombre { font-weight: var(--peso-texto); }
   `,
   template: `
     <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
-      <header class="ui-cabecera">
-        <div>
-          <h1>Métricas</h1>
-          <p>Reportes y ovitrampas de El Oro</p>
-        </div>
-      </header>
+      <header class="ui-cabecera"><h1>Métricas</h1></header>
       <div class="ui-pagina">
-        @if (error()) {
-          <ui-banner tono="error">
-            {{ error() }}
-            <button uiBoton variante="texto" type="button" (click)="cargar()">Reintentar</button>
-          </ui-banner>
-        }
-
         @if (cargando()) {
-          <ui-tarjeta role="status" aria-label="Cargando métricas"><ui-skeleton ancho="40%" /><ui-skeleton alto="64px" /><ui-skeleton ancho="60%" /></ui-tarjeta>
-        } @else if (resumen(); as r) {
-          <ui-tarjeta titulo="Reportes de la ciudadanía">
-            <div class="cifras">
-              <div class="cifra"><span class="ui-cifra">{{ r.sinRevisarMasDe48h }}</span><span class="ui-texto ui-suave">sin revisar hace más de 48 h</span></div>
-              <div class="cifra"><span class="ui-cifra">{{ r.ultimos7Dias }}</span><span class="ui-texto ui-suave">en los últimos 7 días</span></div>
-            </div>
-            @if (diarios().length > 1) {
-              <div class="linea"><ui-sparkline [valores]="diarios()" etiqueta="Reportes por día, últimos 14 días" /></div>
-              <p class="ui-texto ui-suave">Reportes por día, últimos 14 días.</p>
+          <section role="status" aria-label="Cargando métricas"><ui-skeleton ancho="40%" /><ui-skeleton alto="64px" /><ui-skeleton ancho="60%" /></section>
+        } @else {
+          <section>
+            @if (!error() || !sinIndice()) { <h2>Reportes de la ciudadanía</h2> }
+            @if (error()) {
+              <ui-banner tono="error" accion="Reintentar" (accionar)="cargar()">{{ error() }}</ui-banner>
+            } @else if (resumen(); as r) {
+              @if (!r.total) {
+                <p class="ui-texto">Todavía no hay reportes.</p>
+              } @else {
+                <div class="cifras">
+                  <div><p class="ui-cifra">{{ r.sinRevisarMasDe48h }}</p><p class="ui-texto ui-suave">sin revisar hace más de 48 h</p></div>
+                  <div><p class="ui-cifra">{{ r.ultimos7Dias }}</p><p class="ui-texto ui-suave">en los últimos 7 días</p></div>
+                </div>
+                @if (diarios().length > 1) {
+                  <div class="grafico">
+                    <ui-sparkline [valores]="diarios()" etiqueta="Reportes por día, últimos 14 días" />
+                    <p class="ui-texto ui-suave">Reportes por día, últimos 14 días. El día con más tuvo {{ maximoDiario() }}.</p>
+                  </div>
+                }
+              }
             }
-          </ui-tarjeta>
+          </section>
 
-          <h2 class="ui-titulo-seccion">Por estado</h2>
-          <ui-tarjeta lista>
-            @for (e of estados; track e) {
-              <ui-fila [titulo]="textoEstado[e]" [valor]="'' + r.porEstado[e]" />
+          @if (resumen(); as r) {
+            @if (porEstado().length) {
+              <section>
+                <h3>Por estado</h3>
+                <ul class="ui-filas estados">
+                  @for (e of porEstado(); track e.texto) { <li class="ui-linea"><span class="nombre">{{ e.texto }}</span><span class="dato">{{ e.n }}</span></li> }
+                </ul>
+              </section>
             }
-          </ui-tarjeta>
-
-          @if (cantones().length) {
-            <h2 class="ui-titulo-seccion">Cantones con más reportes</h2>
-            <ui-tarjeta lista>
-              @for (c of cantones(); track c.canton) { <ui-fila [titulo]="c.canton" [valor]="'' + c.n" /> }
-            </ui-tarjeta>
-          } @else if (r.total) {
-            <p class="ui-texto ui-suave">Los reportes todavía no traen el cantón: se guardará desde esta versión de la app.</p>
+            @if (tipos().length) {
+              <section>
+                <h3>Por tipo de criadero</h3>
+                <ul class="ui-filas tipos">
+                  @for (t of tipos(); track t.tipo) { <li class="ui-linea"><span class="nombre">{{ t.tipo }}</span><span class="dato">{{ t.n }}</span></li> }
+                </ul>
+              </section>
+            }
+            @if (cantones().length) {
+              <section>
+                <h3>Cantones con más reportes</h3>
+                <ul class="ui-filas">
+                  @for (c of cantones(); track c.canton) { <li class="ui-linea"><span class="nombre">{{ c.canton }}</span><span class="dato">{{ c.n }}</span></li> }
+                </ul>
+                @if (sinCanton(); as n) { <p class="ui-texto ui-suave">{{ n === 1 ? 'Otro reporte no indica' : 'Otros ' + n + ' reportes no indican' }} su cantón.</p> }
+              </section>
+            } @else if (r.total) {
+              <p class="ui-texto ui-suave">Los reportes recibidos no indican su cantón.</p>
+            }
           }
 
-          <h2 class="ui-titulo-seccion">Por tipo de criadero</h2>
-          <ui-tarjeta lista>
-            @for (t of tipos(); track t.tipo) { <ui-fila [titulo]="t.tipo" [valor]="'' + t.n" /> }
-          </ui-tarjeta>
-        }
-
-        <h2 class="ui-titulo-seccion">Índice de ovitrampas</h2>
-        @if (ipo(); as p) {
-          <ui-tarjeta>
-            <div class="marcas">
-              <span class="ui-cifra">{{ ultimoIpo() }}</span>
-              <span class="ui-texto ui-suave">% de ovitrampas positivas, semana {{ ultimaSemana() }}</span>
-              @if (ipoSimulado()) { <ui-chip tono="aviso" icono="warning">Simulado</ui-chip> }
-            </div>
-            @if (valoresIpo().length > 1) {
-              <div class="linea"><ui-sparkline [valores]="valoresIpo()" etiqueta="Índice de positividad de ovitrampas por semana" /></div>
-              <p class="ui-texto ui-suave">Últimas {{ valoresIpo().length }} semanas, toda la provincia.</p>
+          @if (!error() || !sinIndice()) {
+          <section>
+            <h2>Ovitrampas con huevos</h2>
+            @if (ipo()) {
+              @if (ipoSimulado()) { <app-etiqueta-simulado /> }
+              <div>
+                <p class="ui-cifra">{{ ultimoIpo() }} %</p>
+                <p class="ui-texto ui-suave">de las leídas en la semana {{ ultimaSemana() }}</p>
+              </div>
+              @if (valoresIpo().length > 1) {
+                <div class="grafico">
+                  <ui-sparkline [valores]="valoresIpo()" etiqueta="Porcentaje de ovitrampas con huevos por semana" />
+                  <p class="ui-texto ui-suave">Últimas {{ valoresIpo().length }} semanas, toda la provincia. Es el índice de positividad de ovitrampas (IPO).</p>
+                </div>
+              }
+            } @else if (sinIndice()) {
+              <p class="ui-texto">No se pudo cargar este dato.</p>
+              <button uiBoton variante="secundario" type="button" (click)="cargar()">Reintentar</button>
+            } @else {
+              <p class="ui-texto ui-suave">Todavía no hay lecturas de ovitrampas en las últimas semanas.</p>
             }
-          </ui-tarjeta>
-        } @else if (!cargando()) {
-          <p class="ui-texto ui-suave">Todavía no hay lecturas de ovitrampas en las últimas semanas.</p>
+          </section>
+          }
         }
       </div>
     </ion-content>
@@ -97,18 +118,21 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
 })
 export class MetricasPage {
   private readonly api = inject(ApiRevision);
-  readonly estados = ESTADOS;
-  readonly textoEstado = TEXTO_ESTADO;
   readonly resumen = signal<ResumenRevision | null>(null);
   private readonly puntos = signal<PuntoIpo[]>([]);
   readonly ipoSimulado = signal(false);
   readonly cargando = signal(true);
   readonly error = signal('');
+  readonly sinIndice = signal(false);
 
   readonly diarios = computed(() => this.resumen()?.porDia.map((d) => d.n) ?? []);
+  readonly maximoDiario = computed(() => Math.max(0, ...this.diarios()));
+  /** Solo lo que tiene algo: un estado o un tipo en cero no gasta una fila. */
+  readonly porEstado = computed(() => ESTADOS.map((e) => ({ texto: TEXTO_ESTADO[e], n: this.resumen()?.porEstado[e] ?? 0 })).filter((e) => e.n > 0));
   readonly cantones = computed(() => topCantones(this.resumen()?.porCanton ?? {}));
+  readonly sinCanton = computed(() => this.resumen()?.porCanton['SIN_DATO'] ?? 0);
   readonly tipos = computed(() =>
-    TIPOS_CRIADERO.map((t) => ({ tipo: nombreTipoRevision(t.valor), n: this.resumen()?.porTipo[t.valor] ?? 0 })).sort((a, b) => b.n - a.n),
+    TIPOS_CRIADERO.map((t) => ({ tipo: nombreTipoRevision(t.valor), n: this.resumen()?.porTipo[t.valor] ?? 0 })).filter((t) => t.n > 0).sort((a, b) => b.n - a.n),
   );
   readonly ipo = computed(() => (this.puntos().some((p) => p.ipo !== null) ? this.puntos() : null));
   readonly valoresIpo = computed(() => this.puntos().filter((p) => p.ipo !== null).map((p) => p.ipo as number));
@@ -117,10 +141,6 @@ export class MetricasPage {
     return v.length ? String(v[v.length - 1]).replace('.', ',') : '–';
   });
   readonly ultimaSemana = computed(() => this.puntos().filter((p) => p.ipo !== null).at(-1)?.semana.split('-')[1] ?? '');
-
-  constructor() {
-    addIcons({ warning });
-  }
 
   async ionViewWillEnter(): Promise<void> {
     await this.cargar();
@@ -138,7 +158,8 @@ export class MetricasPage {
     const desde = semanaDe(new Date(), -8);
     const [resumen, filas] = await Promise.allSettled([this.api.resumen(), this.api.indicadores(desde, hasta)]);
     if (resumen.status === 'fulfilled') this.resumen.set(resumen.value);
-    else this.error.set(`${mensajeError(resumen.reason)} (${codigoError(resumen.reason)})`);
+    else this.error.set(puntuar(mensajeError(resumen.reason)));
+    this.sinIndice.set(filas.status === 'rejected');
     if (filas.status === 'fulfilled') {
       const r = ipoProvincial(filas.value);
       this.puntos.set(r.puntos);

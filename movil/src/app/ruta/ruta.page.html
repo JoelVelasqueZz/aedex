@@ -1,8 +1,13 @@
+@if (error()) {
+  <app-aviso clave="ruta" [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
+} @else if (sinConexion() && lista().length && red.conectado()) {
+  <app-aviso tipo="neutro" clave="ruta" icono="cloud-offline-outline" texto="Ves la última ruta descargada." accion="Reintentar" (actuar)="cargar()" />
+}
 <ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
 
   <header class="ui-cabecera">
-    <div>
+    <div class="titulo">
       <h1>Hoy</h1>
       <p class="fecha">{{ hoy }}</p>
     </div>
@@ -13,155 +18,176 @@
   </header>
 
   <div class="ui-pagina">
-    <ui-tarjeta destacada aria-live="polite">
-      @if (cargando()) {
-        <ui-skeleton ancho="45%" alto="32px" />
-        <ui-skeleton ancho="70%" />
-      } @else {
-        <p class="ui-cifra">{{ porLeer() }} <span class="ui-texto">por leer</span></p>
-        <p class="ui-texto ui-suave">
-          {{ avance().total && avance().hechas === avance().total ? 'Ruta del día completa' : avance().hechas + ' de ' + avance().total + ' ovitrampas leídas hoy' }}
-        </p>
-        <ui-progreso [valor]="avance().fraccion" etiqueta="Avance de la ruta de hoy" />
-      }
-      <button uiBoton principal type="button" routerLink="/escanear">
-        <ion-icon name="scan" aria-hidden="true" />
-        Escanear ovitrampa
-      </button>
-    </ui-tarjeta>
-
-    @if (enCola()) {
-    <ui-tarjeta lista>
-      <ui-fila
-        [icono]="rechazadas() ? 'alert-circle' : 'paper-plane-outline'"
-        [tono]="rechazadas() ? 'peligro' : 'acento'"
-        [titulo]="enCola() === 1 ? '1 en cola' : enCola() + ' en cola'"
-        [detalle]="detalleCola()"
-        enlace
-        (click)="irCola()"
-      />
-    </ui-tarjeta>
-    }
-
-    @if (atrasadasVista().length) {
-      <h2 class="ui-titulo-seccion">Sin lectura hace más de {{ diasLimite() }} días</h2>
-      @if (lecturas.copiaDe(); as copia) {
-        <ui-banner tono="sinred">Sin conexión: esta lista es del {{ fechaCopia(copia) }}.</ui-banner>
-      }
-      <ui-tarjeta lista>
-        @for (a of atrasadasVista(); track a.objeto_id) {
-          <ui-fila icono="time-outline" tono="aviso" [titulo]="a.nombre" [detalle]="a.zona + ' · ' + a.hace" enlace (click)="abrir(a.objeto_id)" />
-        }
-      </ui-tarjeta>
-      @if (masAtrasadas() > 0) {
-        <p class="ui-texto ui-suave">y {{ masAtrasadas() }} más.</p>
-      }
-    }
-
-    <app-cobertura-semana />
-    <app-rotulo-demo class="rotulo" />
-
-    @if (sectores().length > 1) {
-      <h2 class="ui-titulo-seccion">Por sector</h2>
-      <ui-tarjeta lista>
-        @for (s of sectores(); track s.id) {
-          <ui-fila
-            icono="map-outline"
-            [titulo]="s.nombre"
-            [detalle]="s.porLeer ? s.porLeer + ' por leer de ' + s.total : 'Terminado: ' + s.total + ' de ' + s.total"
-            [valor]="zona() === s.id ? 'Viendo' : ''"
-            enlace
-            (click)="verSector(s.id)"
-          />
-        }
-      </ui-tarjeta>
-    }
-
-    <h2 class="ui-titulo-seccion" id="lista-ruta">Ovitrampas de la ruta</h2>
-
-    <!-- Sin trampas no hay nada que filtrar: el mensaje de la lista vacía queda a la vista -->
-    @if (cargando() || lista().length) {
-      <ion-input
-        class="vt-buscar"
-        label="Código de trampa"
-        labelPlacement="stacked"
-        fill="outline"
-        autocapitalize="characters"
-        [clearInput]="true"
-        placeholder="Ej. OV-01"
-        [value]="codigo()"
-        (ionInput)="codigo.set($any($event).detail.value ?? '')"
-        (ionChange)="codigo.set($any($event).detail.value ?? '')"
-      >
-        <ion-icon slot="start" name="search-outline" aria-hidden="true" />
-      </ion-input>
-      <ui-segmentos etiqueta="Filtrar por estado" [opciones]="filtros" [valor]="estado()" (valorChange)="estado.set($any($event))" />
-      @if (zona()) {
-        <button uiBoton variante="suave" type="button" (click)="zona.set('')">
-          Quitar el filtro de sector: {{ nombreSector() }}
-        </button>
-      }
-    }
-
-    @if (cargando()) {
-      <div class="lista" role="status" aria-label="Cargando la ruta">
-        @for (n of [1, 2, 3]; track n) {
-          <div class="trampa">
-            <span class="datos">
-              <ui-skeleton ancho="40%" />
-              <ui-skeleton ancho="70%" />
-              <ui-skeleton ancho="32%" alto="32px" />
-            </span>
+    <!-- Lo primero: a dónde ir ahora -->
+    <section class="siguiente" aria-live="polite" [attr.aria-busy]="buscando()">
+      @if (buscando()) {
+        <p class="motivo">{{ cargando() ? 'Preparando tu ruta' : 'Buscando la más cercana a ti' }}</p>
+        <ui-skeleton ancho="80%" alto="36px" />
+        <ui-skeleton ancho="60%" />
+      } @else if (siguiente(); as s) {
+        @for (uno of [s]; track uno.id) {
+          <div class="propuesta">
+            <p class="motivo">{{ s.motivo }}</p>
+            <h2>{{ s.nombre }}</h2>
+            <p class="lugar"><span class="codigo">{{ s.lugar }}{{ s.lectura ? ',' : '' }}</span>{{ s.lectura ? ' ' + s.lectura.toLowerCase() : '' }}</p>
+            @if (s.distancia) {
+              <p class="distancia">
+                <svg viewBox="0 0 24 24" aria-hidden="true" [style.transform]="'rotate(' + s.grados + 'deg)'"><path d="M12 20V4M5.5 10.5 12 4l6.5 6.5" /></svg>
+                A {{ s.distancia }} {{ s.haciaDonde }}
+              </p>
+            }
           </div>
         }
-      </div>
-    } @else {
-      <ul class="lista">
-        @for (i of visibles(); track i.trampa.objeto_id) {
-          <li>
-            <button type="button" class="trampa" (click)="inspeccionar(i.trampa)">
-              <span class="datos">
-                <span class="nombre">{{ i.nombre }}</span>
-                <span class="vt-suave detalle">{{ i.detalle }}</span>
-                <span class="pie">
-                  <span class="vt-chip {{ i.chip.clase }}">
-                    <ion-icon [name]="i.chip.icono" aria-hidden="true" />{{ i.chip.texto }}
-                  </span>
-                  @if (i.distancia) {
-                    <span class="vt-suave distancia"><ion-icon name="navigate-outline" aria-hidden="true" />a {{ i.distancia }}</span>
-                  }
-                </span>
-              </span>
-              <ion-icon class="vt-suave" name="chevron-forward" aria-hidden="true" />
-            </button>
-          </li>
-        } @empty {
-          <li>
-            @if (lista().length) {
-              <ui-vacio ilustracion="sin-resultados" titulo="Ninguna trampa con este filtro" texto="Prueba con otro estado o quita los filtros.">
-                <button uiBoton variante="secundario" (click)="quitarFiltros()">Ver todas</button>
-              </ui-vacio>
-            } @else if (!error()) {
-              @if (sinConexion()) {
-                <ui-vacio ilustracion="sin-red" titulo="No hay ruta guardada" texto="No hay ninguna ruta guardada en este teléfono. Conéctate y vuelve a intentar.">
-                  <button uiBoton variante="secundario" (click)="cargar()">Reintentar</button>
-                </ui-vacio>
-              } @else {
-                <ui-vacio ilustracion="reportes" titulo="Todavía no hay trampas en tu ruta" texto="Desliza hacia abajo para actualizar." />
+      } @else if (lista().length) {
+        <p class="motivo">Ruta de hoy</p>
+        <h2>{{ rechazadas() ? 'Solo quedan las rechazadas' : 'Completa' }}</h2>
+        <p class="lugar">{{ rechazadas() ? 'Revisa el motivo en la Cola y vuelve a enviarlas.' : 'Leíste todas las ovitrampas de tu ruta.' }}</p>
+      } @else {
+        <p class="motivo">Tu ruta</p>
+        <h2>{{ error() || sinConexion() ? 'No está disponible' : 'Aún no tiene ovitrampas' }}</h2>
+        <p class="lugar">Puedes escanear una etiqueta en cualquier momento.</p>
+      }
+
+      <button uiBoton principal class="escanear" type="button" routerLink="/escanear">
+        <ion-icon name="scan-outline" aria-hidden="true" />
+        Escanear ovitrampa
+      </button>
+      @if (!buscando() && siguiente(); as s) {
+        <div class="otras">
+          <button uiBoton variante="texto" type="button" (click)="comoLlegar(s.trampa)">Cómo llegar</button>
+          @if (orden().length > 1) {
+            <button uiBoton variante="texto" type="button" (click)="otra()">Ver otra</button>
+          }
+        </div>
+      }
+    </section>
+
+    @if (!cargando() && avance().total) {
+      <section class="avance" aria-label="Avance">
+        @if (deHoy()) {
+          <p>Leídas hoy con este teléfono: {{ avance().hechas }} de {{ avance().total }}</p>
+          <ui-progreso [valor]="avance().fraccion" etiqueta="Avance de la ruta de hoy" />
+        }
+        <!-- Sin señal lo dice la franja de abajo, y sin servidor el aviso de la ruta: una sola vez -->
+        @if (red.conectado() && !sinConexion()) {
+          <app-cobertura-semana [etiqueta]="false" />
+        }
+        @if (simulada()) {
+          <app-etiqueta-simulado />
+        }
+        <app-rotulo-demo />
+      </section>
+    }
+
+    @if (!buscando() && despues().length) {
+      <section>
+        <h2 class="ui-titulo-seccion">{{ conUbicacion() ? 'También cerca' : 'Después' }}@if (lecturaComun(); as l) {<span class="comun">, {{ l }}</span>}</h2>
+        <ul class="ui-filas">
+          @for (d of despues(); track d.id) {
+            <li>
+              <button type="button" class="ui-linea" (click)="proponer(d.id)">
+                <span class="nombre">{{ d.nombre }}</span>
+                <span class="detalle">{{ lecturaComun() || !d.lectura || !d.distancia ? d.lugar : d.lectura }}</span>
+                <span class="dato">{{ d.distancia || (lecturaComun() ? '' : d.lectura) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="plegados">
+      @if (atrasadas().length) {
+        <section>
+          <button type="button" class="ui-pliegue" [attr.aria-expanded]="verAtrasadas()" (click)="verAtrasadas.set(!verAtrasadas())">
+            <span>
+              <strong>{{ cuantasAtrasadas() === 1 ? '1 ovitrampa atrasada' : cuantasAtrasadas() + ' ovitrampas atrasadas' }}</strong>
+              <span class="detalle">Sin lectura hace más de {{ diasLimite() }} días</span>
+            </span>
+            <ion-icon name="chevron-down" aria-hidden="true" />
+          </button>
+          @if (verAtrasadas()) {
+            @if (red.conectado() && lecturas.copiaDe(); as copia) {
+              <p class="ui-texto ui-suave nota">Lista guardada el {{ fechaCopia(copia) }}.</p>
+            }
+            @for (g of atrasadasVista(); track g.titulo) {
+              <h3 class="grupo">{{ g.titulo }} <span>{{ g.total }}</span></h3>
+              <ul class="ui-filas ui-abre">
+                @for (a of g.items; track a.objeto_id) {
+                  <li>
+                    <button type="button" class="ui-linea" (click)="abrir(a.objeto_id)">
+                      <span class="nombre">{{ a.nombre }}</span>
+                      <span class="detalle">{{ a.zona }}</span>
+                      <span class="dato">{{ a.hace }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              @if (g.mas > 0) {
+                <p class="ui-texto ui-suave nota">y {{ g.mas }} más.</p>
               }
             }
-          </li>
-        }
-      </ul>
-    }
-  </div>
+          }
+        </section>
+      }
 
-  <div slot="fixed" class="vt-flotantes">
-    @if (error()) {
-      <app-aviso [texto]="'No se pudo cargar la ruta. ' + error()" accion="Reintentar" (actuar)="cargar()" />
-    } @else if (sinConexion() && lista().length) {
-      <app-aviso tipo="neutro" icono="cloud-offline-outline" texto="No se pudo actualizar la ruta. Se muestra la última descargada." accion="Reintentar" (actuar)="cargar()" />
-    }
+      @if (lista().length) {
+        <section>
+          <button type="button" class="ui-pliegue" [attr.aria-expanded]="verRuta()" (click)="verRuta.set(!verRuta())">
+            <span>
+              <strong>Toda la ruta</strong>
+              <span class="detalle">{{ avance().total === 1 ? '1 ovitrampa' : avance().total + ' ovitrampas' }} en {{ sectores().length === 1 ? '1 sector' : sectores().length + ' sectores' }}{{ !deHoy() && avance().hechas ? ', ' + avance().hechas + (avance().hechas === 1 ? ' leída hoy' : ' leídas hoy') : '' }}</span>
+            </span>
+            <ion-icon name="chevron-down" aria-hidden="true" />
+          </button>
+          @if (verRuta()) {
+            <div class="ui-abre ruta">
+              <ui-campo etiqueta="Buscar por código" tipo="search" marcador="Ej. OV-0012" [(valor)]="codigo" />
+              <ui-segmentos etiqueta="Filtrar por estado" [opciones]="filtros" [valor]="estado()" (valorChange)="estado.set($any($event))" />
+              @for (g of grupos(); track g.id) {
+                <div class="sector">
+                  <button type="button" class="ui-linea" [attr.aria-expanded]="g.abierto" (click)="verSector(g.id)">
+                    <span class="nombre">{{ g.nombre }}</span>
+                    <span class="detalle">{{ g.porLeer ? g.porLeer + ' por leer de ' + g.total : 'Terminado, ' + g.total + ' de ' + g.total }}</span>
+                    <ion-icon name="chevron-down" aria-hidden="true" />
+                  </button>
+                  @if (g.abierto) {
+                    <ul class="ui-filas ui-abre">
+                      @for (i of g.items; track i.trampa.objeto_id) {
+                        <li>
+                          <button type="button" class="ui-linea" (click)="inspeccionar(i.trampa)">
+                            <span class="nombre">{{ i.nombre }}</span>
+                            <span class="detalle {{ i.chip.clase }}">
+                              @if (i.estado !== 'PENDIENTE') {
+                                <ion-icon [name]="i.chip.icono" aria-hidden="true" />
+                              }
+                              {{ i.estado === 'PENDIENTE' ? i.tipo : i.chip.texto }}
+                            </span>
+                            <span class="dato">{{ i.distancia }}</span>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              } @empty {
+                <ui-vacio ilustracion="sin-resultados" titulo="Ninguna ovitrampa con este filtro" texto="Prueba con otro estado o quita los filtros.">
+                  <button uiBoton variante="secundario" (click)="quitarFiltros()">Ver todas</button>
+                </ui-vacio>
+              }
+            </div>
+          }
+        </section>
+      } @else if (!cargando() && !error()) {
+        @if (sinConexion()) {
+          <ui-vacio ilustracion="sin-red" titulo="No hay ruta guardada" texto="Conéctate y vuelve a intentar.">
+            <button uiBoton variante="secundario" (click)="cargar()">Reintentar</button>
+          </ui-vacio>
+        } @else {
+          <ui-vacio ilustracion="reportes" titulo="Todavía no hay ovitrampas en tu ruta" texto="Desliza hacia abajo para actualizar." />
+        }
+      }
+    </div>
   </div>
 
   <ion-modal class="vt-hoja" [isOpen]="ayuda()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="ayuda.set(false)">
@@ -169,15 +195,16 @@
       <div class="vt-hoja__caja">
         <h2>Cómo funciona tu ruta</h2>
         <div class="vt-hoja__cuerpo">
-          <p>Lo normal es usar <strong>Escanear ovitrampa</strong> y leer la etiqueta de la trampa.</p>
+          <p>Lo normal es usar <strong>Escanear ovitrampa</strong> y leer la etiqueta de la ovitrampa.</p>
           <p>
-            Si la etiqueta está dañada, toca la trampa en la lista. Queda registrada como lectura manual, sin validar la
-            etiqueta.
+            Si la etiqueta está dañada, abre <strong>Toda la ruta</strong> y toca la ovitrampa. Queda registrada como
+            lectura manual, sin validar la etiqueta.
           </p>
+          <p>Con tu ubicación se propone la más cercana que falta leer esta semana. Sin ella, la que lleva más tiempo sin lectura.</p>
           <p><strong>Visitada</strong> significa que la inspeccionaste hoy desde este teléfono.</p>
           <p><strong>Rechazada</strong> significa que el servidor no la aceptó. El motivo está en la Cola.</p>
-          <p><strong>Sin lectura</strong> cuenta los días desde la última lectura de cualquier persona del equipo.</p>
-          <p>La distancia es orientativa. El servidor comprueba que estés a unos 30 m.</p>
+          <p>Los días sin lectura cuentan desde la última lectura de cualquier persona del equipo.</p>
+          <p>La distancia es en línea recta y orientativa. El servidor comprueba que estés a unos 30 m.</p>
         </div>
         <div class="vt-hoja__pie">
           <ion-button expand="block" (click)="ayuda.set(false)">Entendido</ion-button>

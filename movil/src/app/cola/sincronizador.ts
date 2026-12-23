@@ -2,9 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { Network } from '@capacitor/network';
 import { Ajustes } from '../core/ajustes';
-import { mensajeError } from '../core/mensajes';
+import { motivoError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
+import { Trampas, nombreGuardado } from '../core/trampas';
 import { ApiInspecciones } from './api-inspecciones';
 import { OBJETO_REPORTE } from '../ciudadano/reporte';
 import { ColaInspecciones, Pendiente, esInstalacion, esReporte, fotosDe } from './cola';
@@ -34,6 +35,7 @@ export class Sincronizador {
   private readonly red = inject(Red);
   private readonly ajustes = inject(Ajustes);
   private readonly contenido = inject(ContenidoCola);
+  private readonly trampas = inject(Trampas);
 
   readonly pendientes = signal(0);
   readonly rechazadas = signal(0);
@@ -191,7 +193,9 @@ export class Sincronizador {
       await this.cola.quitar(p.id);
       // Los reportes ya se ven en «Mis reportes», desde el servidor: aquí no se guarda copia
       if (!esReporte(p.datos)) {
-        await this.cola.registrarEnviada({ id: p.id, usuario: p.usuario, nombre: p.nombre, enviado: Date.now() });
+        // Una recién instalada ya tiene el código que le puso el servidor
+        const codigo = (await this.trampas.buscar(p.datos.objeto_id))?.nombre;
+        await this.cola.registrarEnviada({ id: p.id, usuario: p.usuario, nombre: nombreGuardado(p.nombre, codigo), enviado: Date.now() });
       }
       this.espera = 0;
       this.enviadas++;
@@ -201,7 +205,7 @@ export class Sincronizador {
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
       if (RECHAZOS.includes(status)) {
         this.fallo.set('rechazo');
-        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: mensajeError(e), intentos: p.intentos + 1 });
+        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: motivoError(e), intentos: p.intentos + 1 });
         return true;
       }
       await this.cola.guardar({ ...p, intentos: p.intentos + 1 });

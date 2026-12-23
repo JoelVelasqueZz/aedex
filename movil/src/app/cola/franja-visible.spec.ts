@@ -14,16 +14,16 @@ describe('estadoFranja: la franja solo aparece cuando hay algo que decir', () =>
   it('con pendientes, sin conexión o con error sí se dibuja', () => {
     expect(franja({ pendientes: 2 })).toMatchObject({ tipo: 'pendiente', accion: 'Enviar' });
     expect(franja({ conectado: false })).toMatchObject({ tipo: 'neutro' });
-    expect(franja({ pendientes: 1, fallo: 'envio' })).toMatchObject({ tipo: 'error', accion: 'Reintentar' });
-    expect(franja({ rechazadas: 1, fallo: 'rechazo' })).toMatchObject({ tipo: 'error', accion: 'Revisar' });
+    expect(franja({ pendientes: 1, fallo: 'envio' })).toMatchObject({ tipo: 'neutro', accion: 'Reintentar' });
+    expect(franja({ rechazadas: 1, fallo: 'rechazo' })).toMatchObject({ tipo: 'error', accion: 'Corregir' });
     expect(franja({ pendientes: 3, enviando: true })).toMatchObject({ icono: 'sync-outline' });
   });
 
   it('al técnico los pendientes no le dibujan franja (los dice el indicador de la cabecera), pero sí el error y la falta de señal', () => {
     expect(franja({ pendientes: 4 }, true)).toBeNull();
-    expect(franja({ pendientes: 1, fallo: 'envio' }, true)).toMatchObject({ tipo: 'error' });
+    expect(franja({ pendientes: 1, fallo: 'envio' }, true)).toMatchObject({ tipo: 'neutro', accion: 'Reintentar' });
     expect(franja({ conectado: false, pendientes: 1 }, true)).toMatchObject({ tipo: 'neutro' });
-    expect(franja({ rechazadas: 2 }, true)).toMatchObject({ tipo: 'error', accion: 'Revisar' });
+    expect(franja({ rechazadas: 2 }, true)).toMatchObject({ tipo: 'error', accion: 'Corregir' });
   });
 });
 

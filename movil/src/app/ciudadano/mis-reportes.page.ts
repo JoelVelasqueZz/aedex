@@ -1,131 +1,156 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { AlertController, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
+import { alertCircleOutline } from 'ionicons/icons';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
+import { motivoEspera } from '../cola/espera';
 import { Sincronizador } from '../cola/sincronizador';
 import { Red } from '../core/red';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
-import { mensajeError } from '../core/mensajes';
+import { enPalabras, mensajeError, puntuar } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { ApiReportes } from './api-reportes';
-import { UiBanner, UiBoton, UiVacio } from '../ui';
+import { UiBanner, UiBoton, UiSkeleton, UiVacio } from '../ui';
 import { obtenerGps } from '../inspeccion/dispositivo';
 import { pedirCorreccion, cuerpoCorreccion } from './corregir';
 import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreTipo, pasosDeEstado } from './reporte';
 
 @Component({
   selector: 'app-mis-reportes',
-  imports: [Aviso, DatePipe, EtiquetaSimulado, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiVacio],
+  imports: [Aviso, DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonSpinner, NgTemplateOutlet, UiBanner, UiBoton, UiSkeleton, UiVacio],
   styles: `
-    h2 { margin: var(--espacio-5) 0 var(--espacio-2); font-size: var(--letra-subtitulo); font-weight: 700; }
-    .vt-tarjeta { margin-bottom: var(--espacio-2); }
-    p { margin: 0 0 var(--espacio-2); line-height: 1.4; }
-    .acciones { display: flex; gap: var(--espacio-2); margin-top: var(--espacio-4); }
-    .acciones ion-button { flex: 1; }
-    .marcas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    h2, p { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); }
+    section { display: grid; grid-template-columns: minmax(0, 1fr); }
+    h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    h2 ion-icon { flex: none; font-size: var(--icono); }
+    .urge h2 { color: var(--peligro-texto); }
+    .porque { margin-top: var(--espacio-1); }
+    .enviar { margin-top: var(--espacio-4); }
+    li.reporte { display: grid; gap: var(--espacio-1); padding: var(--espacio-4) 0 var(--espacio-2); border-bottom: 1px solid var(--borde); }
+    .nombre { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
+    .ui-pasos { margin: var(--espacio-2) 0 var(--espacio-1); }
+    .devuelto .ui-pasos .actual { color: var(--peligro-texto); }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); }
+    .acciones [variante=texto], .todos { padding-inline: 0; }
+    .todos { justify-self: start; margin-top: var(--espacio-3); text-align: start; }
+    .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `
-    <ion-header class="ion-no-border">
-      <ion-toolbar class="vt-barra"><ion-title>Mis reportes</ion-title></ion-toolbar>
-    </ion-header>
+    <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
+    @if (error() && red.conectado()) { <app-aviso [texto]="error()" (cerrar)="error.set('')" /> }
     <ion-content>
-      <div class="vt-pagina">
-        <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
-        @if (error() && red.conectado()) { <app-aviso tipo="alerta" icono="warning" [texto]="error()" /> }
+      <header class="ui-cabecera"><h1>Mis reportes</h1></header>
+      <div class="ui-pagina">
+        @if (rechazados().length) {
+          <section class="urge">
+            <h2><ion-icon name="alert-circle-outline" aria-hidden="true" />Necesita tu atención</h2>
+            <ul class="ui-filas">
+              @for (p of rechazados(); track p.id) {
+                <li class="reporte">
+                  <ng-container [ngTemplateOutlet]="guardado" [ngTemplateOutletContext]="{ $implicit: p }" />
+                  <p class="ui-texto">{{ enPalabras(p.motivo ?? 'No se aceptó.') }}</p>
+                  <div class="acciones">
+                    <button uiBoton variante="secundario" type="button" (click)="corregir(p)">Corregir</button>
+                    <button uiBoton variante="texto" type="button" (click)="sincronizador.reintentar(p.id)">Reintentar</button>
+                    <button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
-        @if (porEnviar().length) {
-          <h2>Por enviar</h2>
-          @for (p of porEnviar(); track p.id) {
-            <section class="vt-tarjeta">
-              <p><strong>{{ p.nombre }}</strong></p>
-              <p class="vt-suave">{{ p.creado | date: 'dd/MM HH:mm' }}</p>
-              @if (p.estado === 'rechazada') {
-                <span class="vt-chip vt-chip--alto"><ion-icon name="alert-circle" aria-hidden="true" />Rechazado</span>
-                <p>{{ p.motivo }}</p>
-                <div class="acciones">
-                  <ion-button (click)="corregir(p)">Corregir</ion-button>
-                  <ion-button fill="outline" (click)="sincronizador.reintentar(p.id)">Reintentar</ion-button>
-                </div>
-              } @else {
-                <span class="vt-chip"><ion-icon name="time-outline" aria-hidden="true" />Listo para enviar</span>
+        @if (enEspera().length) {
+          <section>
+            <h2>Por enviar</h2>
+            <p class="ui-texto porque" role="status">{{ espera() }}</p>
+            <button uiBoton principal class="enviar" type="button" [variante]="red.conectado() ? 'primario' : 'secundario'" (click)="sincronizador.sincronizar({ forzar: true })" [disabled]="sincronizador.enviando()">
+              @if (sincronizador.enviando()) { <ion-spinner name="dots" aria-label="Enviando" /> } @else { {{ red.conectado() ? 'Enviar ahora' : 'Reintentar' }} }
+            </button>
+            <ul class="ui-filas">
+              @for (p of enEspera(); track p.id) {
+                <li class="reporte">
+                  <ng-container [ngTemplateOutlet]="guardado" [ngTemplateOutletContext]="{ $implicit: p }" />
+                  <div class="acciones"><button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button></div>
+                </li>
               }
-              @if (p.ubicacionAproximada) {
-                <span class="vt-chip"><ion-icon name="location-outline" aria-hidden="true" />Ubicación aproximada</span>
-              }
-              <div class="acciones">
-                <ion-button fill="outline" (click)="descartar(p)">Descartar</ion-button>
-              </div>
-            </section>
-          }
-          <ion-button expand="block" (click)="sincronizador.sincronizar({ forzar: true })" [disabled]="sincronizador.enviando()">
-            Sincronizar ahora
-          </ion-button>
+            </ul>
+          </section>
         }
 
         @if (borrador(); as b) {
-          <h2>Borrador</h2>
-          <section class="vt-tarjeta">
-            <p><strong>{{ b.nombre }}</strong></p>
-            <p class="vt-suave">Guardado el {{ b.actualizado | date: 'dd/MM HH:mm' }}</p>
-            <span class="vt-chip"><ion-icon name="create-outline" aria-hidden="true" />Borrador</span>
-            <div class="acciones">
-              <ion-button (click)="continuar()">Continuar</ion-button>
-              <ion-button fill="outline" (click)="descartarBorrador(b)">Descartar</ion-button>
-            </div>
+          <section>
+            <h2>Borrador</h2>
+            <ul class="ui-filas">
+              <li class="reporte">
+                <strong class="nombre">{{ b.nombre }}</strong>
+                <p class="ui-texto ui-suave">Sin terminar, del {{ b.actualizado | date: 'dd/MM, HH:mm' }}</p>
+                <div class="acciones">
+                  <button uiBoton variante="secundario" type="button" (click)="continuar()">Continuar</button>
+                  <button uiBoton variante="texto" type="button" (click)="descartarBorrador(b)">Descartar</button>
+                </div>
+              </li>
+            </ul>
           </section>
         }
 
         @if (enviados().length) {
-          <h2>Enviados</h2>
-          @for (r of enviados(); track r.id) {
-            <section class="vt-tarjeta">
-              <p><strong>{{ nombre(r) }}</strong></p>
-              <p class="vt-suave">{{ r.creado_en | date: 'dd/MM HH:mm' }}, {{ r.tiene_foto ? 'con foto' : 'sin foto' }}</p>
-              <div class="marcas">
-                <span class="vt-chip {{ claseEstado(r) }}"><ion-icon [name]="iconoEstado(r)" aria-hidden="true" />{{ textoEstado(r) }}</span>
-                @if (r.ubicacion_aproximada) {
-                  <span class="vt-chip"><ion-icon name="location-outline" aria-hidden="true" />Ubicación aproximada</span>
-                }
-                @if (r.simulado) {
-                  <app-etiqueta-simulado />
-                }
-              </div>
-              <ol class="ui-pasos" [attr.aria-label]="'Estado del reporte: ' + textoEstado(r)">
-                @for (p of pasos(r.estado); track p.texto) {
-                  <li [class.hecho]="p.hecho" [class.actual]="p.actual" [attr.aria-current]="p.actual ? 'step' : null">{{ p.texto }}</li>
-                }
-              </ol>
-              @if (motivo(r); as m) {
-                <ui-banner [tono]="r.estado === 'POR_CORREGIR' ? 'alerta' : 'info'">{{ m }}</ui-banner>
+          <section>
+            <h2>Enviados</h2>
+            @if (haySimulados()) { <div class="porque"><app-etiqueta-simulado /></div> }
+            <ul class="ui-filas">
+              @for (r of enviados(); track r.id) {
+                <li class="reporte" [class.devuelto]="r.estado === 'POR_CORREGIR'">
+                  <strong class="nombre">{{ nombre(r) }}</strong>
+                  <p class="ui-texto ui-suave">{{ r.creado_en | date: 'dd/MM, HH:mm' }}, {{ r.tiene_foto ? 'con foto' : 'sin foto' }}{{ r.ubicacion_aproximada ? ', ubicación aproximada' : '' }}</p>
+                  <ol class="ui-pasos" [attr.aria-label]="'Estado del reporte: ' + textoEstado(r)">
+                    @for (p of pasos(r.estado); track p.texto) {
+                      <li [class.hecho]="p.hecho" [class.actual]="p.actual" [attr.aria-current]="p.actual ? 'step' : null">{{ p.texto }}</li>
+                    }
+                  </ol>
+                  @if (motivo(r); as m) { <p class="ui-texto">{{ m }}</p> }
+                  <div class="acciones">
+                    @if (r.estado === 'POR_CORREGIR') {
+                      <button uiBoton variante="secundario" type="button" (click)="corregirEnviado(r)">Corregir</button>
+                    }
+                    <button uiBoton variante="texto" type="button" [attr.aria-label]="'Borrar el reporte de ' + nombre(r)" (click)="borrar(r)">Borrar</button>
+                  </div>
+                </li>
               }
-              <div class="acciones">
-                @if (r.estado === 'POR_CORREGIR') {
-                  <ion-button (click)="corregirEnviado(r)">Corregir</ion-button>
-                }
-                <ion-button fill="outline" (click)="borrar(r)">
-                  <ion-icon slot="start" name="trash-outline" aria-hidden="true" />Borrar
-                </ion-button>
-              </div>
-            </section>
-          }
-          <ion-button expand="block" fill="clear" color="danger" (click)="borrarTodos()">Borrar todos mis reportes</ion-button>
+            </ul>
+            @if (enviados().length > 1) {
+              <button uiBoton variante="texto" type="button" class="todos" (click)="borrarTodos()">Borrar todos mis reportes enviados</button>
+            }
+          </section>
+        } @else if (errorCarga()) {
+          <section>
+            <ui-banner [tono]="red.conectado() ? 'error' : 'sinred'" accion="Reintentar" (accionar)="cargar()">{{ red.conectado() ? errorCarga() : 'Sin conexión no se pueden ver los reportes enviados.' }}</ui-banner>
+          </section>
+        } @else if (!cargado()) {
+          <div class="carga" role="status" aria-label="Cargando tus reportes"><ui-skeleton ancho="40%" /><ui-skeleton ancho="70%" /><ui-skeleton ancho="55%" /></div>
         }
 
         @if (vacio()) {
-          <ui-vacio ilustracion="reportes" titulo="Aún no hay reportes" texto="Todavía no has hecho ningún reporte.">
+          <ui-vacio ilustracion="reportes" titulo="Aún no hay reportes" texto="Si ves agua acumulada en tu casa o en tu barrio, avísanos.">
             <button uiBoton principal (click)="continuar()">Hacer mi primer reporte</button>
           </ui-vacio>
         }
       </div>
     </ion-content>
+
+    <ng-template #guardado let-p>
+      <strong class="nombre">{{ p.nombre }}</strong>
+      <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM, HH:mm' }}{{ p.ubicacionAproximada ? ', ubicación aproximada' : '' }}</p>
+    </ng-template>
   `,
 })
 export class MisReportesPage {
+  protected readonly enPalabras = enPalabras;
   readonly sincronizador = inject(Sincronizador);
   protected readonly red = inject(Red);
   private readonly cola = inject(ColaInspecciones);
@@ -135,16 +160,22 @@ export class MisReportesPage {
   private readonly alertas = inject(AlertController);
 
   readonly porEnviar = signal<Pendiente[]>([]);
+  protected readonly rechazados = computed(() => this.porEnviar().filter((p) => p.estado === 'rechazada'));
+  protected readonly enEspera = computed(() => this.porEnviar().filter((p) => p.estado !== 'rechazada'));
+  protected readonly espera = motivoEspera(computed(() => this.enEspera().length > 0));
   readonly borrador = signal<BorradorGuardado | undefined>(undefined);
   readonly enviados = signal<Reporte[]>([]);
+  protected readonly haySimulados = computed(() => this.enviados().some((r) => r.simulado));
+  /** De una acción (borrar, corregir). Lo que no se pudo cargar se queda en su sitio de la pantalla. */
   readonly error = signal('');
-  private readonly cargado = signal(false);
+  protected readonly errorCarga = signal('');
+  protected readonly cargado = signal(false);
   readonly vacio = computed(
-    () => this.cargado() && !this.error() && !this.porEnviar().length && !this.borrador() && !this.enviados().length,
+    () => this.cargado() && !this.errorCarga() && !this.porEnviar().length && !this.borrador() && !this.enviados().length,
   );
 
   constructor() {
-    addIcons({ alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning });
+    addIcons({ alertCircleOutline });
     // Cuando algo sale o se rechaza mientras se mira la lista
     effect(() => {
       this.sincronizador.pendientes();
@@ -168,14 +199,6 @@ export class MisReportesPage {
     return TEXTO_ESTADO[r.estado ?? 'RECIBIDO'];
   }
 
-  iconoEstado(r: Reporte): string {
-    return { RECIBIDO: 'checkmark-circle', EN_REVISION: 'time-outline', ATENDIDO: 'checkmark-circle', DESCARTADO: 'alert-circle', POR_CORREGIR: 'create-outline' }[r.estado ?? 'RECIBIDO'];
-  }
-
-  claseEstado(r: Reporte): string {
-    return { ATENDIDO: 'vt-chip--bajo', POR_CORREGIR: 'vt-chip--medio', DESCARTADO: '' }[r.estado as 'ATENDIDO'] ?? '';
-  }
-
   motivo(r: Reporte): string {
     return r.motivo ? (TEXTO_MOTIVO[r.motivo] ?? '') : '';
   }
@@ -184,6 +207,7 @@ export class MisReportesPage {
   async corregirEnviado(r: Reporte): Promise<void> {
     const c = await pedirCorreccion(this.alertas, r);
     if (!c) return;
+    this.error.set('');
     let fallo = '';
     try {
       const nueva = c.ubicar ? aproximar(await obtenerGps()) : undefined;
@@ -232,6 +256,7 @@ export class MisReportesPage {
   }
 
   private async quitarDelServidor(borrar: () => Promise<void>): Promise<void> {
+    this.error.set('');
     try {
       await borrar();
       await this.cargar();
@@ -240,16 +265,16 @@ export class MisReportesPage {
     }
   }
 
-  private async cargar(): Promise<void> {
+  protected async cargar(): Promise<void> {
     const usuario = this.sesion.usuario();
     if (!usuario) return;
     this.porEnviar.set(await this.sincronizador.propias());
     this.borrador.set(await this.cola.buscarBorrador(usuario.id, OBJETO_REPORTE));
     try {
       this.enviados.set(await this.api.mios());
-      this.error.set('');
+      this.errorCarga.set('');
     } catch (e) {
-      this.error.set(`No se pueden cargar los enviados. ${mensajeError(e)}`);
+      this.errorCarga.set(puntuar(`No se pueden cargar los enviados. ${mensajeError(e)}`));
     }
     this.cargado.set(true);
   }

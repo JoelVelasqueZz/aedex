@@ -1,68 +1,129 @@
-/* Único sitio con colores, radios, sombras, espaciado y duraciones. Reglas de uso: docs/DISENO.md.
+/* Único sitio con colores, degradados, radios, sombras, espaciado y duraciones. Reglas de uso: docs/DISENO.md.
    test/diseno.test.mjs comprueba el contraste de estos valores en los dos temas. */
 
 :root {
   color-scheme: light;
 
-  --fondo: #f3f7f6;
-  --superficie: #ffffff;
-  --vidrio: rgb(255 255 255 / 0.92); /* solo sobre el mapa */
-  --borde: #e3ebe9;
-  --borde-control: #75878a;
-  --texto: #1f2d2b;
-  --titulo: #0b3b36;
-  --suave: #5b6b68;
+  --fondo: #e8eef2;
+  --superficie: #fbfdfe;
+  --hundido: #dde6ec; /* carriles, pistas y huecos */
+  --vidrio: rgb(250 253 254 / 0.94); /* solo sobre el mapa */
+  --placa: rgb(250 253 254 / 0.86); /* rótulos sobre el relieve y las calles */
+  --borde: #cfdae2;
+  --borde-control: #6c8091;
+  --texto: #152533;
+  --titulo: #0a2238;
+  --suave: #465a6a;
 
-  --acento: #0f766e;
+  --acento: #0c4a78;
+  --acento-vivo: #0f5e98;
   --sobre-acento: #ffffff;
-  --acento-texto: #0f766e;
-  --acento-fondo: #dff0ee;
+  --acento-texto: #0c4a78;
+  --acento-fondo: #d6e4ef;
 
-  --peligro: #dc2626;
-  --peligro-texto: #b91c1c;
-  --peligro-fondo: #fdecec;
-  --ok-texto: #1b5e20;
-  --ok-fondo: #e4f1e5;
-  --aviso-texto: #92400e; /* también la etiqueta SIMULADO */
-  --aviso-fondo: #fef3c7;
+  --peligro: #c2182b;
+  --peligro-texto: #9c1021;
+  --peligro-fondo: #fbe4e4;
+  --ok-texto: #14532d;
+  --ok-fondo: #dcefe1;
+  --aviso-texto: #6f4300; /* también la etiqueta SIMULADO */
+  --aviso-fondo: #fbeac4;
 
-  --sev-critica: #dc2626;
-  --sev-critica-texto: #991b1b;
-  --sev-critica-fondo: #fdecec;
-  --sev-alta: #c2410c;
-  --sev-alta-texto: #9a3412;
-  --sev-alta-fondo: #ffedd5;
-  --sev-media: #a16207;
-  --sev-media-texto: #713f12;
-  --sev-media-fondo: #fef9c3;
-  --sev-baja: #0f766e;
-  --sev-baja-texto: #115e59;
-  --sev-baja-fondo: #dff0ee;
+  /* Gravedad: los únicos usos de rojo, naranja y amarillo */
+  --sev-critica: #b0122a;
+  --sev-critica-texto: #8b0d20;
+  --sev-critica-fondo: #fadfe1;
+  --sev-alta: #cc4a0a;
+  --sev-alta-texto: #8a3003;
+  --sev-alta-fondo: #fde4d2;
+  --sev-media: #a17000;
+  --sev-media-texto: #674600;
+  --sev-media-fondo: #fbeec2;
+  --sev-baja: #7b713a;
+  --sev-baja-texto: #514a20;
+  --sev-baja-fondo: #efeccf;
 
-  /* Panel de marca del login */
-  --marca-fondo: #0b3b36;
-  --marca-texto: #ffffff;
-  --marca-suave: #cfe9e5;
+  /* Marca: el golfo y la primera luz sobre la sierra */
+  --marca-fondo: #08233a;
+  --marca-texto: #f3f8fb;
+  --marca-suave: #a9c2d4;
+  --marca-oro: #e9b44c;
+  --barra: linear-gradient(172deg, #0d3454 0%, #08233a 46%, #061a2c 100%);
+  --barra-activo: rgb(233 244 252 / 0.14);
+  --barra-encima: rgb(233 244 252 / 0.07);
+  --boton: linear-gradient(180deg, #11609b 0%, #0c4a78 100%);
+  --boton-luz: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(8 35 58 / 0.3);
 
-  --radio-s: 12px;
-  --radio-l: 16px;
-  --sombra: 0 1px 2px rgb(11 59 54 / 0.07);
-  --velo: rgb(0 0 0 / 0.5);
+  --radio-s: 8px;
+  --radio-l: 14px;
+  --sombra: 0 1px 1px rgb(10 34 56 / 0.05), 0 10px 28px -14px rgb(10 34 56 / 0.28);
+  --sombra-alta: 0 2px 4px rgb(10 34 56 / 0.08), 0 28px 60px -22px rgb(10 34 56 / 0.5);
+  --velo: rgb(4 14 24 / 0.6);
+
+  /* Gráficos */
+  --serie-1: #0f5e98;
+  --serie-1-area: linear-gradient(180deg, rgb(15 94 152 / 0.3), rgb(15 94 152 / 0));
+  --serie-tenue: #a9c1d3;
+  --trama: repeating-linear-gradient(135deg, #9fb0bd 0 2px, #dde6ec 2px 7px);
+
+  /* Pronóstico: lo publicado en tinta, lo estimado en azul y dentro de su zona */
+  --est-real: rgb(10 34 56 / 0.07);
+  --est-preliminar: #5f7688;
+  --est-zona: rgb(15 94 152 / 0.07);
+  --est-banda: rgb(15 94 152 / 0.2);
+  --est-carril: #d8e1e8;
 
   /* Mapa: escala de la coropleta y símbolos */
-  --coro-0: #d5ebe8;
-  --coro-1: #8ccbc2;
-  --coro-2: #3f9f95;
-  --coro-3: #0b5a53;
-  --mapa-trazo: #0b4f4a;
-  --mapa-foco: #c62828;
+  --coro-0: #e4ebf1;
+  --coro-1: #a5c0d8;
+  --coro-2: #5c8bb5;
+  --coro-3: #1f5583;
+  --mapa-trazo: #0c3e65;
   --mapa-aro: #ffffff;
-  --mapa-contorno: rgb(0 0 0 / 0.55);
-  --mapa-ovitrampa: #0b4f4a;
-  --mapa-vivienda: #53605e;
-  --mapa-radio: #f59e0b;
-  --mapa-radio-trazo: #963f00;
-  --mapa-radio-borde: #3d2600;
+  --mapa-contorno: rgb(6 20 34 / 0.6);
+  --mapa-ovitrampa: #0c3e65;
+  --mapa-leida: #5f93b8;
+  /* Marcadores de foco: la cifra va dentro */
+  --pin-aro: #ffffff;
+  --pin-texto-claro: #2b1d00; /* sobre los dos amarillos */
+  --pin-alta: #c23a0a;
+  --pin-media: #eba11c;
+  --pin-baja: #f6e391;
+  --mapa-vivienda: #566876;
+  --mapa-radio: #0f5e98;
+  --mapa-radio-trazo: #0c3e65;
+  --mapa-radio-borde: #061a2c;
+
+  /* Cantones: parte de las ovitrampas leídas que tenía huevos */
+  --parte-0: #6f9fc3;
+  --parte-1: #dcb74e;
+  --parte-2: #d5794a;
+  --parte-3: #c9343c;
+  --parte-sin: #a9b5be;
+  /* Los mismos, como se ven ya fundidos con el terreno: leyendas y silueta del Resumen */
+  --canto: #7c90a0;
+  --tono-0: #8fb0c8;
+  --tono-1: #d8c17a;
+  --tono-2: #e0a88a;
+  --tono-3: #c9675f;
+
+  /* Relieve en 3D: se leen desde relieve/escena.ts */
+  --rel-cielo: linear-gradient(180deg, #8fb4cd 0%, #cfdde2 46%, #ece8dc 100%);
+  --rel-cielo-alto: #86aeca;
+  --rel-cielo-bajo: #ece6d8;
+  --rel-niebla: #cbd8de;
+  --rel-mar: #3f86a8;
+  --rel-mar-hondo: #1f6189;
+  --rel-costa: #c8c4a4;
+  --rel-valle: #8c9a78;
+  --rel-monte: #a99472;
+  --rel-cumbre: #f1ebe0;
+  --rel-sol: #fff0d2;
+  --rel-alba: #ffb45e;
+  --rel-sombra: #64809c;
+  --rel-linea: #1c332c;
+  --rel-borde: #fff6df;
+  --rel-vecino: #a3b3b9;
 
   /* Escala de 4 px: todo margen, relleno y separación sale de aquí */
   --espacio-1: 4px;
@@ -72,72 +133,121 @@
   --espacio-5: 24px;
   --espacio-6: 32px;
   --espacio-7: 48px;
-  /* Escala de letra: 12, 14, 16, 20, 28 y 40 px (en rem, para «texto grande») */
-  --letra-etiqueta: 0.75rem; /* mono, mayúsculas, 600 */
-  --letra-texto: 0.875rem; /* 400 */
-  --letra-subtitulo: 1rem; /* 600 */
-  --letra-seccion: 1.25rem; /* 600 */
-  --letra-cifra-s: 1.75rem; /* Space Grotesk 600; también el título de página */
-  --letra-cifra: 2.5rem; /* Space Grotesk 600 */
+  --espacio-8: 72px;
+  --espacio-9: 112px;
+  /* Escala de letra (en rem, para «texto grande»): cuerpo 16, secundario 14; 13 solo en ejes y contadores */
+  --letra-menor: 0.8125rem;
+  --letra-detalle: 0.875rem;
+  --letra-cuerpo: 1rem;
+  --letra-subtitulo: 1.125rem;
+  --letra-seccion: 1.375rem;
+  --letra-cifra-s: 1.875rem;
+  --letra-cifra: 2.75rem;
+  --letra-portada: clamp(2.125rem, 1.35rem + 1.9vw, 3.375rem);
   --control: 44px;
-  --barra-alto: 64px;
-  --transicion: 160ms ease;
+  --barra-ancho: 6.5rem;
+  --barra-alto: 0px;
+  --transicion: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --entrada: 620ms cubic-bezier(0.16, 1, 0.3, 1);
 
-  --fuente-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
-  --fuente-texto: 'Inter Variable', system-ui, sans-serif;
-  --fuente-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --fuente-titulo: 'Geologica Variable', system-ui, sans-serif;
+  --fuente-texto: 'Instrument Sans Variable', system-ui, sans-serif;
 }
 
 :root.oscuro {
   color-scheme: dark;
 
-  --fondo: #1f1f1e;
-  --superficie: #2d2d2c;
-  --vidrio: rgb(38 38 37 / 0.95);
-  --borde: rgb(255 255 255 / 0.08);
-  --borde-control: #8f8f8d;
-  --texto: #ececea;
-  --titulo: #ececea;
-  --suave: #b1b1af;
+  --fondo: #0b1722;
+  --superficie: #132432;
+  --hundido: #0e1c28;
+  --vidrio: rgb(16 31 44 / 0.95);
+  --placa: rgb(13 26 38 / 0.86);
+  --borde: #25394a;
+  --borde-control: #7990a2;
+  --texto: #e6eef4;
+  --titulo: #f4f8fb;
+  --suave: #a9bbc9;
 
-  --acento: #2dd4bf;
-  --sobre-acento: #04201c;
-  --acento-texto: #2dd4bf;
-  --acento-fondo: #1d403b;
+  --acento: #8cc4ef;
+  --acento-vivo: #a9d5f6;
+  --sobre-acento: #05192a;
+  --acento-texto: #8cc4ef;
+  --acento-fondo: #1b3a54;
 
-  --peligro: #ff5d78;
-  --peligro-texto: #ff8a9b;
-  --peligro-fondo: #4a222b;
-  --ok-texto: #93d897;
-  --ok-fondo: #263f29;
-  --aviso-texto: #fbbf24;
-  --aviso-fondo: #413518;
+  --peligro: #ff6b78;
+  --peligro-texto: #ffa3aa;
+  --peligro-fondo: #47212a;
+  --ok-texto: #9adcae;
+  --ok-fondo: #1d3b2a;
+  --aviso-texto: #f3c76a;
+  --aviso-fondo: #3b3015;
 
-  --sev-critica: #ff5d78;
-  --sev-critica-texto: #ffb3bf;
-  --sev-critica-fondo: #4a222b;
-  --sev-alta: #fb923c;
-  --sev-alta-texto: #fdba74;
-  --sev-alta-fondo: #47301c;
-  --sev-media: #facc15;
-  --sev-media-texto: #fde047;
-  --sev-media-fondo: #413818;
-  --sev-baja: #2dd4bf;
-  --sev-baja-texto: #5eead4;
-  --sev-baja-fondo: #1d403b;
+  --sev-critica: #ff6b78;
+  --sev-critica-texto: #ffb6bb;
+  --sev-critica-fondo: #47212a;
+  --sev-alta: #ff9a52;
+  --sev-alta-texto: #ffc08f;
+  --sev-alta-fondo: #452c1a;
+  --sev-media: #f0c93c;
+  --sev-media-texto: #f5da7c;
+  --sev-media-fondo: #3b3315;
+  --sev-baja: #cbc185;
+  --sev-baja-texto: #e4dcae;
+  --sev-baja-fondo: #302e1c;
 
-  --marca-fondo: #262625;
-  --marca-texto: #ececea;
-  --marca-suave: #b1b1af;
+  --marca-fondo: #071521;
+  --barra: linear-gradient(172deg, #10283b 0%, #0a1a28 50%, #081521 100%);
+  --boton: linear-gradient(180deg, #a9d5f6 0%, #7db8e6 100%);
+  --boton-luz: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(0 0 0 / 0.5);
 
-  --sombra: none;
+  --sombra: 0 1px 1px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.8);
+  --sombra-alta: 0 2px 4px rgb(0 0 0 / 0.35), 0 30px 64px -22px rgb(0 0 0 / 0.95);
 
-  --coro-0: #1f4f49;
-  --coro-1: #247069;
-  --coro-2: #45b0a3;
-  --coro-3: #a5ede1;
-  --mapa-trazo: #9ad8cf;
-  --mapa-radio-trazo: #ffae70;
+  --serie-1: #8cc4ef;
+  --serie-1-area: linear-gradient(180deg, rgb(140 196 239 / 0.34), rgb(140 196 239 / 0));
+  --serie-tenue: #3d5a70;
+  --est-real: rgb(230 238 244 / 0.07);
+  --est-preliminar: #93a8b8;
+  --est-zona: rgb(140 196 239 / 0.07);
+  --est-banda: rgb(140 196 239 / 0.22);
+  --est-carril: #243a4b;
+  --trama: repeating-linear-gradient(135deg, #5b7081 0 2px, #1a2d3c 2px 7px);
+
+  --coro-0: #1b2c3a;
+  --coro-1: #2f5573;
+  --coro-2: #5b8db5;
+  --coro-3: #a9d0ee;
+  --mapa-trazo: #a9d5f6;
+  --mapa-radio-trazo: #a9d5f6;
+  --mapa-ovitrampa: #0c3e65;
+
+  --parte-0: #4b7da0;
+  --parte-1: #e3bb3c;
+  --parte-2: #e27d36;
+  --parte-3: #d6404a;
+  --parte-sin: #566773;
+  --canto: #2f485b;
+  --tono-0: #4a7391;
+  --tono-1: #b89a45;
+  --tono-2: #ab6d4c;
+  --tono-3: #a5474b;
+
+  --rel-cielo: linear-gradient(180deg, #06111c 0%, #0f2638 50%, #1b3344 100%);
+  --rel-cielo-alto: #050e18;
+  --rel-cielo-bajo: #23404f;
+  --rel-niebla: #15293a;
+  --rel-mar: #0f3a57;
+  --rel-mar-hondo: #092338;
+  --rel-costa: #55665a;
+  --rel-valle: #46604f;
+  --rel-monte: #75695a;
+  --rel-cumbre: #b9b8b2;
+  --rel-sol: #ffdfad;
+  --rel-alba: #f29a48;
+  --rel-sombra: #2b4a66;
+  --rel-linea: #cfe3f0;
+  --rel-borde: #e9b44c;
+  --rel-vecino: #223748;
 }
 
 /* Preferencias de Ajustes (core/preferencias.ts) */
@@ -155,5 +265,13 @@
 @media (pointer: fine) {
   :root.compacta {
     --control: 36px;
+  }
+}
+
+/* La navegación pasa del lateral a una barra superior */
+@media (max-width: 58.75em) {
+  :root {
+    --barra-alto: 60px;
+    --barra-ancho: 0px;
   }
 }

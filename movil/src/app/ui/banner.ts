@@ -1,15 +1,15 @@
 import { Component, computed, input, output } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, cloudOffline, informationCircle, warning } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, cloudOffline, informationCircleOutline, warningOutline } from 'ionicons/icons';
 
 export type TonoBanner = 'info' | 'ok' | 'alerta' | 'error' | 'sinred';
 
 const ICONOS: Record<TonoBanner, string> = {
-  info: 'information-circle',
-  ok: 'checkmark-circle',
-  alerta: 'warning',
-  error: 'alert-circle',
+  info: 'information-circle-outline',
+  ok: 'checkmark-circle-outline',
+  alerta: 'warning-outline',
+  error: 'alert-circle-outline',
   sinred: 'cloud-offline',
 };
 
@@ -41,6 +41,6 @@ export class UiBanner {
   protected readonly clases = computed(() => `ui-banner ui-banner--${this.tono()}`);
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, cloudOffline, informationCircle, warning });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, cloudOffline, informationCircleOutline, warningOutline });
   }
 }

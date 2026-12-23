@@ -29,12 +29,12 @@ describe('estadoSync', () => {
   });
 
   it('un envío fallido se puede reintentar', () => {
-    expect(de({ fallo: 'envio', pendientes: 1 })).toMatchObject({ tipo: 'error', accion: 'Reintentar' });
+    expect(de({ fallo: 'envio', pendientes: 1 })).toMatchObject({ tipo: 'neutro', accion: 'Reintentar' });
     expect(de({ fallo: 'envio' })).toBeNull();
   });
 
   it('un rechazo lleva a revisar', () => {
-    expect(de({ fallo: 'rechazo', rechazadas: 1 })).toMatchObject({ tipo: 'error', texto: '1 inspección rechazada', accion: 'Revisar' });
+    expect(de({ fallo: 'rechazo', rechazadas: 1 })).toMatchObject({ tipo: 'error', texto: '1 inspección rechazada', accion: 'Corregir' });
     expect(de({ fallo: 'rechazo' })).toBeNull();
   });
 
@@ -62,7 +62,7 @@ describe('estadoPermanente: la franja siempre dice algo', () => {
 
   it('con rechazadas pide revisarlas aunque el último intento no sea un rechazo', () => {
     expect(estadoPermanente({ ...base, rechazadas: 1 })).toMatchObject({
-      tipo: 'error', texto: '1 inspección rechazada', accion: 'Revisar',
+      tipo: 'error', texto: '1 inspección rechazada', accion: 'Corregir',
     });
   });
 
@@ -76,7 +76,7 @@ describe('estadoSync del ciudadano', () => {
     expect(de({ ciudadano: true, conectado: false, pendientes: 2 })?.texto).toBe('Sin señal. 2 reportes guardados en el teléfono.');
     expect(de({ ciudadano: true, fallo: 'rechazo', rechazadas: 1 })?.texto).toBe('1 reporte rechazado');
     expect(de({ ciudadano: true, fallo: 'limite', pendientes: 1 })).toMatchObject({
-      tipo: 'error', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '',
+      tipo: 'neutro', texto: 'Llegaste al límite de reportes de hoy. Se enviará mañana.', accion: '',
     });
     expect(estadoPermanente({ ...base, ciudadano: true, pendientes: 1 }).texto).toBe('1 reporte por enviar');
   });

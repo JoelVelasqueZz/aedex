@@ -1,86 +1,88 @@
-<div class="contenido">
-  <app-encabezado-pagina titulo="Ovitrampas" sobretitulo="Instalación por QR" [simulado]="true">
+<div class="listado">
+  <app-encabezado-pagina titulo="Ovitrampas" sobretitulo="Dónde está cada una y sus etiquetas QR" [simulado]="true">
     <button type="button" class="principal" (click)="generar()">Generar etiquetas QR</button>
   </app-encabezado-pagina>
 
   @if (datos() === 'cargando') {
-    <section class="panel"><app-esqueleto [lineas]="8" /></section>
+    <app-esqueleto [lineas]="8" />
   } @else if (datos() === 'error') {
     <app-estado-error mensaje="No se pudieron cargar las ovitrampas." (reintentar)="cargar()" />
   } @else {
-    <dl class="panel totales">
-      @for (t of totales(); track t.varias) {
-        <div>
-          <dt class="sobretitulo">{{ t.varias }}</dt>
-          <dd class="cifra">{{ t.n }}</dd>
-        </div>
-      }
-    </dl>
+    <section class="composicion" aria-label="Por estado">
+      <div class="tira" aria-hidden="true">
+        @for (t of totales(); track t.estado) {
+          @if (t.n) {
+            <span [attr.data-estado]="t.estado" [class.apagada]="filtros().estado && filtros().estado !== t.estado" [style.flex-grow]="t.n"></span>
+          }
+        }
+      </div>
+      <div class="totales" role="group" aria-label="Ver solo un estado">
+        @for (t of totales(); track t.estado) {
+          <button type="button" [attr.aria-pressed]="filtros().estado === t.estado" (click)="alternarEstado(t.estado)">
+            <span class="nombre"><span class="marca-estado" [attr.data-estado]="t.estado" aria-hidden="true"></span>{{ t.varias }}</span>
+            <span class="cifra">{{ t.n }}</span>
+          </button>
+        }
+      </div>
+    </section>
 
-    <section class="panel filtros" aria-label="Filtros">
-      <div>
-        <label class="sobretitulo" for="buscar">Código</label>
-        <input #buscar id="buscar" type="search" autocomplete="off" [value]="filtros().codigo" (input)="filtrar({ codigo: buscar.value })" />
+    <section class="filtros" aria-label="Filtros">
+      <div class="buscar">
+        <label class="solo-lectores" for="buscar">Código</label>
+        <app-icono nombre="buscar" />
+        <input #buscar id="buscar" type="search" autocomplete="off" placeholder="Buscar por código" [value]="filtros().codigo" (input)="filtrar({ codigo: buscar.value })" />
       </div>
-      <div>
-        <label class="sobretitulo" for="estado">Estado</label>
-        <select #estado id="estado" (change)="filtrar({ estado: estado.value })">
-          <option value="" [selected]="!filtros().estado">Todos</option>
-          @for (e of estados; track e[0]) {
-            <option [value]="e[0]" [selected]="filtros().estado === e[0]">{{ e[1].uno }}</option>
-          }
-        </select>
-      </div>
-      <div>
-        <label class="sobretitulo" for="lote">Lote de QR</label>
-        <select #loteElegido id="lote" (change)="filtrar({ lote: loteElegido.value })">
-          <option value="" [selected]="!filtros().lote">Todos</option>
-          @for (l of lotes(); track l.id) {
-            <option [value]="l.id" [selected]="filtros().lote === l.id">{{ dia(l.creado_en) }} · {{ l.nota || l.cantidad + ' etiquetas' }}</option>
-          }
-        </select>
-      </div>
-      <button type="button" (click)="limpiar()">Limpiar filtros</button>
+      <label class="solo-lectores" for="lote">Lote de QR</label>
+      <select #loteElegido id="lote" (change)="filtrar({ lote: loteElegido.value })">
+        <option value="" [selected]="!filtros().lote">Todos los lotes de QR</option>
+        @for (l of lotes(); track l.id) {
+          <option [value]="l.id" [selected]="filtros().lote === l.id">{{ dia(l.creado_en) }}, {{ l.nota || l.cantidad + ' etiquetas' }}</option>
+        }
+      </select>
       @if (filtros().lote; as id) {
         <button type="button" [disabled]="bajando()" (click)="bajarLote(id)">{{ bajando() ? 'Descargando…' : 'Descargar PDF del lote' }}</button>
       }
-      @if (!enProvincia()) {
-        <p class="suave nota">Solo {{ canton().nombre }}, el cantón elegido en la barra.{{ sinLugar() ? ' ' + sinLugar() + ' sin ubicación no se muestran: elige «El Oro (provincia)» para verlas.' : '' }}</p>
+      @if (hayFiltros()) {
+        <button type="button" class="enlace" (click)="limpiar()">Limpiar filtros</button>
       }
     </section>
+    @if (!enProvincia()) {
+      <p class="suave">Solo {{ canton().nombre }}, el cantón elegido en la barra.{{ sinLugar() ? ' ' + sinLugar() + ' sin ubicación no se muestran: elige «El Oro (provincia)» para verlas.' : '' }}</p>
+    }
     @if (errorPdf()) {
       <p class="aviso error" role="alert">{{ errorPdf() }}</p>
     }
 
-    <section class="panel" aria-labelledby="t-tabla">
-      <h2 id="t-tabla" class="sobretitulo">Por código</h2>
+    <section class="hoja" aria-label="Lista de ovitrampas">
       @if (visibles().length) {
-        <div class="marco" tabindex="0" role="region" aria-label="Tabla de ovitrampas">
-          <table>
-            <caption class="solo-lectores">Ovitrampas, ordenadas por código</caption>
-            <thead>
-              <tr>
-                <th scope="col">Código</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Zona</th>
-                <th scope="col">Instalada</th>
+        <table>
+          <caption class="solo-lectores">Ovitrampas, ordenadas por código</caption>
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Zona</th>
+              <th scope="col">Instalada</th>
+              @if (!filtros().lote) {
                 <th scope="col">Lote</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (t of visibles(); track t.id) {
-                <tr [class.elegida]="detalle()?.id === t.id" (click)="abrir(t)">
-                  <td><button type="button" class="abrir" (click)="$event.stopPropagation(); abrir(t)">{{ t.nombre }}</button></td>
-                  <td><span class="marca" [attr.data-estado]="t.estado" aria-hidden="true"></span>{{ nombreEstado[t.estado].uno }}</td>
-                  <td>{{ zona(t.zona_id) }}</td>
-                  <td>{{ t.instalado_en ? dia(t.instalado_en) : t.ubicacion ? 'Con coordenadas' : '—' }}</td>
-                  <td>{{ lote(t.lote_qr_id)?.nota || (t.lote_qr_id ? t.lote_qr_id.slice(0, 8) : '—') }}</td>
-                </tr>
               }
-            </tbody>
-          </table>
-        </div>
-      } @else if (totales()[0].n + totales()[1].n + totales()[2].n + totales()[3].n) {
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of visibles(); track t.id) {
+              <tr data-abre [class.elegida]="detalle()?.id === t.id" (click)="abrir(t)">
+                <td class="codigo"><button type="button" class="abrir" (click)="$event.stopPropagation(); abrir(t)">{{ t.nombre }}</button></td>
+                <td class="estado"><span class="marca-estado" [attr.data-estado]="t.estado" aria-hidden="true"></span>{{ nombreEstado[t.estado].uno }}</td>
+                <td [class.nada]="!t.zona_id" [class.vacia]="!t.zona_id">{{ zona(t.zona_id) }}</td>
+                <td class="fija" [class.nada]="!t.instalado_en" [class.vacia]="!t.instalado_en && !t.ubicacion">{{ t.instalado_en ? dia(t.instalado_en) : t.ubicacion ? 'Con coordenadas' : '—' }}</td>
+                @if (!filtros().lote) {
+                  <td class="solo-ancho lote" [class.nada]="!t.lote_qr_id">{{ nombreLote(t.lote_qr_id) }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else if (hayAlguna()) {
         <app-estado-vacio titulo="Ninguna coincide con estos filtros" texto="Cambia o limpia los filtros para ver más." />
       } @else {
         <app-estado-vacio titulo="Todavía no hay ovitrampas" texto="Genera un lote de etiquetas QR, imprímelas y pégalas en las trampas." />

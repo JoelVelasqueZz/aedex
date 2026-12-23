@@ -3,7 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Sesion } from '../../core/sesion';
+import { Tema } from '../../core/tema';
 import { token } from '../../testing/pruebas';
+import { CARGAR_ESCENA } from '../../relieve/relieve';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -91,17 +93,88 @@ describe('Login', () => {
     expect(el('[role=alert]').textContent).toContain('Escribe tu correo y tu contraseña');
   });
 
-  it('la marca muestra la geobase rotulada como simulada, sin pedir nada antes de entrar', async () => {
+  it('la portada dice qué es y de quién es el relieve, y no pide nada a la API antes de entrar', async () => {
     await crear();
-    const marca = el('.marca').textContent!.replace(/\s+/g, ' ');
-    expect(marca).toContain('Vigilancia del dengue en El Oro');
-    expect(marca).toContain('SIMULADO');
-    expect(marca).toMatch(/barrios ?5/);
-    expect(marca).toMatch(/ovitrampas ?25/);
-    expect(marca).toMatch(/focos ?12/);
-    expect((vista.nativeElement as HTMLElement).querySelectorAll('.barrios path')).toHaveLength(5);
-    const nombres = [...(vista.nativeElement as HTMLElement).querySelectorAll('.nombre')].map((n) => n.textContent!.trim());
-    expect(nombres).toEqual(['Centro', 'La Providencia', 'Las Brisas', 'El Bosque', 'Puerto Bolívar']);
+    expect(el('.marca').textContent).toContain('Vigilancia del dengue en El Oro');
+    expect(el('.legal').textContent).toContain('Copernicus DEM');
+    expect(el('.legal').textContent).toContain('INEC');
+    // Es un relieve: no enseña barrios, focos ni ninguna otra cifra del sistema
+    expect((vista.nativeElement as HTMLElement).textContent).not.toMatch(/\d+\s*(focos|ovitrampas|barrios)|(focos|ovitrampas|barrios)\s*\d+/);
     api.verify();
+  });
+
+  it('sin 3D queda la imagen fija del mismo relieve y se puede entrar igual', async () => {
+    await crear();
+    expect(el<HTMLImageElement>('app-relieve img').getAttribute('src')).toBe('relieve/entrada.webp');
+    expect(el('app-relieve canvas')).toBeNull();
+    await enviar(200, { accessToken: token() });
+    expect(destino).toHaveBeenCalledWith('/');
+  });
+
+  describe('gráficos 3D', () => {
+    /** Un equipo con tarjeta gráfica, y una escena que no se descarga de verdad. */
+    const conTarjeta = () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null } as never);
+      const cargar = vi.fn(() => new Promise<never>(() => {}));
+      TestBed.overrideProvider(CARGAR_ESCENA, { useValue: cargar });
+      return cargar;
+    };
+    const enlace = () => el<HTMLButtonElement>('.enlace') as HTMLButtonElement;
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.clear();
+    });
+
+    it('en modo ligero sale la imagen fija y no se descarga el 3D', async () => {
+      localStorage.setItem('vt-panel-preferencias', JSON.stringify({ graficos: 'ligero' }));
+      const cargar = conTarjeta();
+      await crear();
+      expect(el<HTMLImageElement>('.fondo img').getAttribute('src')).toBe('relieve/entrada.webp');
+      expect(el('app-relieve')).toBeNull();
+      expect(cargar).not.toHaveBeenCalled();
+      expect(enlace().textContent).toContain('Activar 3D');
+    });
+
+    it('de noche, la imagen fija también es la del relieve de noche', async () => {
+      localStorage.setItem('vt-panel-preferencias', JSON.stringify({ graficos: 'ligero' }));
+      conTarjeta();
+      await crear();
+      TestBed.inject(Tema).elegir('oscuro');
+      await vista.whenStable();
+      expect(el<HTMLImageElement>('.fondo img').getAttribute('src')).toBe('relieve/entrada-oscura.webp');
+      TestBed.inject(Tema).elegir('sistema');
+      TestBed.tick();
+    });
+
+    it('«Desactivar 3D» y «Activar 3D» cambian al momento y se recuerdan', async () => {
+      const cargar = conTarjeta();
+      await crear();
+      expect(el('app-relieve canvas')).toBeTruthy();
+      expect(cargar).toHaveBeenCalledTimes(1);
+      const guardado = () => JSON.parse(localStorage.getItem('vt-panel-preferencias')!).graficos;
+      expect(enlace().textContent).toContain('Desactivar 3D');
+      enlace().click();
+      await vista.whenStable();
+      expect(el('app-relieve')).toBeNull();
+      expect(guardado()).toBe('ligero');
+      enlace().click();
+      await vista.whenStable();
+      expect(el('app-relieve canvas')).toBeTruthy();
+      expect(guardado()).toBe('auto');
+    });
+  });
+
+  it('«Mostrar» enseña la contraseña, y «Ocultar» la vuelve a tapar', async () => {
+    await crear();
+    const [clave, boton] = [el<HTMLInputElement>('#password') as HTMLInputElement, el<HTMLButtonElement>('.mostrar')];
+    expect(clave.type).toBe('password');
+    boton.click();
+    await vista.whenStable();
+    expect(clave.type).toBe('text');
+    expect(boton.textContent).toContain('Ocultar');
+    expect(boton.getAttribute('aria-pressed')).toBe('true');
+    boton.click();
+    await vista.whenStable();
+    expect(clave.type).toBe('password');
   });
 });

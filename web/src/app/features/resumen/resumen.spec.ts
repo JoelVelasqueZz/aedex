@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { Resumen } from './resumen';
 
@@ -49,7 +50,7 @@ describe('Resumen', () => {
     }
   };
   const crear = async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Resumen);
     vista.autoDetectChanges();
@@ -70,23 +71,25 @@ describe('Resumen', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('titula con la semana de la última fecha con datos y marca todo como SIMULADO', async () => {
+  it('titula con la semana de la última fecha con datos y lo marca como SIMULADO una sola vez', async () => {
     await cargar();
-    expect(texto()).toContain('Semana epidemiológica 49 · Actualizado: 12/12/2026');
+    expect(texto()).toContain('Semana epidemiológica 49 · Último foco: 12/12/2026');
     expect(el().querySelector('app-encabezado-pagina app-etiqueta-simulado')).toBeTruthy();
     expect(texto()).toContain('Datos preliminares, sujetos a cambios');
     expect(el().querySelectorAll('app-etiqueta-simulado')).toHaveLength(1);
-    for (const fuente of el().querySelectorAll('app-tarjeta-indicador .fuente')) expect(fuente.textContent).toContain('· SIMULADO');
-    expect(el().querySelectorAll('app-tarjeta-indicador .fuente')).toHaveLength(4);
+    expect(texto().match(/SIMULADO/g)).toHaveLength(1);
+    expect(el().querySelectorAll('app-tarjeta-indicador .fuente')).toHaveLength(3);
   });
 
   it('compara con la semana anterior y con el promedio de las anteriores', async () => {
     await cargar();
-    const [focosT, huevos, ovitrampas, alertasT] = tarjetas();
-    expect(focosT).toContain('Focos');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('3');
-    expect(focosT).toContain('1 más que la semana anterior');
-    expect(focosT).toContain('Promedio de semanas anteriores: 1,5');
+    const [huevos, ovitrampas, alertasT] = tarjetas();
+    // Los focos se dicen una vez, en el título; su promedio va en el gráfico
+    expect(el().querySelector('h1')!.textContent!.replace(/\s/g, ' ')).toContain('3 focos en El Oro, 1 más que la anterior');
+    const serie = el().querySelector('app-serie-semanal')!;
+    expect(serie.textContent).toContain('Promedio de semanas anteriores: 1,5');
+    expect(serie.querySelector('.valor')).toBeNull();
+    expect(serie.querySelector('.media')).toBeTruthy();
     expect(huevos).toContain('Huevos60');
     expect(huevos).toContain('10 más que la semana anterior');
     expect(huevos).toContain('Promedio de semanas anteriores: 30');
@@ -97,7 +100,7 @@ describe('Resumen', () => {
 
   it('avisa de las alertas urgentes posteriores a la semana mostrada', async () => {
     await cargar(FOCOS, [alerta('2026-12-15T13:00:00Z'), alerta('2026-12-07T13:00:00Z')]);
-    expect(texto()).toContain('La tarjeta cuenta solo la semana 49. Hay 1 alerta urgente posterior; el contador de la barra suma las de todas las semanas.');
+    expect(texto()).toContain('Aquí se cuentan solo las de la semana 49. Hay 1 alerta urgente posterior; el contador de la barra cuenta las de los últimos 7 días.');
     const aviso = el().querySelector('.informativo')!;
     expect(aviso.querySelector('app-icono svg')).toBeTruthy();
     expect(aviso.classList).not.toContain('medio');
@@ -107,7 +110,7 @@ describe('Resumen', () => {
 
   it('explica las semanas en cero bajo la serie, fuera del dibujo', async () => {
     await cargar();
-    expect(nota()!.textContent).toBe('Sin focos registrados en la geobase simulada antes de la semana 47.');
+    expect(nota()!.textContent).toBe('No hay focos registrados antes de la semana 47.');
     expect(nota()!.closest('[role=img]')).toBeNull();
   });
 
@@ -118,7 +121,7 @@ describe('Resumen', () => {
 
   it('mientras carga muestra esqueletos', async () => {
     await crear();
-    expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(4);
+    expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(3);
     expect(el().querySelectorAll('.graficos app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
     focos();
     alertas([]);
@@ -136,12 +139,12 @@ describe('Resumen', () => {
     api.verify();
   });
 
-  it('si fallan los focos, las dos tarjetas de la geobase ofrecen reintentar', async () => {
+  it('si fallan los focos, la tarjeta de huevos y el gráfico ofrecen reintentar', async () => {
     await crear();
     focos().flush({}, { status: 503, statusText: 'x' });
     alertas([]);
     await asentar();
-    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(2);
+    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(1);
     // La serie semanal sale de los mismos focos
     expect(el().querySelectorAll('app-tarjeta-grafico [role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
@@ -150,10 +153,34 @@ describe('Resumen', () => {
     expect(el().querySelectorAll('[role=alert]')).toHaveLength(0);
   });
 
+  it('si falla todo hay un solo error con «Reintentar», que vuelve a pedirlo todo', async () => {
+    await crear();
+    const caer = async () => {
+      for (let i = 0; i < 3; i++) {
+        api.match(() => true).forEach((p) => p.flush({}, { status: 503, statusText: 'x' }));
+        await asentar();
+      }
+    };
+    await caer();
+    const visibles = () => [...el().querySelectorAll('[role=alert]')].filter((a) => !a.closest('[hidden]'));
+    expect(visibles()).toHaveLength(1);
+    expect(visibles()[0].textContent).toContain('Revisa tu conexión');
+    expect(el().querySelector('.graficos, app-silueta')).toBeNull();
+    visibles()[0].querySelector('button')!.click();
+    await asentar();
+    focos().flush({ features: FOCOS });
+    alertas([]);
+    graficos();
+    operacion();
+    await asentar();
+    expect(tarjetas()).toHaveLength(3);
+    expect(el().querySelector('app-operacion-semanal')!.hasAttribute('hidden')).toBe(false);
+  });
+
   it('sin focos dice que no hay datos', async () => {
     await cargar([]);
     expect(texto()).toContain('Sin datos en este periodo');
-    expect(texto()).not.toContain('Actualizado');
+    expect(texto()).not.toContain('Último foco');
   });
 
   it('un cantón sin datos lo dice en lugar de las tarjetas', async () => {
@@ -166,13 +193,13 @@ describe('Resumen', () => {
 
   const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('.graficos app-tarjeta-grafico')];
 
-  it('tres gráficos con etiqueta, fuente SIMULADO, descripción y SVG', async () => {
+  it('tres gráficos con título, fuente, descripción y SVG', async () => {
     await cargar();
     const [serie, severidad, barrios] = tarjetasGrafico();
     expect(tarjetasGrafico().map((t) => t.querySelector('h2')!.textContent)).toEqual(['Focos y huevos por semana', 'Alertas por severidad', 'Barrios con más focos']);
     for (const t of tarjetasGrafico()) {
       expect(t.querySelector('h2')!.classList).toContain('sobretitulo');
-      expect(t.querySelector('.fuente')!.textContent).toContain('· SIMULADO');
+      expect(t.querySelector('.fuente')!.textContent).toMatch(/Fuente: \S+/);
       const dibujo = t.querySelector('[role=img]')!;
       expect(t.querySelector(`#${dibujo.getAttribute('aria-describedby')}`)!.textContent!.length).toBeGreaterThan(20);
       expect(dibujo.querySelector('svg')).toBeTruthy();
@@ -183,6 +210,62 @@ describe('Resumen', () => {
     expect(severidad.textContent).toContain('14 alertas en total');
     expect(severidad.querySelectorAll('app-chip-severidad')).toHaveLength(4);
     expect(barrios.textContent!.indexOf('Norte')).toBeLessThan(barrios.textContent!.indexOf('Centro'));
+  });
+
+  it('a media semana no presume de una bajada: dice cuánto va y con cuánto cerró la anterior', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-08T20:00:00Z') });
+    try {
+      await cargar(FOCOS.slice(0, 4).map((f) => ({ ...f, properties: { ...f.properties, canton: 'Pasaje' } })));
+      const titulo = el().querySelector('h1')!.textContent!.replace(/\s/g, ' ');
+      expect(titulo).toContain('1 foco en El Oro hasta hoy');
+      expect(titulo).not.toContain('menos');
+      expect(texto()).toContain('Semana en curso, 6 al 12 de diciembre');
+      expect(el().querySelector('.donde')!.textContent).toContain('La semana anterior cerró con 2');
+      expect(tarjetas()[0]).toContain('Hasta hoy; la semana anterior cerró con 50');
+      expect(texto()).not.toMatch(/(más|menos) que la (semana )?anterior/);
+      expect(el().querySelectorAll('.parcial')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('primero lo que pasa y dónde ir; el detalle está plegado y se abre al pedirlo', async () => {
+    await cargar(FOCOS.map((f) => ({ ...f, properties: { ...f.properties, canton: 'Pasaje' } })));
+    expect(el().querySelector('h1')!.textContent!.replace(/\s/g, ' ')).toContain('3 focos en El Oro, 1 más que la anterior');
+    expect(el().querySelector('.donde')!.textContent).toContain('Pasaje es donde más huevos se encontraron: 3 focos y 60 huevos');
+    const boton = el().querySelector<HTMLAnchorElement>('.acciones a')!;
+    expect(boton.textContent).toContain('Ver Pasaje en el mapa');
+    expect(boton.getAttribute('href')).toBe('/mapa?semana=2026-12-06'); // la misma semana que se acaba de leer
+    const severidad = tarjetasGrafico()[1];
+    const plegar = severidad.querySelector<HTMLButtonElement>('.plegar')!;
+    expect(severidad.querySelector<HTMLElement>('.cuerpo')!.hidden).toBe(true);
+    expect(severidad.querySelector('.resumen')!.textContent).toContain('14 en total');
+    plegar.click();
+    await asentar();
+    expect(plegar.getAttribute('aria-expanded')).toBe('true');
+    expect(severidad.querySelector<HTMLElement>('.cuerpo')!.hidden).toBe(false);
+  });
+
+  it('si hay más ovitrampas con huevos que focos dice por qué y dónde; si coinciden, no añade nada', async () => {
+    const zona = (parroquia: string, leidas: number, positivas: number) => ({
+      zona_id: parroquia, nombre: parroquia, parroquia, ovitrampas_leidas: leidas, ovitrampas_positivas: positivas, indice_positividad: 50, huevos: 9,
+    });
+    const con = async (positivas: number) => {
+      await crear();
+      focos().flush({ type: 'FeatureCollection', simulado: true, features: FOCOS }); // 3 focos en Machala en la semana 49
+      alertas([]);
+      graficos();
+      await asentar();
+      for (const p of api.match((r) => r.urlWithParams.includes('/epi/ranking'))) {
+        p.flush({ semana: '2026-49', zonas: [zona('Machala', 20, positivas), zona('Pasaje', 8, 0)] });
+      }
+      operacion();
+      await asentar();
+      return el().querySelector('.de-mas')?.textContent;
+    };
+    expect(await con(4)).toContain('Por eso en Machala hay 1 más con huevos que focos');
+    TestBed.resetTestingModule();
+    expect(await con(3)).toBeUndefined();
   });
 
   it('cada gráfico se puede ver como tabla', async () => {

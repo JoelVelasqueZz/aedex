@@ -1,211 +1,190 @@
+@if (aviso(); as a) {
+  <app-aviso [tipo]="a.tipo" [texto]="a.texto" (cerrar)="aviso.set(null)" />
+}
 <ion-content>
   <header class="ui-cabecera">
     <div>
       <h1>Más</h1>
-      <p>Cuenta, apariencia y privacidad</p>
+      @if (nombre()) { <p class="quien nombre">{{ nombre() }}</p> }
+      <p class="quien">{{ sesion.usuario()?.email }}</p>
+      <p>{{ rol() }}</p>
     </div>
   </header>
 
   <div class="ui-pagina">
-    <ui-tarjeta>
-      <div class="ui-identidad">
-        <ui-avatar [nombre]="sesion.usuario()?.email ?? '?'" />
-        <div class="ui-fila__texto">
-          <span class="ui-fila__titulo">{{ sesion.usuario()?.email }}</span>
-          <ui-chip tono="acento" icono="shield-checkmark-outline">{{ rol() }}</ui-chip>
-        </div>
-      </div>
-      <button uiBoton variante="secundario" (click)="salir()">
-        <ion-icon name="log-out-outline" aria-hidden="true" />
-        Cerrar sesión
-      </button>
-      <p class="ui-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
-    </ui-tarjeta>
-
-    <ui-tarjeta lista>
-      <ui-fila icono="notifications-outline" titulo="Avisos" [detalle]="avisos.sinLeer() ? avisos.sinLeer() + (avisos.sinLeer() === 1 ? ' sin leer' : ' sin leer') : 'Sin novedades'" enlace (click)="ir('/avisos')" />
-    </ui-tarjeta>
-
-    @if (!esCiudadano()) {
-      <h2 class="ui-titulo-seccion">Herramientas</h2>
-      <ui-tarjeta lista>
-        <ui-fila icono="map-outline" titulo="Mapa de trampas" detalle="Dónde están tus trampas y cuáles faltan" enlace (click)="ir('/mapa')" />
+    <div class="ui-lista">
+      <ui-fila titulo="Avisos" [valor]="avisos.sinLeer() ? avisos.sinLeer() + ' sin leer' : ''" enlace (click)="ir('/avisos')" />
+      @if (!esCiudadano()) {
+        <ui-fila titulo="Mapa de ovitrampas" enlace (click)="ir('/mapa')" />
         @if (esSupervision()) {
-          <ui-fila icono="scan" titulo="Escanear ovitrampa" detalle="Ver su ficha o reubicarla en el sitio" enlace (click)="ir('/escanear')" />
+          <ui-fila titulo="Escanear ovitrampa" detalle="Ver su ficha o reubicarla en el sitio" enlace (click)="ir('/escanear')" />
           @if (enCola()) {
-            <ui-fila icono="paper-plane-outline" titulo="Cola" [detalle]="enCola()" enlace (click)="ir('/pendientes')" />
+            <ui-fila titulo="Cola" [detalle]="enCola()" enlace (click)="ir('/pendientes')" />
           }
+        } @else {
+          <ui-fila titulo="Historial y mis números" enlace (click)="ir('/historial')" />
         }
-        @if (!esSupervision()) {
-          <ui-fila icono="time-outline" titulo="Historial y mis números" detalle="Lo que enviaste y su estado" enlace (click)="ir('/historial')" />
-        }
-      </ui-tarjeta>
-    }
-
-    <h2 class="ui-titulo-seccion">Apariencia</h2>
-    <ui-tarjeta>
-      <ui-segmentos etiqueta="Tema" [opciones]="apariencias" [valor]="ajustes.apariencia()" (valorChange)="ajustes.poner('apariencia', $any($event))" />
-      <p class="ui-suave">{{ notaApariencia() }}</p>
-      <ui-segmentos etiqueta="Tamaño de letra" [opciones]="tamanos" [valor]="ajustes.texto()" (valorChange)="ajustes.poner('texto', $any($event))" />
-    </ui-tarjeta>
-    <ui-tarjeta lista>
-      <ui-interruptor titulo="Alto contraste" detalle="Texto y bordes más marcados" icono="contrast-outline" [marcado]="ajustes.contraste()" (marcadoChange)="ajustes.poner('contraste', $event)" />
-      <ui-interruptor titulo="Reducir animaciones" [detalle]="notaMovimiento()" icono="speedometer-outline" [marcado]="tema.actual().sinMovimiento" (marcadoChange)="ajustes.poner('reducirMovimiento', $event)" />
-      @if (ajustes.reducirMovimiento() !== null) {
-        <ui-fila titulo="Usar lo que diga el sistema" enlace (click)="ajustes.poner('reducirMovimiento', null)" />
       }
-      <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" icono="phone-portrait-outline" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
-    </ui-tarjeta>
+    </div>
 
-    <h2 class="ui-titulo-seccion">Uso</h2>
-    <ui-tarjeta>
-      <ui-segmentos etiqueta="Calidad de las fotos" [opciones]="calidades" [valor]="preferencias.calidadFoto()" (valorChange)="preferencias.poner('calidadFoto', $any($event))" />
-      <p class="ui-suave">{{ preferencias.calidadFoto() === 'ahorro' ? 'Fotos más pequeñas (hasta 1024 px): se envían más rápido y gastan menos datos.' : 'Fotos de hasta 1280 px.' }}</p>
-      @if (esCiudadano()) {
-        <ui-fila icono="location-outline" titulo="Mi cantón" [valor]="canton.elegido() ?? 'Sin elegir'" enlace (click)="elegirCanton()" />
-      }
+    <section>
+      <h2>Preferencias</h2>
+      <div class="opcion">
+        <h3>Tema</h3>
+        <ui-segmentos etiqueta="Tema" [opciones]="apariencias" [valor]="ajustes.apariencia()" (valorChange)="ajustes.poner('apariencia', $any($event))" />
+        @if (ajustes.apariencia() === 'sistema') { <p class="ui-texto ui-suave">{{ notaApariencia() }}</p> }
+      </div>
+      <div class="opcion">
+        <h3>Tamaño de letra</h3>
+        <ui-segmentos etiqueta="Tamaño de letra" [opciones]="tamanos" [valor]="ajustes.texto()" (valorChange)="ajustes.poner('texto', $any($event))" />
+      </div>
       @if (esTecnico()) {
-        <ui-segmentos etiqueta="Ovitrampa sin lectura desde" [opciones]="diasOpciones" [valor]="'' + preferencias.diasSinLectura()" (valorChange)="preferencias.poner('diasSinLectura', $any(+$event))" />
+        <div class="opcion">
+          <h3>Marcar una ovitrampa sin lectura desde</h3>
+          <ui-segmentos etiqueta="Ovitrampa sin lectura desde" [opciones]="diasOpciones" [valor]="'' + preferencias.diasSinLectura()" (valorChange)="preferencias.poner('diasSinLectura', $any(+$event))" />
+        </div>
       }
       @if (esSupervision()) {
-        <ui-segmentos etiqueta="La bandeja abre en" [opciones]="bandejas" [valor]="preferencias.estadoBandeja()" (valorChange)="preferencias.poner('estadoBandeja', $any($event))" />
-      }
-    </ui-tarjeta>
-    @if (esCiudadano()) {
-      <ui-tarjeta lista>
-        <ui-interruptor titulo="No publicar mis fotos" detalle="Se marca por defecto en cada reporte nuevo. Puedes cambiarlo en cada uno." icono="image-outline" [marcado]="preferencias.noPublicarFoto()" (marcadoChange)="preferencias.poner('noPublicarFoto', $event)" />
-      </ui-tarjeta>
-    }
-
-    @if (esCiudadano() || esTecnico()) {
-      <h2 class="ui-titulo-seccion">Avisos en este teléfono</h2>
-    }
-    @if (esCiudadano()) {
-      <app-recordatorio-semanal />
-      <ui-tarjeta lista>
-        <ui-fila icono="time-outline" titulo="Estado de mis reportes" detalle="Próximamente (requiere avisos push)" />
-        <ui-fila icono="time-outline" titulo="Cambio de semáforo" detalle="Próximamente (requiere avisos push)" />
-      </ui-tarjeta>
-    }
-    @if (esTecnico()) {
-      <ui-tarjeta lista>
-        <ui-interruptor titulo="Ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'Un aviso a las 8:00 si hay ovitrampas con más de ' + preferencias.diasSinLectura() + ' días sin lectura. Se calcula al abrir Hoy.' : 'Solo en Android'" icono="notifications-outline" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
-      </ui-tarjeta>
-      @if (sinPermisoAviso()) {
-        <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirNotificaciones()">Sin las notificaciones activadas, AEDEX no puede mostrarte este aviso. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
-      }
-    }
-
-    <h2 class="ui-titulo-seccion">Sincronización</h2>
-    <ui-tarjeta>
-      <ui-segmentos etiqueta="Conexión para enviar" [opciones]="envios" [valor]="ajustes.envio()" (valorChange)="ajustes.poner('envio', $any($event))" />
-      <p class="ui-suave">
-        @if (nativo) {
-          Con «Solo Wi-Fi», lo que guardes espera en el teléfono hasta que te conectes a una Wi-Fi.
-          «Sincronizar ahora», en {{ esCiudadano() ? 'Mis reportes' : 'Cola' }}, envía igual con datos móviles.
-        } @else {
-          En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
-        }
-      </p>
-    </ui-tarjeta>
-    <ui-tarjeta lista>
-      <ui-interruptor
-        titulo="Envío automático"
-        [detalle]="'Apagado, lo guardado espera hasta que toques «Sincronizar ahora» en ' + (esCiudadano() ? 'Mis reportes' : 'Cola') + '.'"
-        icono="sync-outline"
-        [marcado]="ajustes.envioAutomatico()"
-        (marcadoChange)="cambiarEnvioAutomatico($event)"
-      />
-    </ui-tarjeta>
-
-    <h2 class="ui-titulo-seccion">Permisos</h2>
-    <ui-tarjeta lista>
-      @for (p of permisosVista(); track p.nombre) {
-        <div class="ui-fila">
-          <span class="ui-fila__icono"><ion-icon [name]="p.icono" aria-hidden="true" /></span>
-          <span class="ui-fila__texto"><span class="ui-fila__titulo">{{ p.nombre }}</span></span>
-          <ui-chip [tono]="p.tono" [icono]="p.estado.icono">{{ p.estado.texto }}</ui-chip>
+        <div class="opcion">
+          <h3>La bandeja abre en</h3>
+          <ui-segmentos etiqueta="La bandeja abre en" [opciones]="bandejas" [valor]="preferencias.estadoBandeja()" (valorChange)="preferencias.poner('estadoBandeja', $any($event))" />
         </div>
       }
-      @if (permisos.nativo) {
-        <ui-fila icono="open-outline" titulo="Abrir ajustes del sistema" enlace (click)="abrirSistema()" />
-      } @else {
-        <p class="ui-suave ui-nota">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+      <div class="ui-lista">
+        <ui-interruptor titulo="Alto contraste" detalle="Texto y bordes más marcados" [marcado]="ajustes.contraste()" (marcadoChange)="ajustes.poner('contraste', $event)" />
+        @if (esCiudadano()) {
+          <ui-interruptor titulo="No publicar mis fotos" detalle="Se marca por defecto en cada reporte nuevo. Puedes cambiarlo en cada uno." [marcado]="preferencias.noPublicarFoto()" (marcadoChange)="preferencias.poner('noPublicarFoto', $event)" />
+          <ui-fila titulo="Mi cantón" [valor]="canton.elegido() ?? 'Sin elegir'" enlace (click)="elegirCanton()" />
+        }
+        @if (esTecnico()) {
+          <ui-interruptor titulo="Avisarme de ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'A las 8:00, si hay alguna con más de ' + preferencias.diasSinLectura() + ' días. Se calcula al abrir Hoy.' : 'Solo en Android'" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
+        }
+      </div>
+      @if (esCiudadano() && recordatorio.disponible) { <app-recordatorio-semanal /> }
+      @if (sinPermisoAviso()) {
+        <ui-banner titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirNotificaciones()">Activa las notificaciones de AEDEX en los ajustes del teléfono.</ui-banner>
       }
-    </ui-tarjeta>
+    </section>
 
-    @if (!esCiudadano()) {
-      <h2 class="ui-titulo-seccion">Datos guardados</h2>
-      <ui-tarjeta>
-        <p class="ui-texto">
-          Borra la ruta y los nombres de zona descargados y las marcas de lo que ya se envió.
-          @if (sinEnviar()) { <strong>{{ conservadas() }}</strong> }
-        </p>
-        <button uiBoton variante="peligro" (click)="borrarDatos()">
-          <ion-icon name="trash-outline" aria-hidden="true" />
-          Borrar datos guardados
-        </button>
-      </ui-tarjeta>
-
-      <h2 class="ui-titulo-seccion">Modo demostración</h2>
-      <ui-tarjeta lista>
-        <ui-interruptor titulo="Datos de demostración" detalle="12 trampas simuladas. No se envían al servidor." icono="flask-outline" [marcado]="demo.datos()" (marcadoChange)="cambiarDemo('datos', $event)" />
-        <ui-interruptor titulo="Simular sin señal" detalle="Lo que guardes se queda en la cola." icono="cloud-offline-outline" [marcado]="demo.sinSenal()" (marcadoChange)="cambiarDemo('sinSenal', $event)" />
-      </ui-tarjeta>
-    }
-
-    <h2 class="ui-titulo-seccion">Mi cuenta y mis datos</h2>
-    <ui-tarjeta lista>
-      <ui-fila icono="person-outline" titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
-      <ui-fila icono="key-outline" titulo="Cambiar contraseña" detalle="Te pide la actual" enlace (click)="cambiarPassword()" />
-      <ui-fila icono="download-outline" titulo="Descargar mis datos" detalle="Un archivo con tu cuenta, tus preferencias{{ esCiudadano() ? ' y tus reportes' : '' }}" enlace (click)="descargarMisDatos()" />
-      <ui-fila icono="server-outline" titulo="Espacio usado en el teléfono" [valor]="espacio() || '—'" />
-    </ui-tarjeta>
-    <p class="ui-suave ui-nota">
-      @if (esCiudadano()) {
-        Para borrar solo un reporte o todos, usa «Mis reportes».
-      } @else {
-        Para cambiar o dar de baja tu cuenta, pide el cambio a quien administra AEDEX.
+    <section>
+      <h2>Mi cuenta y mis datos</h2>
+      <div class="ui-lista">
+        <ui-fila titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
+        <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
+        <ui-fila titulo="Descargar mis datos" detalle="{{ esCiudadano() ? 'Un archivo con tu cuenta, tus preferencias y tus reportes' : 'Un archivo con tu cuenta y tus preferencias' }}" enlace (click)="descargarMisDatos()" />
+        @if (esCiudadano()) {
+          <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para borrar solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
+        }
+      </div>
+      @if (!esCiudadano()) {
+        <p class="ui-texto ui-suave">Para cambiar o dar de baja tu cuenta, pide el cambio a quien administra AEDEX.</p>
       }
-    </p>
+    </section>
 
-    @if (esCiudadano()) {
-      <ui-tarjeta lista>
-        <ui-fila icono="trash-outline" tono="peligro" titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes" enlace (click)="eliminarCuenta()" />
-      </ui-tarjeta>
-    }
+    <section>
+      <h2>Ayuda</h2>
+      <div class="ui-lista">
+        <ui-fila titulo="Cómo usar AEDEX" enlace (click)="ir('/bienvenida')" />
+        @if (contacto()) {
+          <ui-fila titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
+        }
+        <ui-fila titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
+        <ui-fila titulo="Aviso de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
+      </div>
+    </section>
 
-    <h2 class="ui-titulo-seccion">Ayuda</h2>
-    <ui-tarjeta lista>
-      <ui-fila icono="book-outline" titulo="Cómo usar AEDEX" detalle="Volver a ver la bienvenida" enlace (click)="ir('/bienvenida')" />
-      @if (contacto()) {
-        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
-      } @else {
-        <ui-fila icono="mail-outline" titulo="Reportar un problema o escribirnos" detalle="Escribe al equipo AEDEX de tu institución" />
+    <div>
+      <button type="button" class="ui-pliegue" [attr.aria-expanded]="avanzado()" aria-controls="avanzado" (click)="avanzado.set(!avanzado())">
+        <span><strong>Avanzado</strong><span class="detalle">{{ esCiudadano() ? 'Animaciones, envío, permisos y diagnóstico' : 'Animaciones, envío, permisos, datos guardados y demostración' }}</span></span>
+        <ion-icon name="chevron-down" aria-hidden="true" />
+      </button>
+      @if (avanzado()) {
+        <div id="avanzado" class="avanzado ui-abre">
+          <section>
+            <h2>Movimiento y vibración</h2>
+            <div class="ui-lista">
+              <ui-interruptor titulo="Reducir animaciones" [detalle]="notaMovimiento()" [marcado]="tema.actual().sinMovimiento" (marcadoChange)="ajustes.poner('reducirMovimiento', $event)" />
+              @if (ajustes.reducirMovimiento() !== null) {
+                <button uiBoton variante="texto" type="button" class="al-ras" (click)="ajustes.poner('reducirMovimiento', null)">Usar lo que diga el teléfono</button>
+              }
+              <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
+            </div>
+          </section>
+
+          <section>
+            <h2>Envío</h2>
+            <div class="opcion">
+              <h3>Conexión para enviar</h3>
+              <ui-segmentos etiqueta="Conexión para enviar" [opciones]="envios" [valor]="ajustes.envio()" (valorChange)="ajustes.poner('envio', $any($event))" />
+              <p class="ui-texto ui-suave">
+                @if (nativo) {
+                  Con «Solo Wi-Fi», lo que guardes espera hasta que te conectes a una. «Enviar ahora», en {{ lugarDeEnvio() }}, usa también los datos móviles.
+                } @else {
+                  En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
+                }
+              </p>
+            </div>
+            <div class="opcion">
+              <h3>Calidad de las fotos</h3>
+              <ui-segmentos etiqueta="Calidad de las fotos" [opciones]="calidades" [valor]="preferencias.calidadFoto()" (valorChange)="preferencias.poner('calidadFoto', $any($event))" />
+              <p class="ui-texto ui-suave">{{ preferencias.calidadFoto() === 'ahorro' ? 'Fotos más pequeñas (hasta 1024 px): se envían más rápido y gastan menos datos.' : 'Fotos de hasta 1280 px.' }}</p>
+            </div>
+            <div class="ui-lista">
+              <ui-interruptor titulo="Envío automático" [detalle]="'Apagado, lo guardado espera hasta que toques «Enviar ahora» en ' + lugarDeEnvio() + '.'" [marcado]="ajustes.envioAutomatico()" (marcadoChange)="cambiarEnvioAutomatico($event)" />
+            </div>
+          </section>
+
+          <section>
+            <h2>Permisos</h2>
+            <div class="ui-lista">
+              @for (p of permisosVista(); track p.nombre) { <ui-fila [titulo]="p.nombre" [valor]="p.estado" /> }
+              @if (permisos.nativo) { <ui-fila titulo="Abrir ajustes del teléfono" enlace (click)="abrirSistema()" /> }
+            </div>
+            @if (!permisos.nativo) {
+              <p class="ui-texto ui-suave">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+            }
+          </section>
+
+          @if (!esCiudadano()) {
+            <section>
+              <h2>Datos guardados</h2>
+              <p class="ui-texto">
+                Borra la ruta y los nombres de zona descargados y las marcas de lo que ya se envió.
+                @if (sinEnviar()) { <strong>{{ conservadas() }}</strong> }
+              </p>
+              <button uiBoton variante="secundario" type="button" (click)="borrarDatos()">Borrar datos guardados</button>
+            </section>
+
+            <section>
+              <h2>Modo demostración</h2>
+              <div class="ui-lista">
+                <ui-interruptor titulo="Datos de demostración" detalle="12 ovitrampas de ejemplo. No se envían al servidor." [marcado]="demo.datos()" (marcadoChange)="cambiarDemo('datos', $event)" />
+                <ui-interruptor titulo="Simular sin señal" detalle="Lo que guardes se queda en la cola." [marcado]="demo.sinSenal()" (marcadoChange)="cambiarDemo('sinSenal', $event)" />
+              </div>
+            </section>
+          }
+
+          <section>
+            <h2>Diagnóstico</h2>
+            <div class="ui-lista diagnostico">
+              @for (f of diagnostico(); track f.nombre) { <ui-fila [titulo]="f.nombre" [valor]="f.valor" /> }
+              <ui-fila titulo="Espacio usado" [valor]="espacio() || '—'" />
+              <ui-fila titulo="Licencias de código abierto" enlace (click)="licencias.set(true)" />
+            </div>
+          </section>
+        </div>
       }
-    </ui-tarjeta>
+    </div>
 
-    <h2 class="ui-titulo-seccion">Diagnóstico</h2>
-    <ui-tarjeta lista>
-      @for (f of diagnostico(); track f.nombre) {
-        <ui-fila [titulo]="f.nombre" [valor]="f.valor" />
-      }
-    </ui-tarjeta>
-
-    <h2 class="ui-titulo-seccion">Acerca de</h2>
-    <ui-tarjeta lista>
-      <ui-fila icono="information-circle-outline" titulo="Versión" [valor]="version" />
-      <ui-fila icono="library-outline" titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
-      <ui-fila icono="document-text-outline" titulo="Licencias de código abierto" enlace (click)="licencias.set(true)" />
-      <ui-fila icono="shield-checkmark-outline" titulo="Política de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
-    </ui-tarjeta>
+    <section>
+      <button uiBoton variante="secundario" type="button" (click)="salir()">Cerrar sesión</button>
+      <p class="ui-texto ui-suave">Lo que aún no se ha enviado se queda guardado en este teléfono.</p>
+    </section>
   </div>
 
-  <div slot="fixed" class="vt-flotantes">
-    @if (aviso()) {
-      <app-aviso [tipo]="aviso()!.tipo" [icono]="aviso()!.icono" [texto]="aviso()!.texto" [cerrable]="true" (cerrar)="aviso.set(null)" />
-    }
-  </div>
+  <ion-modal class="vt-hoja" [isOpen]="clave()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="clave.set(false)">
+    <ng-template><app-cambiar-clave (cancelar)="clave.set(false)" (cambiada)="claveCambiada()" /></ng-template>
+  </ion-modal>
 
   <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">
     <ng-template>
@@ -218,7 +197,7 @@
               <li><span>{{ f.nombre }}</span><span class="ui-suave">{{ f.aporta }}</span></li>
             }
           </ul>
-          <p class="ui-suave">Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. AEDEX no ofrece diagnóstico ni consejo médico.</p>
+          <p class="ui-suave">{{ simulado.visible() ? 'Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. ' : '' }}AEDEX no ofrece diagnóstico ni consejo médico.</p>
         </div>
         <div class="vt-hoja__pie">
           <button uiBoton principal (click)="fuentes.set(false)">Cerrar</button>

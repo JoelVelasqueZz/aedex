@@ -1,5 +1,7 @@
 # Progreso de la Fase 3 (inspection-service y app móvil)
 
+**Trabajo en curso (23/12/2026): [Rediseño v2](#rediseño-v2-rama-featurerediseno-v2), al final de este archivo. Empezar por ahí.**
+
 Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md. **La Fase 3 está terminada (H1 a H8). Todo está en `main`.**
 
 | Hito | Contenido | Estado |
@@ -106,7 +108,7 @@ Abrir `http://localhost:8100`, entrar con el técnico del script, «Leer etiquet
 
 ## Limitaciones conocidas
 
-- El token de sesión (y la cola de inspecciones) se guardan sin cifrar en el dispositivo.
+- La cola de inspecciones y los borradores se guardan sin cifrar en el dispositivo. La sesión va cifrada en Android (si el almacén de claves del teléfono no arranca, el plugin la guarda sin cifrar) y sin cifrar en el navegador.
 - La CLI de Capacitor 9 requiere Node 24; con Node 22 `cap sync` se hace con Docker (ver `movil/README.md`).
 - En Android el mensaje de permiso de ubicación denegado puede llegar en inglés.
 - NFC solo tiene la interfaz; no hay plugin conectado.
@@ -396,3 +398,116 @@ Recargar el panel ya no pide entrar, y administración puede listar, desactivar 
 - **Probado en un teléfono (Samsung SM-A566E, APK de cable, backend local, 22/12/2026):** un técnico instaló OV-0028 y guardó una inspección sin conexión; administración lo desactivó desde el panel. Al volver la conexión, el servidor respondió 401 y la inspección siguió en la cola. Al reactivarlo y entrar de nuevo se envió sola: un 201 y una sola inspección en el servidor.
 - **Sin probar:** en el teléfono, el aviso «Tu cuenta está desactivada» con el recuento (sí en el navegador) y el cambio de rol; las APK ya instaladas; un equipo suspendido de verdad y el despliegue en la VM.
 - **Unido a `main`** el 22/12/2026 (PR 6). **Pendiente:** desplegar ([pasos](DESPLIEGUE.md#actualizar-a-la-gestión-de-usuarios)) y generar la APK. El refresh token queda descrito como etapa posterior en [BACKLOG.md](BACKLOG.md#etapa-posterior-refresh-token).
+
+## Rediseño v2 (rama `feature/rediseno-v2`)
+
+Estado al 23/12/2026: integrado en `main` y sin desplegar. Antes de tocar una pantalla, leer [DISENO.md](DISENO.md): reglas, componentes y lo que ya se aprobó o rechazó. No cambian API, servicios, sesión, roles, sincronización, cálculos ni claves de almacenamiento.
+
+### Hecho y aprobado
+
+| Commit | Contenido |
+|---|---|
+| `b2667fe` | Identidad, relieve 3D, Entrada, Resumen, Mapa, Hoy del técnico e Inicio del ciudadano |
+| `a4753bd` | App más tranquila (Bienvenida, Entrada, Hoy, Inicio, Revisión y detalle, Mapa del técnico), paneles plegables, «Gráficos 3D» y fluidez en Edge |
+| `79c710c` | Pronóstico, Alertas, desplegables corregidos y `MOSTRAR_ETIQUETA_SIMULADO` en producción |
+| El que añade esta sección | Ovitrampas, Inspecciones, Usuarios y Ajustes; DISENO.md y PROGRESO.md al día |
+
+Pruebas en esa fecha: panel 472 más 23 de diseño, proxy y relieve; app 542 más 45 de reglas. Las dos compilan (avisos de tamaño conocidos en `mapa.scss` e `inspeccion.page.scss`).
+
+### Hecho después
+
+| Commit | Contenido |
+|---|---|
+| `985aacb` | Etapa A: un solo sistema de avisos y Escanear, Inspección, Instalación y reubicación, Cola e Historial |
+| `787ddd1` | Etapa B: Reportar, Mis reportes, Prevención, Mi patio, Métricas, Más, Registro, Avisos, Privacidad y Sin acceso en la app; Privacidad, Eliminar cuenta, Sin acceso y los errores en el panel; documentos al día |
+| `983317d` | Últimos detalles y revisión final: movimiento de la entrada, dibujos vacíos, nombres legibles, «Cómo llegar» discreto, un solo error en Resumen, la misma escala de letra en las dos aplicaciones y el panel sin cortes con la letra del navegador al 150 % |
+| `35522cd` | Decisiones de la revisión: cifrado contado como es en cada plataforma, nombres legibles en Inspecciones del panel, rechazos por distancia sin «Reintentar», campos propios en «Cambiar contraseña», un solo bloque de ubicación bloqueada, «Ovitrampas con huevos» en lugar de IPO y por qué los focos y las lecturas con huevos no siempre coinciden |
+| `6d07d2d` | Fallos vistos en el teléfono: volver, avisos, ayuda, login con la sesión abierta y curvas de la entrada (lista más abajo) |
+
+Con esto todas las pantallas del panel y de la app tienen el diseño nuevo. Pruebas al integrar: panel 476 más 23; app 623 más 47.
+
+### Falta
+
+- El texto legal de Privacidad y Eliminar cuenta es provisional y se completa en otra fase. Hoy la app y el panel lo cuentan con nombres y detalle distintos: unificarlo entonces.
+- **Contacto de ayuda (fase de privacidad):** no hay ninguno, así que la app ya no invita a escribir a nadie y «Eliminar cuenta» del panel dice que se publicará. Al decidirlo: ponerlo en `contacto` de la configuración móvil (la fila «¿Tienes un problema?» de Más sale sola) y en `eliminar-cuenta.ts`, y dar una salida a quien perdió la contraseña.
+- En el Resumen, los focos salen de la geobase simulada y «leídas con huevos» suma también las inspecciones guardadas. No se pueden igualar sin ocultar lecturas; cuando difieren, la pantalla dice dónde y en cuántas.
+- El código corto (`OV-0014`) para entrar sin cámara en Escanear no está hecho, por decisión.
+
+Después:
+
+- Lo que falta de la prueba en el Samsung (lista más abajo).
+- **El pronóstico vence el 3 de enero de 2027.** Si la defensa es después, antes hay que cargar datos y recalcular; vencido, la pantalla lo dice con claridad.
+- `docs/evidencias/instalacion-qr/H5/cola.png` está sin guardar a propósito: no agregarla ni borrarla.
+
+Forma de trabajo acordada: por hitos, con capturas en claro y oscuro y una parada para aprobar. Cada commit es local, con permiso expreso y revisión de secretos. Al final de cada etapa, una crítica externa y una sola ronda de correcciones.
+
+### Levantar los servidores
+
+Desde la raíz, con Docker Desktop abierto. Si los contenedores ya están activos, basta con los dos últimos, cada uno en su terminal.
+
+```powershell
+docker compose up -d
+```
+
+```powershell
+npm --prefix web start
+```
+
+```powershell
+cd movil; npx ionic serve
+```
+
+- Panel: <http://127.0.0.1:4200>. App: <http://localhost:8100>. Si es la primera vez, `npm install` en `web` y en `movil`.
+- La cuenta de administración usa `ADMIN_PASSWORD` de `.env`. Las demás cuentas locales están fuera del repositorio.
+- En Usuarios y Ovitrampas los cambios son reales en la base local: al probar, abrir la confirmación y cancelar.
+- El inicio de sesión admite 10 intentos por minuto y dirección.
+
+Pruebas del panel (desde `web`) y de la app (desde `movil`), en los dos casos:
+
+```powershell
+npm test
+```
+
+### Probar en el Samsung
+
+Probado en un Galaxy A56 el 23/12/2026, por cable. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
+
+**Comprobado a mano por el equipo:** arranque, lectura de un QR real, instalación con GPS, inspección con foto sin conexión, Cola y un solo envío al reconectar (OV-0003, confirmado en el panel). Con los arreglos de abajo ya instalados, también el gesto «volver», quitar avisos deslizando y el reporte como ciudadanía.
+
+**Fallos encontrados en esa prueba y corregidos:**
+
+| Fallo | Causa | Arreglo |
+|---|---|---|
+| «Volver» no hacía nada en Mapa ni en Historial | Ionic solo mira si hay algo debajo en la misma pila; esas pantallas se abren desde «Más» en una pila propia y el destino solo lo sabía la flecha | `core/volver.ts`: el gesto pulsa la flecha de la pantalla. Sin flecha, una pestaña vuelve al inicio del rol y el inicio sale de la app |
+| «Cómo usar AEDEX» acababa en el login | Terminaba siempre en `/login`, también con la sesión abierta | Con sesión termina en «Entendido» y vuelve a «Más» |
+| Se podía llegar al login con la sesión abierta | `/login` y `/registro` no miraban la sesión | `sinSesionGuard` lleva a cada rol a su inicio |
+| Los avisos no se movían al deslizar | Se descartaba el gesto si los primeros 8 px no eran casi rectos, y `touch-action: pan-y` dejaba que el navegador lo cancelara | Se espera a que el gesto sea más horizontal que vertical, con `touch-action: none` (los avisos están fuera de las listas) |
+| Salir del lector de QR con «volver» enseñaba «Failed to scan code.» | El lector de Google responde distinto a su X que al gesto | Las dos salidas cuentan como cancelar |
+| Lo último tocado podía faltar en el borrador al volver enseguida | El autoguardado iba un instante después | Inspección y Reportar guardan al salir |
+
+**Comprobado por cable, con gestos enviados por adb (técnico):** volver desde Mapa, Historial, Avisos, privacidad, ayuda, Escanear, Inspección, Cola y «Más»; con una hoja, un diálogo, la cámara y el lector abiertos se cierra primero eso; el borrador se conserva; avisos deslizados rectos, inclinados, en arco y con temblor. Los otros tres roles se comprobaron en el navegador.
+
+Falta por probar:
+
+- [ ] Icono y arranque sin parpadeo, en claro y oscuro.
+- [ ] Entrada: el logotipo y las curvas se dibujan una vez, con fluidez, y se puede escribir mientras tanto; al entrar, la ola hace una onda y pasa a la app.
+- [ ] Lectura al sol en Hoy, Escanear e Inspección; tema claro y alto contraste.
+- [ ] Uso con una mano, botones cómodos y nada tapado por la barra de estado o la de gestos.
+- [ ] Tanque del ciudadano: sube una vez, hace una onda al tocarlo y se queda quieto; fluidez y batería.
+- [ ] Tamaños de letra Grande y Muy grande sin cortes.
+- [ ] Hoy: la más cercana con el GPS real, «Cómo llegar» y mapa sin señal con lo ya visto.
+- [ ] Escanear, guardar y enviar: animación corta y vibración, sin retrasar nada.
+- [ ] Ovitrampa nueva: no enseña código interno antes de enviar y después muestra su `OV-000x`.
+- [ ] «Reducir animaciones» en la app y en Android.
+- [ ] Reubicación con GPS real y aviso de lejanía.
+- [ ] Gesto «volver» desde Instalación y reubicación.
+- [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
+- [ ] TalkBack lee los avisos al salir.
+- [ ] Ciudadanía: borrar un reporte desde «Mis reportes» y corregir uno devuelto por supervisión.
+- [ ] Ubicación bloqueada desde los ajustes de Android: Inspección y Reportar lo dicen, «Abrir ajustes del teléfono» lleva a la ficha de la app y «Reintentar» la vuelve a tomar.
+- [ ] «Cambiar contraseña»: la hoja no queda tapada por el teclado.
+- [ ] Más: «Avanzado» se abre y se cierra, los permisos salen bien y «Abrir ajustes del teléfono» funciona.
+- [ ] Recordatorio semanal y aviso de ovitrampas sin lectura: solo existen en Android.
+- [ ] Mi patio: «Compartir mi revisión» abre el menú de compartir.
+- [ ] Métricas: el punto final del gráfico se ve redondo.
+- [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).

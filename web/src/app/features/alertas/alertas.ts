@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { ContadorAlertas } from '../../core/alertas';
@@ -5,13 +6,16 @@ import { Alerta, AlertasApi, Pagina, Trampa } from '../../core/alertas-api';
 import { fechaHora, hace } from '../../core/fechas';
 import { FlujoAlertas } from '../../core/flujo-alertas';
 import { SEVERIDADES, SeveridadAlerta } from '../../core/preferencias';
+import { quitarSufijoSimulado } from '../../core/simulado';
 import { ChipSeveridad } from '../../ui/chip-severidad';
-import { EncabezadoPagina } from '../../ui/encabezado-pagina';
+import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
+import { Icono } from '../../ui/icono';
 import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
+import { deLaSemana, porSeveridad, porZona, titular } from './agrupar';
 import { FILTROS_VACIOS, FiltrosAlertas, REGLAS, cumple, motivo } from './filtrar';
 
 const TAMANO = 20;
@@ -33,7 +37,7 @@ const sinRepetir = (lista: Alerta[]) => [...new Map(lista.map((a) => [a.id, a]))
 
 @Component({
   selector: 'app-alertas',
-  imports: [ChipSeveridad, EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Paginacion, PanelLateral],
+  imports: [ChipSeveridad, Esqueleto, EstadoError, EstadoVacio, EtiquetaSimulado, Icono, NgTemplateOutlet, Paginacion, PanelLateral],
   templateUrl: './alertas.html',
   host: { '(window:online)': 'enLinea.set(true)', '(window:offline)': 'enLinea.set(false)' },
   styleUrl: './alertas.scss',
@@ -55,9 +59,20 @@ export class Alertas {
   protected readonly severidades = SEVERIDADES.map((id) => ({ id, nombre: NOMBRES[id] }));
   protected readonly reglas = Object.entries(REGLAS);
   protected readonly nombreRegla = REGLAS;
+  protected readonly tipo = (a: Alerta) => REGLAS[a.regla];
   protected readonly fechaHora = fechaHora;
   protected readonly hace = hace;
   protected readonly tamano = TAMANO;
+
+  /** Al entrar, lo grave primero. No se guarda: es una forma de mirar, no una preferencia. */
+  protected readonly orden = signal<'importancia' | 'fecha'>('importancia');
+  protected readonly abiertos = signal<ReadonlySet<string>>(new Set());
+  /** Críticas y altas empiezan abiertas; aquí, las que se pliegan. */
+  protected readonly cerrados = signal<ReadonlySet<string>>(new Set());
+  protected readonly hayFiltros = computed(() => {
+    const f = this.filtros();
+    return !!(f.severidades.length || f.regla || f.zona || f.desde || f.hasta);
+  });
 
   protected readonly filtros = signal<FiltrosAlertas>(FILTROS_VACIOS);
   protected readonly pagina = signal(1);
@@ -89,6 +104,36 @@ export class Alertas {
   protected readonly visibles = computed(() =>
     this.local() ? this.filtradas().slice((this.pagina() - 1) * TAMANO, this.pagina() * TAMANO) : this.filtradas(),
   );
+  protected readonly filtradasHay = computed(() => this.filtradas().length > 0);
+  protected readonly grupos = computed(() => porSeveridad(this.filtradas()));
+  protected readonly titulo = computed(() => {
+    if (this.orden() === 'fecha') return 'Alertas por fecha';
+    if (this.estado() !== 'ok') return 'Alertas';
+    if (!this.hayFiltros()) return titular(this.grupos(), Date.now());
+    const n = this.filtradas().length;
+    return `${n} ${n === 1 ? 'alerta' : 'alertas'} con estos filtros`;
+  });
+  /** Críticas y altas, una a una. */
+  protected readonly graves = computed(() =>
+    (['CRITICA', 'ALTA'] as const).map((id) => {
+      const { orden: items, semana } = deLaSemana(this.grupos()[id], Date.now());
+      // Si no hubo ninguna esta semana, quedan a la vista las tres últimas
+      const vista = this.abiertos().has(id) ? items.length : semana || Math.min(3, items.length);
+      return { id, nombre: id === 'CRITICA' ? 'Críticas' : 'Altas', items: items.slice(0, vista), semana, total: items.length, nuevas: items.filter((a) => this.nuevas().has(a.id)).length, faltan: items.length - vista };
+    }).filter((g) => g.total),
+  );
+  /** Medias y bajas, plegadas y juntas por zona. */
+  protected readonly leves = computed(() =>
+    (['MEDIA', 'BAJA'] as const).map((id) => {
+      const items = this.grupos()[id];
+      return { id, nombre: id === 'MEDIA' ? 'Medias' : 'Bajas', total: items.length, nuevas: items.filter((a) => this.nuevas().has(a.id)).length, zonas: porZona(items) };
+    }).filter((g) => g.total),
+  );
+  /** Alguna severidad tiene más de las que se revisan. */
+  protected readonly recortada = computed(() => {
+    const b = this.base();
+    return typeof b !== 'string' && b.modo === 'local' && b.total > b.items.length;
+  });
   protected readonly motivo = computed(() => {
     const a = this.detalle();
     return a ? motivo(a, this.umbrales()) : '';
@@ -102,6 +147,11 @@ export class Alertas {
     if (!lista.length) return null;
     const media = (i: 0 | 1) => Number((lista.reduce((s, t) => s + t.ubicacion.coordinates[i], 0) / lista.length).toFixed(6));
     return { lat: media(1), lng: media(0), etiqueta: propia ? (propia.nombre ?? 'Ovitrampa') : this.zona(a.zona_id) };
+  });
+  /** Las de zona traen el nombre de la zona como lugar: no se dice dos veces. */
+  protected readonly otroLugar = computed(() => {
+    const [a, l] = [this.detalle(), this.lugar()];
+    return a && l && l.etiqueta !== this.zona(a.zona_id) ? l.etiqueta : '';
   });
   protected readonly sinTrampas = computed(() => this.trampas() === 'error');
 
@@ -124,7 +174,7 @@ export class Alertas {
       });
     });
     void this.cargar();
-    void this.api.zonas().then((z) => this.zonas.set(z), () => {});
+    void this.api.zonas().then((z) => this.zonas.set(z.map((x) => ({ ...x, nombre: quitarSufijoSimulado(x.nombre) }))), () => {});
     void this.api.umbrales().then((u) => this.umbrales.set(u), () => {});
   }
 
@@ -148,6 +198,11 @@ export class Alertas {
     const zona_id = f.zona || undefined;
     const varias = f.severidades.length > 1 && f.severidades.length < SEVERIDADES.length;
     const severidad = f.severidades.length === 1 ? f.severidades[0] : undefined;
+    if (this.orden() === 'importancia') {
+      const cuales = f.severidades.length ? f.severidades : SEVERIDADES;
+      const partes = await Promise.all(cuales.map((s) => this.primeras({ severidad: s, zona_id }, TOPE_LOCAL)));
+      return { modo: 'local', items: partes.flatMap((p) => p.items), total: partes.reduce((s, p) => s + p.total, 0) };
+    }
     if (f.regla || f.desde || f.hasta) {
       const r = await this.primeras({ severidad, zona_id }, TOPE_LOCAL);
       return { modo: 'local', items: r.items, total: r.total };
@@ -181,7 +236,7 @@ export class Alertas {
     const b = this.base();
     if (typeof b === 'string' || !cumple(a, this.filtros()) || b.items.some((x) => x.id === a.id)) return;
     this.nuevas.update((s) => new Set(s).add(a.id));
-    const items = b.modo === 'local' ? [a, ...b.items].slice(0, TOPE_LOCAL) : this.pagina() === 1 ? [a, ...b.items].slice(0, TAMANO) : b.items;
+    const items = this.orden() === 'importancia' ? [a, ...b.items] : b.modo === 'local' ? [a, ...b.items].slice(0, TOPE_LOCAL) : this.pagina() === 1 ? [a, ...b.items].slice(0, TAMANO) : b.items;
     this.base.set({ ...b, items, total: b.total + 1 });
   }
 
@@ -194,6 +249,29 @@ export class Alertas {
   protected alternar(s: SeveridadAlerta): void {
     const actuales = this.filtros().severidades;
     this.filtrar({ severidades: SEVERIDADES.filter((x) => (x === s ? !actuales.includes(x) : actuales.includes(x))) });
+  }
+
+  protected ordenar(orden: 'importancia' | 'fecha'): void {
+    if (orden === this.orden()) return;
+    this.orden.set(orden);
+    this.pagina.set(1);
+    void this.cargar();
+  }
+
+  protected alternarGrupo(id: string): void {
+    this.abiertos.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+  }
+
+  protected plegarGrave(id: string): void {
+    this.cerrados.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
   }
 
   protected limpiar(): void {

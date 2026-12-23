@@ -1,20 +1,22 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
+import { AlertController, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { checkmarkOutline, locateOutline } from 'ionicons/icons';
 import { ColaInspecciones, DatosInstalacion, esInstalacion } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
-import { FranjaSync } from '../componentes/franja-sync';
 import { PermisoDenegado } from '../componentes/permiso-denegado';
 import { distanciaMetros } from '../core/geo';
 import { ROLES_SUPERVISION } from '../core/guards';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
+import { Nombres, Rotulo } from '../core/nombres';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { vibrarExito } from '../inspeccion/tacto';
 import { distanciaLegible } from '../ruta/progreso';
-import { UiBanner, UiBoton, UiTarjeta } from '../ui';
+import { UiBanner, UiBoton } from '../ui';
 import { ApiInstalacion } from './api-instalacion';
 import { GpsMedido, MedidorGps, motivoGps, ubicacionNegada } from './medidor';
 import { LimitePrecision, PRECISION_POR_DEFECTO_M, metrosTexto } from './precision';
@@ -30,75 +32,83 @@ const PRECISION_DE_APROXIMADA_M = 100;
 @Component({
   selector: 'app-instalacion',
   imports: [
-    Aviso, FranjaSync, PermisoDenegado, IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonSpinner, IonTitle,
-    IonToolbar, UiBanner, UiBoton, UiTarjeta,
+    Aviso, PermisoDenegado, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar,
+    UiBanner, UiBoton,
   ],
   styles: `
-    .vt-pagina { display: grid; gap: var(--espacio-4); align-content: start; }
-    .nombre { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); color: var(--titulo); overflow-wrap: anywhere; }
-    p { margin: 0; }
+    h1, h2, p { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); padding-top: var(--espacio-4); }
+    .cual { display: grid; gap: var(--espacio-2); }
+    h1 { font-size: var(--letra-titulo); font-weight: var(--peso-titulo); line-height: 1.15; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+    section { display: grid; justify-items: start; gap: var(--espacio-2); }
+    h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .estado { display: flex; align-items: flex-start; gap: var(--espacio-2); font-size: var(--letra-cuerpo); line-height: 1.4; color: var(--titulo); }
+    .estado :is(ion-icon, ion-spinner) { flex: none; width: var(--icono); height: var(--icono); font-size: var(--icono); color: var(--suave); }
+    .estado.bien ion-icon { color: var(--ok-texto); }
+    section > button { margin-inline-start: calc(-1 * var(--espacio-3)); }
   `,
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
         <ion-buttons slot="start"><ion-back-button defaultHref="/escanear" text="" aria-label="Volver" /></ion-buttons>
-        <ion-title>{{ reubica() ? 'Reubicar ovitrampa' : 'Instalar ovitrampa' }}</ion-title>
+        <ion-title>{{ reubica() ? 'Reubicar' : 'Instalar' }}</ion-title>
       </ion-toolbar>
     </ion-header>
+    @if (error()) { <app-aviso [texto]="error()" [accion]="sirve() ? 'Reintentar' : ''" (actuar)="guardar()" (cerrar)="error.set('')" /> }
 
     <ion-content>
-      <div class="vt-pagina">
-        <ui-tarjeta>
-          <p class="nombre">{{ titulo() }}</p>
-          <p class="ui-texto">{{ reubica() ? 'Ponte junto a la ovitrampa, en su lugar nuevo' : 'Ponte junto a la ovitrampa ya colocada' }}, con el teléfono quieto y a cielo abierto.</p>
-        </ui-tarjeta>
+      <div class="ui-pagina">
+        <header class="cual">
+          <h1>{{ rotulo().nombre }}</h1>
+          @if (rotulo().codigo) { <p class="ui-texto ui-suave">{{ rotulo().codigo }}</p> }
+          @if (!hecho() && !permisoNegado()) {
+            <p class="ui-texto">{{ reubica() ? 'Ponte junto a la ovitrampa, en su lugar nuevo' : 'Ponte junto a la ovitrampa ya colocada' }}, con el teléfono quieto y a cielo abierto.</p>
+          }
+        </header>
 
         @if (!firma()) {
-          <ui-banner tono="alerta">Escanea el código QR de la ovitrampa para continuar.</ui-banner>
+          <ui-banner>Escanea el código QR de la ovitrampa para continuar.</ui-banner>
         } @else if (permisoNegado()) {
           <app-permiso-denegado permiso="ubicacion" (ahoraNo)="permisoNegado.set(false)" />
         } @else if (hecho()) {
-          <ui-banner tono="ok" titulo="Nueva ubicación guardada">Las inspecciones anteriores conservan la suya.</ui-banner>
+          <section role="status">
+            <p class="estado bien"><ion-icon name="checkmark-outline" aria-hidden="true" /><strong>Nueva ubicación guardada</strong></p>
+            <p class="ui-texto">Las inspecciones anteriores conservan la suya.</p>
+          </section>
         } @else {
-          <ui-tarjeta titulo="Precisión del GPS">
+          <section>
+            <h2>Precisión del GPS</h2>
             <p class="ui-cifra" aria-live="polite">{{ mejor() ? '±' + metros(mejor()!.precision) : '–' }}</p>
-            <p class="ui-texto ui-suave">Se necesitan {{ metros(limite()) }} o menos.</p>
-            @if (midiendo()) {
-              <p class="ui-texto" role="status"><ion-spinner name="dots" /> Midiendo. Tarda entre 10 y 30 segundos.</p>
-            } @else {
-              <button uiBoton variante="secundario" type="button" (click)="medir()" [disabled]="guardando()">Volver a medir</button>
+            <p class="estado" role="status" [class.bien]="!midiendo() && sirve()">
+              @if (midiendo()) {
+                <ion-spinner name="dots" aria-hidden="true" /><span>{{ sirve() ? 'Buena precisión. Confirmando, no te muevas…' : 'Midiendo. Tarda entre 10 y 30 segundos. Se necesitan ' + metros(limite()) + ' o menos.' }}</span>
+              } @else if (sirve()) {
+                <ion-icon name="checkmark-outline" aria-hidden="true" /><span>Ubicación lista. Ya puedes {{ reubica() ? 'reubicarla' : 'instalarla' }} aquí.</span>
+              } @else {
+                <ion-icon name="locate-outline" aria-hidden="true" /><span>{{ mejor() ? faltaPrecision() : errorMedida() || 'Todavía no hay una medida.' }}</span>
+              }
+            </p>
+            @if (metrosDelAnterior(); as d) { <p class="ui-texto ui-suave">Estás a {{ d }} del lugar anterior.</p> }
+            @if (!midiendo()) {
+              <button uiBoton variante="texto" type="button" (click)="medir()" [disabled]="guardando()">Volver a medir</button>
             }
-          </ui-tarjeta>
-          @if (!midiendo() && mejor()) {
-            @if (sirve()) {
-              <ui-banner tono="ok">Ubicación lista.</ui-banner>
-            } @else {
-              <ui-banner tono="alerta">{{ faltaPrecision() }}</ui-banner>
-            }
-          }
-          @if (metrosDelAnterior(); as d) {
-            <p class="ui-texto">Estás a {{ d }} del lugar anterior.</p>
-          }
-        }
-      </div>
-
-      <div slot="fixed" class="vt-flotantes">
-        @if (error()) {
-          <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" />
+          </section>
         }
       </div>
     </ion-content>
 
-    <ion-footer class="ion-no-border vt-pie">
-      <app-franja-sync />
-      @if (hecho()) {
-        <ion-button class="vt-principal" expand="block" (click)="terminar()">Listo</ion-button>
-      } @else {
-        <ion-button class="vt-principal" expand="block" (click)="guardar()" [disabled]="!sirve() || midiendo() || guardando()">
-          @if (guardando()) { <ion-spinner name="dots" /> } @else { {{ reubica() ? 'Reubicar aquí' : 'Instalar aquí' }} }
-        </ion-button>
-      }
-    </ion-footer>
+    <!-- Con la ubicación bloqueada no hay nada que guardar: la acción es permitirla -->
+    @if (!permisoNegado()) {
+      <ion-footer class="ion-no-border vt-pie">
+        @if (hecho()) {
+          <button uiBoton principal type="button" (click)="terminar()">Listo</button>
+        } @else {
+          <button uiBoton principal type="button" (click)="guardar()" [disabled]="!sirve() || midiendo() || guardando()">
+            @if (guardando()) { <ion-spinner name="dots" aria-label="Guardando" /> } @else { {{ reubica() ? 'Reubicar aquí' : 'Instalar aquí' }} }
+          </button>
+        }
+      </ion-footer>
+    }
   `,
 })
 export class InstalacionPage {
@@ -112,6 +122,7 @@ export class InstalacionPage {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   private readonly alertas = inject(AlertController);
+  private readonly nombres = inject(Nombres);
 
   // Del enlace: /instalacion/:objetoId?firma=&nombre=
   readonly objetoId = input.required<string>();
@@ -122,12 +133,17 @@ export class InstalacionPage {
   readonly reubica = computed(() => ROLES_SUPERVISION.includes(this.sesion.usuario()?.rol ?? ''));
   private readonly anterior = signal<Trampa | undefined>(undefined);
   readonly titulo = computed(() => nombreTrampa({ objeto_id: this.objetoId(), nombre: this.nombre() ?? this.anterior()?.nombre }));
+  /** Solo para leer: lo que se guarda y se envía sigue siendo `titulo`. */
+  private readonly legible = signal<Rotulo | null>(null);
+  readonly rotulo = computed<Rotulo>(() => this.legible() ?? { nombre: this.titulo(), codigo: '' });
   readonly limite = signal(PRECISION_POR_DEFECTO_M);
   readonly mejor = signal<GpsMedido | null>(null);
   readonly midiendo = signal(false);
   readonly guardando = signal(false);
   readonly permisoNegado = signal(false);
   readonly hecho = signal(false);
+  /** No se pudo medir: se dice junto a la medida, no en un aviso flotante. */
+  readonly errorMedida = signal('');
   readonly error = signal('');
   readonly metros = metrosTexto;
 
@@ -153,12 +169,17 @@ export class InstalacionPage {
   private id = crypto.randomUUID();
   private corte?: AbortController;
 
+  constructor() {
+    addIcons({ checkmarkOutline, locateOutline });
+  }
+
   async ionViewWillEnter(): Promise<void> {
     this.hecho.set(false);
     this.permisoNegado.set(false);
     this.mejor.set(null);
     this.limite.set(await this.limites.leer());
     this.anterior.set(await this.trampas.buscar(this.objetoId()));
+    this.legible.set(await this.nombres.de(this.titulo(), this.anterior()?.zona_id));
     if (this.firma()) await this.medir();
   }
 
@@ -171,6 +192,7 @@ export class InstalacionPage {
     const corte = (this.corte = new AbortController());
     this.id = crypto.randomUUID();
     this.error.set('');
+    this.errorMedida.set('');
     this.mejor.set(null);
     this.midiendo.set(true);
     try {
@@ -178,7 +200,7 @@ export class InstalacionPage {
       if (g) this.mejor.set(g);
     } catch (e) {
       if (ubicacionNegada(e)) this.permisoNegado.set(true);
-      else this.error.set(`No se pudo obtener la ubicación: ${motivoGps(e)}.`);
+      else this.errorMedida.set(`No se pudo obtener la ubicación: ${motivoGps(e)}.`);
     } finally {
       if (this.corte === corte) this.midiendo.set(false);
     }

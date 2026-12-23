@@ -12,6 +12,8 @@ export interface Ranking {
   zonas: {
     zona_id: string;
     zona_nombre: string | null;
+    /** Cantón de la zona. */
+    parroquia?: string | null;
     indice_positividad: number;
     ovitrampas_leidas: number;
     ovitrampas_positivas: number;

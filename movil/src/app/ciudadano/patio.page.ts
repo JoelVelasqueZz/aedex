@@ -1,55 +1,58 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
+import { arrowBackOutline, checkmarkCircle, ellipseOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
+import { Aviso } from '../componentes/aviso';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { mensajeError } from '../core/mensajes';
-import { Permisos } from '../core/permisos';
-import { UiBanner, UiBoton, UiChip, UiInterruptor, UiProgreso, UiSegmentos, UiTarjeta } from '../ui';
+import { UiBoton, UiInterruptor, UiProgreso } from '../ui';
 import { Patio } from './patio';
-import { DIAS, HORAS, PLAN_PREDETERMINADO, PlanRecordatorio, Recordatorio } from './recordatorio';
+import { RecordatorioSemanal } from './recordatorio-semanal';
 import { compartirTarjeta, imagenTarjeta, textosTarjeta } from './tarjeta';
-
-export { HORAS };
-
-const textoHora = (h: number) => `${h}:00`;
 
 /** Lista semanal del patio, recordatorio y tarjeta para compartir. Todo queda en el teléfono. */
 @Component({
   selector: 'app-patio',
-  imports: [IonContent, IonIcon, UiBanner, UiBoton, UiChip, UiInterruptor, UiProgreso, UiSegmentos, UiTarjeta],
+  imports: [Aviso, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, RecordatorioSemanal, UiBoton, UiInterruptor, UiProgreso],
   styles: `
-    .vuelta { justify-self: start; margin-inline-start: calc(var(--espacio-3) * -1); }
-    .grupo { display: grid; gap: var(--espacio-3); }
-    .insignia { display: flex; align-items: center; gap: var(--espacio-3); }
-    .insignia ion-icon { flex: none; font-size: var(--icono-l); }
-    .insignia--no { color: var(--suave); }
+    h2, p { margin: 0; }
+    .ui-pagina { gap: var(--espacio-6); padding-top: var(--espacio-4); }
+    section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); }
+    h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
+    .avance { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--espacio-3); }
+    .tarea { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: 60px; padding: var(--espacio-3) 0; border: 0; border-bottom: 1px solid var(--borde); background: none; color: var(--texto); font: inherit; line-height: 1.4; text-align: start; }
+    .tarea ion-icon { flex: none; font-size: var(--icono-l); color: var(--borde-control); }
+    .tarea[aria-checked='true'] { color: var(--suave); }
+    .tarea[aria-checked='true'] ion-icon { color: var(--ok-texto); }
+    .tarea:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: -3px; }
+    .insignias { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+    .insignias li { display: flex; align-items: center; gap: var(--espacio-3); }
+    .insignias ion-icon { flex: none; font-size: var(--icono); color: var(--suave); }
+    .insignias .ganada ion-icon { color: var(--acento-texto); }
   `,
   template: `
+    <ion-header class="ion-no-border">
+      <ion-toolbar class="vt-barra">
+        <ion-buttons slot="start">
+          <ion-button data-volver (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
+        </ion-buttons>
+        <ion-title>Mi patio</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    @if (error()) { <app-aviso [texto]="error()" accion="Reintentar" (actuar)="compartir()" (cerrar)="error.set('')" /> }
     <ion-content>
-      <header class="ui-cabecera">
-        <div>
-          <button uiBoton variante="texto" type="button" class="vuelta" (click)="volver()">
-            <ion-icon name="chevron-back" aria-hidden="true" />Inicio
-          </button>
-          <h1>Mi patio</h1>
-          <p>Una revisión por semana basta</p>
-        </div>
-      </header>
       <div class="ui-pagina">
-        @if (error()) {
-          <ui-banner tono="error" titulo="No se pudo">{{ error() }}</ui-banner>
-        }
-
-        <ui-tarjeta titulo="Esta semana">
+        <section>
+          <div class="avance">
+            <h2>Revisión de esta semana</h2>
+            <p class="ui-texto ui-suave" role="status">{{ patio.hechos() }} de {{ patio.lista().length }} hechas</p>
+          </div>
           <ui-progreso [valor]="patio.hechos() / (patio.lista().length || 1)" etiqueta="Revisiones de esta semana" />
-          <p class="ui-texto ui-suave">{{ patio.hechos() }} de {{ patio.lista().length }} hechas</p>
-          <div class="grupo" role="group" aria-label="Qué revisar en el patio">
+          <div role="group" aria-label="Qué revisar en el patio">
             @for (i of patio.lista(); track i.id) {
-              <button type="button" role="checkbox" class="ui-fila" [attr.aria-checked]="patio.marcados().has(i.id)" (click)="patio.alternar(i.id)">
-                <span class="ui-fila__icono"><ion-icon [name]="patio.marcados().has(i.id) ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" /></span>
-                <span class="ui-fila__texto"><span class="ui-fila__titulo">{{ i.texto }}</span></span>
+              <button type="button" role="checkbox" class="tarea" [attr.aria-checked]="patio.marcados().has(i.id)" (click)="patio.alternar(i.id)">
+                <ion-icon [name]="patio.marcados().has(i.id) ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />{{ i.texto }}
               </button>
             }
           </div>
@@ -59,106 +62,49 @@ const textoHora = (h: number) => `${h}:00`;
             </button>
             <p class="ui-texto ui-suave">La imagen solo dice que revisaste tu patio: no lleva tu ubicación ni tu nombre.</p>
           }
-        </ui-tarjeta>
+        </section>
 
-        <ui-tarjeta titulo="Recordatorio semanal">
-          @if (!recordatorio.disponible) {
-            <ui-chip icono="phone-portrait-outline">Solo en Android</ui-chip>
-            <p class="ui-texto ui-suave">En el navegador no se pueden programar avisos. En el teléfono, la app te recuerda una vez por semana.</p>
-          } @else {
-            <ui-interruptor titulo="Recordarme cada semana" [marcado]="activo()" (marcadoChange)="alternarRecordatorio($event)" />
-            @if (recordatorio.plan(); as p) {
-              <ui-segmentos etiqueta="Día del recordatorio" [opciones]="dias" [valor]="'' + p.dia" (valorChange)="cambiarDia($event)" />
-              <ui-segmentos etiqueta="Momento del día" [opciones]="horas" [valor]="momento()" (valorChange)="cambiarHora($event)" />
-              <p class="ui-texto ui-suave">
-                Te avisaremos cerca de las {{ horaTexto(p.hora) }}. El sistema puede adelantar o retrasar el aviso unos minutos.
-              </p>
-            }
-            @if (sinPermiso()) {
-              <ui-banner tono="alerta" titulo="Sin permiso para avisarte" accion="Abrir ajustes" (accionar)="abrirAjustes()">Sin las notificaciones activadas, AEDEX no puede mostrarte el recordatorio. Actívalas en los ajustes de notificaciones de la app.</ui-banner>
-            }
-          }
-        </ui-tarjeta>
+        <section>
+          <h2>Recordatorio</h2>
+          <app-recordatorio-semanal />
+        </section>
 
-        <ui-tarjeta titulo="Constancia">
-          <ui-interruptor titulo="Mostrar insignias" detalle="Solo las ves tú, en este teléfono" [marcado]="patio.insigniasVisibles()" (marcadoChange)="patio.verInsignias($event)" />
+        <section>
+          <h2>Constancia</h2>
+          <div class="ui-lista"><ui-interruptor titulo="Mostrar insignias" detalle="Solo las ves tú, en este teléfono" [marcado]="patio.insigniasVisibles()" (marcadoChange)="patio.verInsignias($event)" /></div>
           @if (patio.insigniasVisibles()) {
-            <div class="grupo">
+            <ul class="insignias">
               @for (i of patio.insignias(); track i.id) {
-                <div class="insignia" [class.insignia--no]="!i.ganada">
+                <li [class.ganada]="i.ganada">
                   <ion-icon [name]="i.ganada ? 'ribbon' : 'ribbon-outline'" aria-hidden="true" />
-                  <span class="ui-texto">{{ i.texto }}<span class="ui-suave">{{ i.ganada ? '' : ' · aún no' }}</span></span>
-                </div>
+                  <span class="ui-texto" [class.ui-suave]="!i.ganada">{{ i.texto }}{{ i.ganada ? '' : ' (aún\u00a0no)' }}</span>
+                </li>
               }
-            </div>
+            </ul>
           }
-        </ui-tarjeta>
+        </section>
       </div>
     </ion-content>
   `,
 })
 export class PatioPage {
   protected readonly patio = inject(Patio);
-  protected readonly recordatorio = inject(Recordatorio);
-  private readonly permisos = inject(Permisos);
   private readonly config = inject(ConfigMovilServicio);
   private readonly router = inject(Router);
 
-  protected readonly dias = DIAS;
-  protected readonly horas = HORAS;
-  protected readonly horaTexto = textoHora;
   protected readonly error = signal('');
-  protected readonly sinPermiso = signal(false);
-  protected readonly activo = signal(false);
   protected readonly compartiendo = signal(false);
-  protected readonly momento = computed(() => HORAS.find((h) => h.hora === this.recordatorio.plan()?.hora)?.valor ?? 'manana');
 
   constructor() {
-    addIcons({ checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline });
+    addIcons({ arrowBackOutline, checkmarkCircle, ellipseOutline, ribbon, ribbonOutline, shareSocialOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
-    await Promise.all([this.patio.cargar(new Date(), this.config.config().elNino === 'FUERTE'), this.recordatorio.cargar()]);
-    this.activo.set(!!this.recordatorio.plan());
-  }
-
-  protected async abrirAjustes(): Promise<void> {
-    try {
-      await this.permisos.abrirAjustesDeNotificaciones();
-    } catch (e) {
-      this.error.set(mensajeError(e));
-    }
+    await this.patio.cargar(new Date(), this.config.config().elNino === 'FUERTE');
   }
 
   protected volver(): void {
     void this.router.navigateByUrl('/ciudadano/inicio');
-  }
-
-  protected async alternarRecordatorio(activo: boolean): Promise<void> {
-    this.sinPermiso.set(false);
-    this.activo.set(activo);
-    if (!activo) return this.recordatorio.desactivar();
-    await this.programar(PLAN_PREDETERMINADO);
-  }
-
-  protected cambiarDia(valor: string): Promise<void> {
-    return this.programar({ ...(this.recordatorio.plan() ?? PLAN_PREDETERMINADO), dia: Number(valor) });
-  }
-
-  protected cambiarHora(valor: string): Promise<void> {
-    const hora = HORAS.find((h) => h.valor === valor)?.hora ?? PLAN_PREDETERMINADO.hora;
-    return this.programar({ ...(this.recordatorio.plan() ?? PLAN_PREDETERMINADO), hora, minuto: 0 });
-  }
-
-  private async programar(plan: PlanRecordatorio): Promise<void> {
-    try {
-      const r = await this.recordatorio.activar(plan);
-      this.sinPermiso.set(r === 'sin-permiso');
-      this.activo.set(r === 'activado');
-    } catch (e) {
-      this.activo.set(!!this.recordatorio.plan());
-      this.error.set(`No se pudo programar el recordatorio. ${mensajeError(e)}`);
-    }
   }
 
   protected async compartir(): Promise<void> {

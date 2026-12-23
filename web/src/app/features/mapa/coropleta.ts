@@ -14,14 +14,21 @@ export interface Clase {
 const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2, useGrouping: false });
 export const formatear = (n: number) => numero.format(n);
 
-/** Hasta cuatro intervalos iguales entre 0 y el máximo. */
+/** El primer paso «redondo» (1, 2, 2,5 o 5 por una potencia de diez) que no es menor que `x`. */
+function redondo(x: number, entera: boolean): number {
+  const base = 10 ** Math.floor(Math.log10(x));
+  const paso = [1, 2, 2.5, 5, 10].map((k) => k * base).find((p) => p >= x - 1e-9 && (!entera || Number.isInteger(p)));
+  return entera ? Math.max(1, paso ?? Math.ceil(x)) : (paso ?? x);
+}
+
+/** Hasta cuatro intervalos iguales y de números redondos, desde 0 hasta cubrir el máximo. */
 export function clases(valores: number[], { entera }: Metrica): Clase[] {
   const max = Math.max(0, ...valores);
   if (max === 0) return [{ hasta: 0, etiqueta: '0' }];
-  const paso = entera ? Math.ceil(max / 4) : max / 4;
+  const paso = redondo(max / 4, entera);
   const cortes: number[] = [];
   for (let i = 1; i <= 4; i++) {
-    const hasta = i === 4 ? max : Math.min(max, paso * i);
+    const hasta = Number((paso * i).toFixed(6));
     cortes.push(hasta);
     if (hasta >= max) break;
   }

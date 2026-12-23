@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { Resumen } from './resumen';
 
@@ -65,7 +66,7 @@ describe('Resumen por cantón', () => {
   };
   const crear = async () => {
     pedidas = [];
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Resumen);
     vista.autoDetectChanges();
@@ -83,7 +84,7 @@ describe('Resumen por cantón', () => {
   it('empieza en toda la provincia: cuenta todo y no filtra las alertas', async () => {
     await crear();
     expect(TestBed.inject(Canton).actual().id).toBe('el-oro');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('2');
+    expect(el().querySelector('h1')!.textContent).toMatch(/^\s*2\sfocos/);
     expect(alertasPedidas().length).toBeGreaterThan(0);
     expect(alertasPedidas().some((u) => u.includes('zona_id'))).toBe(false);
   });
@@ -105,7 +106,7 @@ describe('Resumen por cantón', () => {
   it('un cantón sin lecturas esa semana dice «Sin lecturas», no cero', async () => {
     await crear();
     await elegir('balsas');
-    expect(tarjetas()).toHaveLength(4);
+    expect(tarjetas()).toHaveLength(3);
     for (const t of tarjetas()) {
       expect(t).toContain('Sin lecturas');
       expect(t).not.toMatch(/\b0\b/);
@@ -117,7 +118,7 @@ describe('Resumen por cantón', () => {
     await crear();
     await elegir('balsas');
     await elegir('el-oro');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('2');
+    expect(el().querySelector('h1')!.textContent).toMatch(/^\s*2\sfocos/);
     expect(alertasPedidas().some((u) => u.includes('zona_id'))).toBe(false);
   });
 });

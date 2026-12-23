@@ -1,109 +1,102 @@
-<div class="contenido">
-  <app-encabezado-pagina titulo="Inspecciones" sobretitulo="Registro de campo" [simulado]="true">
+<div class="listado">
+  <app-encabezado-pagina titulo="Inspecciones" [sobretitulo]="resumen()" [simulado]="true">
     <button type="button" [disabled]="exportando()" (click)="exportar()">{{ exportando() ? 'Exportando…' : 'Exportar CSV' }}</button>
   </app-encabezado-pagina>
   @if (avisoCsv()) {
     <p class="aviso medio" role="status">{{ avisoCsv() }}</p>
   }
 
-  <section class="panel filtros" aria-label="Filtros">
-    <div>
-      <label class="sobretitulo" for="tipo">Tipo</label>
-      <select #tipo id="tipo" (change)="filtrar({ tipo: tipo.value })">
-        <option value="" [selected]="!filtros().tipo">Todos</option>
-        @for (t of tipos; track t[0]) {
-          <option [value]="t[0]" [selected]="filtros().tipo === t[0]">{{ t[1] }}</option>
-        }
-      </select>
-    </div>
-    <div>
-      <label class="sobretitulo" for="desde">Desde</label>
+  <section class="filtros" aria-label="Filtros">
+    <label class="solo-lectores" for="tipo">Tipo</label>
+    <select #tipo id="tipo" (change)="filtrar({ tipo: tipo.value })">
+      <option value="" [selected]="!filtros().tipo">Todos los tipos</option>
+      @for (t of tipos; track t[0]) {
+        <option [value]="t[0]" [selected]="filtros().tipo === t[0]">{{ t[1] }}</option>
+      }
+    </select>
+    <span class="fecha">
+      <label for="desde">Desde</label>
       <input #desde id="desde" type="date" [value]="filtros().desde" (change)="filtrar({ desde: desde.value })" />
-    </div>
-    <div>
-      <label class="sobretitulo" for="hasta">Hasta</label>
+    </span>
+    <span class="fecha">
+      <label for="hasta">Hasta</label>
       <input #hasta id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: hasta.value })" />
-    </div>
-    <button type="button" (click)="filtrar({ tipo: '', desde: '', hasta: '' })">Limpiar filtros</button>
+    </span>
+    @if (hayFiltros()) {
+      <button type="button" class="enlace" (click)="filtrar({ tipo: '', desde: '', hasta: '' })">Limpiar filtros</button>
+    }
   </section>
   @if (rangoInvalido()) {
     <p class="aviso error" role="alert">«Desde» no puede ser posterior a «Hasta».</p>
   }
 
-  <section class="panel" aria-labelledby="t-tabla">
-    <h2 id="t-tabla" class="sobretitulo">Más recientes primero</h2>
-    @if (datos() === 'cargando') {
-      <app-esqueleto [lineas]="8" />
-    } @else if (datos() === 'error') {
-      <app-estado-error mensaje="No se pudieron cargar las inspecciones." (reintentar)="cargar()" />
-    } @else {
-      @let d = $any(datos());
+  @if (datos() === 'cargando') {
+    <app-esqueleto [lineas]="8" />
+  } @else if (datos() === 'error') {
+    <app-estado-error mensaje="No se pudieron cargar las inspecciones." (reintentar)="cargar()" />
+  } @else {
+    @let d = $any(datos());
+    <section class="hoja" aria-label="Lista de inspecciones">
       @if (d.items.length) {
-        <div class="marco" tabindex="0" role="region" aria-label="Tabla de inspecciones">
-          <table>
-            <caption class="solo-lectores">Inspecciones, de la más reciente a la más antigua</caption>
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Tipo</th>
-                <th scope="col">Zona</th>
-                <th scope="col">Canal</th>
-                <th scope="col">Agua</th>
-                <th scope="col" class="numerica">Huevos</th>
-                <th scope="col">Validación</th>
-                <th scope="col">Sin conexión</th>
+        <table>
+          <caption class="solo-lectores">Inspecciones, de la más reciente a la más antigua</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Punto</th>
+              <th scope="col" class="zona">Zona</th>
+              <th scope="col">Huevos</th>
+              <th scope="col">Agua</th>
+              <th scope="col">Lectura</th>
+              <th scope="col">Validación</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of d.items; track i.id) {
+              <tr data-abre [class.elegida]="detalle()?.id === i.id" (click)="abrir(i)">
+                <td class="cuando"><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button></td>
+                @let r = trampa(i);
+                <td class="punto">{{ r?.nombre ?? nombreTipo[i.tipo] }}@if (r?.codigo) {<span class="menor">{{ r!.codigo }}</span>}@if (r) {<span class="menor" [class.solo-lectores]="i.tipo === 'OVITRAMPA'">{{ nombreTipo[i.tipo] }}</span>}@if (!r?.codigo) {<span class="menor zona-corta">{{ zona(i.zona_id) }}</span>}</td>
+                <td class="zona">{{ zona(i.zona_id) }}</td>
+                <td class="huevos" data-campo="Huevos"><span class="cuantos" [class.ninguno]="!i.formulario.huevos">{{ i.formulario.huevos }}</span><span class="pista" aria-hidden="true"><span [style.width.%]="(i.formulario.huevos / mayor()) * 100"></span></span></td>
+                <td class="solo-ancho entera">{{ agua[i.formulario.estado] }}</td>
+                <td class="solo-ancho">{{ canales[i.canal] }}@if (i.capturada_offline) {<span class="menor">Sin conexión</span>}</td>
+                <td class="solo-ancho entera" [class.suave]="i.validacion.firma_ok">{{ validacion(i) }}</td>
               </tr>
-            </thead>
-            <tbody>
-              @for (i of d.items; track i.id) {
-                <tr [class.elegida]="detalle()?.id === i.id" (click)="abrir(i)">
-                  <td><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button></td>
-                  <td>{{ nombreTipo[i.tipo] }}</td>
-                  <td>{{ zona(i.zona_id) }}</td>
-                  <td>{{ canales[i.canal] }}</td>
-                  <td>{{ agua[i.formulario.estado] }}</td>
-                  <td class="numerica">{{ i.formulario.huevos }}</td>
-                  <td>{{ validacion(i) }}</td>
-                  <td>{{ i.capturada_offline ? 'Sí' : 'No' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+            }
+          </tbody>
+        </table>
       } @else {
         <app-estado-vacio titulo="Sin inspecciones con estos filtros" texto="Cambia o limpia los filtros para ver más." />
       }
       <app-paginacion [pagina]="pagina()" [tamano]="tamano" [total]="d.total" (cambiar)="ir($event)" />
-    }
-  </section>
+    </section>
+  }
 </div>
 
 @if (detalle(); as i) {
   <app-panel-lateral titulo="Detalle de la inspección" (cerrar)="cerrar()">
+    <div class="resultado">
+      <p><span class="cifra">{{ i.formulario.huevos }}</span> {{ i.formulario.huevos === 1 ? 'huevo' : 'huevos' }}</p>
+      <p class="suave">{{ agua[i.formulario.estado] }}</p>
+    </div>
+    @if (i.formulario.observaciones) {
+      <p>{{ i.formulario.observaciones }}</p>
+    }
     <dl>
+      @if (trampa(i); as r) {
+        <dt>{{ nombreTipo[i.tipo] }}</dt>
+        <dd>{{ r.nombre }}@if (r.codigo) {<span class="menor">{{ r.codigo }}</span>}</dd>
+      } @else {
+        <dt>Tipo</dt>
+        <dd>{{ nombreTipo[i.tipo] }}</dd>
+      }
+      <dt>Zona</dt>
+      <dd>{{ zona(i.zona_id) }}</dd>
       <dt>Fecha</dt>
       <dd>{{ fechaHora(i.timestamp) }}</dd>
       <dt>Recibida</dt>
       <dd>{{ fechaHora(i.recibido_en) }}{{ i.capturada_offline ? ' (capturada sin conexión)' : '' }}</dd>
-      <dt>Tipo</dt>
-      <dd>{{ nombreTipo[i.tipo] }}</dd>
-      @if (trampa(i); as nombre) {
-        <dt>Trampa</dt>
-        <dd>{{ nombre }}</dd>
-      }
-      <dt>Zona</dt>
-      <dd>{{ zona(i.zona_id) }}</dd>
-    </dl>
-    <h3 class="sobretitulo">Resultado</h3>
-    <dl>
-      <dt>Agua</dt>
-      <dd>{{ agua[i.formulario.estado] }}</dd>
-      <dt>Huevos</dt>
-      <dd>{{ i.formulario.huevos }}</dd>
-      @if (i.formulario.observaciones) {
-        <dt>Observaciones</dt>
-        <dd>{{ i.formulario.observaciones }}</dd>
-      }
     </dl>
     <h3 class="sobretitulo">Ubicación y validación</h3>
     <dl>
@@ -114,7 +107,7 @@
         <dd>{{ numero(i.validacion.precision_gps_m) }} m</dd>
       }
       <dt>Distancia</dt>
-      <dd>{{ numero(i.validacion.distancia_m) }} m a la trampa</dd>
+      <dd>{{ numero(i.validacion.distancia_m) }} m a la ovitrampa</dd>
       <dt>Lectura</dt>
       <dd>{{ canales[i.canal] }}{{ i.validacion.manual ? ', sin firma' : '. ' + validacion(i) }}</dd>
     </dl>

@@ -1,102 +1,98 @@
 <ion-header class="ion-no-border">
   <ion-toolbar class="vt-barra">
     <ion-buttons slot="start"><ion-back-button defaultHref="/ruta" text="" aria-label="Volver" /></ion-buttons>
-    <ion-title>{{ titulo() }}</ion-title>
+    <ion-title>Inspección</ion-title>
   </ion-toolbar>
 </ion-header>
+@if (errorGuardado()) {
+  <app-aviso [texto]="errorGuardado()" (cerrar)="errorGuardado.set('')" />
+}
 
 <ion-content>
-  <div class="vt-pagina">
-    <app-rotulo-demo />
-    <div class="chips">
-      @if (origen().canal === 'MANUAL') {
-        <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />Manual, sin etiqueta</span>
-      } @else {
-        <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ origen().canal }}</span>
-      }
-      @if (ultimaLectura(); as u) {
-        <span class="vt-chip"><ion-icon name="time-outline" aria-hidden="true" />Última lectura: {{ u }}</span>
-      }
-      @if (completo()) {
-        <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
-      } @else if (conContenido()) {
-        <span class="vt-chip" role="status"><ion-icon name="create-outline" aria-hidden="true" />Borrador guardado</span>
-      }
-    </div>
-    <div class="ubicacion">
-      <span class="vt-chip {{ chip().clase }}" role="status">
-        @if (buscandoGps()) { <ion-spinner name="dots" /> } @else { <ion-icon [name]="chip().icono" aria-hidden="true" /> }
-        {{ chip().texto }}
-      </span>
-      <ion-button fill="clear" (click)="ubicar()" [disabled]="buscandoGps()">
-        <ion-icon slot="start" name="refresh" aria-hidden="true" />
-        {{ gps() ? 'Actualizar' : 'Reintentar' }}
-      </ion-button>
-    </div>
-    @if (errorGps()) {
-      <app-aviso tipo="alerta" icono="warning" [texto]="errorGps()" />
+  <div class="ui-pagina">
+    <header class="cual">
+      <h1>{{ rotulo()?.nombre ?? titulo() }}</h1>
+      @if (rotulo()?.codigo; as c) { <p class="ui-texto ui-suave">{{ c }}</p> }
+      @if (ultimaLectura(); as u) { <p class="ui-texto ui-suave">Última lectura: {{ u }}</p> }
+      @if (origen().canal === 'MANUAL') { <p class="ui-texto ui-suave">Abierta desde la lista, sin leer su código</p> }
+      <app-rotulo-demo />
+    </header>
+
+    @if (gpsNegado()) {
+      <app-permiso-denegado data-campo="gps" role="status" permiso="ubicacion" enFormulario (ahoraNo)="ubicar()" />
+    } @else {
+      <section class="gps" data-campo="gps">
+        <div class="medida" [class]="gpsTono()" role="status">
+          @if (buscandoGps()) { <ion-spinner name="dots" aria-hidden="true" /> } @else { <ion-icon [name]="chip().icono" aria-hidden="true" /> }
+          <span>{{ gpsTexto() }}</span>
+        </div>
+        <button uiBoton variante="texto" type="button" (click)="ubicar()" [disabled]="buscandoGps()">{{ gps() ? 'Actualizar' : 'Reintentar' }}</button>
+        @if (ayudaGps(); as a) { <p class="ui-texto">{{ a }}</p> }
+      </section>
     }
 
-    @if (destino()) {
-      <ui-tarjeta class="destino" titulo="Ubicación de la ovitrampa">
-        <app-como-llegar [destino]="destino()" rotulo="Coordenadas" [decimales]="5" />
-        @if (puedeReubicar()) {
-          <button uiBoton variante="secundario" type="button" (click)="reubicar()">Reubicar aquí</button>
+    <section data-campo="estado">
+      <h2 id="titulo-estado">¿Cómo está la ovitrampa?</h2>
+      <div class="opciones" role="group" aria-labelledby="titulo-estado" [attr.aria-describedby]="porCampo().estado ? 'error-estado' : null">
+        @for (o of opciones; track o.valor) {
+          <button type="button" class="opcion" [attr.aria-pressed]="estado() === o.valor" (click)="elegirEstado(o.valor)">
+            <ion-icon [name]="estado() === o.valor ? 'checkmark-outline' : o.icono" aria-hidden="true" />{{ o.texto }}
+          </button>
         }
-      </ui-tarjeta>
-    }
+      </div>
+      @if (porCampo().estado; as e) { <p class="ui-campo__error" id="error-estado"><ion-icon name="alert-circle-outline" aria-hidden="true" />{{ e }}</p> }
+    </section>
 
-    <h2 id="titulo-estado">Estado de la trampa</h2>
-    <div class="estados" role="group" aria-labelledby="titulo-estado">
-      @for (o of opciones; track o.valor) {
-        <button type="button" class="opcion" [attr.aria-pressed]="estado() === o.valor" (click)="elegirEstado(o.valor)">
-          <ion-icon class="vt-principal" [name]="o.icono" aria-hidden="true" />
-          {{ o.texto }}
-          <ion-icon class="marca" [name]="estado() === o.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
-        </button>
-      }
-    </div>
+    <section data-campo="huevos">
+      <div class="conteo">
+        <h2 id="titulo-huevos">Huevos contados</h2>
+        <output class="ui-visor" [class.vacio]="huevos() === null || huevos() === ''" aria-labelledby="titulo-huevos" aria-live="polite">{{ huevos() === null || huevos() === '' ? '–' : huevos() }}</output>
+      </div>
+      @if (porCampo().huevos; as e) { <p class="ui-campo__error"><ion-icon name="alert-circle-outline" aria-hidden="true" />{{ e }}</p> }
+      <ui-teclado (tecla)="teclear($event)" />
+    </section>
 
-    <h2 id="titulo-huevos">Huevos contados</h2>
-    <output class="ui-visor" aria-labelledby="titulo-huevos" aria-live="polite">{{ huevos() === null || huevos() === '' ? '–' : huevos() }}</output>
-    <ui-teclado (tecla)="teclear($event)" />
-
-    <h2>Fotos ({{ fotos().length }} de {{ maximoFotos }})</h2>
-    <ul class="fotos">
-      @for (f of fotos(); track f.url; let i = $index) {
-        <li>
-          <img [src]="f.url" [alt]="'Foto ' + (i + 1) + ' de la inspección'" />
-          <ion-button expand="block" fill="outline" (click)="quitarFoto(f)">Quitar</ion-button>
-        </li>
+    <section>
+      <h2>Fotos <span class="ui-opcional">{{ fotos().length ? fotos().length + ' de ' + maximoFotos : '(opcional, hasta ' + maximoFotos + ')' }}</span></h2>
+      @if (fotos().length) {
+        <ul class="fotos">
+          @for (f of fotos(); track f.url; let i = $index) {
+            <li>
+              <img [src]="f.url" [alt]="'Foto ' + (i + 1) + ' de la inspección'" />
+              <button uiBoton variante="texto" type="button" [attr.aria-label]="'Quitar la foto ' + (i + 1)" (click)="quitarFoto(f)">Quitar</button>
+            </li>
+          }
+        </ul>
       }
       @if (fotos().length < maximoFotos) {
-        <li [class.sola]="!fotos().length">
-          <button type="button" class="sin-foto" (click)="fotografiar()">
-            <ion-icon name="camera-outline" aria-hidden="true" />
-            {{ fotos().length ? 'Otra foto' : 'Tomar foto' }}
-          </button>
-        </li>
+        <button uiBoton variante="secundario" type="button" (click)="fotografiar()">
+          <ion-icon name="camera-outline" aria-hidden="true" />{{ fotos().length ? 'Tomar otra foto' : 'Tomar foto' }}
+        </button>
       }
-    </ul>
+    </section>
 
-    <ion-textarea class="notas" fill="outline" label="Observaciones (opcional)" labelPlacement="stacked" [autoGrow]="true"
-      [rows]="3" [maxlength]="1000" [(ngModel)]="observaciones" />
-  </div>
+    <section data-campo="observaciones">
+      <h2 id="titulo-notas">Observaciones <span class="ui-opcional">(opcional)</span></h2>
+      <ion-textarea fill="outline" aria-labelledby="titulo-notas" [autoGrow]="true" [rows]="2" [maxlength]="1000" [(ngModel)]="observaciones" />
+      @if (porCampo().observaciones; as e) { <p class="ui-campo__error"><ion-icon name="alert-circle-outline" aria-hidden="true" />{{ e }}</p> }
+    </section>
 
-  <div slot="fixed" class="vt-flotantes">
-    <!-- Se recalcula con cada cambio: desaparece en cuanto los campos están bien -->
-    @if (errores().length) {
-      <app-aviso [texto]="errores().join(' ')" [cerrable]="true" (cerrar)="intentado.set(false)" />
-    }
-    @if (errorGuardado()) {
-      <app-aviso [texto]="errorGuardado()" [cerrable]="true" (cerrar)="errorGuardado.set('')" />
+    @if (destino()) {
+      <section class="destino">
+        <h2>Ubicación de la ovitrampa</h2>
+        <app-como-llegar discreto [destino]="destino()" [decimales]="5">
+          @if (puedeReubicar()) {
+            <button uiBoton variante="texto" type="button" (click)="reubicar()">Reubicar aquí</button>
+          }
+        </app-como-llegar>
+      </section>
     }
   </div>
 </ion-content>
 
 <ion-footer class="ion-no-border vt-pie">
-  <app-franja-sync />
-  <ion-button class="vt-principal" expand="block" (click)="guardar()" [disabled]="guardando()">
-    @if (guardando()) { <ion-spinner name="dots" /> } @else { {{ envioAutomatico() ? 'Enviar inspección' : 'Guardar para enviar' }} }
-  </ion-button>
+  <p class="guardado" role="status">{{ conContenido() && !errorGuardado() ? 'Borrador guardado en este teléfono' : '' }}</p>
+  <button uiBoton principal type="button" (click)="guardar()" [disabled]="guardando()">
+    @if (guardando()) { <ion-spinner name="dots" aria-label="Guardando" /> } @else { {{ envioAutomatico() ? 'Enviar inspección' : 'Guardar para enviar' }} }
+  </button>
 </ion-footer>

@@ -24,9 +24,9 @@ const ZOOM_SEPARAR = 18;
   selector: 'app-mapa-trampas',
   styles: `
     :host { display: block; min-height: 0; }
-    div { height: 100%; border: 1px solid var(--borde); border-radius: var(--radio-l); overflow: hidden; z-index: 0; }
+    div { height: 100%; overflow: hidden; z-index: 0; }
   `,
-  template: `<div #caja role="region" aria-label="Mapa de las trampas"></div>`,
+  template: `<div #caja role="region" aria-label="Mapa de las ovitrampas"></div>`,
 })
 export class MapaTrampas implements OnDestroy {
   readonly marcas = input.required<Marca[]>();
@@ -75,7 +75,7 @@ export class MapaTrampas implements OnDestroy {
     if (marcas.length && ids !== this.encuadrado) {
       this.encuadrado = ids;
       this.mapa.fitBounds(L.latLngBounds(marcas.map((m) => [m.lat, m.lng])), {
-        padding: [48, 48],
+        padding: [28, 28],
         maxZoom: ZOOM_SEPARAR,
         animate: false,
       });
@@ -84,7 +84,7 @@ export class MapaTrampas implements OnDestroy {
     this.marcar(marcas);
     if (aqui) {
       L.circleMarker([aqui.lat, aqui.lng], { radius: 7, className: 'vt-yo' })
-        .bindTooltip('Tú', { permanent: true, direction: 'right' })
+        .bindTooltip('Tú', { direction: 'right' })
         .addTo(this.capa);
     }
   }
@@ -103,8 +103,10 @@ export class MapaTrampas implements OnDestroy {
           className: 'vt-pin',
           html: solo ? marcadorHtml(m.estado, m.nombre) : grupoHtml(ids.length),
           iconSize: [48, 48],
+          // El número de un grupo flota sobre su lugar: debajo suele estar el nombre de la ciudad
+          iconAnchor: solo ? [24, 24] : [24, 54],
         }),
-        title: solo ? `${m.nombre}, ${ESTADOS[m.estado]}` : `${ids.length} trampas: acercar`,
+        title: solo ? `${m.nombre}, ${ESTADOS[m.estado]}` : `${ids.length} ovitrampas: acercar`,
       })
         .on('click', () => (solo ? this.elegir.emit(m.id) : mapa.setView(donde, ZOOM_SEPARAR)))
         .addTo(this.capa);

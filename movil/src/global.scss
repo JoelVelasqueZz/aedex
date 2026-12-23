@@ -9,8 +9,9 @@
  * https://ionicframework.com/docs/layout/global-stylesheets
  */
 
-/* Inter empaquetada con la app (sin CDN), como en el panel */
-@import "@fontsource-variable/inter/index.css";
+/* Letras empaquetadas con la app (sin CDN), las mismas del panel */
+@import "@fontsource-variable/geologica/index.css";
+@import "@fontsource-variable/instrument-sans/index.css";
 
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
@@ -60,9 +61,24 @@ ion-app:has(.ion-page:not(.ion-page-hidden) > ion-header) {
   background: var(--superficie);
 }
 
+
+/* Hasta que la app pinta: el color y la marca de la pantalla de arranque de Android */
+.arranque {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--arranque);
+}
+
+.arranque svg {
+  width: 128px;
+  height: 128px;
+}
+
 body {
   font-variant-numeric: tabular-nums;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
 }
 
 h1,
@@ -85,9 +101,9 @@ ion-toolbar.vt-barra {
 
 ion-toolbar.vt-barra ion-title {
   font-size: var(--letra-cifra-s);
-  font-weight: 700;
+  font-weight: var(--peso-titulo);
   letter-spacing: -0.01em;
-  padding-inline: var(--espacio-4);
+  padding-inline: var(--espacio-5);
 }
 
 /* Los botones de la barra: 48 px de toque y el dibujo del icono justo en el margen */
@@ -127,6 +143,7 @@ ion-toolbar.vt-barra ion-buttons[slot='end'] ion-button ion-icon {
   transform: translateX(15px);
 }
 
+ion-toolbar.vt-barra ion-buttons[slot='start'] ion-button ion-icon,
 ion-toolbar.vt-barra ion-back-button::part(icon) {
   font-size: var(--icono);
   margin: 0;
@@ -160,7 +177,7 @@ ion-toolbar.vt-barra ion-back-button {
 }
 
 .vt-pagina {
-  padding: var(--espacio-4) var(--espacio-4) calc(var(--espacio-7) * 2); /* deja sitio a los avisos flotantes */
+  padding: var(--espacio-4) var(--espacio-4) var(--espacio-7);
 }
 
 .vt-tarjeta {
@@ -179,10 +196,10 @@ ion-toolbar.vt-barra ion-back-button {
 .vt-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--espacio-2);
-  border-radius: var(--radio-l);
-  padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-2);
-  font-size: var(--letra-texto);
+  gap: var(--espacio-1);
+  border-radius: var(--radio-s);
+  padding: var(--espacio-1) var(--espacio-2);
+  font-size: var(--letra-menor);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -192,6 +209,20 @@ ion-toolbar.vt-barra ion-back-button {
 
 .vt-chip ion-icon {
   font-size: var(--icono-s);
+}
+
+/* «Simulado»: se lee, pero no compite con los datos */
+.vt-chip--simulado {
+  display: inline-block;
+  padding: 0;
+  background: none;
+  color: var(--suave);
+  font-weight: var(--peso-texto);
+  text-transform: lowercase;
+}
+
+.vt-chip--simulado::first-letter {
+  text-transform: uppercase;
 }
 
 .vt-chip--bajo {
@@ -214,73 +245,94 @@ ion-toolbar.vt-barra ion-back-button {
   color: var(--sev-critica-texto);
 }
 
+/* Aviso flotante (componentes/aviso.ts): superficie neutra; el color, solo en el icono y, si pide una
+   acción, en un filo fino. Se abre haciéndose sitio: el contenido baja y nada queda tapado. */
+app-aviso { display: block; flex: none; }
+
+.vt-aviso__hueco {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: vt-hueco var(--normal) var(--curva);
+  transition: grid-template-rows var(--normal) var(--curva);
+
+  &.cierra { grid-template-rows: 0fr; }
+}
+
+@keyframes vt-hueco { from { grid-template-rows: 0fr; } }
+
+.vt-aviso__recorte {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .vt-aviso {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--espacio-2);
-  padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) var(--espacio-4);
+  gap: var(--espacio-1) var(--espacio-3);
+  margin: var(--espacio-2) var(--espacio-4);
+  padding-inline-start: var(--espacio-4);
   border: 1px solid var(--borde);
   border-radius: var(--radio-s);
   background: var(--superficie);
-  box-shadow: var(--sombra);
-  font-size: var(--letra-texto);
-  line-height: 1.4;
-  min-height: 48px;
-}
+  color: var(--texto);
+  font-size: var(--letra-detalle);
+  line-height: 1.35;
+  transition: transform var(--normal) var(--curva), opacity var(--normal) var(--curva);
+  user-select: none;
 
-.vt-aviso > ion-icon {
-  flex: none;
-  font-size: var(--icono);
-}
+  > ion-icon {
+    flex: none;
+    font-size: var(--icono);
+    color: var(--acento-texto);
+  }
 
-.vt-aviso .texto {
-  flex: 1 1 120px;
-  padding: var(--espacio-2) 0;
-}
+  .texto {
+    flex: 1;
+    min-width: 0;
+    padding: var(--espacio-3) 0;
+    overflow-wrap: anywhere;
+  }
 
-.vt-aviso ion-button {
-  margin: 0 0 0 auto;
-}
+  button {
+    flex: none;
+    min-width: var(--tactil);
+    min-height: var(--tactil);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--titulo);
+    font: inherit;
+  }
 
-.vt-aviso .cerrar {
-  margin-left: 0;
-  --color: currentColor;
-}
+  .accion {
+    font-weight: var(--peso-etiqueta);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
 
-.vt-aviso--neutro > ion-icon {
-  color: var(--suave);
+  .cerrar {
+    display: grid;
+    place-items: center;
+    color: var(--suave);
+    font-size: var(--icono);
+  }
 }
 
 .vt-aviso--error {
-  background: var(--sev-critica-fondo);
-  border-color: var(--sev-critica-texto);
-  color: var(--sev-critica-texto);
+  border-color: var(--peligro-texto);
+
+  > ion-icon { color: var(--peligro-texto); }
 }
 
-.vt-aviso--error ion-button {
-  --color: currentColor;
-}
+.vt-aviso--ok > ion-icon { color: var(--ok-texto); }
 
-.vt-aviso--alerta {
-  background: var(--aviso-fondo);
-  border-color: var(--aviso-texto);
-  color: var(--aviso-texto);
-}
+/* Con letra muy grande el botón baja debajo del texto en vez de estrecharlo */
+.vt-texto-muy-grande .vt-aviso:has(.accion) {
+  flex-wrap: wrap;
 
-.vt-aviso--ok {
-  background: var(--ok-fondo);
-  border-color: var(--ok-texto);
-  color: var(--ok-texto);
-}
-
-/* Capa de avisos pegada abajo: no empuja el contenido */
-.vt-flotantes {
-  position: absolute;
-  inset: auto var(--espacio-4) var(--espacio-2);
-  z-index: 20;
-  display: grid;
-  gap: var(--espacio-2);
+  .texto { flex-basis: 60%; }
+  .accion { order: 1; margin-inline-start: calc(var(--icono) + var(--espacio-3)); }
 }
 
 /* ---- Hojas: nunca más anchas que el teléfono --------------------------- */
@@ -336,7 +388,7 @@ ion-action-sheet .action-sheet-group .action-sheet-title {
 
 ion-action-sheet .action-sheet-group .action-sheet-button {
   min-height: 56px;
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
 }
 
 /* Filtros en una sola fila: se deslizan y el borde derecho se desvanece */
@@ -358,7 +410,7 @@ ion-action-sheet .action-sheet-group .action-sheet-button {
   border-radius: var(--radio-l);
   background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--letra-texto) var(--fuente-texto);
+  font: 600 var(--letra-detalle) var(--fuente-texto);
 }
 
 .vt-filtro[aria-pressed='true'] {
@@ -381,14 +433,10 @@ ion-alert.ios .alert-wrapper.alert-wrapper {
   outline: none;
 }
 
-.vt-aviso ion-button.button-clear {
-  --color: currentColor;
-}
-
 /* Objetivos táctiles de 48 px como mínimo */
 ion-button {
   min-height: var(--tactil);
-  font-size: var(--letra-subtitulo);
+  font-size: var(--letra-cuerpo);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -407,7 +455,7 @@ ion-button.vt-principal {
   min-height: var(--tactil-principal);
 }
 
-/* En el formulario la franja va a todo el ancho y el botón, con margen */
+/* Pie de los formularios: qué pasa con lo escrito y la acción principal */
 .vt-pie {
   background: var(--superficie);
   border-top: 1px solid var(--borde);
@@ -418,6 +466,20 @@ ion-button.vt-principal {
   margin: var(--espacio-2) var(--espacio-4) 0;
 }
 
+.vt-pie .ui-boton {
+  width: calc(100% - 2 * var(--espacio-5));
+  margin: var(--espacio-2) var(--espacio-5) 0;
+}
+
+.vt-pie .guardado {
+  margin: var(--espacio-1) 0 calc(-1 * var(--espacio-1));
+  font-size: var(--letra-detalle);
+  text-align: center;
+  color: var(--suave);
+}
+
+.vt-pie .guardado:empty { display: none; }
+
 ion-item {
   --min-height: 56px;
 }
@@ -425,8 +487,11 @@ ion-item {
 /* El borde del campo necesita 3:1 para que se vea dónde escribir */
 ion-input.input-fill-outline.input-fill-outline,
 ion-textarea.textarea-fill-outline.textarea-fill-outline {
-  --border-color: var(--suave);
+  --border-color: var(--borde-control);
   --border-radius: var(--radio-s);
+  /* Al escribir, azul como los demás campos; el verde de Ionic parecería una confirmación */
+  --highlight-color-focused: var(--acento-texto);
+  --highlight-color-valid: var(--acento-texto);
 }
 
 /* El rojo y el verde sólidos no se leen como texto sobre el fondo oscuro */
@@ -471,6 +536,7 @@ ion-tab-bar.vt-tabs {
   height: auto;
   padding-top: var(--espacio-2);
   padding-bottom: var(--espacio-2);
+  position: relative;
   overflow: visible;
   contain: none;
   font-weight: 600;
@@ -481,7 +547,7 @@ ion-tab-bar.vt-tabs {
 }
 
 .vt-tabs ion-tab-button ion-label {
-  font-size: var(--letra-texto);
+  font-size: var(--letra-menor);
   line-height: 1.2;
   margin: var(--espacio-1) 0 0;
   overflow: visible;
@@ -491,74 +557,38 @@ ion-tab-bar.vt-tabs {
   overflow-wrap: anywhere;
 }
 
-/* Píldora de la pestaña activa */
 .vt-tabs ion-tab-button > ion-icon {
   flex: none;
-  box-sizing: content-box;
   width: 24px;
   height: 24px;
   font-size: var(--icono);
-  margin: 0;
-  padding: var(--espacio-1) var(--espacio-4);
-  border-radius: var(--radio-l);
+  margin: var(--espacio-1) 0 0;
 }
 
-.vt-tabs ion-tab-button.tab-selected > ion-icon {
-  background: var(--acento-fondo);
+/* La activa: una marca que crece desde el centro del borde, además del color y el icono */
+.vt-tabs ion-tab-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 var(--radio-s) var(--radio-s);
+  background: var(--acento-texto);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform var(--normal) var(--curva);
+}
+
+.vt-tabs ion-tab-button.tab-selected::before {
+  transform: translateX(-50%) scaleX(1);
 }
 
 .vt-tabs ion-badge {
   top: 6px;
   left: calc(50% + 10px);
-  font-size: var(--letra-texto);
+  font-size: var(--letra-detalle);
   font-weight: 700;
   min-width: 24px;
-}
-
-/* Estado de envío: siempre visible. Forma, texto y color */
-.vt-franja {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--espacio-2);
-  min-height: var(--tactil);
-  padding: 0 var(--espacio-4);
-  border-top: 1px solid var(--borde);
-  background: var(--superficie);
-  color: var(--texto);
-  font-size: var(--letra-texto);
-  line-height: 1.3;
-}
-
-.vt-franja > ion-icon {
-  flex: none;
-  font-size: var(--icono);
-}
-
-.vt-franja span {
-  flex: 1;
-}
-
-.vt-franja ion-button {
-  margin: 0;
-}
-
-.vt-franja--error {
-  background: var(--peligro-fondo);
-  color: var(--peligro-texto);
-}
-
-.vt-franja--pendiente {
-  background: var(--aviso-fondo);
-  color: var(--aviso-texto);
-}
-
-.vt-franja--ok {
-  color: var(--ok-texto);
-}
-
-.vt-franja ion-button.button-clear {
-  --color: currentColor;
 }
 
 /* ---- Vista de escritorio: la app se muestra dentro de un marco de teléfono ----
@@ -628,7 +658,7 @@ ion-tab-bar.vt-tabs {
     align-items: center;
     height: 44px;
     white-space: pre;
-    font-size: var(--letra-etiqueta);
+    font-size: var(--letra-menor);
     font-weight: 600;
     color: var(--texto);
     pointer-events: none;
@@ -689,7 +719,7 @@ ion-tab-bar.vt-tabs {
   border-radius: var(--radio-s);
   background: var(--superficie);
   color: var(--ion-text-color);
-  font: 600 var(--letra-texto) var(--fuente-texto);
+  font: 600 var(--letra-detalle) var(--fuente-texto);
 }
 
 .vt-segmentos button ion-icon {
@@ -702,40 +732,57 @@ ion-tab-bar.vt-tabs {
   box-shadow: inset 0 0 0 1px var(--acento-texto); /* borde de 2 px sin mover nada */
 }
 
-/* El texto elegido conserva el color normal: en verde azulado sobre su fondo daba 4,65:1 */
+/* El texto elegido conserva el color normal */
 .vt-segmentos button[aria-pressed='true'] ion-icon {
   color: var(--acento-texto);
 }
 
-/* Texto y botones de los diálogos: el verde primario no llega a AA sobre la tarjeta oscura */
+/* Texto y botones de los diálogos: el acento sólido no llega a AA sobre la tarjeta oscura */
 ion-alert.md .alert-message.alert-message,
 ion-alert.ios .alert-message.alert-message {
   color: var(--suave);
 }
 
+/* Al diálogo le falta un dato: lo dice encima de los campos y no se cierra */
+ion-alert.vt-con-error.md .alert-message.alert-message,
+ion-alert.vt-con-error.ios .alert-message.alert-message {
+  color: var(--peligro-texto);
+  font-weight: var(--peso-etiqueta);
+}
+
 ion-alert.md .alert-button.alert-button,
 ion-alert.ios .alert-button.alert-button {
+  min-height: var(--tactil);
   color: var(--acento-texto);
+  font-family: var(--fuente-texto);
+  font-size: var(--letra-cuerpo);
+  font-weight: var(--peso-etiqueta);
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* Marcadores del mapa: Leaflet los crea fuera de la vista de Angular */
 .vt-pin { display: grid; justify-items: center; align-content: center; background: none; border: 0; }
 .vt-marca { display: grid; place-items: center; width: 24px; height: 24px; border: 3px solid var(--mapa-borde);
-  outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+  outline: 1px solid var(--mapa-texto); color: var(--mapa-borde); font: 700 var(--letra-detalle) var(--fuente-texto); }
 .vt-marca--pendiente { border-radius: 50%; background: var(--mapa-pendiente); }
 .vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
-.vt-marca--rechazada { transform: rotate(45deg); background: var(--mapa-rechazada); }
-.vt-marca--rechazada span { transform: rotate(-45deg); }
-.vt-grupo { display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
-  border: 3px solid var(--mapa-borde); outline: 1px solid var(--mapa-texto); background: var(--mapa-texto);
-  color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+.vt-marca--rechazada { border-radius: var(--radio-s); background: var(--mapa-rechazada); }
+/* Con guantes, 30 px no se aciertan */
+.leaflet-touch .leaflet-control-zoom.leaflet-bar a { width: var(--tactil); height: var(--tactil); font-size: var(--letra-cuerpo); line-height: var(--tactil); color: var(--titulo); }
+/* En claro, el mapa también se calma: manda lo que está encima */
+.leaflet-tile-pane { filter: grayscale(0.35) contrast(0.94); }
+.vt-grupo { position: relative; display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
+  border: 2px solid var(--mapa-borde); background: var(--mapa-texto);
+  color: var(--mapa-borde); font: 700 var(--letra-detalle) var(--fuente-texto); }
+.vt-grupo::after { content: ''; position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 8px; background: var(--mapa-texto); }
 .vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
-  color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
+  color: var(--mapa-texto); font: 600 var(--letra-menor) var(--fuente-texto); white-space: nowrap; }
 .vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
 /* Mapa en oscuro: OpenStreetMap solo da teselas claras. El filtro va solo en su panel;
    marcadores, avisos, controles y atribución quedan fuera. */
 :root.ion-palette-dark .leaflet-tile-pane {
-  filter: grayscale(0.7) invert(1) hue-rotate(180deg) contrast(0.82) brightness(0.85);
+  filter: grayscale(1) invert(1) sepia(0.5) hue-rotate(172deg) contrast(0.82) brightness(0.8);
 }
 :root.ion-palette-dark .leaflet-container { background: var(--fondo); }
 :root.ion-palette-dark .leaflet-container .leaflet-control-attribution { background: var(--superficie); color: var(--suave); }
@@ -745,8 +792,6 @@ ion-alert.ios .alert-button.alert-button {
 :root.ion-palette-dark .leaflet-tooltip { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
 :root.ion-palette-dark .leaflet-tooltip-right::before { border-right-color: var(--superficie); }
 :root.ion-palette-dark .leaflet-tooltip-left::before { border-left-color: var(--superficie); }
-.vt-buscar { margin-bottom: var(--espacio-4); }
-.vt-buscar ion-icon[slot='start'] { color: var(--suave); }
 
 /* Flecha que avisa de que los filtros se deslizan */
 .deslizable {

@@ -1,26 +1,26 @@
 import { Component, computed, inject } from '@angular/core';
 import { IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { camera, ellipsisHorizontalCircle, fileTrayFull, home, list, paperPlane, scan, statsChart, today } from 'ionicons/icons';
+import { cameraOutline, ellipsisHorizontalCircleOutline, fileTrayFullOutline, homeOutline, listOutline, paperPlaneOutline, scanOutline, statsChartOutline, todayOutline } from 'ionicons/icons';
 import { Sincronizador } from '../cola/sincronizador';
 import { FranjaSync } from '../componentes/franja-sync';
 import { pestanasDe } from '../core/pestanas';
 import { Sesion } from '../core/sesion';
 
-/** Franja de estado y barra inferior de cuatro pestañas; cambian con el rol. Estilos `.vt-tabs` en global.scss. */
+/** Aviso de conexión y envíos, arriba, y barra inferior de cuatro pestañas; cambian con el rol. Estilos `.vt-tabs` en global.scss. */
 @Component({
   selector: 'app-pestanas',
   imports: [FranjaSync, IonBadge, IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs],
   template: `
     <ion-tabs>
-      <app-franja-sync />
+      <app-franja-sync slot="top" />
       <ion-tab-bar slot="bottom" class="vt-tabs">
         @for (p of pestanas(); track p.tab) {
           <ion-tab-button [tab]="p.tab" [href]="p.href" [attr.aria-label]="p.cola ? etiquetaCola() : null">
             <ion-icon [name]="p.icono" aria-hidden="true" />
             <ion-label>{{ p.etiqueta }}</ion-label>
             @if (p.cola && total()) {
-              <ion-badge [color]="cola.rechazadas() ? 'danger' : 'warning'">{{ total() }}</ion-badge>
+              <ion-badge [color]="cola.rechazadas() ? 'danger' : 'primary'">{{ cola.rechazadas() || total() }}</ion-badge>
             }
           </ion-tab-button>
         }
@@ -38,6 +38,6 @@ export class PestanasPage {
   );
 
   constructor() {
-    addIcons({ camera, ellipsisHorizontalCircle, fileTrayFull, home, list, paperPlane, scan, statsChart, today });
+    addIcons({ cameraOutline, ellipsisHorizontalCircleOutline, fileTrayFullOutline, homeOutline, listOutline, paperPlaneOutline, scanOutline, statsChartOutline, todayOutline });
   }
 }

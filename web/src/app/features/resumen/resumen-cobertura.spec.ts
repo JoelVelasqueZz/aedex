@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { Resumen } from './resumen';
 
@@ -66,7 +67,7 @@ describe('Resumen: semana sin focos y cobertura', () => {
   };
   const crear = async (canton?: string) => {
     semanaActual = undefined as unknown as string;
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Resumen);
     vista.autoDetectChanges();
@@ -85,16 +86,19 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('un cantón con lecturas y sin focos lo dice en tarjetas y gráficos, con las ovitrampas leídas', async () => {
     await crear('zaruma');
-    const [focos, huevos] = tarjetas();
-    for (const t of [focos, huevos]) {
-      expect(t).toContain('Sin focos esta semana');
-      expect(t).toContain('3 ovitrampas leídas');
-    }
+    // Los focos ya no tienen tarjeta: lo dice el título
+    expect(el().querySelector('h1')!.textContent).toMatch(/sin focos|ningún foco/i);
+    const [huevos] = tarjetas();
+    expect(huevos).toContain('Sin focos esta semana');
+    expect(huevos).toContain('3 ovitrampas leídas');
     expect(graficos()).toHaveLength(3);
     for (const g of graficos()) {
       expect(g).toContain('Sin focos esta semana');
       expect(g).toContain('3 ovitrampas leídas');
     }
+    // La leyenda del mapa explica qué color es «Sin datos»; fuera de ella nadie debe decirlo
+    expect(el().querySelector('figcaption')!.textContent).toContain('Sin datos');
+    el().querySelector('figcaption')!.remove();
     expect(texto()).not.toMatch(/Sin datos|No hay nada que graficar|Sin semana anterior para comparar|Sin lecturas/);
   });
 
@@ -108,13 +112,13 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('cambia «Ovitrampas con focos» por la cobertura de la provincia', async () => {
     await crear();
-    expect(tarjetas()).toHaveLength(4);
+    expect(tarjetas()).toHaveLength(3);
     expect(texto()).not.toContain('Ovitrampas con focos');
-    const tarjeta = tarjetas()[2];
+    const tarjeta = tarjetas()[1];
     expect(tarjeta).toContain('Cobertura de ovitrampas');
     expect(tarjeta).toContain('19 de 30');
     expect(tarjeta).toContain('63,3 % visitadas');
-    expect(tarjeta).toContain('· SIMULADO');
+    expect(tarjeta).toContain('Fuente: ovitrampas activas y sus inspecciones');
     expect(tarjeta).not.toContain('Sin semana anterior para comparar');
   });
 
@@ -128,12 +132,12 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('la cobertura respeta el cantón y el selector de semana', async () => {
     await crear('pasaje');
-    expect(tarjetas()[2]).toContain('7 de 8');
-    expect(tarjetas()[2]).toContain('87,5 % visitadas');
+    expect(tarjetas()[1]).toContain('7 de 8');
+    expect(tarjetas()[1]).toContain('87,5 % visitadas');
     selector().value = selector().options[1].value;
     selector().dispatchEvent(new Event('change'));
     await atender();
-    expect(tarjetas()[2]).toContain('2 de 8');
-    expect(tarjetas()[2]).toContain(`en la semana ${Number(selector().value.slice(5))}`);
+    expect(tarjetas()[1]).toContain('2 de 8');
+    expect(tarjetas()[1]).toContain(`en la semana ${Number(selector().value.slice(5))}`);
   });
 });

@@ -26,17 +26,21 @@ describe('Barra superior', () => {
     await new Promise((r) => setTimeout(r));
     await vista.whenStable();
   };
-  /** `null` responde con error. */
-  const responder = async (totales: Record<string, number> | null) => {
+  /** Alertas de hace un día; `viejas` añade otras de hace 8, que no se cuentan. `null` responde con error. */
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+  const paginaDe = (n: number, viejas = 0) =>
+    Array.from({ length: n + viejas }, (_, i) => ({ id: `${n}-${i}`, ocurrida_en: hace(i < n ? 1 : 8), creada_en: hace(i < n ? 1 : 8) }));
+  const responder = async (totales: Record<string, number> | null, viejas = 0) => {
     for (const p of api.match((r) => r.urlWithParams.startsWith(`${API}?`))) {
       const severidad = new URL(p.request.urlWithParams).searchParams.get('severidad')!;
-      expect(p.request.urlWithParams).toContain('tamano=1');
-      if (totales) p.flush({ items: [], pagina: 1, tamano: 1, total: totales[severidad] ?? 0 });
+      expect(p.request.urlWithParams).toContain('tamano=100');
+      const items = paginaDe(totales?.[severidad] ?? 0, viejas);
+      if (totales) p.flush({ items, pagina: 1, tamano: 100, total: items.length });
       else p.flush({}, { status: 503, statusText: 'x' });
     }
     await asentar();
   };
-  const crear = async (rol = 'ADMIN', totales: Record<string, number> | null = { CRITICA: 2, ALTA: 3 }) => {
+  const crear = async (rol = 'ADMIN', totales: Record<string, number> | null = { CRITICA: 2, ALTA: 3 }, viejas = 0) => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     servidor = servidorSSE();
     TestBed.inject(Sesion).usar(token({ rol, email: 'ana@test.ec' }));
@@ -44,7 +48,7 @@ describe('Barra superior', () => {
     vista = TestBed.createComponent(Shell);
     vista.autoDetectChanges();
     await asentar();
-    await responder(totales);
+    await responder(totales, viejas);
   };
   const usuario = () => $<HTMLButtonElement>('.chip-usuario');
   const abrirMenu = async () => {
@@ -60,8 +64,16 @@ describe('Barra superior', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tiene las seis pestañas y el contenido principal', async () => {
-    await crear();
+  it('Usuarios está en el menú principal, solo para quien administra', async () => {
+    await crear('ADMIN');
+    expect(todos('nav a')).toHaveLength(7);
+    const ultimo = todos('nav a').at(-1)!;
+    expect(ultimo.querySelector('.texto')!.textContent).toBe('Usuarios');
+    expect(ultimo.getAttribute('href')).toBe('/usuarios');
+  });
+
+  it('supervisión tiene las seis pestañas y el contenido principal', async () => {
+    await crear('SUPERVISOR');
     expect(todos('nav a app-icono svg')).toHaveLength(6);
     expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Ovitrampas', 'Inspecciones', 'Alertas']);
     expect($('main#contenido')).toBeTruthy();
@@ -69,7 +81,7 @@ describe('Barra superior', () => {
   });
 
   it.each([
-    ['ADMIN', ['Ajustes', 'Usuarios', 'Cerrar sesión']],
+    ['ADMIN', ['Ajustes', 'Cerrar sesión']],
     ['SUPERVISOR', ['Ajustes', 'Cerrar sesión']],
   ])('menú de %s: %j', async (rol, esperado) => {
     await crear(rol);
@@ -98,7 +110,21 @@ describe('Barra superior', () => {
   it('cuenta solo críticas y altas, y lo dice con palabras', async () => {
     await crear();
     expect($('.contador').textContent!.trim()).toBe('5');
-    expect($('.contador').getAttribute('aria-label')).toBe('5 alertas críticas y altas');
+    expect($('.contador').getAttribute('aria-label')).toBe('5 alertas críticas y altas en los últimos 7 días');
+  });
+
+  it('cuenta los mismos 7 días que la pantalla de Alertas: las anteriores no suman', async () => {
+    await crear('ADMIN', { CRITICA: 1, ALTA: 4 }, 12);
+    expect($('.contador').textContent!.trim()).toBe('5');
+  });
+
+  it('con más de una página sigue contando hasta salir de la semana', async () => {
+    await crear('ADMIN', { CRITICA: 0, ALTA: 100 });
+    const segunda = api.match((r) => r.urlWithParams.includes('pagina=2'));
+    expect(segunda.map((p) => p.request.params.get('severidad'))).toEqual(['ALTA']);
+    segunda[0].flush({ items: paginaDe(3, 5), total: 108 });
+    await asentar();
+    expect($('.contador').textContent!.trim()).toBe('103');
   });
 
   it('respeta las severidades elegidas en Ajustes', async () => {

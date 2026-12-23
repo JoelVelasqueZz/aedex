@@ -36,3 +36,14 @@ export function topBarrios(lista: Densidad[], n: number) {
     .sort((a, b) => b.valor - a.valor || a.nombre.localeCompare(b.nombre))
     .slice(0, n);
 }
+
+/** El cantón con más huevos entre estos focos; sin cantón, la geobase es de Machala. */
+export function lugarPrincipal(focos: { huevos: number; canton?: string }[]) {
+  const m = new Map<string, { canton: string; focos: number; huevos: number }>();
+  for (const f of focos) {
+    const canton = f.canton ?? 'Machala';
+    const x = m.get(canton) ?? { canton, focos: 0, huevos: 0 };
+    m.set(canton, { canton, focos: x.focos + 1, huevos: x.huevos + f.huevos });
+  }
+  return [...m.values()].sort((a, b) => b.huevos - a.huevos || b.focos - a.focos || a.canton.localeCompare(b.canton))[0] ?? null;
+}

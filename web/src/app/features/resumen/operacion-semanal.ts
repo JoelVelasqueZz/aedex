@@ -2,7 +2,7 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { Canton } from '../../core/canton';
 import { PROVINCIA, delCanton } from '../../core/cantones';
 import { semanaEpi } from '../../core/semana';
-import { Simulado } from '../../core/simulado';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Barra, Barras } from '../../ui/graficos/barras';
 import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
@@ -90,7 +90,7 @@ class Consulta<T> {
   imports: [Barras, EstadoVacio, TarjetaGrafico],
   template: `
     @let r = vistaRanking();
-    <app-tarjeta-grafico titulo="Zonas por positividad (IPO)" fuente="Inspecciones de ovitrampas (epi-service)" [simulado]="r.simulado" [imagen]="false" [estado]="estadoDe(ranking)" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="reintentar(ranking)">
+    <app-tarjeta-grafico titulo="Ovitrampas con huevos, por zona" fuente="lecturas de ovitrampas; de cada 100 leídas, cuántas tenían huevos (índice IPO)" [plegable]="true" [resumen]="r.resumen" [imagen]="false" [estado]="estadoDe(ranking)" [nota]="r.nota" [tabla]="r.tabla" (reintentar)="reintentar(ranking)">
       <select cabecera aria-label="Semana del ranking" (change)="ranking.elegir($any($event.target).value)">
         @for (s of ranking.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === ranking.semana()">{{ s.texto }}</option>
@@ -108,7 +108,7 @@ class Consulta<T> {
     </app-tarjeta-grafico>
 
     @let c = vistaCobertura();
-    <app-tarjeta-grafico titulo="Cobertura de ovitrampas" fuente="Inspecciones frente a ovitrampas activas (inspection-service)" [simulado]="true" [imagen]="false" [estado]="estadoDe(cobertura)" [descripcion]="c.descripcion" [nota]="c.nota" [tabla]="c.tabla" (reintentar)="reintentar(cobertura)">
+    <app-tarjeta-grafico titulo="Cobertura de ovitrampas" fuente="ovitrampas activas y sus inspecciones" [plegable]="true" [resumen]="c.resumen" [imagen]="false" [estado]="estadoDe(cobertura)" [descripcion]="c.descripcion" [nota]="c.nota" [tabla]="c.tabla" (reintentar)="reintentar(cobertura)">
       <select cabecera aria-label="Semana de la cobertura" (change)="cobertura.elegir($any($event.target).value)">
         @for (s of cobertura.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === cobertura.semana()">{{ s.texto }}</option>
@@ -123,7 +123,7 @@ class Consulta<T> {
     </app-tarjeta-grafico>
 
     @let p = vistaParticipacion();
-    <app-tarjeta-grafico titulo="Ciudadanos que reportan" fuente="Reportes ciudadanos de toda la provincia, personas distintas (inspection-service)" [simulado]="p.simulado" [imagen]="false" [estado]="participacion.estado()" [nota]="p.nota" (reintentar)="participacion.cargar()">
+    <app-tarjeta-grafico titulo="Ciudadanos que reportan" fuente="reportes ciudadanos de toda la provincia, personas distintas" [plegable]="true" [resumen]="p.resumen" [imagen]="false" [estado]="participacion.estado()" [nota]="p.nota" (reintentar)="participacion.cargar()">
       <select cabecera aria-label="Semana de la participación" (change)="participacion.elegir($any($event.target).value)">
         @for (s of participacion.opciones; track s.id) {
           <option [value]="s.id" [selected]="s === participacion.semana()">{{ s.texto }}</option>
@@ -142,8 +142,7 @@ class Consulta<T> {
     </app-tarjeta-grafico>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-4); margin-top: var(--espacio-4); }
-    @media (max-width: 1150px) { :host { grid-template-columns: minmax(0, 1fr); } }
+    :host { display: block; border-bottom: 1px solid var(--borde); }
     p { margin: 0; }
     .valor { font-size: var(--letra-cifra); font-weight: 600; line-height: 1.1; color: var(--titulo); }
   `,
@@ -184,11 +183,11 @@ export class OperacionSemanal {
   }
 
   private nombre(id: string, dado?: string | null): string {
-    return this.simulado.nombre(dado || this.porId().get(id)?.nombre || id);
+    return quitarSufijoSimulado(dado || this.porId().get(id)?.nombre || id);
   }
 
   /** Las zonas del cantón elegido, por su parroquia. */
-  private delElegido<T extends { zona_id: string; parroquia?: string }>(filas: T[]): T[] {
+  private delElegido<T extends { zona_id: string; parroquia?: string | null }>(filas: T[]): T[] {
     const elegido = this.canton();
     if (elegido.id === PROVINCIA) return filas;
     return filas.filter((f) => {
@@ -216,6 +215,13 @@ export class OperacionSemanal {
     };
   });
 
+  readonly todoFalla = computed(() => [this.ranking, this.cobertura, this.participacion].every((c) => c.estado() === 'error'));
+
+  reintentarTodo(): void {
+    if (this.zonas() === 'error') void this.cargarZonas();
+    for (const c of [this.ranking, this.cobertura, this.participacion]) void c.cargar();
+  }
+
   reintentarCobertura(): void {
     this.reintentar(this.cobertura);
   }
@@ -230,13 +236,14 @@ export class OperacionSemanal {
     void consulta.cargar();
   }
 
-  /** « · origen X»; con la etiqueta oculta solo se dice cuando el dato es de campo. */
+  /** La pantalla ya dice una vez que hay datos simulados: en la fila solo se nombra lo que no lo es. */
   private origen(origen: Origen): string {
-    return this.simulado.visible() || origen === 'CAMPO' ? ` · origen ${origen}` : '';
+    if (origen === 'CAMPO') return ', dato de campo';
+    return origen === 'MIXTO' && this.simulado.visible() ? ', de campo y simuladas' : '';
   }
 
   private nota(con: string | undefined): string {
-    return con === 'mongodb' ? 'Calculado desde MongoDB: Redis no responde.' : '';
+    return con === 'mongodb' ? 'Cifra recalculada desde el registro completo; puede tardar un poco más.' : '';
   }
 
   /**
@@ -259,10 +266,11 @@ export class OperacionSemanal {
       texto: `${numero.format(z.indice_positividad)} %`,
       detalle: `${z.ovitrampas_leidas} ${z.ovitrampas_leidas === 1 ? 'ovitrampa leída' : 'ovitrampas leídas'}, ${z.ovitrampas_positivas} ${z.ovitrampas_positivas === 1 ? 'positiva' : 'positivas'}${this.origen(z.origen)}`,
     }));
+    const primera = barras[0];
     return {
       barras,
+      resumen: primera ? `${quitarSufijoSimulado(primera.nombre)}, ${primera.texto} de sus ovitrampas con huevos` : this.ranking.tituloVacio('lecturas'),
       sinLecturas: this.conQueLeer(this.delElegido<{ zona_id: string; zona_nombre: string | null }>(d?.sin_lecturas ?? [])).map((z) => this.nombre(z.zona_id, z.zona_nombre)).join(', '),
-      simulado: zonas.some((z) => z.origen !== 'CAMPO'),
       nota: this.nota(d?.calculado_con),
       tabla: {
         columnas: ['Zona', 'IPO (%)', 'Leídas', 'Positivas'],
@@ -276,6 +284,7 @@ export class OperacionSemanal {
     const zonas = this.delElegido<NonNullable<typeof d>['zonas'][number]>(d?.zonas ?? []).map((z) => ({ ...z, nombre: this.nombre(z.zona_id) }));
     const total = d && this.total(d);
     return {
+      resumen: total?.visitadas ? `${total.visitadas} de ${total.activas} visitadas` : this.cobertura.tituloVacio('lecturas'),
       descripcion: total ? `${total.visitadas} de ${total.activas} ovitrampas visitadas (${numero.format(total.porcentaje ?? 0)} %).` : '',
       barras: zonas.map((z): Barra => ({ nombre: z.nombre, valor: z.porcentaje ?? 0, texto: `${z.visitadas} de ${z.activas}` })),
       nota: this.nota(d?.calculado_con),
@@ -288,6 +297,7 @@ export class OperacionSemanal {
 
   protected readonly vistaParticipacion = computed(() => {
     const d = this.participacion.valor();
-    return { simulado: !!d?.origen && d.origen !== 'CAMPO', nota: this.nota(d?.calculado_con) };
+    const resumen = d?.unicos ? `${d.unicos} ${d.unicos === 1 ? 'persona' : 'personas'} en la semana ${this.participacion.semana().numero}` : this.participacion.tituloVacio('reportes');
+    return { resumen, nota: this.nota(d?.calculado_con) };
   });
 }

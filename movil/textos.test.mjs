@@ -30,3 +30,21 @@ test('la prueba sí detecta lo que prohíbe', () => {
   }
   assert.ok(!PROHIBIDAS.some((p) => p.test('semanas epidemiológicas')));
 });
+
+test('la persona siempre lee «ovitrampa», nunca «trampa» suelta', () => {
+  // Texto de plantillas (entre > y <, o en un atributo) y frases entre comillas con más de una palabra
+  const sueltas = [];
+  for (const ruta of archivos) {
+    const codigo = sinComentarios(readFileSync(new URL(ruta, SRC), 'utf8'));
+    const frases = [...codigo.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+    // Entre etiquetas todo es texto, también con paréntesis (menos las flechas y los tipos genéricos del código)
+    for (const [, t] of codigo.matchAll(/>([^<>{}`;=]+)</g)) if (/(^|[\s(«])[Tt]rampas?(?![\w-])/.test(t)) sueltas.push(`${ruta}: ${t.trim().slice(0, 80)}`);
+    for (const f of frases) {
+      // Fuera de las plantillas de un componente entero y de las interpolaciones, que son código
+      if (/<[a-z][\w-]*[\s>]/.test(f)) continue;
+      const visible = f.replace(/\$?\{[^}]*\}+/g, '');
+      if (/(^|\s)[Tt]rampas?([\s.,;:]|$)/.test(visible) && /\S\s+\S/.test(visible) && !/[(){}=]|=>/.test(visible)) sueltas.push(`${ruta}: ${visible.trim().slice(0, 80)}`);
+    }
+  }
+  assert.deepEqual(sueltas, []);
+});

@@ -112,6 +112,12 @@ test('colores: solo en tokens.css', () => {
   assert.deepEqual(buscar(/(?<![&\w])#[0-9a-fA-F]{3,8}(?![-\w])|\b(rgb|hsl)a?\(/g), []);
 });
 
+test('la transición entre pantallas no congela el menú: lo que se anima no recibe clics', () => {
+  const estilos = readFileSync(`${SRC}styles.scss`, 'utf8');
+  assert.match(estilos, /:root \{ view-transition-name: none; \}/);
+  assert.doesNotMatch(readFileSync(`${SRC}app/shell/shell.scss`, 'utf8'), /view-transition-name/);
+});
+
 test('sin degradados', () => {
   assert.deepEqual(buscar(/(linear|radial|conic)-gradient/g), []);
 });
@@ -146,6 +152,6 @@ test('espacios: margin, padding y gap solo con la escala', () => {
       .replace(/calc\((?:[\s\d.*+\-/]|var\(--[\w-]+\))+\)/g, '0')
       .trim()
       .split(/\s+/)
-      .every((x) => /^(0|auto|var\(--espacio-[1-7]\))$/.test(x));
+      .every((x) => /^(0|auto|var\(--espacio-[1-9]\))$/.test(x));
   assert.deepEqual(malas(lista, valido), []);
 });

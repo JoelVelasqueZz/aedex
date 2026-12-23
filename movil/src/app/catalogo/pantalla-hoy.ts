@@ -3,16 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonFooter, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircle, cloudUploadOutline, ellipsisHorizontal, ellipsisHorizontalOutline, locationOutline, qrCode, qrCodeOutline, sync,
-  syncOutline, today, todayOutline, warning, wifi,
-} from 'ionicons/icons';
+import { alertCircleOutline, cloudUploadOutline, ellipsisHorizontal, ellipsisHorizontalOutline, locationOutline, qrCodeOutline, sync, syncOutline, todayOutline, warningOutline, wifiOutline } from 'ionicons/icons';
 import { UiBanner, UiBoton, UiChip, UiFila, UiPestanas, UiProgreso, UiTarjeta, type Pestana } from '../ui';
 import { aplicarParametros } from './control';
 
 const PESTANAS: Pestana[] = [
-  { id: 'hoy', etiqueta: 'Hoy', icono: 'today-outline', iconoActivo: 'today' },
-  { id: 'escanear', etiqueta: 'Escanear', icono: 'qr-code-outline', iconoActivo: 'qr-code' },
+  { id: 'hoy', etiqueta: 'Hoy', icono: 'today-outline', iconoActivo: 'today-outline' },
+  { id: 'escanear', etiqueta: 'Escanear', icono: 'qr-code-outline', iconoActivo: 'qr-code-outline' },
   { id: 'cola', etiqueta: 'Cola', icono: 'sync-outline', iconoActivo: 'sync', insignia: 2 },
   { id: 'mas', etiqueta: 'Más', icono: 'ellipsis-horizontal-outline', iconoActivo: 'ellipsis-horizontal' },
 ];
@@ -35,7 +32,7 @@ const SECTORES = [
           <h1>Hoy</h1>
           <p>domingo 20 de diciembre</p>
         </div>
-        <ui-chip tono="ok" icono="wifi">Conectado</ui-chip>
+        <ui-chip tono="ok" icono="wifi-outline">Conectado</ui-chip>
       </header>
       <div class="ui-pagina">
         @if (sinRed()) {
@@ -48,13 +45,13 @@ const SECTORES = [
           </div>
           <ui-progreso [valor]="73 / 85" etiqueta="Ovitrampas leídas: 73 de 85" />
           <button uiBoton principal type="button">
-            <ion-icon name="qr-code" aria-hidden="true" />
+            <ion-icon name="qr-code-outline" aria-hidden="true" />
             Escanear ovitrampa
           </button>
         </ui-tarjeta>
 
         <ui-tarjeta lista>
-          <ui-fila icono="warning" tono="aviso" titulo="3 sin lectura" detalle="Hace más de 7 días" enlace />
+          <ui-fila icono="warning-outline" tono="aviso" titulo="3 sin lectura" detalle="Hace más de 7 días" enlace />
           <ui-fila icono="cloud-upload-outline" titulo="2 en la cola" detalle="Última sincronización a las 14:05" enlace />
         </ui-tarjeta>
 
@@ -81,9 +78,6 @@ export class PantallaHoy {
     const ruta = inject(ActivatedRoute).snapshot.queryParamMap;
     aplicarParametros(inject(DOCUMENT), ruta);
     this.sinRed.set(ruta.get('red') === '0');
-    addIcons({
-      alertCircle, cloudUploadOutline, ellipsisHorizontal, ellipsisHorizontalOutline, locationOutline, qrCode, qrCodeOutline, sync,
-      syncOutline, today, todayOutline, warning, wifi,
-    });
+    addIcons({ alertCircleOutline, cloudUploadOutline, ellipsisHorizontal, ellipsisHorizontalOutline, locationOutline, qrCodeOutline, sync, syncOutline, todayOutline, warningOutline, wifiOutline });
   }
 }

@@ -4,6 +4,6 @@ import { Component } from '@angular/core';
 @Component({
   selector: 'app-pie-demo',
   template: 'Demo académica · reportes e inspecciones simulados',
-  styles: `:host { display: block; padding: var(--espacio-2) var(--espacio-4); text-align: center; color: var(--suave); font-size: var(--letra-etiqueta); }`,
+  styles: `:host { display: block; padding: var(--espacio-2) var(--espacio-4); text-align: center; color: var(--suave); font-size: var(--letra-detalle); }`,
 })
 export class PieDemo {}

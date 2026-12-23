@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
@@ -12,11 +13,13 @@ import { Preferencias } from '../core/preferencias';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
 import { AjustesPage } from './ajustes.page';
+import { CambiarClave } from './cambiar-clave';
 
 const nada = () => 0;
 
 let respuestaAlerta: { role: string; data?: { values: Record<string, string> } } = { role: 'cancel' };
-const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn() };
+const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn(), cargarNombre: vi.fn() };
+const nombre = signal('');
 const irA = vi.fn(async () => true);
 
 function montar(rol: string) {
@@ -27,7 +30,7 @@ function montar(rol: string) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: Router, useValue: { navigateByUrl: irA } },
-      { provide: ApiCuenta, useValue: cuenta },
+      { provide: ApiCuenta, useValue: { ...cuenta, nombre } },
       { provide: AlertController, useValue: { create: async () => ({ present: async () => undefined, onDidDismiss: async () => respuestaAlerta }) } },
       { provide: Sincronizador, useValue: { pendientes: () => 2, rechazadas: nada, ultimoEnvio: nada, enviando: nada, propias: async () => [], sincronizar: async () => undefined } },
     ],
@@ -83,6 +86,22 @@ describe('Más: mis datos y preferencias', () => {
     expect(f.componentInstance.aviso()!.tipo).toBe('error');
   });
 
+  it.each([['CIUDADANO', 'Ciudadanía'], ['TECNICO', 'Técnico de campo'], ['SUPERVISOR', 'Supervisión'], ['ADMIN', 'Administración']])(
+    '%s ve arriba su nombre, su correo y su rol; sin el nombre, los otros dos',
+    async (rol, texto) => {
+      const f = montar(rol);
+      const cabecera = () => [...(f.nativeElement as HTMLElement).querySelectorAll('.ui-cabecera p')].map((p) => p.textContent!.trim());
+      await f.componentInstance.ionViewWillEnter();
+      await f.whenStable();
+      expect(cuenta.cargarNombre).toHaveBeenCalled();
+      expect(cabecera()).toEqual(['tecnico@test.ec', expect.stringContaining(texto)]);
+      nombre.set('María Fernanda Ordóñez');
+      await f.whenStable();
+      expect(cabecera()).toEqual(['María Fernanda Ordóñez', 'tecnico@test.ec', expect.stringContaining(texto)]);
+      nombre.set('');
+    },
+  );
+
   it('cada rol ve solo sus preferencias', () => {
     expect([montar('CIUDADANO').componentInstance].map((c) => [c.esCiudadano(), c.esTecnico(), c.esSupervision()])[0]).toEqual([true, false, false]);
     TestBed.resetTestingModule();
@@ -102,26 +121,70 @@ describe('Más: mis datos y preferencias', () => {
     expect(otra.estadoBandeja()).toBe('POR_CORREGIR');
   });
 
-  it('cambiar la contraseña manda la actual y la nueva; con una corta ni siquiera llama al servidor', async () => {
-    const f = montar('CIUDADANO');
-    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'corta' } } };
-    await f.componentInstance.cambiarPassword();
-    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
-    expect(f.componentInstance.aviso()!.tipo).toBe('error');
+  describe('cambiar la contraseña', () => {
+    const abrir = () => {
+      montar('CIUDADANO');
+      const f = TestBed.createComponent(CambiarClave);
+      f.detectChanges();
+      const html = f.nativeElement as HTMLElement;
+      const cambiada = vi.fn();
+      f.componentInstance.cambiada.subscribe(cambiada);
+      const enviar = async (actual: string, nueva: string) => {
+        [actual, nueva].forEach((v, i) => {
+          const campo = html.querySelectorAll('input')[i];
+          campo.value = v;
+          campo.dispatchEvent(new Event('input'));
+        });
+        await f.whenStable();
+        html.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+        await f.whenStable();
+        return [...html.querySelectorAll('ui-campo')].map((c) => c.querySelector('.ui-campo__error')?.textContent?.trim() ?? '');
+      };
+      return { f, html, cambiada, enviar };
+    };
 
-    respuestaAlerta = { role: 'confirm', data: { values: { actual: 'Actual123', nueva: 'Nueva12345' } } };
-    await f.componentInstance.cambiarPassword();
-    expect(cuenta.cambiarPassword).toHaveBeenCalledWith('Actual123', 'Nueva12345');
-    expect(f.componentInstance.aviso()!.tipo).toBe('ok');
+    it('manda la actual y la nueva; con una corta ni siquiera llama al servidor', async () => {
+      const { cambiada, enviar } = abrir();
+      expect(await enviar('Actual123', 'corta')).toEqual(['', 'La contraseña nueva debe tener entre 8 y 72 caracteres.']);
+      expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
+      expect(await enviar('Actual123', 'Nueva12345')).toEqual(['', '']);
+      expect(cuenta.cambiarPassword).toHaveBeenCalledWith('Actual123', 'Nueva12345');
+      expect(cambiada).toHaveBeenCalledTimes(1);
+    });
+
+    it('cada error sale junto a su campo y no se pierde lo escrito', async () => {
+      const { html, cambiada, enviar } = abrir();
+      expect(await enviar('', '')).toEqual(['Escribe tu contraseña actual.', 'La contraseña nueva debe tener entre 8 y 72 caracteres.']);
+      cuenta.cambiarPassword.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+      expect(await enviar('Otra12345', 'Nueva12345')).toEqual(['La contraseña no es correcta.', '']);
+      cuenta.cambiarPassword.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+      expect(await enviar('Actual123', 'Nueva12345')).toEqual(['', '']);
+      expect(html.querySelector('[role=alert]')!.textContent).toContain('No hay conexión');
+      expect(html.querySelectorAll('input')[1].value).toBe('Nueva12345');
+      expect(cambiada).not.toHaveBeenCalled();
+    });
+
+    it('al terminar cierra la hoja y lo confirma', () => {
+      const p = montar('CIUDADANO').componentInstance;
+      p.clave.set(true);
+      p.claveCambiada();
+      expect(p.clave()).toBe(false);
+      expect(p.aviso()).toEqual({ tipo: 'ok', texto: 'Contraseña cambiada.' });
+    });
+  });
+
+  it('sin un contacto configurado no manda a escribir a nadie', async () => {
+    const f = montar('TECNICO');
+    f.detectChanges();
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).textContent).not.toMatch(/equipo AEDEX|Tienes un problema|escribirnos/);
   });
 
   it('cancelar un diálogo no hace nada', async () => {
     const f = montar('CIUDADANO');
     await f.componentInstance.cambiarNombre();
-    await f.componentInstance.cambiarPassword();
     await f.componentInstance.eliminarCuenta();
     expect(cuenta.renombrar).not.toHaveBeenCalled();
-    expect(cuenta.cambiarPassword).not.toHaveBeenCalled();
     expect(cuenta.eliminarTodo).not.toHaveBeenCalled();
   });
 
@@ -146,16 +209,31 @@ describe('Más: mis datos y preferencias', () => {
     expect(f.componentInstance.aviso()!.texto).toContain('puedes repetirlo');
   });
 
-  it('«Estado de mis reportes» y «Cambio de semáforo» son solo texto: sin interruptor', async () => {
+  it('no anuncia funciones que no existen: ni filas ni interruptores «Próximamente»', async () => {
     const f = montar('CIUDADANO');
+    f.detectChanges();
+    f.componentInstance.avanzado.set(true);
+    await f.whenStable();
+    const html = f.nativeElement as HTMLElement;
+    expect(html.textContent).not.toMatch(/Próximamente|avisos push|Estado de mis reportes|Cambio de semáforo/);
+    expect(html.querySelector('[disabled]')).toBeNull();
+  });
+
+  it.each(['CIUDADANO', 'TECNICO', 'ADMIN'])('a %s le sale «Avanzado» plegado, y al abrirlo está todo', async (rol) => {
+    const f = montar(rol);
     f.detectChanges();
     await f.whenStable();
     const html = f.nativeElement as HTMLElement;
-    expect(html.textContent).toContain('Estado de mis reportes');
-    expect(html.textContent).toContain('Cambio de semáforo');
-    expect(html.textContent!.match(/Próximamente \(requiere avisos push\)/g)).toHaveLength(2);
-    const interruptores = Array.from(html.querySelectorAll('ui-interruptor')).map((e) => e.textContent);
-    expect(interruptores.some((t) => /Estado de mis reportes|Cambio de semáforo/.test(t ?? ''))).toBe(false);
+    const pliegue = html.querySelector<HTMLButtonElement>('.ui-pliegue')!;
+    const titulos = () => [...html.querySelectorAll('h2')].map((h) => h.textContent);
+    expect(pliegue.getAttribute('aria-expanded')).toBe('false');
+    expect(titulos()).toEqual(['Preferencias', 'Mi cuenta y mis datos', 'Ayuda']);
+
+    pliegue.click();
+    await f.whenStable();
+    expect(pliegue.getAttribute('aria-expanded')).toBe('true');
+    const personal = rol === 'CIUDADANO' ? [] : ['Datos guardados', 'Modo demostración'];
+    expect(titulos()).toEqual(['Preferencias', 'Mi cuenta y mis datos', 'Ayuda', 'Movimiento y vibración', 'Envío', 'Permisos', ...personal, 'Diagnóstico']);
   });
 
   it('solo ciudadanía ve «Eliminar mi cuenta»; el personal ve cómo pedir la baja', async () => {

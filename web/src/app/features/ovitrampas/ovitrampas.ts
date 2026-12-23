@@ -3,11 +3,12 @@ import { Canton } from '../../core/canton';
 import { PROVINCIA, delCanton } from '../../core/cantones';
 import { descargarArchivo } from '../../core/csv';
 import { dia } from '../../core/fechas';
-import { Simulado } from '../../core/simulado';
+import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
+import { Icono } from '../../ui/icono';
 import { Paginacion } from '../../ui/paginacion';
 import { ESTADOS } from './estados';
 import { FichaOvitrampa } from './ficha-ovitrampa';
@@ -21,13 +22,12 @@ const orden = new Intl.Collator('es', { numeric: true });
 /** Alta por lotes de QR y seguimiento de las ovitrampas: sin instalar, instaladas y retiradas. */
 @Component({
   selector: 'app-ovitrampas',
-  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, FichaOvitrampa, GenerarLote, Paginacion],
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, FichaOvitrampa, GenerarLote, Icono, Paginacion],
   templateUrl: './ovitrampas.html',
   styleUrl: './ovitrampas.scss',
 })
 export class Ovitrampas {
   private readonly api = inject(OvitrampasApi);
-  private readonly simulado = inject(Simulado);
   protected readonly canton = inject(Canton).actual;
 
   protected readonly estados = Object.entries(ESTADOS) as [Estado, (typeof ESTADOS)[Estado]][];
@@ -61,8 +61,10 @@ export class Ovitrampas {
   });
   protected readonly sinLugar = computed(() => this.todas().filter((t) => !t.zona_id).length);
   protected readonly totales = computed(() =>
-    this.estados.map(([estado, { varias }]) => ({ varias, n: this.delLugar().filter((t) => t.estado === estado).length })),
+    this.estados.map(([estado, { varias }]) => ({ estado, varias, n: this.delLugar().filter((t) => t.estado === estado).length })),
   );
+  protected readonly hayAlguna = computed(() => this.totales().some((t) => t.n));
+  protected readonly hayFiltros = computed(() => Object.values(this.filtros()).some(Boolean));
   protected readonly filtradas = computed(() => {
     const { estado, lote, codigo } = this.filtros();
     const buscado = codigo.trim().toLowerCase();
@@ -80,7 +82,7 @@ export class Ovitrampas {
     void this.api.zonas().then((z) => this.zonas.set(new Map(z.map((x) => [x.id, x]))), () => {});
   }
 
-  protected readonly zona = (id: string | null) => (id ? this.simulado.nombre(this.zonas().get(id)?.nombre ?? id) : '—');
+  protected readonly zona = (id: string | null) => (id ? quitarSufijoSimulado(this.zonas().get(id)?.nombre ?? id) : '—');
   protected lote(id: string | null): Lote | undefined {
     return this.lotes().find((l) => l.id === id);
   }
@@ -103,6 +105,17 @@ export class Ovitrampas {
     this.filtros.update((f) => ({ ...f, ...cambio }));
     this.errorPdf.set('');
     this.pagina.set(1);
+  }
+
+  /** Sin nota, el lote se reconoce por su fecha: el identificador no le dice nada a nadie. */
+  protected nombreLote(id: string | null): string {
+    const l = this.lote(id);
+    return l ? l.nota || `Del ${dia(l.creado_en)}` : id ? 'Sin nombre' : '—';
+  }
+
+  /** Pulsar otra vez el mismo estado vuelve a mostrarlas todas. */
+  protected alternarEstado(estado: Estado): void {
+    this.filtrar({ estado: this.filtros().estado === estado ? '' : estado });
   }
 
   protected limpiar(): void {

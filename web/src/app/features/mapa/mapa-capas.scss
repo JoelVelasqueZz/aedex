@@ -4,31 +4,76 @@ app-mapa {
   .coro-1 { --coro: var(--coro-1); }
   .coro-2 { --coro: var(--coro-2); }
   .coro-3 { --coro: var(--coro-3); }
-  .tono { width: 16px; height: 12px; flex: none; border: 1px solid var(--borde-control); background: var(--coro); }
-  path.barrio { stroke: var(--mapa-trazo); stroke-width: 1.5; fill: var(--coro, var(--coro-1)); fill-opacity: 0.55; }
+  .tono { width: 16px; height: 12px; flex: none; border: 1px solid var(--borde-control); background: color-mix(in srgb, var(--coro) 42%, var(--superficie)); }
+  .tono.coro-0 { background: transparent; }
+  .columna { width: 6px; height: 16px; flex: none; border-radius: var(--radio-s) var(--radio-s) 0 0; background: var(--pin); }
+  path.barrio { stroke: var(--mapa-trazo); stroke-width: 1.5; fill: var(--coro, var(--coro-1)); fill-opacity: 0.42; transition: fill 420ms ease, fill-opacity 160ms ease; }
+  path.barrio.coro-0 { fill-opacity: 0; }
+  path.barrio:hover { fill-opacity: 0.58; }
   path.barrio:focus-visible { stroke: var(--texto); stroke-width: 4; }
 
-  .nombre-barrio { display: none; padding: var(--espacio-1) var(--espacio-2); background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--radio-s); box-shadow: none; font: 400 var(--letra-etiqueta)/1.25 var(--fuente-texto); text-align: center; }
+  /* La provincia en plano: el color de cada cantón y su relieve, sobre las calles */
+  .territorio { overflow: visible; animation: aparecer-territorio 420ms ease both; }
+  @keyframes aparecer-territorio { from { opacity: 0; } }
+  .territorio .canton { fill: var(--suave); stroke: var(--superficie); stroke-width: 0.35; stroke-linejoin: round; transition: fill 420ms ease; }
+  .territorio .parte-0 { fill: var(--tono-0); }
+  .territorio .parte-1 { fill: var(--tono-1); }
+  .territorio .parte-2 { fill: var(--tono-2); }
+  .territorio .parte-3 { fill: var(--tono-3); }
+  .territorio .parte-sin { fill: var(--hundido); }
+  .territorio .guia { stroke: var(--titulo); stroke-width: 0.5; }
+  .territorio .encima { stroke: var(--titulo); stroke-width: 0.8; }
+  .territorio .sombreado { mix-blend-mode: soft-light; }
+  .territorio .trama { fill: none; }
+  .territorio .sin-datos { fill: url(#trama-plana); }
+  .territorio .raya { fill: var(--parte-sin); }
+  .provincia .leaflet-tile-pane { opacity: 0.55; }
+  .provincia .leaflet-barrios-pane { display: none; }
+  .sobre-canton.leaflet-container { cursor: pointer; }
+  /* Mientras Leaflet escala la imagen, los nombres esperan */
+  > .lienzo:has(.leaflet-zoom-anim) ~ app-rotulos-cantones { opacity: 0; }
+
+  .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-detalle)/1.6 var(--fuente-texto); pointer-events: none; }
   .nombre-barrio::before { display: none; }
   .con-nombres .nombre-barrio { display: block; }
 
-  /* Símbolos pequeños, forma distinta y aro fino. El área de clic es mayor que el dibujo */
+  /* Un foco es una punta sobre el lugar con sus huevos dentro; la ovitrampa, el punto que queda debajo */
   .punto { box-sizing: border-box; }
-  .punto::before { content: ''; position: absolute; inset: -6px; }
-  .punto-focos::after { content: ''; position: absolute; inset: 1px; background: var(--mapa-foco); border: 1px solid var(--mapa-aro); box-shadow: 0 0 0 1px var(--mapa-contorno); rotate: 45deg; }
-  .punto-ovitrampas { border-radius: 50%; background: var(--mapa-aro); border: 2px solid var(--mapa-ovitrampa); box-shadow: 0 0 0 1px var(--mapa-aro); }
+  .punto::before { content: ''; position: absolute; inset: -8px; }
+  .punto-focos { transition: scale 200ms ease; }
+  .punto-focos svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; animation: clavar 420ms cubic-bezier(0.2, 1.2, 0.3, 1) both; }
+  @keyframes clavar { from { opacity: 0; transform: translateY(-16px) scale(0.6); } }
+  .punto-focos path { fill: var(--pin, var(--mapa-ovitrampa)); stroke: var(--pin-aro); stroke-width: 2; filter: drop-shadow(0 3px 3px var(--mapa-contorno)); }
+  .punto-focos b { position: absolute; inset: 0 0 20%; display: grid; place-items: center; color: var(--pin-texto, var(--mapa-aro)); font: 700 var(--letra-detalle)/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+  .punto-focos:hover svg, .elegida svg { transform: scale(1.18); transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .sev-alta { --pin: var(--pin-alta); }
+  .sev-media { --pin: var(--pin-media); --pin-texto: var(--pin-texto-claro); }
+  .sev-baja { --pin: var(--pin-baja); --pin-texto: var(--pin-texto-claro); }
+  .punto-ovitrampas, .muestra-lectura { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--pin, var(--mapa-ovitrampa)); border: 2px solid var(--pin-aro); box-shadow: 0 0 0 1px var(--mapa-contorno); }
+  .sin-huevos:is(.punto-ovitrampas, .muestra-lectura) { background: var(--mapa-leida); }
+  .sin-lectura:is(.punto-ovitrampas, .muestra-lectura) { background: var(--mapa-aro); border: 3px solid var(--mapa-vivienda); box-shadow: 0 0 0 1px var(--mapa-aro); }
+  .desconocida:is(.punto-ovitrampas, .muestra-lectura) { background: var(--mapa-vivienda); }
+  .muestra-lectura { position: relative; box-sizing: border-box; }
+  .punto-ovitrampas b, .muestra-lectura b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mapa-aro); font-size: var(--letra-detalle); line-height: 1; scale: 0.82; }
+  .punto-ovitrampas.elegida::after { content: ''; position: absolute; inset: -4px; border: 3px solid var(--mapa-ovitrampa); border-radius: 50%; animation: onda 900ms ease-out both; }
+  @keyframes onda { from { scale: 0.4; opacity: 1; } to { scale: 4; opacity: 0; } }
+  /* De lejos las cifras no se leen: queda la forma */
+  .lejos .punto-focos { margin-top: calc(var(--espacio-1) * -1); }
+  :is(.lejos .punto-focos, .punto-focos.cubierto:not(.elegida, :hover)) svg { scale: 0.55; }
+  :is(.lejos .punto-focos, .punto-focos.cubierto:not(.elegida, :hover)) b { display: none; }
   .leaflet-marker-icon:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
 
   .muestra { width: 12px; height: 12px; flex: none; box-sizing: border-box; }
   .muestra-barrios { background: var(--coro-1); border: 1px solid var(--mapa-trazo); }
-  .muestra-focos { background: var(--mapa-foco); rotate: 45deg; scale: 0.8; }
-  .muestra-ovitrampas { border: 2px solid var(--mapa-ovitrampa); border-radius: 50%; background: var(--mapa-aro); }
+  .muestra-focos { border-radius: 50% 50% 50% 0; background: var(--pin-alta); rotate: -45deg; }
+  .muestra-ovitrampas { border: 2px solid var(--pin-aro); border-radius: 50%; background: var(--mapa-leida); box-shadow: 0 0 0 1px var(--mapa-contorno); }
   .muestra-viviendas { background: var(--mapa-vivienda); border: 1px solid var(--mapa-aro); border-radius: 50%; scale: 0.75; }
-  .rombo { background: var(--mapa-foco); rotate: 45deg; flex: none; }
-  .t-baja { width: 7px; height: 7px; margin: 0 var(--espacio-1); }
-  .t-media { width: 9px; height: 9px; margin: 0 var(--espacio-1); }
-  .t-alta { width: 12px; height: 12px; margin: 0 var(--espacio-1); }
-  .aro { width: 9px; height: 9px; margin: 0 var(--espacio-1); border: 2px solid var(--mapa-ovitrampa); border-radius: 50%; background: var(--mapa-aro); box-sizing: border-box; flex: none; }
+  .muestra-pin { width: 14px; height: 14px; flex: none; border-radius: 50% 50% 50% 0; background: var(--pin); rotate: -45deg; }
+  .parte-0 { background: var(--tono-0); }
+  .parte-1 { background: var(--tono-1); }
+  .parte-2 { background: var(--tono-2); }
+  .parte-3 { background: var(--tono-3); }
+  .parte-sin { background: var(--trama); }
 
   path.vivienda { fill: var(--mapa-vivienda); fill-opacity: 1; stroke: var(--mapa-aro); stroke-width: 1; }
   path.vivienda-en-radio { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 1.5; }
@@ -36,15 +81,18 @@ app-mapa {
   path.radio { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; stroke-dasharray: 6 5; fill: var(--mapa-radio); fill-opacity: 0.12; }
   path.desde { fill: var(--mapa-radio); fill-opacity: 1; stroke: var(--mapa-radio-borde); stroke-width: 2; }
   path.hacia-cercana { stroke: var(--mapa-radio-trazo); stroke-width: 2.5; }
-  .distancia { font: 600 var(--letra-etiqueta) var(--fuente-texto); background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
+  .distancia { font: 600 var(--letra-detalle) var(--fuente-texto); background: var(--superficie); color: var(--texto); border-color: var(--borde-control); }
   .distancia::before { display: none; }
 
   .leaflet-container { font: inherit; }
+  /* El gris neutro del proveedor, llevado al azul de la noche del panel */
+  .calles-oscuras .leaflet-tile-pane { filter: sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.92); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
   .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
-  .leaflet-popup-content { font: 400 var(--letra-texto)/1.5 var(--fuente-texto); }
+  .leaflet-popup-content { font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto); }
   .leaflet-popup-content .simulado { margin: var(--espacio-1) 0 0; }
-  .leaflet-control-attribution { background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
+  .leaflet-control-attribution { line-height: 1.35; background: var(--superficie); color: var(--suave); font-size: var(--letra-detalle); }
+  .leaflet-bar { border: 0; border-radius: var(--radio-s); box-shadow: var(--sombra); overflow: hidden; }
   .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
   .leaflet-container a { color: var(--acento-texto); }
   .leaflet-container .leaflet-bar a { color: var(--texto); }

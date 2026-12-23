@@ -47,7 +47,7 @@ describe('pantallas del ciudadano', () => {
     const f = TestBed.createComponent(ReportarPage);
     f.componentInstance.paso.set(3); // el envío vive en el último de los tres pasos
     const raiz: HTMLElement = f.nativeElement;
-    const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer ion-button')!;
+    const boton = () => raiz.querySelector<HTMLElement & { disabled: boolean }>('ion-footer button')!;
     const falta = () => raiz.querySelector('ion-footer .falta')?.textContent?.trim();
     const ver = async (tipo: boolean, ubicacion: boolean) => {
       f.componentInstance.tipo.set(tipo ? 'TANQUE' : undefined);
@@ -56,9 +56,9 @@ describe('pantallas del ciudadano', () => {
       return [boton().disabled, falta()];
     };
 
-    expect(await ver(false, false)).toEqual([true, 'Falta elegir dónde hay agua acumulada y tu ubicación.']);
+    expect(await ver(false, false)).toEqual([true, 'Falta elegir qué tiene agua acumulada y tu ubicación.']);
     expect(await ver(true, false)).toEqual([true, 'Falta tu ubicación.']);
-    expect(await ver(false, true)).toEqual([true, 'Falta elegir dónde hay agua acumulada.']);
+    expect(await ver(false, true)).toEqual([true, 'Falta elegir qué tiene agua acumulada.']);
     expect(await ver(true, true)).toEqual([false, undefined]);
   });
 
@@ -69,10 +69,12 @@ describe('pantallas del ciudadano', () => {
     await f.componentInstance.ubicar();
     await f.whenStable();
 
-    const aviso = raiz.querySelector('.vt-aviso')!;
-    expect(aviso.textContent).toContain('el permiso está denegado');
-    expect(aviso.classList).toContain('vt-aviso--neutro');
-    expect(raiz.querySelector('.ubicacion .vt-chip')!.classList).not.toContain('vt-chip--medio');
+    // Va en su lugar, junto a la ubicación, y no como un aviso de error
+    const bloque = raiz.querySelector('.ubicacion app-permiso-denegado')!;
+    expect(bloque.textContent).toContain('La ubicación está bloqueada');
+    expect(bloque.getAttribute('role')).toBe('status');
+    expect(raiz.querySelector('.ubicacion .bien')).toBeNull();
+    expect(raiz.querySelector('app-aviso, [role=alert], .ui-banner--error, .ui-banner--alerta, .vt-chip--medio')).toBeNull();
   });
 
   it('«Mis reportes» vacío invita a hacer el primero', async () => {

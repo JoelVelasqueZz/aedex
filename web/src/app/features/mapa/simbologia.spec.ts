@@ -21,16 +21,22 @@ describe('simbología', () => {
     expect(simbolo('focos', 90, U).titulo).toBe('90 huevos, severidad alta');
   });
 
-  it('los símbolos son pequeños para dejar ver los barrios', () => {
-    expect(TAMANOS).toEqual({ BAJA: 10, MEDIA: 13, ALTA: 17 });
-    expect(simbolo('ovitrampas', 0, U).tamano).toBe(9);
-    expect(simbolo('ovitrampas', 90, U).tamano).toBeLessThanOrEqual(22);
+  it('el marcador deja sitio a la cifra y la ovitrampa queda debajo, más pequeña', () => {
+    expect(TAMANOS).toEqual({ BAJA: 28, MEDIA: 32, ALTA: 38 });
+    for (const h of [0, 5, 30, 90]) {
+      expect(simbolo('ovitrampas', h, U).tamano).toBe(14);
+      expect(simbolo('ovitrampas', h, U).tamano).toBeLessThan(simbolo('focos', h, U).tamano);
+    }
   });
 
-  it('una ovitrampa con focos es más grande que su foco, para que se vea debajo', () => {
-    for (const h of [5, 30, 90]) {
-      expect(simbolo('ovitrampas', h, U).tamano).toBeGreaterThan(simbolo('focos', h, U).tamano);
-    }
-    expect(simbolo('ovitrampas', 0, U)).toMatchObject({ clase: 'punto punto-ovitrampas vacia', titulo: 'sin focos' });
+  it('no leída, leída sin huevos y desconocida no se confunden', () => {
+    const vistas = (['sin-huevos', 'sin-lectura', 'desconocida'] as const).map((l) => simbolo('ovitrampas', 0, U, l));
+    expect(vistas.map((v) => v.titulo)).toEqual(['leída sin huevos', 'sin lectura', 'sin lectura conocida']);
+    expect(new Set(vistas.map((v) => v.clase)).size).toBe(3);
+    for (const v of vistas) expect(v.clase).toContain('punto punto-ovitrampas vacia');
+  });
+
+  it('sin saber nada, lo dice: nunca «sin huevos» por defecto', () => {
+    expect(simbolo('ovitrampas', 0, U).titulo).toBe('sin lectura conocida');
   });
 });

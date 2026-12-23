@@ -29,8 +29,8 @@ export const EJEMPLO = {
     punto('viviendas', 'viv-002', [-79.9551, -3.2601]),
     punto('ovitrampas', 'ovi-01', [-79.956, -3.261], { focos: 1, huevos: 78 }),
     punto('ovitrampas', 'ovi-02', [-79.953, -3.259], { focos: 0, huevos: 0 }),
-    punto('focos', 'foco-01', [-79.956, -3.261], { ovitrampa_id: 'ovi-01', fecha: '2026-11-21T13:00:00.000Z', huevos: 78 }),
-    punto('focos', 'foco-02', [-79.952, -3.258], { ovitrampa_id: 'ovi-03', fecha: '2026-11-22T13:00:00.000Z', huevos: 8 }),
+    punto('focos', 'foco-01', [-79.956, -3.261], { ovitrampa_id: 'ovi-01', fecha: '2026-11-23T13:00:00.000Z', huevos: 78 }),
+    punto('focos', 'foco-02', [-79.952, -3.258], { ovitrampa_id: 'ovi-03', fecha: '2026-11-24T13:00:00.000Z', huevos: 8 }),
   ],
 } as unknown as Geobase;
 

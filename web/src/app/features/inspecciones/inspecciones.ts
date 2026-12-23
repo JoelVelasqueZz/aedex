@@ -4,6 +4,8 @@ import { AlertasApi, Trampa } from '../../core/alertas-api';
 import { descargar } from '../../core/csv';
 import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
 import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
+import { Rotulo, rotular } from '../../core/nombres';
+import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
@@ -59,6 +61,17 @@ export class Inspecciones {
     return !!desde && !!hasta && desde > hasta;
   });
 
+  protected readonly hayFiltros = computed(() => Object.values(this.filtros()).some(Boolean));
+  protected readonly resumen = computed(() => {
+    const d = this.datos();
+    return `Más recientes primero${typeof d === 'string' || !d.total ? '' : `, ${numero.format(d.total)} ${this.hayFiltros() ? 'con estos filtros' : 'en total'}`}`;
+  });
+  /** La lectura más alta de la página: con ella se comparan las demás. */
+  protected readonly mayor = computed(() => {
+    const d = this.datos();
+    return Math.max(1, ...(typeof d === 'string' ? [] : d.items.map((i) => i.formulario.huevos)));
+  });
+
   constructor() {
     void this.cargar();
     void this.catalogo.zonas().then((z) => this.zonas.set(z), () => {});
@@ -66,9 +79,13 @@ export class Inspecciones {
     inject(DestroyRef).onDestroy(() => this.soltarFotos());
   }
 
-  protected readonly zona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
-  protected trampa(i: Inspeccion): string | undefined {
-    return this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
+  /** El nombre tal cual, para la exportación, que declara lo simulado. */
+  private readonly nombreZona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
+  protected readonly zona = (id: string) => quitarSufijoSimulado(this.nombreZona(id));
+  protected trampa(i: Inspeccion): Rotulo | null {
+    const codigo = this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
+    const zona = this.zonas().find((z) => z.id === i.zona_id)?.nombre;
+    return codigo ? rotular(codigo, zona && quitarSufijoSimulado(zona)) : null;
   }
 
   private consulta(): Omit<FiltrosInspeccion, 'tamano'> {
@@ -133,7 +150,7 @@ export class Inspecciones {
 
   protected verEnMapa(i: Inspeccion): void {
     const [lng, lat] = i.gps.coordinates;
-    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa(i) ?? 'Inspección' } });
+    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa(i)?.nombre ?? 'Inspección' } });
   }
 
   protected async exportar(): Promise<void> {
@@ -149,7 +166,7 @@ export class Inspecciones {
         total = r.total;
         for (const i of r.items) todas.set(i.id, i);
       }
-      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.zona));
+      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.nombreZona));
       if (total > TOPE_CSV) this.avisoCsv.set(`Se exportaron las ${TOPE_CSV} más recientes de ${total}. Acota las fechas para el resto.`);
     } catch {
       this.avisoCsv.set('No se pudo exportar. Vuelve a intentarlo.');

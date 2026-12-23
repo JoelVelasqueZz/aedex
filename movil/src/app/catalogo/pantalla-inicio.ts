@@ -3,17 +3,14 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonFooter, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  analytics, arrowUp, camera, cameraOutline, ellipsisHorizontal, ellipsisHorizontalOutline, home, homeOutline,
-  list, listOutline, pulse, speedometer, trendingUp,
-} from 'ionicons/icons';
+import { analyticsOutline, arrowUpOutline, cameraOutline, ellipsisHorizontal, ellipsisHorizontalOutline, homeOutline, listOutline, pulseOutline, speedometer, trendingUpOutline } from 'ionicons/icons';
 import { UiBoton, UiChip, UiPestanas, UiSemaforo, UiTarjeta, type Pestana } from '../ui';
 import { aplicarParametros } from './control';
 
 export const PESTANAS_CIUDADANO: Pestana[] = [
-  { id: 'inicio', etiqueta: 'Inicio', icono: 'home-outline', iconoActivo: 'home' },
-  { id: 'reportar', etiqueta: 'Reportar', icono: 'camera-outline', iconoActivo: 'camera' },
-  { id: 'mis', etiqueta: 'Mis reportes', icono: 'list-outline', iconoActivo: 'list' },
+  { id: 'inicio', etiqueta: 'Inicio', icono: 'home-outline', iconoActivo: 'home-outline' },
+  { id: 'reportar', etiqueta: 'Reportar', icono: 'camera-outline', iconoActivo: 'camera-outline' },
+  { id: 'mis', etiqueta: 'Mis reportes', icono: 'list-outline', iconoActivo: 'list-outline' },
   { id: 'mas', etiqueta: 'Más', icono: 'ellipsis-horizontal-outline', iconoActivo: 'ellipsis-horizontal' },
 ];
 
@@ -33,22 +30,22 @@ export const PESTANAS_CIUDADANO: Pestana[] = [
         <ui-semaforo [nivel]="nivel()" contexto="El Oro, semana 48" [preliminar]="true" />
 
         <button uiBoton principal type="button">
-          <ion-icon name="camera" aria-hidden="true" />
+          <ion-icon name="camera-outline" aria-hidden="true" />
           Reportar un criadero
         </button>
 
         <ui-tarjeta titulo="¿Por qué este color?">
           <ul class="ui-razones">
             <li>
-              <ion-icon name="analytics" aria-hidden="true" />
+              <ion-icon name="analytics-outline" aria-hidden="true" />
               Los casos de esta semana superan lo que se vio en la misma semana de años anteriores.
             </li>
             <li>
-              <ion-icon name="trending-up" aria-hidden="true" />
+              <ion-icon name="trending-up-outline" aria-hidden="true" />
               Los casos de las últimas cuatro semanas van en aumento.
             </li>
             <li>
-              <ion-icon name="pulse" aria-hidden="true" />
+              <ion-icon name="pulse-outline" aria-hidden="true" />
               La temporada de lluvias favorece que el agua se acumule en patios y recipientes.
             </li>
           </ul>
@@ -67,9 +64,9 @@ export const PESTANAS_CIUDADANO: Pestana[] = [
         </ui-tarjeta>
 
         <ui-tarjeta titulo="Tu cantón: Machala">
-          <ui-chip tono="aviso" icono="warning">SIMULADO</ui-chip>
+          <ui-chip tono="aviso" icono="warning-outline">SIMULADO</ui-chip>
           <div class="ui-flecha">
-            <ion-icon name="arrow-up" aria-hidden="true" />
+            <ion-icon name="arrow-up-outline" aria-hidden="true" />
             <p class="ui-texto">Las ovitrampas de Machala recogieron más huevos que la semana pasada.</p>
           </div>
           <p class="ui-texto ui-suave">Con 41 lecturas de ovitrampas. Los datos de las ovitrampas son de demostración.</p>
@@ -95,9 +92,6 @@ export class PantallaInicio {
     aplicarParametros(inject(DOCUMENT), inject(ActivatedRoute).snapshot.queryParamMap);
     const nivel = inject(ActivatedRoute).snapshot.queryParamMap.get('nivel');
     if (nivel) this.nivel.set(nivel as 'verde');
-    addIcons({
-      analytics, arrowUp, camera, cameraOutline, ellipsisHorizontal, ellipsisHorizontalOutline, home, homeOutline,
-      list, listOutline, pulse, speedometer, trendingUp,
-    });
+    addIcons({ analyticsOutline, arrowUpOutline, cameraOutline, ellipsisHorizontal, ellipsisHorizontalOutline, homeOutline, listOutline, pulseOutline, speedometer, trendingUpOutline });
   }
 }

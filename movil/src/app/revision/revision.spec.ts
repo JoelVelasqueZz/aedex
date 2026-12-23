@@ -29,7 +29,7 @@ describe('cambios de estado posibles', () => {
     expect(accionesDe('RECIBIDO').map((a) => a.estado)).toEqual(['EN_REVISION', 'ATENDIDO', 'POR_CORREGIR', 'DESCARTADO']);
   });
 
-  it('en revisión se puede además devolver a nuevos', () => {
+  it('en revisión se puede además devolver a recibidos', () => {
     expect(accionesDe('EN_REVISION').map((a) => a.estado)).toEqual(['ATENDIDO', 'POR_CORREGIR', 'DESCARTADO', 'RECIBIDO']);
   });
 
@@ -155,12 +155,12 @@ describe('bandeja y detalle', () => {
     expect(b.siguiente()).toBeNull();
   });
 
-  it('si falla la carga lo dice con un código corto y no deja la lista a medias', async () => {
+  it('si falla la carga dice qué pasó, sin códigos, y no deja la lista a medias', async () => {
     montar();
     const b = TestBed.inject(Bandeja);
     api.bandeja.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
     await b.cargar();
-    expect(b.error()).toMatch(/\(E-\d+\)$/);
+    expect(b.error()).toBe('El servidor tuvo un problema. Vuelve a intentar en un momento.');
     expect(b.cargando()).toBe(false);
   });
 

@@ -1,4 +1,4 @@
-import { semanaDe } from './semana';
+import { diasDeSemana, semanaDe } from './semana';
 
 describe('semanaDe (semana epidemiológica, domingo a sábado)', () => {
   it('coincide con las fechas de inicio que publica epi-service', () => {
@@ -18,5 +18,13 @@ describe('semanaDe (semana epidemiológica, domingo a sábado)', () => {
     expect(semanaDe(new Date(2026, 11, 20), -1)).toBe('2026-50');
     expect(semanaDe(new Date(2026, 11, 20), -8)).toBe('2026-43');
     expect(semanaDe(new Date(2026, 11, 20), 2)).toBe('2027-01');
+  });
+});
+
+describe('diasDeSemana', () => {
+  it('dice de qué domingo a qué sábado va, sin repetir el mes', () => {
+    expect(diasDeSemana(2026, 45)).toBe('8 al 14 nov');
+    expect(diasDeSemana(2026, 48)).toBe('29 nov al 5 dic');
+    expect(diasDeSemana(2026, 1)).toBe('4 al 10 ene');
   });
 });

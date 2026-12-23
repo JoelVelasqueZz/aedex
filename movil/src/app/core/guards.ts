@@ -38,6 +38,16 @@ export const bienvenidaGuard: CanActivateFn = () => {
   return bienvenida.vista() ? true : inject(Router).createUrlTree(['/bienvenida']);
 };
 
+/** La entrada y el registro son para quien no ha entrado: con la sesión abierta, cada rol va a su inicio. */
+export const sinSesionGuard: CanActivateFn = () => {
+  const sesion = inject(Sesion);
+  const usuario = sesion.usuario();
+  // Vencida y con señal hay que volver a entrar, como en rolGuard
+  if (!usuario || (sesion.vencida() && navigator.onLine)) return true;
+  const inicio = usuario.rol === ROL_CIUDADANO ? '/ciudadano' : ROLES_CAMPO.includes(usuario.rol) ? '/' : '/sin-acceso';
+  return inject(Router).createUrlTree([inicio]);
+};
+
 /** Cualquier persona con sesión (la bandeja de avisos es de todos los roles). */
 export const sesionGuard: CanActivateFn = () => {
   const sesion = inject(Sesion);

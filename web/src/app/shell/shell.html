@@ -10,12 +10,12 @@
   </button>
   <div id="navegacion" class="cuerpo" [class.abierto]="plegado()">
     <nav aria-label="Principal">
-      @for (p of pestanas; track p.ruta) {
+      @for (p of pestanas(); track p.ruta) {
         <a [routerLink]="p.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">
           <app-icono [nombre]="p.icono" />
           <span class="texto">{{ p.texto }}</span>
           @if (p.ruta === '/alertas' && alertas.total(); as n) {
-            <span class="contador" role="img" [attr.aria-label]="n + ' alertas críticas y altas'">{{ n }}</span>
+            <span class="contador" role="img" title="Críticas y altas de los últimos 7 días" [attr.aria-label]="n + ' alertas críticas y altas en los últimos 7 días'">{{ n }}</span>
           }
         </a>
       }
@@ -23,8 +23,8 @@
     <div class="controles">
       <div #zonaCanton class="canton" (keydown.escape)="cerrarCanton()">
         <button #botonCanton type="button" class="plano boton-canton" [attr.aria-label]="'Cantón: ' + canton.actual().nombre" [attr.aria-expanded]="menuCanton()" aria-controls="lista-canton" (click)="menuCanton.set(!menuCanton())">
-          {{ canton.actual().nombre }}
-          <app-icono nombre="abajo" />
+          <app-icono nombre="ubicacion" />
+          <span>{{ cantonCorto() }}</span>
         </button>
         <ul id="lista-canton" class="desplegable lista-canton" aria-label="Cantón" [hidden]="!menuCanton()">
           @for (c of cantones; track c.id) {
@@ -44,19 +44,16 @@
       </div>
       <button type="button" class="plano boton-tema" [attr.aria-label]="avisoTema()" [title]="avisoTema()" (click)="rotarTema()">
         <app-icono [nombre]="temaActual().icono" />
+        <span class="nombre-tema">{{ temaActual().nombre }}</span>
       </button>
       <div #zonaUsuario class="usuario" (keydown.escape)="cerrarMenu()">
         <button #botonUsuario type="button" class="plano chip-usuario" [attr.aria-expanded]="menu()" aria-controls="menu-usuario" (click)="menu.set(!menu())">
           <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
-          <span class="rol">{{ rol() }}</span>
-          <app-icono nombre="abajo" />
+          <span>Mi cuenta</span>
         </button>
         <div id="menu-usuario" class="desplegable menu-usuario" [hidden]="!menu()">
-          <p class="quien">{{ sesion.usuario()?.email }}</p>
+          <p class="quien"><strong>{{ rol() }}</strong>{{ sesion.usuario()?.email }}</p>
           <a routerLink="/ajustes"><app-icono nombre="ajustes" /> Ajustes</a>
-          @if (admin()) {
-            <a routerLink="/usuarios"><app-icono nombre="usuarios" /> Usuarios</a>
-          }
           <button type="button" (click)="salir()"><app-icono nombre="salir" /> Cerrar sesión</button>
         </div>
       </div>
@@ -66,8 +63,7 @@
 <div class="avisos" role="status" aria-live="polite">
   @for (a of alertas.ultima() ? [alertas.ultima()!] : []; track a.id) {
     <app-aviso-flotante (cerrar)="alertas.descartarAviso()">
-      <p class="sobretitulo">Nueva alerta</p>
-      <app-chip-severidad [severidad]="a.severidad" />
+      <p class="cabeza"><strong>Nueva alerta</strong> <app-chip-severidad [severidad]="a.severidad" /></p>
       <p>{{ a.mensaje }}</p>
       <button type="button" class="ver" (click)="verAlerta(a)">Ver</button>
     </app-aviso-flotante>

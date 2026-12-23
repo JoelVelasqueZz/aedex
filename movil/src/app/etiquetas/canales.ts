@@ -42,6 +42,9 @@ export function lecturaQr(texto: string): Lectura {
   return { ...etiqueta, canal: 'QR' };
 }
 
+/** El lector de Google se cerró sin leer nada: la persona salió y no hay nada que avisar. */
+export const saleSinLeer = (e: unknown): boolean => /cancel|failed to scan code/i.test((e as Error).message);
+
 @Injectable()
 export class CanalQr implements CanalLectura {
   readonly canal = 'QR';
@@ -66,7 +69,7 @@ export class CanalQr implements CanalLectura {
       const { barcodes } = await BarcodeScanner.scan({ formats: [BarcodeFormat.QrCode] });
       return barcodes.length ? lecturaQr(barcodes[0].rawValue ?? '') : null;
     } catch (e) {
-      if (/cancel/i.test((e as Error).message)) return null;
+      if (saleSinLeer(e)) return null;
       throw e;
     }
   }
