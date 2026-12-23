@@ -469,25 +469,38 @@ npm test
 
 ### Probar en el Samsung
 
-Nada del rediseño se ha visto todavía en un teléfono. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
+Probado en un Galaxy A56 el 23/12/2026, por cable. Compilar para cable e instalar siempre **encima** (`adb install -r`), sin desinstalar ni borrar datos, porque se perdería la cola: pasos en el [README de la app](../movil/README.md#compilar-el-apk-con-android-studio).
 
-- [ ] Icono, pantalla de inicio y arranque sin parpadeo, en claro y oscuro.
+**Comprobado a mano por el equipo:** arranque, lectura de un QR real, instalación con GPS, inspección con foto sin conexión, Cola y un solo envío al reconectar (OV-0003, confirmado en el panel).
+
+**Fallos encontrados en esa prueba y corregidos:**
+
+| Fallo | Causa | Arreglo |
+|---|---|---|
+| «Volver» no hacía nada en Mapa ni en Historial | Ionic solo mira si hay algo debajo en la misma pila; esas pantallas se abren desde «Más» en una pila propia y el destino solo lo sabía la flecha | `core/volver.ts`: el gesto pulsa la flecha de la pantalla. Sin flecha, una pestaña vuelve al inicio del rol y el inicio sale de la app |
+| «Cómo usar AEDEX» acababa en el login | Terminaba siempre en `/login`, también con la sesión abierta | Con sesión termina en «Entendido» y vuelve a «Más» |
+| Se podía llegar al login con la sesión abierta | `/login` y `/registro` no miraban la sesión | `sinSesionGuard` lleva a cada rol a su inicio |
+| Los avisos no se movían al deslizar | Se descartaba el gesto si los primeros 8 px no eran casi rectos, y `touch-action: pan-y` dejaba que el navegador lo cancelara | Se espera a que el gesto sea más horizontal que vertical, con `touch-action: none` (los avisos están fuera de las listas) |
+| Salir del lector de QR con «volver» enseñaba «Failed to scan code.» | El lector de Google responde distinto a su X que al gesto | Las dos salidas cuentan como cancelar |
+| Lo último tocado podía faltar en el borrador al volver enseguida | El autoguardado iba un instante después | Inspección y Reportar guardan al salir |
+
+**Comprobado por cable, con gestos enviados por adb (técnico):** volver desde Mapa, Historial, Avisos, privacidad, ayuda, Escanear, Inspección, Cola y «Más»; con una hoja, un diálogo, la cámara y el lector abiertos se cierra primero eso; el borrador se conserva; avisos deslizados rectos, inclinados, en arco y con temblor. Los otros tres roles se comprobaron en el navegador.
+
+Falta por probar:
+
+- [ ] Icono y arranque sin parpadeo, en claro y oscuro.
 - [ ] Entrada: el logotipo y las curvas se dibujan una vez, con fluidez, y se puede escribir mientras tanto; al entrar, la ola hace una onda y pasa a la app.
-- [ ] La cola y la sesión que ya había siguen después de actualizar.
 - [ ] Lectura al sol en Hoy, Escanear e Inspección; tema claro y alto contraste.
 - [ ] Uso con una mano, botones cómodos y nada tapado por la barra de estado o la de gestos.
 - [ ] Tanque del ciudadano: sube una vez, hace una onda al tocarlo y se queda quieto; fluidez y batería.
 - [ ] Tamaños de letra Grande y Muy grande sin cortes.
 - [ ] Hoy: la más cercana con el GPS real, «Cómo llegar» y mapa sin señal con lo ya visto.
 - [ ] Escanear, guardar y enviar: animación corta y vibración, sin retrasar nada.
-- [ ] Cola sin conexión: un solo aviso, sin rojo, y envío único al volver.
 - [ ] Ovitrampa nueva: no enseña código interno antes de enviar y después muestra su `OV-000x`.
 - [ ] «Reducir animaciones» en la app y en Android.
-- [ ] Escanear un QR real: encuadre, «Código leído» y paso inmediato a la inspección. En el navegador solo se probó escribiendo la dirección y abriendo desde la lista.
-- [ ] Recorrido completo sin señal empezando por la cámara: escanear, inspeccionar, guardar, cerrar la app, volver a tener señal y un solo envío.
-- [ ] GPS real en Inspección, Instalación y reubicación: espera, precisión y aviso de lejanía.
-- [ ] Quitar un aviso deslizando: sigue el dedo, vuelve si no llega, y no choca con el gesto «volver» de Android ni con el desplazamiento de las listas.
-- [ ] Gesto y botón «volver» desde Escanear, Inspección e Instalación, sin perder el borrador.
+- [ ] Reubicación con GPS real y aviso de lejanía.
+- [ ] Quitar un aviso deslizando con el dedo, también el de una inspección guardada sin conexión.
+- [ ] Gesto «volver» con el dedo desde Mapa, Historial, Instalación y una inspección a medias.
 - [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
 - [ ] TalkBack lee los avisos al salir.
 - [ ] Ciudadanía, con una cuenta creada desde «Crear cuenta»: los tres pasos de Reportar con el GPS y la cámara reales, «Mis reportes» y borrar el reporte de prueba al final. En el navegador se probó con una sesión simulada.

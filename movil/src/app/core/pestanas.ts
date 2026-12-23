@@ -35,3 +35,6 @@ const SUPERVISION: DefPestana[] = [
 /** Las pestañas de la barra inferior según el rol: cuatro, y tres para supervisión y administración. */
 export const pestanasDe = (rol: string | undefined): DefPestana[] =>
   rol === ROL_CIUDADANO ? CIUDADANO : rol === 'SUPERVISOR' || rol === 'ADMIN' ? SUPERVISION : CAMPO;
+
+/** «Más», la última pestaña de cada rol: adonde se vuelve desde lo que se abre en ella. */
+export const masDe = (rol: string | undefined): string => (rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes');

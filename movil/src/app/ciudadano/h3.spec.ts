@@ -270,6 +270,15 @@ describe('botón atrás del teléfono en el reporte', () => {
     expect(salir).toHaveBeenCalledTimes(1);
   });
 
+  it('lo último que se eligió queda en el borrador aunque se salga al instante', async () => {
+    const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
+    await pagina.ionViewWillEnter();
+    pagina.tipo.set('TANQUE');
+    pagina.ionViewWillLeave();
+    const cola = TestBed.inject(ColaInspecciones);
+    await vi.waitFor(async () => expect((await cola.borradores('9'))[0]?.tipoCriadero).toBe('TANQUE'));
+  });
+
   it('al salir de la pantalla deja de escuchar el botón', async () => {
     const pagina = TestBed.runInInjectionContext(() => new ReportarPage());
     await pagina.ionViewWillEnter();

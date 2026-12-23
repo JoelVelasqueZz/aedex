@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonContent, IonIcon } from '@ionic/angular';
+import { IonContent, IonIcon, NavController, Platform } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline, lockClosedOutline } from 'ionicons/icons';
 import { Bienvenida } from '../core/bienvenida';
 import { Permisos } from '../core/permisos';
+import { masDe } from '../core/pestanas';
+import { Sesion } from '../core/sesion';
 import { UiBoton } from '../ui';
 import { UiCurvas } from '../ui/curvas';
 import { UiLogo } from '../ui/logo';
@@ -24,7 +26,10 @@ const PASOS = [
   },
 ];
 
-/** Tres pantallas, una sola vez: qué es la app, que funciona sin señal y qué permisos pide y para qué. */
+/**
+ * Tres pantallas: qué es la app, que funciona sin señal y qué permisos pide y para qué. Salen solas una
+ * vez, antes de la entrada, y después se abren desde «Más», en «Cómo usar AEDEX», y vuelven ahí.
+ */
 @Component({
   selector: 'app-bienvenida',
   imports: [IonContent, IonIcon, UiBoton, UiLogo, UiCurvas],
@@ -71,9 +76,9 @@ const PASOS = [
           }
         </div>
         <div class="acciones">
-          <button uiBoton principal (click)="siguiente()">{{ ultimo() ? 'Empezar' : 'Siguiente' }}</button>
+          <button uiBoton principal (click)="siguiente()">{{ !ultimo() ? 'Siguiente' : dentro ? 'Entendido' : 'Empezar' }}</button>
           @if (!ultimo()) {
-            <button uiBoton variante="texto" (click)="terminar()">Saltar</button>
+            <button uiBoton variante="texto" (click)="terminar()">{{ dentro ? 'Volver a Más' : 'Saltar' }}</button>
           }
         </div>
       </div>
@@ -83,6 +88,12 @@ const PASOS = [
 export class BienvenidaPage {
   private readonly bienvenida = inject(Bienvenida);
   private readonly router = inject(Router);
+  private readonly nav = inject(NavController);
+  private readonly plataforma = inject(Platform);
+  private readonly rol = inject(Sesion).usuario()?.rol;
+  /** Abierta desde «Más», con la sesión iniciada. */
+  protected readonly dentro = !!this.rol;
+  private atrasTelefono?: { unsubscribe(): void };
   /** En el navegador la sesión no va cifrada (core/almacen-seguro.ts). */
   protected readonly nativo = inject(Permisos).nativo;
   readonly total = PASOS.length;
@@ -95,6 +106,21 @@ export class BienvenidaPage {
     addIcons({ cameraOutline, locationOutline, lockClosedOutline });
   }
 
+  /** El «volver» del teléfono retrocede un paso; en el primero sale a «Más» o, sin sesión, de la app. */
+  ionViewWillEnter(): void {
+    this.atrasTelefono?.unsubscribe();
+    this.atrasTelefono = this.plataforma.backButton.subscribeWithPriority(10, (seguir) => {
+      if (this.indice() > 0) this.indice.update((i) => i - 1);
+      else if (this.dentro) void this.terminar();
+      else seguir();
+    });
+  }
+
+  ionViewWillLeave(): void {
+    this.atrasTelefono?.unsubscribe();
+    this.atrasTelefono = undefined;
+  }
+
   siguiente(): void {
     if (this.ultimo()) void this.terminar();
     else this.indice.update((i) => i + 1);
@@ -102,6 +128,7 @@ export class BienvenidaPage {
 
   async terminar(): Promise<void> {
     await this.bienvenida.marcar();
-    await this.router.navigateByUrl('/login', { replaceUrl: true });
+    if (this.dentro) await this.nav.navigateBack(masDe(this.rol));
+    else await this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 }

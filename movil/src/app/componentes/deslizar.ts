@@ -2,18 +2,20 @@ import { Directive, ElementRef, inject, output } from '@angular/core';
 
 /** En los bordes manda el gesto «volver» de Android. */
 const BORDE = 24;
-/** Hasta aquí todavía puede ser un toque o un desplazamiento de la lista. */
+/** Hasta aquí todavía puede ser un toque. */
 const DECIDIR = 8;
 const RAPIDO = 0.5; // px por ms
 
 /**
- * Quitar deslizando a un lado: sigue el dedo y vuelve a su sitio si no se desliza lo suficiente. Lo
- * vertical es de la página (`touch-action: pan-y`) y nunca mueve el aviso.
+ * Quitar deslizando a un lado: sigue el dedo y vuelve a su sitio si no se desliza lo suficiente. Un
+ * dedo de verdad sale inclinado o en arco: se espera a que el gesto sea más horizontal que vertical, sin
+ * darlo por perdido al primer desvío. Los avisos van fuera de las listas, así que el navegador no
+ * necesita ningún gesto aquí (`touch-action: none`); con `pan-y` lo cancelaba al primer temblor.
  */
 @Directive({
   selector: '[vtDeslizar]',
   host: {
-    '[style.touch-action]': "'pan-y'",
+    '[style.touch-action]': "'none'",
     '(pointerdown)': 'empezar($event)',
     '(pointermove)': 'mover($event)',
     '(pointerup)': 'soltar($event)',
@@ -48,11 +50,7 @@ export class Deslizar {
     const dx = e.clientX - this.inicio.x;
     const dy = e.clientY - this.inicio.y;
     if (!this.horizontal) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < DECIDIR) return;
-      if (Math.abs(dx) < Math.abs(dy) * 1.5) {
-        this.inicio = null;
-        return;
-      }
+      if (Math.abs(dx) < DECIDIR || Math.abs(dx) <= Math.abs(dy)) return;
       this.horizontal = this.arrastrado = true;
       this.el.setPointerCapture?.(e.pointerId);
       this.agarrar.emit();

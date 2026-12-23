@@ -30,7 +30,7 @@ interface Situacion {
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
         <ion-buttons slot="start">
-          <ion-button (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
+          <ion-button data-volver (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
         </ion-buttons>
         <ion-title>Prevención</ion-title>
       </ion-toolbar>

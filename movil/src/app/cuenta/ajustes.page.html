@@ -5,6 +5,7 @@
   <header class="ui-cabecera">
     <div>
       <h1>Más</h1>
+      @if (nombre()) { <p class="quien nombre">{{ nombre() }}</p> }
       <p class="quien">{{ sesion.usuario()?.email }}</p>
       <p>{{ rol() }}</p>
     </div>

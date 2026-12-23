@@ -37,7 +37,7 @@ import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } 
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
         <ion-buttons slot="start">
-          <ion-button aria-label="Volver a la bandeja" (click)="volver()"><ion-icon slot="icon-only" name="arrow-back-outline" /></ion-button>
+          <ion-button data-volver aria-label="Volver a la bandeja" (click)="volver()"><ion-icon slot="icon-only" name="arrow-back-outline" /></ion-button>
         </ion-buttons>
         <ion-title>{{ r() ? tipo() : 'Reporte' }}</ion-title>
       </ion-toolbar>

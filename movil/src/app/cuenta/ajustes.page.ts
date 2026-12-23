@@ -73,6 +73,7 @@ export class AjustesPage {
   protected readonly recordatorio = inject(Recordatorio);
   readonly contacto = computed(() => this.configMovil.config().contacto);
   private readonly cuentaApi = inject(ApiCuenta);
+  readonly nombre = this.cuentaApi.nombre;
   private readonly lecturas = inject(Lecturas);
   readonly avisoLectura = inject(AvisoSinLectura);
   readonly sinPermisoAviso = signal(false);
@@ -190,6 +191,7 @@ export class AjustesPage {
 
   async ionViewWillEnter(): Promise<void> {
     this.aviso.set(null);
+    void this.cuentaApi.cargarNombre();
     // Al volver de los ajustes del sistema, el permiso pudo cambiar
     if (this.nativo) this.alVolver = await App.addListener('resume', () => void this.permisos.revisar());
     await Promise.all([this.permisos.revisar(), this.contar(), this.medirEspacio()]);

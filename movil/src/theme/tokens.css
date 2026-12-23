@@ -88,6 +88,8 @@
   --radio-l: 18px;
   /* Con esto se desvanecen por abajo las curvas de nivel de la entrada */
   --desvanecer: linear-gradient(#000 45%, transparent);
+  /* y por la izquierda, donde empieza el dibujo: sin esto se cortan en seco */
+  --desvanecer-lado: linear-gradient(to right, transparent, #000 45%);
   /* Una sola sombra, casi invisible: separan el espacio y las líneas */
   --sombra: 0 1px 1px rgb(10 34 56 / 0.05);
 

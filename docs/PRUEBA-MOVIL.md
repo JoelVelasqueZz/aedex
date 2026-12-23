@@ -26,6 +26,7 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] Inspección: el GPS en una línea con su acción, Agua o Seca, teclado numérico grande y el error de cada campo junto al campo; guardar con vibración.
 - [ ] **Modo avión + desconectar el USB**: registrar 2 inspecciones, cerrar la app, volver, reconectar y «Enviar ahora» en Cola: sin duplicados.
 - [ ] Historial y Mapa (en Más).
+- [ ] **Volver con el gesto de Android**: hace lo mismo que la flecha. Si hay una hoja, un diálogo o la cámara, primero los cierra; desde una inspección a medias deja el borrador; en Hoy sale de la app, sin pasar por el login.
 - [ ] **Cómo llegar:** en la ficha de una ovitrampa (tocarla en Hoy), botón «Cómo llegar» con las coordenadas debajo. Al tocarlo se abre Google Maps con la ruta hacia ese punto. «Abrir en otra app de mapas» muestra el selector de Android. Con `adb reverse --remove-all` (sin conexión) sale el aviso «Estás sin conexión…» y «Abrir igual» abre el mapa.
 - [ ] Más → Preferencias: activar «Avisarme de ovitrampas sin lectura»; al abrir Hoy se programa el aviso de las 8:00.
 

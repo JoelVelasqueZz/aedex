@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { bienvenidaGuard, ciudadanoGuard, inicioCampoGuard, rolGuard, sesionGuard, supervisionGuard } from './core/guards';
+import { bienvenidaGuard, ciudadanoGuard, inicioCampoGuard, rolGuard, sesionGuard, sinSesionGuard, supervisionGuard } from './core/guards';
 import { rutasDev } from './rutas-dev';
 
 export const routes: Routes = [
-  { path: 'registro', loadComponent: () => import('./cuenta/registro.page').then((m) => m.RegistroPage) },
+  { path: 'registro', canActivate: [sinSesionGuard], loadComponent: () => import('./cuenta/registro.page').then((m) => m.RegistroPage) },
   { path: 'bienvenida', loadComponent: () => import('./bienvenida/bienvenida.page').then((m) => m.BienvenidaPage) },
   { path: 'avisos', canActivate: [sesionGuard], loadComponent: () => import('./cuenta/avisos.page').then((m) => m.AvisosPage) },
-  { path: 'login', canActivate: [bienvenidaGuard], loadComponent: () => import('./cuenta/login.page').then((m) => m.LoginPage) },
+  { path: 'login', canActivate: [sinSesionGuard, bienvenidaGuard], loadComponent: () => import('./cuenta/login.page').then((m) => m.LoginPage) },
   { path: 'sin-acceso', loadComponent: () => import('./cuenta/sin-acceso.page').then((m) => m.SinAccesoPage) },
   // Fuera de las pestañas: el formulario usa toda la pantalla
   {

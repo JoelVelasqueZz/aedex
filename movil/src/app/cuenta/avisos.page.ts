@@ -4,7 +4,8 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, Io
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, checkmarkCircleOutline, informationCircleOutline } from 'ionicons/icons';
 import { Avisos } from '../core/avisos';
-import { ROL_CIUDADANO, Sesion } from '../core/sesion';
+import { masDe } from '../core/pestanas';
+import { Sesion } from '../core/sesion';
 import { UiBoton, UiVacio } from '../ui';
 
 const ICONO = { ok: 'checkmark-circle-outline', alerta: 'alert-circle-outline', info: 'information-circle-outline' } as const;
@@ -55,7 +56,7 @@ const ICONO = { ok: 'checkmark-circle-outline', alerta: 'alert-circle-outline', 
 export class AvisosPage {
   readonly avisos = inject(Avisos);
   readonly icono = ICONO;
-  readonly volver = inject(Sesion).usuario()?.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
+  readonly volver = masDe(inject(Sesion).usuario()?.rol);
 
   constructor() {
     addIcons({ alertCircleOutline, checkmarkCircleOutline, informationCircleOutline });

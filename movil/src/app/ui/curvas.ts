@@ -12,7 +12,8 @@ import { CAJA, TRAZOS } from './curvas-trazos';
   `,
   styles: `
     :host { position: absolute; inset: 0 0 auto 34%; height: 62%; color: var(--titulo); opacity: 0.13; pointer-events: none;
-      -webkit-mask: var(--desvanecer); mask: var(--desvanecer); }
+      -webkit-mask: var(--desvanecer), var(--desvanecer-lado); -webkit-mask-composite: source-in;
+      mask: var(--desvanecer), var(--desvanecer-lado); mask-composite: intersect; }
     svg { display: block; width: 100%; height: 100%; }
     path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
     :host(.trazar) path { stroke-dasharray: 1 1.2; animation: trazar 900ms var(--curva) backwards; }

@@ -187,6 +187,8 @@ export class InspeccionPage {
   }
 
   ionViewWillLeave(): void {
+    // Lo último que se tocó quizá no llegó a autoguardarse
+    if (this.listo()) void this.autoguardar(this.contenido());
     this.listo.set(false);
   }
 

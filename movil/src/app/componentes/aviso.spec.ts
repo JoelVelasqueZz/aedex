@@ -129,13 +129,33 @@ describe('aviso flotante', () => {
     expect(p.cerrados).toEqual([]);
   });
 
-  it('un gesto vertical es de la lista y uno desde el borde es el «volver» de Android: no lo mueven', () => {
+  // Trazos medidos en un Galaxy A56: el dedo sale inclinado, en arco o con un temblor, nunca recto
+  it.each([
+    ['inclinado', [[-6, 4], [-12, 8], [-17, 13], [-28, 21], [-90, 68], [-160, 121]]],
+    ['en arco', [[-4, 5], [-14, 13], [-36, 20], [-71, 24], [-125, 24], [-178, 22]]],
+    ['con un temblor vertical al empezar', [[-1, 9], [-17, 11], [-71, 12], [-142, 12]]],
+    ['a la derecha, inclinado', [[8, 7], [13, 11], [40, 33], [157, 120]]],
+  ])('un dedo de verdad (%s) también lo quita', (_, puntos) => {
+    const { p, pintar, pasar, caja, textos } = montar();
+    p.uno.set({ tipo: 'neutro', texto: 'Sin conexión, 1 inspección guardada' });
+    pintar();
+    dedo(caja(), 'pointerdown', 200, 60, 0);
+    puntos.forEach(([dx, dy], i) => dedo(caja(), 'pointermove', 200 + dx, 60 + dy, 150 * (i + 1)));
+    const [dx, dy] = puntos.at(-1)!;
+    expect(caja().style.transform).toBe(`translateX(${dx}px)`);
+    dedo(caja(), 'pointerup', 200 + dx, 60 + dy, 1500);
+    pasar(300);
+    expect(textos()).toEqual([]);
+  });
+
+  it('un gesto vertical no lo mueve y uno desde el borde es el «volver» de Android', () => {
     const { p, pintar, pasar, caja, textos } = montar();
     p.uno.set({ tipo: 'error', texto: 'Falló' });
     pintar();
     expect(deslizar(caja(), 40, 200)).toBe('');
     expect(deslizar(caja(), 200, 0, 5)).toBe('');
-    expect(caja().style.touchAction).toBe('pan-y');
+    // Está fuera de las listas: si el navegador pudiera quedarse el gesto, lo cancelaría al primer temblor
+    expect(caja().style.touchAction).toBe('none');
     pasar(300);
     expect(textos()).toEqual(['Falló']);
   });

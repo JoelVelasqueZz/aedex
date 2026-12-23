@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { routes } from '../app.routes';
 import { tokenDePrueba } from '../testing/testing';
+import { Bienvenida } from './bienvenida';
 import { ciudadanoGuard, rolGuard } from './guards';
 import { Sesion } from './sesion';
 
@@ -49,5 +51,34 @@ describe('ciudadanoGuard', () => {
     expect(evaluar(tokenDePrueba('TECNICO'))).toBe('/ruta');
     expect(evaluar(tokenDePrueba('DESCONOCIDO'))).toBe('/sin-acceso');
     expect(evaluar(null)).toBe('/login');
+  });
+});
+
+describe('con la sesión abierta no se vuelve a entrar', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient()] }));
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Pasa por los guards que la ruta tiene de verdad; el primero que no deja, decide. */
+  const abrir = (path: string, token: string | null) => {
+    TestBed.inject(Sesion).usar(token);
+    for (const guard of routes.find((r) => r.path === path)!.canActivate ?? []) {
+      const r = TestBed.runInInjectionContext(() => (guard as typeof rolGuard)({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+      if (r !== true) return String(r);
+    }
+    return true;
+  };
+
+  it.each(['login', 'registro'])('/%s lleva a cada rol a su inicio', (path) => {
+    for (const rol of ['TECNICO', 'SUPERVISOR', 'ADMIN']) expect(abrir(path, tokenDePrueba(rol))).toBe('/');
+    expect(abrir(path, tokenDePrueba('CIUDADANO'))).toBe('/ciudadano');
+    expect(abrir(path, tokenDePrueba('DESCONOCIDO'))).toBe('/sin-acceso');
+  });
+
+  it('sin sesión, o con la sesión vencida y señal, la entrada se abre como siempre', async () => {
+    await TestBed.inject(Bienvenida).marcar();
+    expect(abrir('login', null)).toBe(true);
+    expect(abrir('registro', null)).toBe(true);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    expect(abrir('login', tokenDePrueba('TECNICO', '7', -10))).toBe(true);
   });
 });

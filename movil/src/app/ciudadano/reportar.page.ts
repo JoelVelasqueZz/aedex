@@ -44,7 +44,7 @@ export const TOTAL_PASOS = 3;
       <ion-toolbar class="vt-barra">
         @if (paso() > 1) {
           <ion-buttons slot="start">
-            <ion-button (click)="atras()" aria-label="Paso anterior"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
+            <ion-button data-volver (click)="atras()" aria-label="Paso anterior"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
           </ion-buttons>
         }
         <ion-title>Reportar</ion-title>
@@ -235,6 +235,8 @@ export class ReportarPage {
   }
 
   ionViewWillLeave(): void {
+    // Lo último que se tocó quizá no llegó a autoguardarse
+    if (this.listo()) void this.autoguardar(this.tipo(), this.foto());
     clearTimeout(this.temporizador);
     this.atrasTelefono?.unsubscribe();
     this.atrasTelefono = undefined;

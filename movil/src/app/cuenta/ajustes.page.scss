@@ -6,6 +6,8 @@ h2 { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); }
 h3 { font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); }
 .quien { color: var(--titulo); overflow-wrap: anywhere; }
 .quien + p { margin: 0; }
+.nombre { font-weight: var(--peso-etiqueta); }
+.nombre + .quien { color: var(--suave); }
 .opcion { display: grid; gap: var(--espacio-2); margin-block: var(--espacio-2); }
 section > .ui-suave { margin-top: var(--espacio-1); }
 .al-ras { padding-inline: 0; }

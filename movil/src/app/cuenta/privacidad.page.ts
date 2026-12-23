@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { Permisos } from '../core/permisos';
+import { masDe } from '../core/pestanas';
 import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from '../core/sesion';
 
 /** Borrador para la presentación: no es un texto legal revisado. */
@@ -102,5 +103,5 @@ export class PrivacidadPage {
   /** Sin sesión se muestra todo. */
   readonly ciudadano = !this.rol || this.rol === ROL_CIUDADANO;
   readonly campo = !this.rol || ROLES_CAMPO.includes(this.rol);
-  readonly volver = !this.rol ? '/login' : this.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
+  readonly volver = this.rol ? masDe(this.rol) : '/login';
 }

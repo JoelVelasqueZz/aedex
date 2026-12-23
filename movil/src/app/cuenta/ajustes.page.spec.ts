@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
@@ -17,7 +18,8 @@ import { CambiarClave } from './cambiar-clave';
 const nada = () => 0;
 
 let respuestaAlerta: { role: string; data?: { values: Record<string, string> } } = { role: 'cancel' };
-const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn() };
+const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn(), cargarNombre: vi.fn() };
+const nombre = signal('');
 const irA = vi.fn(async () => true);
 
 function montar(rol: string) {
@@ -28,7 +30,7 @@ function montar(rol: string) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: Router, useValue: { navigateByUrl: irA } },
-      { provide: ApiCuenta, useValue: cuenta },
+      { provide: ApiCuenta, useValue: { ...cuenta, nombre } },
       { provide: AlertController, useValue: { create: async () => ({ present: async () => undefined, onDidDismiss: async () => respuestaAlerta }) } },
       { provide: Sincronizador, useValue: { pendientes: () => 2, rechazadas: nada, ultimoEnvio: nada, enviando: nada, propias: async () => [], sincronizar: async () => undefined } },
     ],
@@ -83,6 +85,22 @@ describe('Más: mis datos y preferencias', () => {
     expect(archivos).toHaveLength(0);
     expect(f.componentInstance.aviso()!.tipo).toBe('error');
   });
+
+  it.each([['CIUDADANO', 'Ciudadanía'], ['TECNICO', 'Técnico de campo'], ['SUPERVISOR', 'Supervisión'], ['ADMIN', 'Administración']])(
+    '%s ve arriba su nombre, su correo y su rol; sin el nombre, los otros dos',
+    async (rol, texto) => {
+      const f = montar(rol);
+      const cabecera = () => [...(f.nativeElement as HTMLElement).querySelectorAll('.ui-cabecera p')].map((p) => p.textContent!.trim());
+      await f.componentInstance.ionViewWillEnter();
+      await f.whenStable();
+      expect(cuenta.cargarNombre).toHaveBeenCalled();
+      expect(cabecera()).toEqual(['tecnico@test.ec', expect.stringContaining(texto)]);
+      nombre.set('María Fernanda Ordóñez');
+      await f.whenStable();
+      expect(cabecera()).toEqual(['María Fernanda Ordóñez', 'tecnico@test.ec', expect.stringContaining(texto)]);
+      nombre.set('');
+    },
+  );
 
   it('cada rol ve solo sus preferencias', () => {
     expect([montar('CIUDADANO').componentInstance].map((c) => [c.esCiudadano(), c.esTecnico(), c.esSupervision()])[0]).toEqual([true, false, false]);

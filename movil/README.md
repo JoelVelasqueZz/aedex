@@ -205,7 +205,7 @@ La herramienta deja además restos que aquí se quitan: reformatea `AndroidManif
 
 | Carpeta | Contenido |
 |---|---|
-| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, ajustes, tema, permisos y borrado de datos. `core/demo/`: modo demostración |
+| `src/app/core` | Sesión, guard por rol, interceptores, trampas, nombres de zona, visitas del día, conexión, el «volver» de Android (`volver.ts`: pulsa la flecha de la pantalla), ajustes, tema, permisos y borrado de datos. `core/demo/`: modo demostración |
 | `src/app/etiquetas` | Pantalla de lectura, `CanalLectura` (QR; NFC preparado pero sin conectar) y lectura de la URL |
 | `src/app/inspeccion` | Formulario de inspección y su validación, cámara, GPS y vibración |
 | `src/app/instalacion` | Pantalla de instalar y reubicar, medidor del GPS y límite de precisión |

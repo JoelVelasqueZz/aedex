@@ -48,6 +48,36 @@ describe('cuenta propia', () => {
     await b;
   });
 
+  it('el nombre se lee una vez, se actualiza al cambiarlo y no pasa a la siguiente persona', async () => {
+    const http = preparar();
+    const api = TestBed.inject(ApiCuenta);
+    const a = api.cargarNombre();
+    (await esperar(http, ME, 'GET')).flush({ id: 9, nombre: 'Ana Ruiz', email: 'x', rol: 'CIUDADANO' });
+    await a;
+    expect(api.nombre()).toBe('Ana Ruiz');
+    await api.cargarNombre();
+    http.expectNone(ME);
+    const b = api.renombrar('Ana María');
+    (await esperar(http, ME, 'PUT')).flush({});
+    await b;
+    expect(api.nombre()).toBe('Ana María');
+    TestBed.inject(Sesion).usar(tokenDePrueba('TECNICO', '10'));
+    expect(api.nombre()).toBe('');
+  });
+
+  it('sin señal el nombre queda vacío, no molesta y se vuelve a intentar', async () => {
+    const http = preparar();
+    const api = TestBed.inject(ApiCuenta);
+    const a = api.cargarNombre();
+    (await esperar(http, ME, 'GET')).error(new ProgressEvent('error'));
+    await a;
+    expect(api.nombre()).toBe('');
+    const b = api.cargarNombre();
+    (await esperar(http, ME, 'GET')).flush({ nombre: 'Ana' });
+    await b;
+    expect(api.nombre()).toBe('Ana');
+  });
+
   it('borrar: comprueba la contraseña, luego los reportes, luego la cuenta, y limpia el teléfono', async () => {
     const http = preparar();
     const cola = TestBed.inject(ColaInspecciones);

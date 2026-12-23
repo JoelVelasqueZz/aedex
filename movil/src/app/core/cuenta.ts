@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom, timeout } from 'rxjs';
 import { ApiReportes } from '../ciudadano/api-reportes';
@@ -30,9 +30,30 @@ export class ApiCuenta {
   private readonly recordatorio = inject(Recordatorio);
   private readonly cantones = inject(CantonServicio);
   private readonly base = () => `${urlApi()}/api/auth/me`;
+  /** Solo mientras la app está abierta: el token no trae el nombre y en el teléfono no se guarda. */
+  private readonly perfil = signal<{ id: string; nombre: string } | null>(null);
+  /** El nombre de quien tiene la sesión; vacío si todavía no se sabe. */
+  readonly nombre = computed(() => {
+    const p = this.perfil();
+    return p && p.id === this.sesion.usuario()?.id ? p.nombre : '';
+  });
+
+  /** Es un dato extra: sin señal o si falla, la pantalla se queda con el correo. */
+  async cargarNombre(): Promise<void> {
+    const id = this.sesion.usuario()?.id;
+    if (!id || this.nombre() || this.sesion.vencida()) return;
+    try {
+      const { nombre } = await firstValueFrom(this.http.get<{ nombre?: string }>(this.base()).pipe(timeout(10_000)));
+      this.perfil.set({ id, nombre: nombre?.trim() ?? '' });
+    } catch {
+      // Se vuelve a intentar la próxima vez que se abra «Más»
+    }
+  }
 
   async renombrar(nombre: string): Promise<void> {
+    const id = this.sesion.usuario()?.id;
     await firstValueFrom(this.http.put(this.base(), { nombre }).pipe(timeout(10_000)));
+    if (id) this.perfil.set({ id, nombre });
   }
 
   async cambiarPassword(passwordActual: string, passwordNueva: string): Promise<void> {
