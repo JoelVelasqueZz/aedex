@@ -53,7 +53,7 @@
 
   <div slot="fixed" class="vt-flotantes">
     @if (aviso(); as a) {
-      <app-aviso tipo="alerta" icono="warning" [texto]="a.texto" [accion]="a.accion" [cerrable]="true" (actuar)="verCola()" (cerrar)="aviso.set(null)" />
+      <app-aviso tipo="alerta" icono="warning-outline" [texto]="a.texto" [accion]="a.accion" [cerrable]="true" (actuar)="verCola()" (cerrar)="aviso.set(null)" />
     }
     @if (error()) {
       <app-aviso [texto]="error()" [accion]="reintentable() ? 'Reintentar' : ''" [cerrable]="true" (actuar)="reintentar()" (cerrar)="error.set('')" />

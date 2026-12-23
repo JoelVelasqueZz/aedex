@@ -3,7 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Sesion } from '../../core/sesion';
+import { Tema } from '../../core/tema';
 import { token } from '../../testing/pruebas';
+import { CARGAR_ESCENA } from '../../relieve/relieve';
 import { Login } from './login';
 
 describe('Login', () => {
@@ -107,6 +109,59 @@ describe('Login', () => {
     expect(el('app-relieve canvas')).toBeNull();
     await enviar(200, { accessToken: token() });
     expect(destino).toHaveBeenCalledWith('/');
+  });
+
+  describe('gráficos 3D', () => {
+    /** Un equipo con tarjeta gráfica, y una escena que no se descarga de verdad. */
+    const conTarjeta = () => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null } as never);
+      const cargar = vi.fn(() => new Promise<never>(() => {}));
+      TestBed.overrideProvider(CARGAR_ESCENA, { useValue: cargar });
+      return cargar;
+    };
+    const enlace = () => el<HTMLButtonElement>('.enlace') as HTMLButtonElement;
+    afterEach(() => {
+      vi.restoreAllMocks();
+      localStorage.clear();
+    });
+
+    it('en modo ligero sale la imagen fija y no se descarga el 3D', async () => {
+      localStorage.setItem('vt-panel-preferencias', JSON.stringify({ graficos: 'ligero' }));
+      const cargar = conTarjeta();
+      await crear();
+      expect(el<HTMLImageElement>('.fondo img').getAttribute('src')).toBe('relieve/entrada.webp');
+      expect(el('app-relieve')).toBeNull();
+      expect(cargar).not.toHaveBeenCalled();
+      expect(enlace().textContent).toContain('Activar 3D');
+    });
+
+    it('de noche, la imagen fija también es la del relieve de noche', async () => {
+      localStorage.setItem('vt-panel-preferencias', JSON.stringify({ graficos: 'ligero' }));
+      conTarjeta();
+      await crear();
+      TestBed.inject(Tema).elegir('oscuro');
+      await vista.whenStable();
+      expect(el<HTMLImageElement>('.fondo img').getAttribute('src')).toBe('relieve/entrada-oscura.webp');
+      TestBed.inject(Tema).elegir('sistema');
+      TestBed.tick();
+    });
+
+    it('«Desactivar 3D» y «Activar 3D» cambian al momento y se recuerdan', async () => {
+      const cargar = conTarjeta();
+      await crear();
+      expect(el('app-relieve canvas')).toBeTruthy();
+      expect(cargar).toHaveBeenCalledTimes(1);
+      const guardado = () => JSON.parse(localStorage.getItem('vt-panel-preferencias')!).graficos;
+      expect(enlace().textContent).toContain('Desactivar 3D');
+      enlace().click();
+      await vista.whenStable();
+      expect(el('app-relieve')).toBeNull();
+      expect(guardado()).toBe('ligero');
+      enlace().click();
+      await vista.whenStable();
+      expect(el('app-relieve canvas')).toBeTruthy();
+      expect(guardado()).toBe('auto');
+    });
   });
 
   it('«Mostrar» enseña la contraseña, y «Ocultar» la vuelve a tapar', async () => {

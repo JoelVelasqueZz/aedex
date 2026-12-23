@@ -31,7 +31,7 @@
       <ui-tarjeta lista>
         <ui-fila icono="map-outline" titulo="Mapa de trampas" detalle="Dónde están tus trampas y cuáles faltan" enlace (click)="ir('/mapa')" />
         @if (esSupervision()) {
-          <ui-fila icono="scan" titulo="Escanear ovitrampa" detalle="Ver su ficha o reubicarla en el sitio" enlace (click)="ir('/escanear')" />
+          <ui-fila icono="scan-outline" titulo="Escanear ovitrampa" detalle="Ver su ficha o reubicarla en el sitio" enlace (click)="ir('/escanear')" />
           @if (enCola()) {
             <ui-fila icono="paper-plane-outline" titulo="Cola" [detalle]="enCola()" enlace (click)="ir('/pendientes')" />
           }

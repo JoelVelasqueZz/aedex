@@ -16,7 +16,7 @@ export class LecturasApi {
 
   async entre(lapso: Lapso): Promise<Lecturas> {
     const filtros = { tipo: 'OVITRAMPA', desde: new Date(lapso.desde).toISOString(), hasta: new Date(lapso.hasta).toISOString(), tamano: PAGINA };
-    const [objetos, primera] = await Promise.all([this.ovitrampas.listar(), this.inspecciones.listar(filtros)]);
+    const [objetos, zonas, primera] = await Promise.all([this.ovitrampas.listar(), this.ovitrampas.zonas(), this.inspecciones.listar(filtros)]);
     const paginas = Math.ceil(primera.total / PAGINA);
     const resto = await Promise.all(Array.from({ length: Math.max(0, paginas - 1) }, (_, i) => this.inspecciones.listar({ ...filtros, pagina: i + 2 })));
     const nombre = new Map(objetos.map((o) => [o.id, o.nombre]));
@@ -26,6 +26,11 @@ export class LecturasApi {
         return suyo ? [{ nombre: suyo, fecha: Date.parse(x.timestamp), huevos: x.formulario.huevos }] : [];
       }),
     );
-    return { ...lapso, lista, conocidas: new Set(nombre.values()) };
+    const zona = new Map(zonas.map((z) => [z.id, z]));
+    const activas = objetos.flatMap((o) => {
+      const suya = zona.get(o.zona_id ?? '');
+      return o.estado === 'ACTIVO' && o.ubicacion && suya ? [{ nombre: o.nombre, lugar: o.ubicacion.coordinates, zona: suya.nombre, canton: suya.parroquia ?? '' }] : [];
+    });
+    return { ...lapso, lista, conocidas: new Set(nombre.values()), activas };
   }
 }

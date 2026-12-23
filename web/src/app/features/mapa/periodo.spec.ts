@@ -1,4 +1,4 @@
-import { Lecturas, densidadDe, eleccionInicial, enLapso, lapsoDe, ovitrampasDe, prioridades, semanas, ultimosDias, ventana } from './periodo';
+import { Lecturas, densidadDe, eleccionInicial, enLapso, lapsoDe, ovitrampasDe, prioridades, semanas, soloDelRegistro, ultimosDias, ventana } from './periodo';
 import { Densidad, Elemento } from './tipos';
 
 const AHORA = Date.parse('2026-12-22T15:00:00Z');
@@ -68,6 +68,12 @@ describe('Qué se sabe de cada ovitrampa', () => {
   it('una lectura con huevos cuyo foco no se ve no pasa a «sin huevos»', () => {
     const l = lecturas([['sin', '2026-12-21T10:00:00Z', 12]], ['sin']);
     expect(estados(ovitrampasDe([trampa('sin')], [], l, lapso))).toEqual({ sin: 'con-huevos' });
+  });
+
+  it('del registro se añaden solo las que el mapa base no trae, en su barrio si lo hay', () => {
+    const activa = (nombre: string, zona: string) => ({ nombre, zona, canton: 'Machala', lugar: [0, 0] as [number, number] });
+    const nuevas = soloDelRegistro([activa('a', 'Uno'), activa('b', 'Uno'), activa('c', 'Otra')], new Set(['a']), new Map([['b1', 'Uno']]));
+    expect(nuevas.map((o) => [o.id, o.properties.barrio_id, o.properties.nombre])).toEqual([['b', 'b1', 'Uno'], ['c', undefined, 'Otra']]);
   });
 
   it('las prioridades van por huevos y dejan fuera a las que no tienen', () => {

@@ -21,3 +21,11 @@ sh scripts/relieve/recortar.sh C:/ruta/a/las/descargas
 ```powershell
 docker run --rm -v "${PWD}:/app" -w /app python:3.12-slim sh -c "pip install -q numpy pillow && python scripts/relieve/sombra.py web/public/relieve"
 ```
+
+## Curvas de la app móvil
+
+`curvas.mjs` lee el mismo recorte y escribe `movil/src/assets/curvas.svg`: las curvas de nivel tenues de la bienvenida y la entrada. Usa solo Node:
+
+```powershell
+node scripts/relieve/curvas.mjs
+```

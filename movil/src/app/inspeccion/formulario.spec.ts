@@ -77,7 +77,7 @@ describe('chipUbicacion', () => {
 
   it('un margen mayor que la geocerca se avisa con forma y texto', () => {
     expect(chipUbicacion(false, { ...gps, precision: 45 }, 3)).toMatchObject({
-      clase: 'vt-chip--medio', icono: 'warning', texto: 'GPS poco preciso (±45 m)',
+      clase: 'vt-chip--medio', icono: 'warning-outline', texto: 'GPS poco preciso (±45 m)',
     });
   });
 

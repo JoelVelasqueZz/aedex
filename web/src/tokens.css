@@ -93,12 +93,18 @@
   --parte-2: #d5794a;
   --parte-3: #c9343c;
   --parte-sin: #a9b5be;
+  /* Los mismos, como se ven ya fundidos con el terreno: leyendas y silueta del Resumen */
+  --canto: #7c90a0;
+  --tono-0: #8fb0c8;
+  --tono-1: #d8c17a;
+  --tono-2: #e0a88a;
+  --tono-3: #c9675f;
 
   /* Relieve en 3D: se leen desde relieve/escena.ts */
   --rel-cielo: linear-gradient(180deg, #8fb4cd 0%, #cfdde2 46%, #ece8dc 100%);
   --rel-cielo-alto: #86aeca;
   --rel-cielo-bajo: #ece6d8;
-  --rel-niebla: #dde3e1;
+  --rel-niebla: #cbd8de;
   --rel-mar: #3f86a8;
   --rel-mar-hondo: #1f6189;
   --rel-costa: #c8c4a4;
@@ -107,10 +113,10 @@
   --rel-cumbre: #f1ebe0;
   --rel-sol: #fff0d2;
   --rel-alba: #ffb45e;
-  --rel-sombra: #7690a8;
-  --rel-linea: #263f34;
+  --rel-sombra: #64809c;
+  --rel-linea: #1c332c;
   --rel-borde: #fff6df;
-  --rel-vecino: #b7c3c6;
+  --rel-vecino: #a3b3b9;
 
   /* Escala de 4 px: todo margen, relleno y separación sale de aquí */
   --espacio-1: 4px;
@@ -131,7 +137,7 @@
   --letra-cifra: 2.75rem;
   --letra-portada: clamp(2.125rem, 1.35rem + 1.9vw, 3.375rem);
   --control: 44px;
-  --barra-ancho: 92px;
+  --barra-ancho: 96px;
   --barra-alto: 0px;
   --transicion: 180ms cubic-bezier(0.2, 0.7, 0.2, 1);
   --entrada: 620ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -207,6 +213,11 @@
   --parte-2: #e27d36;
   --parte-3: #d6404a;
   --parte-sin: #566773;
+  --canto: #2f485b;
+  --tono-0: #4a7391;
+  --tono-1: #b89a45;
+  --tono-2: #ab6d4c;
+  --tono-3: #a5474b;
 
   --rel-cielo: linear-gradient(180deg, #06111c 0%, #0f2638 50%, #1b3344 100%);
   --rel-cielo-alto: #050e18;

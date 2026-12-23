@@ -3,10 +3,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  analytics, camera, cameraOutline, cloudUploadOutline, home, homeOutline, moonOutline, speedometerOutline, sunnyOutline, today, todayOutline,
-  settingsOutline,
-} from 'ionicons/icons';
+import { analyticsOutline, cameraOutline, cloudUploadOutline, homeOutline, moonOutline, settingsOutline, speedometerOutline, sunnyOutline, todayOutline } from 'ionicons/icons';
 import {
   UiBanner, UiBoton, UiCampo, UiChip, UiFila, UiInterruptor, UiPestanas, UiProgreso, UiSegmentos, UiSemaforo, UiSkeleton, UiSparkline,
   UiTarjeta, UiVacio, type Ilustracion, type NivelSemaforo, type OpcionSegmento, type Pestana,
@@ -79,7 +76,7 @@ const LETRAS = [
 
         <h2 class="ui-titulo-seccion">Botones</h2>
         <ui-tarjeta>
-          <button uiBoton principal type="button"><ion-icon name="camera" aria-hidden="true" />Acción principal</button>
+          <button uiBoton principal type="button"><ion-icon name="camera-outline" aria-hidden="true" />Acción principal</button>
           <button uiBoton variante="secundario" type="button">Secundaria</button>
           <button uiBoton variante="suave" type="button">Suave</button>
           <button uiBoton variante="peligro" type="button">Peligro</button>
@@ -90,13 +87,13 @@ const LETRAS = [
         <h2 class="ui-titulo-seccion">Lista, interruptor y chips</h2>
         <ui-tarjeta lista>
           <ui-fila icono="cloud-upload-outline" titulo="Fila con valor" detalle="Detalle de una línea" valor="14:05" />
-          <ui-fila icono="analytics" titulo="Fila que lleva a otra pantalla" enlace />
+          <ui-fila icono="analytics-outline" titulo="Fila que lleva a otra pantalla" enlace />
           <ui-interruptor titulo="Interruptor" detalle="Toda la fila se toca" [(marcado)]="uno" />
           <ui-interruptor titulo="Interruptor apagado" [(marcado)]="dos" />
         </ui-tarjeta>
         <div class="ui-reinicio">
           <ui-chip>Neutro</ui-chip><ui-chip tono="acento">Acento</ui-chip><ui-chip tono="ok">Enviado</ui-chip>
-          <ui-chip tono="aviso" icono="warning">SIMULADO</ui-chip><ui-chip tono="peligro">Rechazado</ui-chip>
+          <ui-chip tono="aviso" icono="warning-outline">SIMULADO</ui-chip><ui-chip tono="peligro">Rechazado</ui-chip>
         </div>
 
         <h2 class="ui-titulo-seccion">Campo</h2>
@@ -166,9 +163,9 @@ export class CatalogoPage {
     ['error', 'No se pudo cargar (E-101)', 'Revisa tu conexión e inténtalo de nuevo.', 'Reintentar'],
   ];
   protected readonly pestanas: Pestana[] = [
-    { id: 'inicio', etiqueta: 'Inicio', icono: 'home-outline', iconoActivo: 'home' },
-    { id: 'hoy', etiqueta: 'Hoy', icono: 'today-outline', iconoActivo: 'today' },
-    { id: 'reportar', etiqueta: 'Reportar', icono: 'camera-outline', iconoActivo: 'camera', insignia: 3 },
+    { id: 'inicio', etiqueta: 'Inicio', icono: 'home-outline', iconoActivo: 'home-outline' },
+    { id: 'hoy', etiqueta: 'Hoy', icono: 'today-outline', iconoActivo: 'today-outline' },
+    { id: 'reportar', etiqueta: 'Reportar', icono: 'camera-outline', iconoActivo: 'camera-outline', insignia: 3 },
   ];
   protected readonly activa = signal('inicio');
   protected readonly oscuro = signal(false);
@@ -189,10 +186,7 @@ export class CatalogoPage {
     effect(() =>
       aplicarVista(this.doc, { oscuro: this.oscuro(), letra: this.letra(), contraste: this.contraste(), sinMovimiento: this.quieto() }),
     );
-    addIcons({
-      analytics, camera, cameraOutline, cloudUploadOutline, home, homeOutline, moonOutline, settingsOutline, speedometerOutline, sunnyOutline,
-      today, todayOutline,
-    });
+    addIcons({ analyticsOutline, cameraOutline, cloudUploadOutline, homeOutline, moonOutline, settingsOutline, speedometerOutline, sunnyOutline, todayOutline });
   }
 
   protected ir(pantalla: string): void {

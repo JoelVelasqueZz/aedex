@@ -19,10 +19,10 @@ import { CantonGeo, Territorio, cargarTerritorio, trazado } from './datos-reliev
             <image href="relieve/sombra.webp" [attr.width]="medida().ancho" [attr.height]="medida().alto" preserveAspectRatio="none" />
           </pattern>
         </defs>
-        <path class="sombra" [attr.d]="todo()" transform="translate(0 6)" />
-        <path class="canto" [attr.d]="todo()" transform="translate(0 3)" />
+        <path class="sombra" [attr.d]="todo()" transform="translate(0 3)" />
+        <path class="canto" [attr.d]="todo()" transform="translate(0 1.4)" />
         @for (c of cantones(); track c.id) {
-          <g class="canton" [class.elegido]="c.id === elegido()" [class.quieto]="c.nivel === 'sin'" [style.--turno]="$index" role="button" tabindex="0" [attr.aria-label]="c.nombre + ': ' + c.frase" (click)="elegir.emit(c.id)" (keydown.enter)="elegir.emit(c.id)" (pointerenter)="encima.set(c.id)" (pointerleave)="encima.set(null)" (focus)="encima.set(c.id)" (blur)="encima.set(null)">
+          <g class="canton" [class.elegido]="c.id === elegido()" [class.guia]="c.nombre === destacado()" [class.quieto]="c.nivel === 'sin'" [style.--turno]="$index" role="button" tabindex="0" [attr.aria-label]="c.nombre + ': ' + c.frase" (click)="elegir.emit(c.id)" (keydown.enter)="elegir.emit(c.id)" (pointerenter)="encima.set(c.id)" (pointerleave)="encima.set(null)" (focus)="encima.set(c.id)" (blur)="encima.set(null)">
             <path [attr.d]="c.d" [class]="'p-' + c.nivel" [attr.fill]="c.nivel === 'sin' ? 'url(#trama-sin)' : null" />
           </g>
         }
@@ -46,22 +46,23 @@ import { CantonGeo, Territorio, cargarTerritorio, trazado } from './datos-reliev
   styles: `
     :host { display: flex; flex-direction: column; min-width: 0; }
     svg { display: block; width: 100%; max-height: 400px; overflow: visible; }
-    .sombra { fill: var(--titulo); opacity: 0.16; filter: blur(3px); }
-    .canto { fill: var(--borde-control); }
+    .sombra { fill: var(--marca-fondo); opacity: 0.2; filter: blur(3px); }
+    .canto { fill: var(--canto); }
     .canton { cursor: pointer; outline: none; transition: translate 240ms cubic-bezier(0.16, 1, 0.3, 1); animation: posar 560ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--turno) * 28ms); }
     @keyframes posar { from { opacity: 0; translate: 0 -14px; } }
     .canton path { stroke: var(--superficie); stroke-width: 0.45; stroke-linejoin: round; transition: fill 400ms ease; }
     .canton:hover, .canton:focus-visible, .canton.elegido { translate: 0 -2.5px; }
     .canton:hover path, .canton:focus-visible path, .canton.elegido path { stroke: var(--titulo); stroke-width: 1; }
-    .relieve { pointer-events: none; mix-blend-mode: hard-light; opacity: 0.62; animation: aparecer 900ms ease 500ms both; }
+    .canton.guia path { stroke: var(--titulo); stroke-width: 0.8; }
+    .relieve { pointer-events: none; mix-blend-mode: soft-light; opacity: 0.85; animation: aparecer 900ms ease 500ms both; }
     @keyframes aparecer { from { opacity: 0; } }
     .sin-datos { pointer-events: none; animation: aparecer 900ms ease 500ms both; }
     .velo { fill-opacity: 0.6; }
     .canton.quieto { translate: none; }
-    .p-0 { fill: var(--parte-0); }
-    .p-1 { fill: var(--parte-1); }
-    .p-2 { fill: var(--parte-2); }
-    .p-3 { fill: var(--parte-3); }
+    .p-0 { fill: var(--tono-0); }
+    .p-1 { fill: var(--tono-1); }
+    .p-2 { fill: var(--tono-2); }
+    .p-3 { fill: var(--tono-3); }
     rect.p-sin { fill: var(--hundido); }
     .raya { fill: var(--parte-sin); }
     .lectura { min-height: 1.5em; margin: var(--espacio-2) 0 0; color: var(--suave); text-align: center; }

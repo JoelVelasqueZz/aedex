@@ -4,21 +4,19 @@ import { IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline, lockClosedOutline } from 'ionicons/icons';
 import { Bienvenida } from '../core/bienvenida';
-import { UiBoton, UiVacio } from '../ui';
+import { UiBoton } from '../ui';
+import { UiLogo } from '../ui/logo';
 
 const PASOS = [
   {
-    ilustracion: 'reportes' as const,
     titulo: 'Vigila el dengue desde tu patio',
     texto: 'AEDEX junta los reportes de la gente de El Oro y el trabajo de campo para saber dónde se acumula agua donde cría el mosquito.',
   },
   {
-    ilustracion: 'cola' as const,
     titulo: 'Funciona aunque no haya señal',
     texto: 'Reporta o registra una inspección sin conexión. Queda guardado en tu teléfono y se envía solo cuando vuelve la señal.',
   },
   {
-    ilustracion: 'sin-resultados' as const,
     titulo: 'Tú decides qué compartes',
     texto: 'Los permisos se piden solo cuando los necesitas y puedes negarlos. Nunca pedimos tu cédula, tu teléfono ni tu dirección exacta.',
   },
@@ -27,30 +25,44 @@ const PASOS = [
 /** Tres pantallas, una sola vez: qué es la app, que funciona sin señal y qué permisos pide y para qué. */
 @Component({
   selector: 'app-bienvenida',
-  imports: [IonContent, IonIcon, UiBoton, UiVacio],
+  imports: [IonContent, IonIcon, UiBoton, UiLogo],
   styles: `
-    .pasos { display: flex; justify-content: center; gap: var(--espacio-2); margin: var(--espacio-4) 0; }
-    .punto { width: var(--espacio-2); height: var(--espacio-2); border-radius: 50%; background: var(--borde); }
-    .punto[aria-current='step'] { width: var(--espacio-5); border-radius: var(--radio-s); background: var(--acento); }
-    .permisos { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; text-align: start; }
-    .permisos li { display: flex; gap: var(--espacio-3); align-items: center; }
+    h1, p { margin: 0; }
+    .hoja { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
+      padding: calc(var(--espacio-7) + var(--espacio-5)) var(--espacio-5) var(--espacio-5); }
+    .marca { display: flex; align-items: center; gap: var(--espacio-3); font-family: var(--fuente-titulo); font-size: var(--letra-subtitulo); font-weight: var(--peso-titulo); color: var(--titulo); }
+    .marca ui-logo { width: 44px; height: 44px; }
+    .paso { display: grid; gap: var(--espacio-3); margin-top: auto; animation: ui-abrir var(--normal) var(--curva) both; }
+    h1 { font-size: var(--letra-titulo); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+    .paso p { font-size: var(--letra-subtitulo); line-height: 1.5; }
+    .permisos { display: grid; gap: var(--espacio-3); margin: var(--espacio-2) 0 0; padding: 0; list-style: none; }
+    .permisos li { display: flex; gap: var(--espacio-3); font-size: var(--letra-texto); line-height: 1.4; }
+    .permisos ion-icon { flex: none; font-size: var(--icono); color: var(--titulo); }
+    .permisos strong { display: block; font-weight: var(--peso-etiqueta); color: var(--titulo); }
+    .pasos { display: flex; gap: var(--espacio-2); }
+    .punto { width: 20px; height: 3px; border-radius: var(--radio-s); background: var(--borde); }
+    .punto[aria-current='step'] { background: var(--titulo); }
     .acciones { display: grid; gap: var(--espacio-2); }
+    .acciones > :last-child:not(:first-child) { justify-self: center; }
   `,
   template: `
     <ion-content>
-      <div class="ui-pagina ui-bienvenida">
-        <ui-vacio [ilustracion]="paso().ilustracion" [titulo]="paso().titulo" [texto]="paso().texto">
-          @if (ultimo()) {
-            <ul class="permisos">
-              <li class="ui-fila"><span class="ui-fila__icono"><ion-icon name="camera-outline" aria-hidden="true" /></span>
-                <span class="ui-fila__texto"><span class="ui-fila__titulo">Cámara</span><span class="ui-fila__detalle">Para leer el QR de la trampa y fotografiar un criadero.</span></span></li>
-              <li class="ui-fila"><span class="ui-fila__icono"><ion-icon name="location-outline" aria-hidden="true" /></span>
-                <span class="ui-fila__texto"><span class="ui-fila__titulo">Ubicación aproximada</span><span class="ui-fila__detalle">Se redondea a unos 100 m en tu teléfono antes de enviarse. Sin rastreo en segundo plano.</span></span></li>
-              <li class="ui-fila"><span class="ui-fila__icono"><ion-icon name="lock-closed-outline" aria-hidden="true" /></span>
-                <span class="ui-fila__texto"><span class="ui-fila__titulo">Tu cuenta</span><span class="ui-fila__detalle">La sesión se guarda cifrada en el teléfono.</span></span></li>
-            </ul>
-          }
-        </ui-vacio>
+      <div class="hoja ui-bienvenida">
+        <div class="ui-curvas" aria-hidden="true"></div>
+        <div class="marca"><ui-logo />AEDEX</div>
+        @for (p of [paso()]; track p.titulo) {
+          <div class="paso">
+            <h1>{{ p.titulo }}</h1>
+            <p>{{ p.texto }}</p>
+            @if (ultimo()) {
+              <ul class="permisos">
+                <li><ion-icon name="camera-outline" aria-hidden="true" /><span><strong>Cámara</strong>Para leer el QR de la ovitrampa y fotografiar un criadero.</span></li>
+                <li><ion-icon name="location-outline" aria-hidden="true" /><span><strong>Ubicación aproximada</strong>Se redondea a unos 100 m en tu teléfono antes de enviarse. Sin rastreo en segundo plano.</span></li>
+                <li><ion-icon name="lock-closed-outline" aria-hidden="true" /><span><strong>Tu cuenta</strong>La sesión se guarda cifrada en el teléfono.</span></li>
+              </ul>
+            }
+          </div>
+        }
         <div class="pasos" role="group" [attr.aria-label]="'Pantalla ' + (indice() + 1) + ' de ' + total">
           @for (p of puntos; track $index) {
             <span class="punto" [attr.aria-current]="$index === indice() ? 'step' : null"></span>

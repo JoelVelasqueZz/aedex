@@ -26,13 +26,16 @@ describe('el agua del tanque', () => {
     expect(a.quieta).toBe(true);
   });
 
-  it('al inclinar el teléfono la superficie se inclina, pero con un tope para no parecer otro nivel', () => {
+  it('la onda de un toque es suave: no se confunde con otro nivel', () => {
     const a = new Agua(0.5);
-    a.inclinar(80);
-    correr(a, 9);
-    expect(a.en(1)).toBeGreaterThan(0.05);
-    expect(a.en(1)).toBeLessThan(0.09);
-    expect(a.en(0)).toBeCloseTo(-a.en(1), 3);
+    a.golpear(0.5, 0.45);
+    let mayor = 0;
+    for (let t = 0; t < 8; t += 1 / 60) {
+      a.avanzar(1 / 60);
+      mayor = Math.max(mayor, ...a.alturas.map(Math.abs));
+    }
+    expect(mayor).toBeGreaterThan(0.001);
+    expect(mayor).toBeLessThan(0.09);
     expect(a.quieta).toBe(true);
   });
 

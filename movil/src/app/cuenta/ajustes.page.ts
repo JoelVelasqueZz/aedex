@@ -5,12 +5,7 @@ import { Capacitor } from '@capacitor/core';
 import type { PluginListenerHandle } from '@capacitor/core';
 import { ActionSheetController, AlertController, IonContent, IonIcon, IonModal } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
-  locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline, speedometerOutline,
-  sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-  imageOutline, serverOutline, helpCircleOutline, scan, downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
-} from 'ionicons/icons';
+import { alertCircleOutline, bookOutline, cameraOutline, checkmarkCircleOutline, cloudOfflineOutline, contrastOutline, documentTextOutline, downloadOutline, flaskOutline, helpCircleOutline, imageOutline, informationCircleOutline, keyOutline, libraryOutline, locationOutline, logOutOutline, mailOutline, mapOutline, moonOutline, notificationsOutline, openOutline, paperPlaneOutline, personOutline, phonePortraitOutline, scanOutline, serverOutline, shieldCheckmarkOutline, speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline } from 'ionicons/icons';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -181,12 +176,7 @@ export class AjustesPage {
   }
 
   constructor() {
-    addIcons({
-      imageOutline, serverOutline, helpCircleOutline, scan, alertCircle, cameraOutline, checkmarkCircle, contrastOutline, cloudOfflineOutline, documentTextOutline, flaskOutline,
-      locationOutline, logOutOutline, mapOutline, moonOutline, notificationsOutline, openOutline, phonePortraitOutline, shieldCheckmarkOutline,
-      speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline,
-      downloadOutline, informationCircleOutline, libraryOutline, mailOutline, personOutline, keyOutline, bookOutline, paperPlaneOutline,
-    });
+    addIcons({ alertCircleOutline, bookOutline, cameraOutline, checkmarkCircleOutline, cloudOfflineOutline, contrastOutline, documentTextOutline, downloadOutline, flaskOutline, helpCircleOutline, imageOutline, informationCircleOutline, keyOutline, libraryOutline, locationOutline, logOutOutline, mailOutline, mapOutline, moonOutline, notificationsOutline, openOutline, paperPlaneOutline, personOutline, phonePortraitOutline, scanOutline, serverOutline, shieldCheckmarkOutline, speedometerOutline, sunnyOutline, swapVerticalOutline, syncOutline, timeOutline, trashOutline, wifiOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -220,12 +210,12 @@ export class AjustesPage {
     const v = await this.pedir('Cambiar nombre', 'Así te llamamos en la app.', [{ name: 'nombre', type: 'text', placeholder: 'Tu nombre', attributes: { maxlength: 120 } }], 'Guardar');
     if (!v) return;
     const nombre = (v['nombre'] ?? '').trim();
-    if (!nombre) return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe un nombre.' });
+    if (!nombre) return this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: 'Escribe un nombre.' });
     try {
       await this.cuentaApi.renombrar(nombre);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: 'Nombre guardado.' });
+      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle-outline', texto: 'Nombre guardado.' });
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: errorCuenta(e) });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: errorCuenta(e) });
     }
   }
 
@@ -236,13 +226,13 @@ export class AjustesPage {
     ], 'Cambiar');
     if (!v) return;
     if (!v['actual'] || (v['nueva'] ?? '').length < 8) {
-      return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe la contraseña actual y una nueva de al menos 8 caracteres.' });
+      return this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: 'Escribe la contraseña actual y una nueva de al menos 8 caracteres.' });
     }
     try {
       await this.cuentaApi.cambiarPassword(v['actual'], v['nueva']);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: 'Contraseña cambiada.' });
+      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle-outline', texto: 'Contraseña cambiada.' });
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: errorCuenta(e) });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: errorCuenta(e) });
     }
   }
 
@@ -256,12 +246,12 @@ export class AjustesPage {
       true,
     );
     if (!v) return;
-    if (!v['password']) return this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: 'Escribe tu contraseña para confirmar.' });
+    if (!v['password']) return this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: 'Escribe tu contraseña para confirmar.' });
     try {
       await this.cuentaApi.eliminarTodo(v['password']);
       await this.router.navigateByUrl('/login', { replaceUrl: true });
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: `${errorCuenta(e)} Si algo quedó a medias, puedes repetirlo.` });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: `${errorCuenta(e)} Si algo quedó a medias, puedes repetirlo.` });
     }
   }
 
@@ -293,10 +283,10 @@ export class AjustesPage {
         ...(this.esCiudadano() && { recordatorio: resumenRecordatorio(this.recordatorio.plan()), patio: this.patio.resumen() }),
       });
       const r = await entregarTexto(nombreExportacion(fecha), json);
-      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: r === 'descargado' ? 'Archivo descargado.' : 'Archivo listo para guardar o compartir.' });
+      this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle-outline', texto: r === 'descargado' ? 'Archivo descargado.' : 'Archivo listo para guardar o compartir.' });
     } catch (e) {
       if (/cancel/i.test(mensajeError(e))) return;
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: `No se pudo preparar el archivo. ${mensajeError(e)}` });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: `No se pudo preparar el archivo. ${mensajeError(e)}` });
     }
   }
 
@@ -317,7 +307,7 @@ export class AjustesPage {
     try {
       await this.permisos.abrirAjustesDeNotificaciones();
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: mensajeError(e) });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: mensajeError(e) });
     }
   }
 
@@ -325,7 +315,7 @@ export class AjustesPage {
     try {
       await this.permisos.abrirAjustesDelSistema();
     } catch (e) {
-      this.aviso.set({ tipo: 'error', icono: 'alert-circle', texto: mensajeError(e) });
+      this.aviso.set({ tipo: 'error', icono: 'alert-circle-outline', texto: mensajeError(e) });
     }
   }
 
@@ -350,7 +340,7 @@ export class AjustesPage {
     await alerta.present();
     if ((await alerta.onDidDismiss()).role !== 'destructive') return;
     await this.datos.borrarCacheYEnviados();
-    this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle', texto: `Datos borrados.${conservadas}` });
+    this.aviso.set({ tipo: 'ok', icono: 'checkmark-circle-outline', texto: `Datos borrados.${conservadas}` });
   }
 
   private async contar(): Promise<void> {

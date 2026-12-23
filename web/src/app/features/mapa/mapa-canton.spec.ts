@@ -78,6 +78,7 @@ describe('Mapa por cantón', () => {
     await asentar();
     // Las lecturas se piden al llegar la geobase
     for (const p of api.match((r) => r.url.includes('/objetos'))) p.flush(['M-01', 'P-01', 'B-01', 'Z-01'].map((nombre) => ({ id: nombre, nombre })));
+    for (const p of api.match((r) => r.url.endsWith('/zonas'))) p.flush([]);
     for (const p of api.match((r) => r.url.includes('/inspecciones'))) {
       const leidas = ['M-01', 'P-01', 'Z-01'].map((id) => ({ objeto_id: id, timestamp: '2026-12-08T13:00:00Z', formulario: { huevos: id === 'Z-01' ? 0 : 30 } }));
       p.flush(leidas, { headers: { 'X-Total-Count': '3' } });

@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
+import { checkmarkCircleOutline, arrowBackOutline, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline } from 'ionicons/icons';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { mensajeError } from '../core/mensajes';
 import { Permisos } from '../core/permisos';
@@ -31,7 +31,7 @@ const textoHora = (h: number) => `${h}:00`;
       <header class="ui-cabecera">
         <div>
           <button uiBoton variante="texto" type="button" class="vuelta" (click)="volver()">
-            <ion-icon name="chevron-back" aria-hidden="true" />Inicio
+            <ion-icon name="arrow-back-outline" aria-hidden="true" />Inicio
           </button>
           <h1>Mi patio</h1>
           <p>Una revisión por semana basta</p>
@@ -48,7 +48,7 @@ const textoHora = (h: number) => `${h}:00`;
           <div class="grupo" role="group" aria-label="Qué revisar en el patio">
             @for (i of patio.lista(); track i.id) {
               <button type="button" role="checkbox" class="ui-fila" [attr.aria-checked]="patio.marcados().has(i.id)" (click)="patio.alternar(i.id)">
-                <span class="ui-fila__icono"><ion-icon [name]="patio.marcados().has(i.id) ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" /></span>
+                <span class="ui-fila__icono"><ion-icon [name]="patio.marcados().has(i.id) ? 'checkmark-circle-outline' : 'ellipse-outline'" aria-hidden="true" /></span>
                 <span class="ui-fila__texto"><span class="ui-fila__titulo">{{ i.texto }}</span></span>
               </button>
             }
@@ -114,7 +114,7 @@ export class PatioPage {
   protected readonly momento = computed(() => HORAS.find((h) => h.hora === this.recordatorio.plan()?.hora)?.valor ?? 'manana');
 
   constructor() {
-    addIcons({ checkmarkCircle, chevronBack, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline });
+    addIcons({ checkmarkCircleOutline, arrowBackOutline, ellipseOutline, phonePortraitOutline, ribbon, ribbonOutline, shareSocialOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {

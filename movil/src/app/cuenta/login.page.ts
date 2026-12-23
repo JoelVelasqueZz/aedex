@@ -7,29 +7,33 @@ import { Aviso } from '../componentes/aviso';
 import { DatosLocales } from '../core/datos-locales';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
-import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
+import { UiBanner, UiBoton, UiCampo } from '../ui';
+import { UiLogo } from '../ui/logo';
 
 @Component({
   selector: 'app-login',
-  imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiTarjeta],
+  imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo],
   styles: `
-    .marca { display: grid; justify-items: start; gap: var(--espacio-3); padding: var(--espacio-6) var(--espacio-4) var(--espacio-4); }
-    /* La gota llega de y=-14 a y=20 más 1 de trazo: el viewBox la cubre entera con margen */
-    .marca svg { width: 48px; height: 60px; overflow: visible; }
-    .marca h1 { margin: 0; font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
-    .marca p { margin: 0; color: var(--suave); }
+    h1, p { margin: 0; }
+    .entrada { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
+      padding: calc(var(--espacio-7) + var(--espacio-5)) var(--espacio-5) var(--espacio-5); }
+    .marca { display: grid; justify-items: start; gap: var(--espacio-2); margin-bottom: var(--espacio-4); }
+    .marca ui-logo { width: 56px; height: 56px; color: var(--titulo); }
+    .marca h1 { font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
+    .marca p { font-size: var(--letra-subtitulo); color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
+    form > :last-child { justify-self: center; }
+    .pie { margin-top: auto; font-size: var(--letra-texto); text-align: center; }
   `,
   template: `
     <ion-content>
-      <header class="marca">
-        <svg viewBox="-16 -18 32 40" aria-hidden="true">
-          <path class="ui-ilustracion__gota" d="M0 -14 C8 -4 12 2 12 8 A12 12 0 0 1 -12 8 C-12 2 -8 -4 0 -14 Z" />
-        </svg>
-        <h1>AEDEX</h1>
-        <p>Vigilancia del dengue en El Oro</p>
-      </header>
-      <div class="ui-pagina">
+      <div class="entrada ui-bienvenida">
+        <div class="ui-curvas" aria-hidden="true"></div>
+        <header class="marca">
+          <ui-logo />
+          <h1>AEDEX</h1>
+          <p>Vigilancia del dengue en El Oro</p>
+        </header>
         @if (desactivada() !== null) {
           <ui-banner tono="error" titulo="Tu cuenta está desactivada">
             Habla con administración.
@@ -41,15 +45,13 @@ import { UiBanner, UiBoton, UiCampo, UiTarjeta } from '../ui';
         } @else if (sesion.expirada()) {
           <ui-banner tono="alerta" [titulo]="sesion.cambiada() ? 'Tu cuenta cambió' : 'Tu sesión terminó'">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
         }
-        <ui-tarjeta>
           <form (ngSubmit)="entrar()">
             <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [(valor)]="email" />
             <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [(valor)]="password" />
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
             <button uiBoton variante="texto" type="button" routerLink="/registro">Crear cuenta</button>
           </form>
-        </ui-tarjeta>
-        <p class="ui-suave">Inspecciones de campo y reportes ciudadanos. <a routerLink="/privacidad">Aviso de privacidad</a></p>
+        <p class="pie"><a routerLink="/privacidad">Aviso de privacidad</a></p>
       </div>
       <div slot="fixed" class="vt-flotantes">
         @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }

@@ -1,26 +1,16 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, InjectionToken, afterNextRender, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { Graficos } from '../core/graficos';
 import { conMovimiento } from '../core/movimiento';
 import { Tema } from '../core/tema';
-import { Punto, cargarAlturas, cargarTerritorio } from './datos-relieve';
+import { porSoftware } from './calidad';
+import { cargarAlturas, cargarTerritorio } from './datos-relieve';
 import type { Columna, Escena, TinteCanton } from './escena';
+import { EtiquetaRelieve, Margen, RotulosCantones } from './rotulos';
 
-export interface EtiquetaRelieve {
-  id: string;
-  lugar: Punto;
-  nombre: string;
-  detalle: string;
-  /** Por dónde empezar: lleva su llamada. */
-  guia?: boolean;
-  /** El detalle solo se escribe al señalarla. */
-  menor?: boolean;
-  apagada?: boolean;
-}
+/** Aquí, y solo aquí, se descarga three. Las pruebas ponen otra cosa. */
+export const CARGAR_ESCENA = new InjectionToken('cargar la escena 3D', { providedIn: 'root', factory: () => () => import('./escena') });
 
-export interface Margen {
-  izquierda: number;
-  derecha: number;
-  abajo: number;
-}
+export type { EtiquetaRelieve, Margen };
 
 export interface Lectura {
   canton: string | null;
@@ -31,10 +21,13 @@ export type EstadoRelieve = 'cargando' | 'listo' | 'sin-3d';
 
 /** jsdom y los equipos sin tarjeta gráfica no llegan a descargar la escena. */
 let yaAdmitido = false;
+let sinTarjeta = false;
 export function admite3D(): boolean {
   if (yaAdmitido) return true;
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
+    const info = gl?.getExtension?.('WEBGL_debug_renderer_info');
+    sinTarjeta = !!info && porSoftware(String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)));
     // Preparar la tarjeta gráfica cuesta: se prueba una vez y se suelta
     gl?.getExtension?.('WEBGL_lose_context')?.loseContext();
     return (yaAdmitido = !!gl);
@@ -46,25 +39,14 @@ export function admite3D(): boolean {
 /** El Oro en 3D. Si el equipo no lo admite, queda lo que se proyecte dentro. */
 @Component({
   selector: 'app-relieve',
+  imports: [RotulosCantones],
   host: { '[class]': "'modo-' + modo()", '[class.listo]': "estado() === 'listo'" },
   template: `
     @if (estado() === 'sin-3d') {
       <ng-content />
     } @else {
       <canvas #lienzo aria-hidden="true" (pointermove)="mover($event)" (pointerleave)="salir()" (pointerdown)="bajar($event)" (pointerup)="soltar($event)"></canvas>
-      <div #capa class="capa">
-        @for (e of etiquetas(); track e.id) {
-          <button type="button" class="etiqueta" [class.guia]="e.guia" [class.menor]="e.menor" [class.apagada]="e.apagada" [attr.data-id]="e.id" [attr.aria-label]="(e.guia ? 'Empieza aquí. ' : '') + e.nombre + (e.detalle ? ': ' + e.detalle : '')" (click)="elegir.emit(e.id)" (pointerenter)="senalarCanton(e.id)" (pointerleave)="senalarCanton(null)" (focus)="senalarCanton(e.id)" (blur)="senalarCanton(null)">
-            @if (e.guia) {
-              <em>Empieza aquí</em>
-            }
-            <strong>{{ e.nombre }}</strong>
-            @if (e.detalle) {
-              <span>{{ e.detalle }}</span>
-            }
-          </button>
-        }
-      </div>
+      <app-rotulos-cantones [etiquetas]="etiquetas()" (elegir)="elegir.emit($event)" (senalar)="senalarCanton($event)" (cambio)="colocarEtiquetas()" />
     }
   `,
   styles: `
@@ -72,22 +54,8 @@ export function admite3D(): boolean {
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 700ms ease; touch-action: none; }
     :host(.listo) canvas { opacity: 1; }
     :host(.modo-portada) canvas { touch-action: auto; }
-    .capa { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 500ms ease 500ms; }
-    :host(.listo) .capa { opacity: 1; }
-    .etiqueta { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: var(--espacio-1) var(--espacio-3); border: 0; border-radius: var(--radio-s); background: var(--placa); color: var(--texto); font-size: var(--letra-etiqueta); font-weight: 600; line-height: 1.25; white-space: nowrap; pointer-events: auto; will-change: transform; transition: opacity 160ms ease, background-color var(--transicion); }
-    .etiqueta strong { font-family: var(--fuente-titulo); font-size: var(--letra-texto); font-weight: 600; color: var(--titulo); }
-    .etiqueta.menor { padding: 0 var(--espacio-2); }
-    .etiqueta.menor strong { font-size: var(--letra-etiqueta); }
-    .etiqueta.menor span { display: none; }
-    .etiqueta.menor:is(:hover, :focus-visible) span { display: block; }
-    .etiqueta.guia { padding: 0 0 var(--espacio-1); overflow: hidden; background: var(--superficie); box-shadow: var(--sombra-alta); }
-    .etiqueta.guia > :not(em) { padding: 0 var(--espacio-3); }
-    em { align-self: stretch; margin-bottom: var(--espacio-1); padding: var(--espacio-1) var(--espacio-3); background: var(--boton); color: var(--sobre-acento); font-style: normal; }
-    .etiqueta:hover, .etiqueta:focus-visible { z-index: 1; background: var(--superficie); box-shadow: var(--sombra-alta); }
-    .etiqueta.apagada { opacity: 0.35; }
-    .etiqueta.tapada { opacity: 0; pointer-events: none; }
-    .etiqueta.tapada:focus-visible { opacity: 1; }
-    @media (max-width: 800px) { .etiqueta span { display: none; } }
+    app-rotulos-cantones { opacity: 0; transition: opacity 500ms ease 500ms; }
+    :host(.listo) app-rotulos-cantones { opacity: 1; }
   `,
 })
 export class Relieve {
@@ -96,9 +64,8 @@ export class Relieve {
   readonly columnas = input<Columna[]>([]);
   /** De la que más importa a la que menos: si dos chocan, se queda la primera. */
   readonly etiquetas = input<EtiquetaRelieve[]>([]);
-  /** Píxeles que tapan los paneles. */
   readonly margen = input<Margen>({ izquierda: 0, derecha: 0, abajo: 0 });
-  private readonly hueco = computed(this.margen, { equal: (a, b) => a.izquierda === b.izquierda && a.derecha === b.derecha && a.abajo === b.abajo });
+  private readonly hueco = computed(this.margen, { equal: (a, b) => a.izquierda === b.izquierda && a.derecha === b.derecha && a.abajo === b.abajo && a.arriba === b.arriba });
   /** Ovitrampa resaltada. */
   readonly senalada = input<string | null>(null);
   /** Cantón elegido, por su id. */
@@ -111,11 +78,12 @@ export class Relieve {
   readonly listo = computed(() => this.estado() === 'listo');
   private readonly escena = signal<Escena | null>(null);
   private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
-  private readonly capa = viewChild<ElementRef<HTMLElement>>('capa');
+  private readonly rotulos = viewChild(RotulosCantones);
+  private readonly cargarEscena = inject(CARGAR_ESCENA);
+  private readonly graficos = inject(Graficos);
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly tema = inject(Tema);
   private apoyo: { x: number; y: number } | null = null;
-  private medidas = new WeakMap<Element, { ancho: number; alto: number }>();
   private destruido = false;
 
   constructor() {
@@ -143,12 +111,9 @@ export class Relieve {
     effect(() => this.escena()?.senalar(this.senalada()));
     effect(() => {
       const [e, margen] = [this.escena(), this.hueco()];
+      // Con otro hueco puede venir otro tamaño de letra: el del modo sala
+      untracked(this.rotulos)?.olvidar();
       e?.medir(this.raiz.clientWidth, this.raiz.clientHeight, margen);
-    });
-    effect(() => {
-      this.etiquetas();
-      this.medidas = new WeakMap();
-      if (this.escena()) requestAnimationFrame(() => this.colocarEtiquetas());
     });
     inject(DestroyRef).onDestroy(() => {
       this.destruido = true;
@@ -160,9 +125,9 @@ export class Relieve {
     const lienzo = this.lienzo()?.nativeElement;
     if (!lienzo || !admite3D()) return this.estado.set('sin-3d');
     try {
-      const [{ Escena }, territorio, alturas] = await Promise.all([import('./escena'), cargarTerritorio(), cargarAlturas()]);
+      const [{ Escena }, territorio, alturas] = await Promise.all([this.cargarEscena(), cargarTerritorio(), cargarAlturas()]);
       if (this.destruido) return;
-      const e = await Escena.crear(lienzo, territorio, alturas, { modo: this.modo(), animar: conMovimiento(), alDibujar: () => this.colocarEtiquetas() });
+      const e = await Escena.crear(lienzo, territorio, alturas, { modo: this.modo(), animar: conMovimiento(), porSoftware: sinTarjeta, alta: this.graficos.modo() === 'alta', alAgotarse: () => this.graficos.avisar(), alDibujar: () => this.colocarEtiquetas() });
       if (this.destruido) return e.destruir();
       lienzo.addEventListener('webglcontextlost', () => this.destruido || this.estado.set('sin-3d'));
       e.medir(this.raiz.clientWidth, this.raiz.clientHeight, this.margen());
@@ -192,28 +157,14 @@ export class Relieve {
     this.escena()?.encima(id);
   }
 
-  private colocarEtiquetas(): void {
-    const [e, capa] = [untracked(this.escena), this.capa()?.nativeElement];
-    if (!e || !capa) return;
-    const puestas: { x: number; y: number; ancho: number; alto: number }[] = [];
-    const botones = [...capa.children] as HTMLElement[];
-    const [w, h, m] = [capa.clientWidth, capa.clientHeight, untracked(this.margen)];
-    const cabe = (c: { x: number; y: number; ancho: number; alto: number }) => c.x > m.izquierda && c.x + c.ancho < w - m.derecha && c.y > 0 && c.y + c.alto < h - m.abajo;
-    // Primero se mide todo y después se escribe: así el navegador calcula una sola vez
-    for (const b of botones) if (!this.medidas.has(b)) this.medidas.set(b, { ancho: b.offsetWidth, alto: b.offsetHeight });
-    untracked(this.etiquetas).forEach((t, i) => {
-      const b = botones[i];
-      if (!b) return;
-      const p = e.proyectar(t.lugar);
-      const { ancho, alto } = this.medidas.get(b)!;
-      // Debajo del lugar y, si no cabe, a un lado o encima
-      const sitios = p ? [[-ancho / 2, 10], [14, -alto / 2], [-ancho - 14, -alto / 2], [-ancho / 2, -alto - 10]].map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy, ancho, alto })) : [];
-      const libre = sitios.find((c) => cabe(c) && !puestas.some((o) => c.x < o.x + o.ancho && o.x < c.x + c.ancho && c.y < o.y + o.alto - 4 && o.y < c.y + c.alto - 4));
-      const [caja, choca] = [libre ?? sitios[0], !libre];
-      b.classList.toggle('tapada', choca);
-      if (!caja) return;
-      b.style.transform = `translate(${caja.x.toFixed(1)}px, ${caja.y.toFixed(1)}px)`;
-      if (!choca) puestas.push(caja);
+  protected colocarEtiquetas(): void {
+    const e = untracked(this.escena);
+    if (!e) return;
+    untracked(this.rotulos)?.colocar({
+      puntosDe: (id) => e.sitiosDe(id).map((lugar) => e.proyectar(lugar)),
+      esSuyo: (id, x, y) => e.bajo(x, y)?.canton?.id === id,
+      marcas: e.cajasDeColumnas(),
+      margen: untracked(this.margen),
     });
   }
 

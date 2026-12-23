@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { AlertController, IonContent, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
@@ -52,7 +52,7 @@ import { Visitas } from '../core/visitas';
                     }
                     <p class="ui-texto ui-suave">{{ p.creado | date: 'dd/MM HH:mm' }}{{ detalle(p) }}</p>
                     @if (p.estado === 'rechazada') {
-                      <div class="marcas"><ui-chip tono="peligro" icono="alert-circle">Rechazada</ui-chip></div>
+                      <div class="marcas"><ui-chip tono="peligro" icono="alert-circle-outline">Rechazada</ui-chip></div>
                       <p class="ui-texto motivo">{{ p.motivo }}</p>
                       <div class="acciones">
                         @if (instalacion(p)) {
@@ -106,8 +106,8 @@ import { Visitas } from '../core/visitas';
                   <ui-tarjeta>
                     <p class="nombre">{{ legible(e.nombre) }}</p>
                     <div class="marcas">
-                      <ui-chip tono="ok" icono="checkmark-circle">Enviada</ui-chip>
-                      @if (demo.datos()) { <app-etiqueta-simulado [icono]="false" /> }
+                      <ui-chip tono="ok" icono="checkmark-circle-outline">Enviada</ui-chip>
+                      @if (demo.datos()) { <app-etiqueta-simulado /> }
                     </div>
                     <p class="ui-texto ui-suave">{{ e.enviado | date: 'dd/MM HH:mm' }}</p>
                   </ui-tarjeta>
@@ -143,7 +143,7 @@ export class PendientesPage {
   private readonly codigos = signal<ReadonlyMap<string, string>>(new Map());
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline });
     // Se refresca cuando el envío en segundo plano cambia los contadores
     effect(() => {
       this.sincronizador.pendientes();

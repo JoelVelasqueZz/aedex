@@ -9,6 +9,7 @@ export const FUENTES: readonly { nombre: string; aporta: string }[] = [
   { nombre: 'OpenDengue', aporta: 'Casos semanales históricos' },
   { nombre: 'Open-Meteo', aporta: 'Lluvia, temperatura y humedad' },
   { nombre: 'NOAA, Climate Prediction Center', aporta: 'Índice de El Niño (ONI)' },
+  { nombre: 'Copernicus DEM (DLR, Airbus, ESA)', aporta: 'Relieve de El Oro, en la bienvenida y la entrada' },
   { nombre: 'INEC', aporta: 'Población, para calcular tasas' },
 ];
 

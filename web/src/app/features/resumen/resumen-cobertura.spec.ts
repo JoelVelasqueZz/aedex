@@ -86,11 +86,11 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('un cantón con lecturas y sin focos lo dice en tarjetas y gráficos, con las ovitrampas leídas', async () => {
     await crear('zaruma');
-    const [focos, huevos] = tarjetas();
-    for (const t of [focos, huevos]) {
-      expect(t).toContain('Sin focos esta semana');
-      expect(t).toContain('3 ovitrampas leídas');
-    }
+    // Los focos ya no tienen tarjeta: lo dice el título
+    expect(el().querySelector('h1')!.textContent).toMatch(/sin focos|ningún foco/i);
+    const [huevos] = tarjetas();
+    expect(huevos).toContain('Sin focos esta semana');
+    expect(huevos).toContain('3 ovitrampas leídas');
     expect(graficos()).toHaveLength(3);
     for (const g of graficos()) {
       expect(g).toContain('Sin focos esta semana');
@@ -112,9 +112,9 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('cambia «Ovitrampas con focos» por la cobertura de la provincia', async () => {
     await crear();
-    expect(tarjetas()).toHaveLength(4);
+    expect(tarjetas()).toHaveLength(3);
     expect(texto()).not.toContain('Ovitrampas con focos');
-    const tarjeta = tarjetas()[2];
+    const tarjeta = tarjetas()[1];
     expect(tarjeta).toContain('Cobertura de ovitrampas');
     expect(tarjeta).toContain('19 de 30');
     expect(tarjeta).toContain('63,3 % visitadas');
@@ -132,12 +132,12 @@ describe('Resumen: semana sin focos y cobertura', () => {
 
   it('la cobertura respeta el cantón y el selector de semana', async () => {
     await crear('pasaje');
-    expect(tarjetas()[2]).toContain('7 de 8');
-    expect(tarjetas()[2]).toContain('87,5 % visitadas');
+    expect(tarjetas()[1]).toContain('7 de 8');
+    expect(tarjetas()[1]).toContain('87,5 % visitadas');
     selector().value = selector().options[1].value;
     selector().dispatchEvent(new Event('change'));
     await atender();
-    expect(tarjetas()[2]).toContain('2 de 8');
-    expect(tarjetas()[2]).toContain(`en la semana ${Number(selector().value.slice(5))}`);
+    expect(tarjetas()[1]).toContain('2 de 8');
+    expect(tarjetas()[1]).toContain(`en la semana ${Number(selector().value.slice(5))}`);
   });
 });

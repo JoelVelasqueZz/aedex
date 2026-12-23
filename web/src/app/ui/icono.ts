@@ -31,6 +31,8 @@ const TRAZOS = {
   adelante: 'm9 6 6 6-6 6',
   atras: 'm15 6-6 6 6 6',
   ubicacion: 'M12 21c4.5-5 7-8.2 7-11.5a7 7 0 1 0-14 0C5 12.8 7.5 16 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  arriba: 'm6 15 6-6 6 6',
+  paneles: 'M4 5h16v14H4zM10 5v14M10 14h10',
   pantalla: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   relieve: 'M2.5 19 9 7l4 7 2.5-4 6 9zM7 11l2 2 1.8-2.5',
   plano: 'M4 4h16v16H4zM4 14l6-3 4 3 6-4M10 4v7M14 14v6',

@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronBack } from 'ionicons/icons';
+import { arrowBackOutline } from 'ionicons/icons';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from '../core/api';
 
@@ -30,7 +30,7 @@ interface Situacion {
     <ion-header class="ion-no-border">
       <ion-toolbar class="vt-barra">
         <ion-buttons slot="start">
-          <ion-button (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="chevron-back" aria-hidden="true" /></ion-button>
+          <ion-button (click)="volver()" aria-label="Volver a Inicio"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
         </ion-buttons>
         <ion-title>Prevención</ion-title>
       </ion-toolbar>
@@ -81,7 +81,7 @@ export class PrevencionPage {
   protected readonly fecha = (iso: string) => iso.split('-').reverse().join('/');
 
   constructor() {
-    addIcons({ chevronBack });
+    addIcons({ arrowBackOutline });
   }
 
   protected volver(): void {

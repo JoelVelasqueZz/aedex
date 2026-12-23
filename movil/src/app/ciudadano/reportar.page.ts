@@ -3,10 +3,7 @@ import { Router } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { ActionSheetController, Platform, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonSpinner, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  beakerOutline, cameraOutline, checkmarkCircle, chevronBack, createOutline, cubeOutline, discOutline, ellipseOutline, ellipsisHorizontal,
-  flowerOutline, imageOutline, locationOutline, mapOutline, refresh, remove, warning, waterOutline, wineOutline,
-} from 'ionicons/icons';
+import { beakerOutline, cameraOutline, checkmarkCircleOutline, arrowBackOutline, createOutline, cubeOutline, discOutline, ellipseOutline, ellipsisHorizontal, flowerOutline, imageOutline, locationOutline, mapOutline, refreshOutline, removeOutline, warningOutline, waterOutline, wineOutline } from 'ionicons/icons';
 import { ColaInspecciones, FotoGuardada } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
@@ -55,7 +52,7 @@ export const TOTAL_PASOS = 3;
       <ion-toolbar class="vt-barra">
         @if (paso() > 1) {
           <ion-buttons slot="start">
-            <ion-button (click)="atras()" aria-label="Paso anterior"><ion-icon slot="icon-only" name="chevron-back" aria-hidden="true" /></ion-button>
+            <ion-button (click)="atras()" aria-label="Paso anterior"><ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true" /></ion-button>
           </ion-buttons>
         }
         <ion-title>Reportar criadero</ion-title>
@@ -66,7 +63,7 @@ export const TOTAL_PASOS = 3;
         <div class="chips">
           <app-etiqueta-simulado />
           @if (completo()) {
-            <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
+            <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle-outline" aria-hidden="true" />Listo para enviar</span>
           } @else if (conContenido()) {
             <span class="vt-chip" role="status"><ion-icon name="create-outline" aria-hidden="true" />Borrador guardado</span>
           }
@@ -85,7 +82,7 @@ export const TOTAL_PASOS = 3;
                   <button type="button" class="opcion" [attr.aria-pressed]="tipo() === t.valor" (click)="tipo.set(t.valor)">
                     <ion-icon [name]="icono[t.valor]" aria-hidden="true" />
                     {{ t.texto }}
-                    <ion-icon class="marca" [name]="tipo() === t.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+                    <ion-icon class="marca" [name]="tipo() === t.valor ? 'checkmark-circle-outline' : 'ellipse-outline'" aria-hidden="true" />
                   </button>
                 }
               </div>
@@ -106,12 +103,12 @@ export const TOTAL_PASOS = 3;
                   @if (buscando()) {
                     <ion-spinner name="dots" /> Buscando ubicación
                   } @else {
-                    <ion-icon [name]="ubicacion() ? 'checkmark-circle' : 'location-outline'" aria-hidden="true" />
+                    <ion-icon [name]="ubicacion() ? 'checkmark-circle-outline' : 'location-outline'" aria-hidden="true" />
                     {{ ubicacion() ? (origen() === 'GPS' ? 'Zona lista' : 'Ubicación aproximada') : 'Sin ubicación' }}
                   }
                 </span>
                 <ion-button fill="clear" (click)="ubicar()">
-                  <ion-icon slot="start" name="refresh" aria-hidden="true" />{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}
+                  <ion-icon slot="start" name="refresh-outline" aria-hidden="true" />{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}
                 </ion-button>
               </div>
               @if (sinGps()) {
@@ -200,7 +197,7 @@ export class ReportarPage {
     RECIPIENTE: 'beaker-outline',
     MACETA_O_FLORERO: 'flower-outline',
     BOTELLA_O_LATA: 'wine-outline',
-    CANALETA: 'remove',
+    CANALETA: 'remove-outline',
     OTRO: 'ellipsis-horizontal',
   };
   readonly total = TOTAL_PASOS;
@@ -248,10 +245,7 @@ export class ReportarPage {
   readonly puedeSeguir = computed(() => (this.paso() === 1 ? !!this.tipo() : !!this.ubicacion()));
 
   constructor() {
-    addIcons({
-      beakerOutline, cameraOutline, checkmarkCircle, chevronBack, createOutline, cubeOutline, discOutline, ellipseOutline, ellipsisHorizontal,
-      flowerOutline, imageOutline, locationOutline, mapOutline, refresh, remove, warning, waterOutline, wineOutline,
-    });
+    addIcons({ beakerOutline, cameraOutline, checkmarkCircleOutline, arrowBackOutline, createOutline, cubeOutline, discOutline, ellipseOutline, ellipsisHorizontal, flowerOutline, imageOutline, locationOutline, mapOutline, refreshOutline, removeOutline, warningOutline, waterOutline, wineOutline });
     effect(() => {
       const tipo = this.tipo();
       const foto = this.foto();

@@ -61,6 +61,7 @@ ion-app:has(.ion-page:not(.ion-page-hidden) > ion-header) {
   background: var(--superficie);
 }
 
+
 /* Hasta que la app pinta: el color y la marca de la pantalla de arranque de Android */
 .arranque {
   position: fixed;
@@ -207,6 +208,20 @@ ion-toolbar.vt-barra ion-back-button {
 
 .vt-chip ion-icon {
   font-size: var(--icono-s);
+}
+
+/* «Simulado»: se lee, pero no compite con los datos */
+.vt-chip--simulado {
+  display: inline-block;
+  padding: 0;
+  background: none;
+  color: var(--suave);
+  font-weight: var(--peso-texto);
+  text-transform: lowercase;
+}
+
+.vt-chip--simulado::first-letter {
+  text-transform: uppercase;
 }
 
 .vt-chip--bajo {
@@ -513,7 +528,6 @@ ion-tab-bar.vt-tabs {
   height: 24px;
   font-size: var(--icono);
   margin: var(--espacio-1) 0 0;
-  transition: transform var(--normal) var(--curva);
 }
 
 /* La activa: una marca que crece desde el centro del borde, además del color y el icono */
@@ -522,8 +536,8 @@ ion-tab-bar.vt-tabs {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 44px;
-  height: 4px;
+  width: 28px;
+  height: 3px;
   border-radius: 0 0 var(--radio-s) var(--radio-s);
   background: var(--acento-texto);
   transform: translateX(-50%) scaleX(0);
@@ -532,10 +546,6 @@ ion-tab-bar.vt-tabs {
 
 .vt-tabs ion-tab-button.tab-selected::before {
   transform: translateX(-50%) scaleX(1);
-}
-
-.vt-tabs ion-tab-button.tab-selected > ion-icon {
-  transform: translateY(-1px) scale(1.06);
 }
 
 .vt-tabs ion-badge {
@@ -756,16 +766,21 @@ ion-alert.ios .alert-button.alert-button {
 .vt-marca--pendiente { border-radius: 50%; background: var(--mapa-pendiente); }
 .vt-marca--visitada { border-radius: 0; background: var(--mapa-visitada); }
 .vt-marca--rechazada { border-radius: var(--radio-s); background: var(--mapa-rechazada); }
-.vt-grupo { display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
-  border: 3px solid var(--mapa-borde); outline: 1px solid var(--mapa-texto); background: var(--mapa-texto);
+/* Con guantes, 30 px no se aciertan */
+.leaflet-touch .leaflet-control-zoom.leaflet-bar a { width: var(--tactil); height: var(--tactil); font-size: var(--letra-subtitulo); line-height: var(--tactil); color: var(--titulo); }
+/* En claro, el mapa también se calma: manda lo que está encima */
+.leaflet-tile-pane { filter: grayscale(0.35) contrast(0.94); }
+.vt-grupo { position: relative; display: grid; place-items: center; width: var(--espacio-6); height: var(--espacio-6); border-radius: 50%;
+  border: 2px solid var(--mapa-borde); background: var(--mapa-texto);
   color: var(--mapa-borde); font: 700 var(--letra-texto) var(--fuente-texto); }
+.vt-grupo::after { content: ''; position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 8px; background: var(--mapa-texto); }
 .vt-marca__nombre { padding: 0 var(--espacio-1); border-radius: var(--radio-s); background: var(--mapa-borde);
   color: var(--mapa-texto); font: 600 var(--letra-etiqueta) var(--fuente-texto); white-space: nowrap; }
 .vt-yo { fill: var(--mapa-yo); fill-opacity: 1; stroke: var(--mapa-borde); stroke-width: 3px; }
 /* Mapa en oscuro: OpenStreetMap solo da teselas claras. El filtro va solo en su panel;
    marcadores, avisos, controles y atribución quedan fuera. */
 :root.ion-palette-dark .leaflet-tile-pane {
-  filter: grayscale(0.7) invert(1) hue-rotate(180deg) contrast(0.82) brightness(0.85);
+  filter: grayscale(1) invert(1) sepia(0.5) hue-rotate(172deg) contrast(0.82) brightness(0.8);
 }
 :root.ion-palette-dark .leaflet-container { background: var(--fondo); }
 :root.ion-palette-dark .leaflet-container .leaflet-control-attribution { background: var(--superficie); color: var(--suave); }

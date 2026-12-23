@@ -4,10 +4,17 @@ import type { Capa } from '../features/mapa/tipos';
 export const SEVERIDADES = ['CRITICA', 'ALTA', 'MEDIA', 'BAJA'] as const;
 export type SeveridadAlerta = (typeof SEVERIDADES)[number];
 
+export const GRAFICOS = ['auto', 'alta', 'ligero'] as const;
+export type ModoGraficos = (typeof GRAFICOS)[number];
+
 export interface Ajustes {
   texto: 'normal' | 'grande';
   densidad: 'comoda' | 'compacta';
   sinAnimaciones: boolean;
+  /** 3D: según el equipo, siempre al máximo o nunca. */
+  graficos: ModoGraficos;
+  /** Ya se avisó en este equipo de que el 3D va lento. */
+  avisoGraficos: boolean;
   mapaBase: 'tema' | 'claro' | 'oscuro';
   canton: string;
   capas: Record<Capa, boolean>;
@@ -23,6 +30,8 @@ export const POR_DEFECTO: Ajustes = {
   texto: 'normal',
   densidad: 'comoda',
   sinAnimaciones: false,
+  graficos: 'auto',
+  avisoGraficos: false,
   mapaBase: 'tema',
   canton: 'el-oro',
   capas: { barrios: true, focos: true, ovitrampas: true, viviendas: false },
@@ -53,6 +62,8 @@ export function leer(crudo: string | null): Ajustes {
     texto: uno(g.texto, ['normal', 'grande'] as const, d.texto),
     densidad: uno(g.densidad, ['comoda', 'compacta'] as const, d.densidad),
     sinAnimaciones: si(g.sinAnimaciones, d.sinAnimaciones),
+    graficos: uno(g.graficos, GRAFICOS, d.graficos),
+    avisoGraficos: si(g.avisoGraficos, d.avisoGraficos),
     mapaBase: uno(g.mapaBase, ['tema', 'claro', 'oscuro'] as const, d.mapaBase),
     canton: typeof g.canton === 'string' ? g.canton : d.canton,
     capas: Object.fromEntries(Object.entries(d.capas).map(([k, v]) => [k, si(g.capas?.[k], v)])) as Record<Capa, boolean>,

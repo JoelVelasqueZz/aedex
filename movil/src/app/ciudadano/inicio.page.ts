@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { analytics, arrowDown, arrowUp, camera, chevronDown, chevronUp, leaf, listOutline, rainy, remove, trendingDown, trendingUp } from 'ionicons/icons';
+import { analyticsOutline, arrowDownOutline, arrowUpOutline, bulbOutline, cameraOutline, chevronDown, chevronUp, leafOutline, listOutline, rainyOutline, removeOutline, trendingDownOutline, trendingUpOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CantonServicio, ResumenCanton, textoCanton } from '../core/canton';
 import { fechaCorta } from '../core/frescura';
@@ -23,25 +23,20 @@ export const escalaDelRango = (superior: number): number => {
   selector: 'app-inicio',
   imports: [EtiquetaSimulado, IonContent, IonIcon, UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton],
   styles: `
-    .marca { display: flex; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-5) var(--espacio-1); color: var(--titulo); }
-    .marca h1 { margin: 0; font-size: var(--letra-seccion); font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
-    .aviso { display: block; margin: var(--espacio-2) var(--espacio-4); }
-    .carga { display: grid; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-5) var(--espacio-7); }
-    /* La hoja sube sobre la escena: el agua queda detrás */
-    .hoja { position: relative; display: grid; gap: var(--espacio-6); margin-top: calc(-1 * var(--espacio-5)); padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2);
-      border-radius: var(--radio-l) var(--radio-l) 0 0; background: var(--superficie); box-shadow: var(--sombra-3); }
-    .hoja.suelta { margin-top: var(--espacio-3); }
+    .marca { display: flex; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3) var(--espacio-5) 0; color: var(--titulo); }
+    .marca ui-logo { width: 26px; height: 26px; }
+    .marca h1 { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    .aviso { display: block; margin: var(--espacio-3) var(--espacio-5) 0; }
+    .carga { display: grid; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-5) 0; }
+    .cuerpo { display: grid; gap: var(--espacio-6); padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2); }
     section { display: grid; gap: var(--espacio-3); }
-    h2 { margin: 0; font-size: var(--letra-seccion); font-weight: var(--peso-titulo); letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: var(--letra-subtitulo); font-weight: var(--peso-etiqueta); }
+    .titulo { display: flex; align-items: center; justify-content: space-between; }
+    .titulo button, .relacion { margin-inline: calc(-1 * var(--espacio-3)); }
     .rango { margin: 0; font-size: var(--letra-subtitulo); line-height: 1.4; }
-    .grupo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
-    button.enlace-mas { justify-self: start; margin-left: calc(-1 * var(--espacio-3)); }
-    .enlaces { margin: 0 calc(-1 * var(--espacio-4)); border-block: 1px solid var(--borde); gap: 0; }
-    .hoja > * { animation: entrar 420ms var(--curva) both; }
-    .hoja > :nth-child(2) { animation-delay: 60ms; }
-    .hoja > :nth-child(3) { animation-delay: 120ms; }
-    .hoja > :nth-child(n + 4) { animation-delay: 180ms; }
-    @keyframes entrar { from { opacity: 0; transform: translateY(14px); } }
+    .enlaces { gap: 0; border-top: 1px solid var(--borde); }
+    .enlaces ui-fila { --espacio-4: 0px; }
+    .pie { gap: var(--espacio-1); }
   `,
   template: `
     <ion-content>
@@ -77,9 +72,9 @@ export const escalaDelRango = (superior: number): number => {
         }
       }
 
-      <div class="hoja" [class.suelta]="semaforo.estado() === 'error' && !datos()">
+      <div class="cuerpo">
         <button uiBoton principal type="button" (click)="ir('/ciudadano/reportar')">
-          <ion-icon name="camera" aria-hidden="true" />
+          <ion-icon name="camera-outline" aria-hidden="true" />
           Reportar un criadero
         </button>
 
@@ -97,7 +92,7 @@ export const escalaDelRango = (superior: number): number => {
 
           @if (rango(); as r) {
             <section>
-              <h2>Próximas semanas</h2>
+              <h2>{{ tituloRango() }}</h2>
               <p class="rango">{{ r.frase }}</p>
               <div>
                 <div class="ui-rango" role="img" [attr.aria-label]="r.frase + ' En una escala de 0 a ' + r.escala + '.'">
@@ -105,13 +100,18 @@ export const escalaDelRango = (superior: number): number => {
                 </div>
                 <div class="ui-rango__etiquetas"><span>0</span><span>{{ r.escala }} casos</span></div>
               </div>
-              <p class="ui-texto ui-suave">Estimación. {{ incertidumbre() }}</p>
+              <p class="ui-texto ui-suave">{{ incertidumbre() }}</p>
             </section>
           }
         }
 
         <section>
-          <h2>{{ canton.elegido() ? 'Tu cantón: ' + canton.elegido() : 'Tu cantón' }}</h2>
+          <div class="titulo">
+            <h2>{{ canton.elegido() ? 'Tu cantón: ' + canton.elegido() : 'Tu cantón' }}</h2>
+            @if (canton.elegido()) {
+              <button uiBoton variante="texto" type="button" aria-label="Cambiar cantón" (click)="elegirCanton()">Cambiar</button>
+            }
+          </div>
           @if (!canton.elegido()) {
             <p class="ui-texto">Elige tu cantón para ver si las ovitrampas recogieron más o menos huevos que la semana pasada.</p>
             <button uiBoton variante="secundario" type="button" (click)="elegirCanton()">Elegir mi cantón</button>
@@ -124,18 +124,17 @@ export const escalaDelRango = (superior: number): number => {
             } @else if (resumen(); as c) {
               <div class="ui-flecha">
                 @if (c.tendencia) {
-                  <ion-icon [name]="c.tendencia === 'SUBE' ? 'arrow-up' : c.tendencia === 'BAJA' ? 'arrow-down' : 'remove'" aria-hidden="true" />
+                  <ion-icon [name]="c.tendencia === 'SUBE' ? 'arrow-up-outline' : c.tendencia === 'BAJA' ? 'arrow-down-outline' : 'remove-outline'" aria-hidden="true" />
                 }
                 <p class="ui-texto">{{ textoCanton(c) }}</p>
               </div>
-              @if (c.tendencia) {
-                <p class="ui-texto ui-suave">Con {{ c.lecturas }} lecturas de ovitrampas esta semana.</p>
-              }
-              @if (c.origen && c.origen !== 'CAMPO') {
-                <div class="grupo"><app-etiqueta-simulado /><span class="ui-texto ui-suave">Ovitrampas de demostración</span></div>
+              @if (c.tendencia || (c.origen && c.origen !== 'CAMPO')) {
+                <p class="ui-texto ui-suave">
+                  {{ c.tendencia ? 'Con ' + c.lecturas + ' lecturas' : 'Ovitrampas' }}{{ c.origen && c.origen !== 'CAMPO' ? ' de demostración.' : ' de ovitrampas esta semana.' }}
+                  @if (c.origen && c.origen !== 'CAMPO') { <app-etiqueta-simulado /> }
+                </p>
               }
             }
-            <button uiBoton variante="texto" type="button" class="enlace-mas" (click)="elegirCanton()">Cambiar cantón</button>
           }
         </section>
 
@@ -150,13 +149,13 @@ export const escalaDelRango = (superior: number): number => {
         }
 
         <section class="enlaces">
-          <ui-fila icono="leaf" titulo="Mi patio" detalle="Lista semanal y recordatorio" enlace (click)="ir('/ciudadano/inicio/patio')" />
-          <ui-fila icono="list-outline" titulo="Consejos de prevención" detalle="Qué revisar y cómo evitar picaduras" enlace (click)="ir('/ciudadano/inicio/prevencion')" />
+          <ui-fila icono="leaf-outline" titulo="Mi patio" detalle="Lista semanal y recordatorio" enlace (click)="ir('/ciudadano/inicio/patio')" />
+          <ui-fila icono="bulb-outline" titulo="Consejos de prevención" detalle="Qué revisar y cómo evitar picaduras" enlace (click)="ir('/ciudadano/inicio/prevencion')" />
         </section>
 
-        <section>
+        <section class="pie">
           @if (razones().length) {
-            <button uiBoton variante="texto" type="button" class="enlace-mas" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
+            <button uiBoton variante="texto" type="button" class="relacion" [attr.aria-expanded]="nota()" (click)="nota.set(!nota())">
               ¿Se relaciona con el panel de los supervisores?
               <ion-icon [name]="nota() ? 'chevron-up' : 'chevron-down'" aria-hidden="true" />
             </button>
@@ -198,6 +197,11 @@ export class InicioPage {
   });
   protected readonly razones = computed(() => (this.datos() ? textosRazones(this.datos()!).map((r) => ({ ...r, texto: this.alDia() ? r.texto : r.texto.replace('en la provincia esta semana', 'en la provincia esa semana') })) : []));
   protected readonly incertidumbre = computed(() => (this.datos() ? textoIncertidumbre(this.datos()!) : ''));
+  /** Con las semanas a la vista: el cálculo llega hasta la 52 y alguna ya puede haber pasado. */
+  protected readonly tituloRango = computed(() => {
+    const semanas = this.datos()?.semanasPrevistas ?? [];
+    return semanas.length > 1 ? `Estimación para las semanas ${semanas[0]} a ${semanas.at(-1)}` : 'Estimación para las próximas semanas';
+  });
   protected readonly rango = computed(() => {
     const s = this.datos();
     const frase = s && textoRango(s);
@@ -212,7 +216,7 @@ export class InicioPage {
   });
 
   constructor() {
-    addIcons({ analytics, arrowDown, arrowUp, camera, chevronDown, chevronUp, leaf, listOutline, rainy, remove, trendingDown, trendingUp });
+    addIcons({ analyticsOutline, arrowDownOutline, arrowUpOutline, bulbOutline, cameraOutline, chevronDown, chevronUp, leafOutline, listOutline, rainyOutline, removeOutline, trendingDownOutline, trendingUpOutline });
   }
 
   protected readonly fecha = fechaCorta;

@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning, wifiOutline } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, closeOutline, cloudOfflineOutline, syncOutline, warningOutline, wifiOutline } from 'ionicons/icons';
 
 /** Error o estado: tarjeta con icono y texto. Va dentro de `app-flotantes` para no empujar el contenido. */
 @Component({
@@ -16,7 +16,7 @@ import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, 
       }
       @if (cerrable()) {
         <ion-button class="cerrar" fill="clear" aria-label="Cerrar aviso" (click)="cerrar.emit()">
-          <ion-icon slot="icon-only" name="close" aria-hidden="true" />
+          <ion-icon slot="icon-only" name="close-outline" aria-hidden="true" />
         </ion-button>
       }
     </div>
@@ -24,7 +24,7 @@ import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, 
 })
 export class Aviso {
   readonly tipo = input<'error' | 'alerta' | 'neutro' | 'ok'>('error');
-  readonly icono = input('alert-circle');
+  readonly icono = input('alert-circle-outline');
   readonly texto = input.required<string>();
   readonly accion = input('');
   readonly cerrable = input(false);
@@ -32,6 +32,6 @@ export class Aviso {
   readonly cerrar = output<void>();
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, warning, wifiOutline });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, closeOutline, cloudOfflineOutline, syncOutline, warningOutline, wifiOutline });
   }
 }

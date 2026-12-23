@@ -73,21 +73,23 @@ describe('Resumen', () => {
 
   it('titula con la semana de la última fecha con datos y lo marca como SIMULADO una sola vez', async () => {
     await cargar();
-    expect(texto()).toContain('Semana epidemiológica 49 · Actualizado: 12/12/2026');
+    expect(texto()).toContain('Semana epidemiológica 49 · Último foco: 12/12/2026');
     expect(el().querySelector('app-encabezado-pagina app-etiqueta-simulado')).toBeTruthy();
     expect(texto()).toContain('Datos preliminares, sujetos a cambios');
     expect(el().querySelectorAll('app-etiqueta-simulado')).toHaveLength(1);
     expect(texto().match(/SIMULADO/g)).toHaveLength(1);
-    expect(el().querySelectorAll('app-tarjeta-indicador .fuente')).toHaveLength(4);
+    expect(el().querySelectorAll('app-tarjeta-indicador .fuente')).toHaveLength(3);
   });
 
   it('compara con la semana anterior y con el promedio de las anteriores', async () => {
     await cargar();
-    const [focosT, huevos, ovitrampas, alertasT] = tarjetas();
-    expect(focosT).toContain('Focos');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('3');
-    expect(focosT).toContain('1 más que la semana anterior');
-    expect(focosT).toContain('Promedio de semanas anteriores: 1,5');
+    const [huevos, ovitrampas, alertasT] = tarjetas();
+    // Los focos se dicen una vez, en el título; su promedio va en el gráfico
+    expect(el().querySelector('h1')!.textContent!.replace(/\s/g, ' ')).toContain('3 focos en El Oro, 1 más que la anterior');
+    const serie = el().querySelector('app-serie-semanal')!;
+    expect(serie.textContent).toContain('Promedio de semanas anteriores: 1,5');
+    expect(serie.querySelector('.valor')).toBeNull();
+    expect(serie.querySelector('.media')).toBeTruthy();
     expect(huevos).toContain('Huevos60');
     expect(huevos).toContain('10 más que la semana anterior');
     expect(huevos).toContain('Promedio de semanas anteriores: 30');
@@ -119,7 +121,7 @@ describe('Resumen', () => {
 
   it('mientras carga muestra esqueletos', async () => {
     await crear();
-    expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(4);
+    expect(el().querySelectorAll('app-tarjeta-indicador app-esqueleto')).toHaveLength(3);
     expect(el().querySelectorAll('.graficos app-tarjeta-grafico app-esqueleto')).toHaveLength(3);
     focos();
     alertas([]);
@@ -137,12 +139,12 @@ describe('Resumen', () => {
     api.verify();
   });
 
-  it('si fallan los focos, las dos tarjetas de la geobase ofrecen reintentar', async () => {
+  it('si fallan los focos, la tarjeta de huevos y el gráfico ofrecen reintentar', async () => {
     await crear();
     focos().flush({}, { status: 503, statusText: 'x' });
     alertas([]);
     await asentar();
-    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(2);
+    expect(el().querySelectorAll('app-tarjeta-indicador [role=alert]')).toHaveLength(1);
     // La serie semanal sale de los mismos focos
     expect(el().querySelectorAll('app-tarjeta-grafico [role=alert]')).toHaveLength(1);
     el().querySelector<HTMLButtonElement>('[role=alert] button')!.click();
@@ -154,7 +156,7 @@ describe('Resumen', () => {
   it('sin focos dice que no hay datos', async () => {
     await cargar([]);
     expect(texto()).toContain('Sin datos en este periodo');
-    expect(texto()).not.toContain('Actualizado');
+    expect(texto()).not.toContain('Último foco');
   });
 
   it('un cantón sin datos lo dice en lugar de las tarjetas', async () => {
@@ -195,7 +197,7 @@ describe('Resumen', () => {
       expect(titulo).not.toContain('menos');
       expect(texto()).toContain('Semana en curso, 6 al 12 de diciembre');
       expect(el().querySelector('.donde')!.textContent).toContain('La semana anterior cerró con 2');
-      expect(tarjetas()[0]).toContain('Hasta hoy; la semana anterior cerró con 2');
+      expect(tarjetas()[0]).toContain('Hasta hoy; la semana anterior cerró con 50');
       expect(texto()).not.toMatch(/(más|menos) que la (semana )?anterior/);
       expect(el().querySelectorAll('.parcial')).toHaveLength(2);
     } finally {

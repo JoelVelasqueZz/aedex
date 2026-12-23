@@ -24,10 +24,19 @@ export interface Lectura {
   fecha: number;
   huevos: number;
 }
+/** Una ovitrampa activa, como está en el registro. */
+export interface Registrada {
+  nombre: string;
+  lugar: [number, number];
+  zona: string;
+  canton: string;
+}
 /** Lecturas de un lapso y las ovitrampas que el registro reconoce por su nombre. */
 export interface Lecturas extends Lapso {
   lista: Lectura[];
   conocidas: ReadonlySet<string>;
+  /** Las activas con sitio: el mapa base no trae las que se registraron a mano. */
+  activas?: Registrada[];
 }
 
 export interface SemanaMapa extends Lapso {
@@ -75,6 +84,19 @@ export function semanas(lapsos: Lapso[], focos: Elemento[], lecturas: Lecturas |
     focos: enLapso(focos, l).length,
     leidas: lecturas ? new Set(lecturas.lista.filter((x) => dentro(x.fecha, l) && suyas.has(x.nombre)).map((x) => x.nombre)).size : null,
   }));
+}
+
+/** Las activas del registro que el mapa base no trae, para que las cuentas del mapa y del registro sean la misma. */
+export function soloDelRegistro(activas: Registrada[], base: ReadonlySet<string>, barrios: ReadonlyMap<string, string>): Elemento[] {
+  const barrioDe = new Map([...barrios].map(([id, nombre]) => [nombre, id]));
+  return activas
+    .filter((a) => !base.has(a.nombre))
+    .map((a) => ({
+      type: 'Feature',
+      id: a.nombre,
+      geometry: { type: 'Point', coordinates: a.lugar },
+      properties: { capa: 'ovitrampas', source: 'REGISTRO', nombre: a.zona, canton: a.canton, barrio_id: barrioDe.get(a.zona) },
+    }));
 }
 
 /**

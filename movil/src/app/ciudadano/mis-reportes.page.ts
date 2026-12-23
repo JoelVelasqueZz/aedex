@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { AlertController, IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning } from 'ionicons/icons';
+import { alertCircleOutline, cameraOutline, checkmarkCircleOutline, createOutline, locationOutline, timeOutline, trashOutline, warningOutline } from 'ionicons/icons';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BorradorGuardado, ColaInspecciones, Pendiente } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
@@ -36,7 +36,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
     <ion-content>
       <div class="vt-pagina">
         <!-- Sin conexión, el aviso de conexión ya lo dice: no se repite -->
-        @if (error() && red.conectado()) { <app-aviso tipo="alerta" icono="warning" [texto]="error()" /> }
+        @if (error() && red.conectado()) { <app-aviso tipo="alerta" icono="warning-outline" [texto]="error()" /> }
 
         @if (porEnviar().length) {
           <h2>Por enviar</h2>
@@ -45,7 +45,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
               <p><strong>{{ p.nombre }}</strong></p>
               <p class="vt-suave">{{ p.creado | date: 'dd/MM HH:mm' }}</p>
               @if (p.estado === 'rechazada') {
-                <span class="vt-chip vt-chip--alto"><ion-icon name="alert-circle" aria-hidden="true" />Rechazado</span>
+                <span class="vt-chip vt-chip--alto"><ion-icon name="alert-circle-outline" aria-hidden="true" />Rechazado</span>
                 <p>{{ p.motivo }}</p>
                 <div class="acciones">
                   <ion-button (click)="corregir(p)">Corregir</ion-button>
@@ -144,7 +144,7 @@ export class MisReportesPage {
   );
 
   constructor() {
-    addIcons({ alertCircle, cameraOutline, checkmarkCircle, createOutline, locationOutline, timeOutline, trashOutline, warning });
+    addIcons({ alertCircleOutline, cameraOutline, checkmarkCircleOutline, createOutline, locationOutline, timeOutline, trashOutline, warningOutline });
     // Cuando algo sale o se rechaza mientras se mira la lista
     effect(() => {
       this.sincronizador.pendientes();
@@ -169,7 +169,7 @@ export class MisReportesPage {
   }
 
   iconoEstado(r: Reporte): string {
-    return { RECIBIDO: 'checkmark-circle', EN_REVISION: 'time-outline', ATENDIDO: 'checkmark-circle', DESCARTADO: 'alert-circle', POR_CORREGIR: 'create-outline' }[r.estado ?? 'RECIBIDO'];
+    return { RECIBIDO: 'checkmark-circle-outline', EN_REVISION: 'time-outline', ATENDIDO: 'checkmark-circle-outline', DESCARTADO: 'alert-circle-outline', POR_CORREGIR: 'create-outline' }[r.estado ?? 'RECIBIDO'];
   }
 
   claseEstado(r: Reporte): string {

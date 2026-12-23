@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CANTONES } from '../../core/cantones';
 import { ContadorAlertas } from '../../core/alertas';
 import { descargar } from '../../core/csv';
-import { Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';
+import { ModoGraficos, Preferencias, SEVERIDADES, SeveridadAlerta, Ajustes as Valores, leer } from '../../core/preferencias';
 import { Sesion } from '../../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../../core/tema';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
@@ -24,6 +24,11 @@ const LICENCIAS = [
 ];
 
 const APARIENCIA: Record<Apariencia, string> = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
+const GRAFICO: Record<ModoGraficos, string> = {
+  auto: 'Se adapta al equipo: baja el detalle al moverse solo si hace falta.',
+  alta: 'No baja la calidad al moverse. En un equipo modesto puede ir a saltos.',
+  ligero: 'Sin 3D: la entrada muestra una imagen fija del relieve y el Mapa abre en plano, con los mismos datos.',
+};
 const SEVERIDAD: Record<SeveridadAlerta, string> = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
 
 /** Hasta dos iniciales de la parte local del correo. */
@@ -37,6 +42,8 @@ interface Grupo {
   titulo: string;
   elegido: string;
   opciones: [valor: string, nombre: string][];
+  /** Qué hace la opción elegida. */
+  ayuda?: string;
   elegir: (valor: string) => void;
 }
 
@@ -57,6 +64,9 @@ interface Grupo {
                   <label [for]="g.id + '-' + o[0]"><input type="radio" [name]="g.id" [id]="g.id + '-' + o[0]" [checked]="g.elegido === o[0]" (change)="g.elegir(o[0])" />{{ o[1] }}</label>
                 }
               </div>
+              @if (g.ayuda) {
+                <p class="suave ayuda" aria-live="polite">{{ g.ayuda }}</p>
+              }
             </fieldset>
           }
           <label for="sinAnimaciones"><input type="checkbox" id="sinAnimaciones" [checked]="valor().sinAnimaciones" (change)="cambiar({ sinAnimaciones: !valor().sinAnimaciones })" />Reducir animaciones</label>
@@ -204,7 +214,9 @@ export class Ajustes {
       const datos = JSON.parse(await archivo.text());
       if (!datos?.preferencias || typeof datos.preferencias !== 'object') throw new Error('sin preferencias');
       // leer() deja pasar solo claves y valores conocidos
-      this.preferencias.cambiar(leer(JSON.stringify(datos.preferencias)));
+      // El aviso de que el 3D va lento es de cada equipo, no viaja en el archivo
+      const { avisoGraficos } = this.valor();
+      this.preferencias.cambiar({ ...leer(JSON.stringify(datos.preferencias)), avisoGraficos });
       const apariencia = APARIENCIAS.find((a) => a === datos.apariencia);
       if (apariencia) this.tema.elegir(apariencia);
       this.importado.set(true);
@@ -226,6 +238,7 @@ export class Ajustes {
     },
     this.grupo('texto', 'Tamaño del texto', [['normal', 'Normal'], ['grande', 'Grande']]),
     this.grupo('densidad', 'Densidad', [['comoda', 'Cómoda'], ['compacta', 'Compacta']]),
+    { ...this.grupo('graficos', 'Gráficos 3D', [['auto', 'Automático'], ['alta', 'Alta calidad'], ['ligero', 'Ligero']]), ayuda: GRAFICO[this.valor().graficos] },
   ]);
 
   protected readonly mapa = computed<Grupo[]>(() => [
@@ -234,7 +247,7 @@ export class Ajustes {
     this.grupo('area', 'Áreas', [['km2', 'km²'], ['ha', 'Hectáreas']]),
   ]);
 
-  private grupo(id: 'texto' | 'densidad' | 'mapaBase' | 'distancia' | 'area', titulo: string, opciones: Grupo['opciones']): Grupo {
+  private grupo(id: 'graficos' | 'texto' | 'densidad' | 'mapaBase' | 'distancia' | 'area', titulo: string, opciones: Grupo['opciones']): Grupo {
     return { id, titulo, opciones, elegido: this.valor()[id], elegir: (v) => this.cambiar({ [id]: v }) };
   }
 

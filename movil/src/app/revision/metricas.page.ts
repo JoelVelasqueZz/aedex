@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonContent, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { warning } from 'ionicons/icons';
+import { warningOutline } from 'ionicons/icons';
 import { codigoError, mensajeError } from '../core/mensajes';
 import { semanaDe } from '../core/semana';
 import { TEXTO_ESTADO } from '../ciudadano/reporte';
@@ -81,7 +81,7 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
             <div class="marcas">
               <span class="ui-cifra">{{ ultimoIpo() }}</span>
               <span class="ui-texto ui-suave">% de ovitrampas positivas, semana {{ ultimaSemana() }}</span>
-              @if (ipoSimulado()) { <ui-chip tono="aviso" icono="warning">Simulado</ui-chip> }
+              @if (ipoSimulado()) { <ui-chip tono="aviso" icono="warning-outline">Simulado</ui-chip> }
             </div>
             @if (valoresIpo().length > 1) {
               <div class="linea"><ui-sparkline [valores]="valoresIpo()" etiqueta="Índice de positividad de ovitrampas por semana" /></div>
@@ -119,7 +119,7 @@ export class MetricasPage {
   readonly ultimaSemana = computed(() => this.puntos().filter((p) => p.ipo !== null).at(-1)?.semana.split('-')[1] ?? '');
 
   constructor() {
-    addIcons({ warning });
+    addIcons({ warningOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {

@@ -2,12 +2,12 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, informationCircle } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, informationCircleOutline } from 'ionicons/icons';
 import { Avisos } from '../core/avisos';
 import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { UiBoton, UiTarjeta, UiVacio } from '../ui';
 
-const ICONO = { ok: 'checkmark-circle', alerta: 'alert-circle', info: 'information-circle' } as const;
+const ICONO = { ok: 'checkmark-circle-outline', alerta: 'alert-circle-outline', info: 'information-circle-outline' } as const;
 
 /** Bandeja de avisos de este teléfono. Lo nuevo sale arriba; al abrirla todo queda leído. */
 @Component({
@@ -51,7 +51,7 @@ export class AvisosPage {
   readonly volver = inject(Sesion).usuario()?.rol === ROL_CIUDADANO ? '/ciudadano/ajustes' : '/ajustes';
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, informationCircle });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, informationCircleOutline });
   }
 
   /** Mostrarlos ya es leerlos. */

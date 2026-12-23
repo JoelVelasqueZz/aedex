@@ -30,8 +30,8 @@ const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) =
 }));
 
 /**
- * La pieza principal de la app. El mosquito cría en agua quieta: el nivel del tanque sube con la situación de
- * la semana y el agua toma el color del nivel. Sin datos, el tanque está tapado: no se confunde con uno vacío.
+ * La pieza principal de la app. El mosquito cría en agua quieta: el nivel del tanque sube con la situación de la
+ * semana, y una línea y una palabra en su color dicen cuál es. Sin datos, el tanque está tapado, no vacío.
  */
 @Component({
   selector: 'ui-semaforo',
@@ -53,7 +53,7 @@ const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) =
     </div>
     <p class="ui-semaforo__texto">{{ guia() || info().guia }}</p>
     @if (preliminar() || estimacion()) {
-      <span class="ui-semaforo__pie">{{ preliminar() ? 'Datos preliminares' : '' }}{{ preliminar() && estimacion() ? ', ' : '' }}{{ estimacion() ? 'Estimación' : '' }}</span>
+      <span class="ui-semaforo__pie">{{ preliminar() ? 'Datos preliminares: pueden cambiar cuando se confirmen.' : '' }} {{ estimacion() ? 'Estimación' : '' }}</span>
     }
   `,
   host: {

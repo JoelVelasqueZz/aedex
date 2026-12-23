@@ -1,8 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronDown, chevronForward, chevronUp, navigateOutline } from 'ionicons/icons';
+import { chevronUp } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Sincronizador } from '../cola/sincronizador';
@@ -15,6 +15,7 @@ import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { Posicion, distanciaMetros } from '../core/geo';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
+import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
 import { UiVacio } from '../ui';
 import { MapaTrampas, Marca } from './mapa-trampas';
@@ -23,31 +24,27 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
 /** Trampas de la ruta ordenadas por distancia. Funciona sin conexión con la ruta guardada. */
 @Component({
   selector: 'app-mapa',
-  imports: [Aviso, MapaTrampas, RotuloDemo, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiVacio],
+  imports: [Aviso, MapaTrampas, RotuloDemo, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiVacio],
   styles: `
-    ul { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
-    button { display: flex; align-items: center; gap: var(--espacio-4); width: 100%; min-height: var(--tactil-principal);
-      padding: var(--espacio-4); border: 1px solid var(--borde); border-radius: var(--radio-l); background: var(--superficie);
-      color: var(--texto); font: 400 var(--letra-texto) var(--fuente-texto); text-align: left; }
-    .datos { display: grid; gap: var(--espacio-1); flex: 1; min-width: 0; }
-    strong { font-size: var(--letra-subtitulo); overflow-wrap: anywhere; }
-    .distancia { display: flex; align-items: center; gap: var(--espacio-1); }
-    p { margin: 0 0 var(--espacio-4); }
+    p { margin: 0; }
+    .contenido p { padding-bottom: var(--espacio-2); }
     .pantalla { display: flex; flex-direction: column; height: 100%; }
-    .zona-mapa { display: flex; flex: 1; flex-direction: column; min-height: 50%; padding: var(--espacio-2) var(--espacio-4); }
+    .zona-mapa { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 50%; }
+    .zona-mapa app-rotulo-demo { padding: var(--espacio-2) var(--espacio-5); }
+    .zona-mapa app-rotulo-demo:empty { display: none; }
     app-mapa-trampas { flex: 1; }
-    app-rotulo-demo ::ng-deep p { margin-bottom: var(--espacio-2); }
-    .panel { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--borde);
-      border-radius: var(--radio-l) var(--radio-l) 0 0; background: var(--superficie); }
+    .panel { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--borde); background: var(--superficie); }
     .panel.abierto { flex: 0 1 45%; }
     .panel.solo { flex: 1; }
-    .asa { justify-content: space-between; min-height: var(--tactil-principal); border: 0; font-weight: 700;
-      font-size: var(--letra-subtitulo); }
-    .contenido { overflow-y: auto; padding: 0 var(--espacio-4) var(--espacio-4); }
+    .asa { padding-inline: var(--espacio-5); border: 0; }
+    .contenido { overflow-y: auto; padding: var(--espacio-3) var(--espacio-5) var(--espacio-5); }
   `,
   template: `
     <ion-header class="ion-no-border">
-      <ion-toolbar class="vt-barra"><ion-title>Mapa</ion-title></ion-toolbar>
+      <ion-toolbar class="vt-barra">
+        <ion-buttons slot="start"><ion-back-button defaultHref="/ajustes" text="" aria-label="Volver" /></ion-buttons>
+        <ion-title>Mapa</ion-title>
+      </ion-toolbar>
     </ion-header>
     <ion-content [scrollY]="false">
       <div class="pantalla">
@@ -61,9 +58,9 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
         }
         <section class="panel" [class.abierto]="conMapa() && abierto()" [class.solo]="!conMapa()">
           @if (conMapa()) {
-            <button type="button" class="asa" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
-              Lista de trampas ({{ marcas().length }})
-              <ion-icon [name]="abierto() ? 'chevron-down' : 'chevron-up'" aria-hidden="true" />
+            <button type="button" class="ui-pliegue asa" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
+              <strong>{{ marcas().length === 1 ? '1 ovitrampa' : marcas().length + ' ovitrampas' }}</strong>
+              <ion-icon name="chevron-up" aria-hidden="true" />
             </button>
           }
           @if (!conMapa() || abierto()) {
@@ -75,24 +72,19 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
         @if (ordenadas().length) {
         <p class="vt-suave">{{ posicion() ? 'De la más cercana a la más lejana.' : 'Sin tu ubicación no se pueden ordenar por distancia.' }}</p>
         }
-        <ul>
+        <ul class="ui-filas">
           @for (i of ordenadas(); track i.trampa.objeto_id) {
             <li>
-              <button type="button" (click)="inspeccionar(i.trampa)">
-                <span class="datos">
-                  <strong>{{ i.nombre }}</strong>
-                  <span class="vt-suave">{{ i.tipo }}</span>
-                  @if (i.metros !== null) {
-                    <span class="distancia"><ion-icon name="navigate-outline" aria-hidden="true" />a {{ i.distancia }}</span>
-                  }
-                </span>
-                <ion-icon class="vt-suave" name="chevron-forward" aria-hidden="true" />
+              <button type="button" class="ui-linea" (click)="inspeccionar(i.trampa)">
+                <span class="nombre">{{ i.nombre }}</span>
+                @if (i.trampa.tipo !== 'OVITRAMPA') { <span class="detalle">{{ i.tipo }}</span> }
+                @if (i.metros !== null) { <span class="dato">{{ i.distancia }}</span> }
               </button>
             </li>
           }
         </ul>
         @if (!ordenadas().length) {
-          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay trampas" texto="Cuando tengas trampas en tu ruta, aparecerán aquí y en el mapa." />
+          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí y en el mapa." />
         }
           </div>
           }
@@ -109,7 +101,10 @@ export class MapaPage {
   private readonly demo = inject(Demo);
   private readonly router = inject(Router);
 
+  private readonly zonas = inject(Zonas);
+
   private readonly lista = signal<Trampa[]>([]);
+  private readonly nombres = signal<NombresZona>({});
   readonly posicion = signal<Posicion | null>(null);
   readonly error = signal('');
   readonly red = inject(Red);
@@ -129,9 +124,14 @@ export class MapaPage {
     this.lista().map((t) => {
       const [lng, lat] = t.ubicacion.coordinates;
       const estado = estadoTrampa(t.objeto_id, this.visitadas(), this.cola());
-      return { id: t.objeto_id, nombre: nombreTrampa(t), estado, lat, lng };
+      return { id: t.objeto_id, nombre: this.nombre(t), estado, lat, lng };
     }),
   );
+
+  private nombre(t: Trampa): string {
+    const zona = this.nombres()[t.zona_id];
+    return zona ? nombreClaro(nombreTrampa(t), nombreZona(this.nombres(), t.zona_id).replace(SIMULADO, '')) : nombreTrampa(t);
+  }
 
   readonly ordenadas = computed(() => {
     const aqui = this.posicion();
@@ -139,13 +139,13 @@ export class MapaPage {
       .map((trampa) => {
         const [lng, lat] = trampa.ubicacion.coordinates;
         const metros = aqui && distanciaMetros(aqui, { lat, lng });
-        return { trampa, nombre: nombreTrampa(trampa), tipo: tipoLegible(trampa.tipo), metros, distancia: distanciaLegible(metros) };
+        return { trampa, nombre: this.nombre(trampa), tipo: tipoLegible(trampa.tipo), metros, distancia: distanciaLegible(metros) };
       })
       .sort((a, b) => (a.metros ?? 0) - (b.metros ?? 0));
   });
 
   constructor() {
-    addIcons({ chevronDown, chevronForward, chevronUp, navigateOutline });
+    addIcons({ chevronUp });
     effect(() => {
       this.sincronizador.pendientes();
       this.sincronizador.rechazadas();
@@ -155,6 +155,7 @@ export class MapaPage {
 
   async ionViewWillEnter(): Promise<void> {
     void this.ubicar();
+    void this.zonas.cargar().then((n) => this.nombres.set(n));
     await Promise.all([this.cargar(), this.marcar()]);
   }
 

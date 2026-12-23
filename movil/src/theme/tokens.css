@@ -3,15 +3,15 @@
    diseno.test.mjs y diseno-semaforo.test.mjs comprueban estas reglas. */
 
 :root {
-  --fondo: #e9eff3;
-  --superficie: #fcfdfe;
-  --elevada: #f3f7fa;
-  --borde: #cbd8e1;
+  --fondo: #f6f9fa;
+  --superficie: #ffffff;
+  --elevada: #edf2f5;
+  --borde: #d5dfe5;
   --borde-control: #5a6e7e;
   --texto: #0f202e;
   --titulo: #0a2238;
   --suave: #354959;
-  --neutro-fondo: #dde6ec;
+  --neutro-fondo: #e6edf1;
 
   --acento: #0c4a78;
   --sobre-acento: #ffffff;
@@ -64,37 +64,9 @@
   /* Mismo color que la pantalla de arranque de Android y capacitor.config.ts: así no parpadea */
   --arranque: #08233a;
 
-  /* Escena azul de «Hoy»: el siguiente punto al que ir */
-  --escena: radial-gradient(120% 90% at 88% 0%, #1b6195 0%, #0d3b61 42%, #08233a 100%);
-  --escena-texto: #f5fafd;
-  --escena-suave: #c3d8e7;
-  --escena-linea: rgb(226 241 252 / 0.16);
-  --escena-hueco: rgb(4 18 32 / 0.34);
-  --escena-boton: #f7fbfe;
-  --sobre-escena-boton: #08233a;
-  --boton: linear-gradient(180deg, #11609b 0%, #0c4a78 100%);
-  --boton-luz: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(8 35 58 / 0.3), 0 10px 20px -12px rgb(8 35 58 / 0.6);
-
-  /* Semáforo: la escena nace del fondo de la app y se tiñe con el nivel */
-  --sem-verde-escena: linear-gradient(180deg, var(--fondo) 0%, #cfe8dc 26%, var(--fondo) 84%);
-  --sem-amarillo-escena: linear-gradient(180deg, var(--fondo) 0%, #faeab4 26%, var(--fondo) 84%);
-  --sem-naranja-escena: linear-gradient(180deg, var(--fondo) 0%, #fcd9be 26%, var(--fondo) 84%);
-  --sem-rojo-escena: linear-gradient(180deg, var(--fondo) 0%, #f8cfd2 26%, var(--fondo) 84%);
-  --sem-sin-escena: linear-gradient(180deg, var(--fondo) 0%, #dde6ec 26%, var(--fondo) 84%);
-  /* Agua: superficie, cuerpo (sem-*-agua) y fondo del tanque */
-  /* Vidrio, tapa y sombra del tanque */
-  --agua: #2f8fbf;
-  --agua-luz: #b9e6f5;
-  --agua-honda: #0d4a72;
-  --tanque-vidrio: rgb(255 255 255 / 0.36);
-  --tanque-brillo: rgb(255 255 255 / 0.85);
-  --tanque-canto: rgb(10 34 56 / 0.5);
-  --tanque-sombra: rgb(10 34 56 / 0.3);
-  --tanque-tapa: #7d8f9d;
-  --tanque-tapa-luz: #a9b8c3;
-  --tanque-tapa-honda: #566876;
-  --tanque-apagado: #aebcc6;
-  --tanque-apagado-honda: #8b9ca8;
+  /* Agua del tanque: los azules del panel, casi planos */
+  --agua: #a9cbe2;
+  --agua-honda: #9bc1dc;
 
   /* Marco de teléfono de escritorio */
   --marco-fondo: #0a2033;
@@ -113,11 +85,10 @@
   /* Dos radios: controles (10) y superficies grandes (18) */
   --radio-s: 10px;
   --radio-l: 18px;
-  /* Tres niveles de sombra: fila elevada, tarjeta destacada, hoja o menú */
-  --sombra-1: 0 1px 1px rgb(10 34 56 / 0.05);
-  --sombra-2: 0 1px 2px rgb(10 34 56 / 0.08), 0 12px 28px -14px rgb(10 34 56 / 0.32);
-  --sombra-3: 0 2px 6px rgb(10 34 56 / 0.1), 0 24px 56px -16px rgb(10 34 56 / 0.5);
-  --sombra: var(--sombra-1);
+  /* Con esto se desvanecen por abajo las curvas de nivel de la entrada */
+  --desvanecer: linear-gradient(#000 45%, transparent);
+  /* Una sola sombra, casi invisible: separan el espacio y las líneas */
+  --sombra: 0 1px 1px rgb(10 34 56 / 0.05);
 
   /* Escala de 4 px */
   --espacio-1: 4px;
@@ -217,30 +188,10 @@
   --sem-rojo-fondo: #451c28;
   --sem-rojo-agua: #d93a52;
 
-  /* En oscuro la elevación es una superficie más clara; solo las hojas llevan sombra */
-  --sombra-1: none;
-  --sombra-2: none;
-  --sombra-3: 0 12px 32px rgb(0 0 0 / 0.5);
-  --escena: radial-gradient(120% 90% at 88% 0%, #1b567f 0%, #10344f 42%, #0c2133 100%);
-  --boton: linear-gradient(180deg, #a9d5f6 0%, #7db8e6 100%);
-  --boton-luz: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 1px 2px rgb(0 0 0 / 0.5);
-  --sem-verde-escena: linear-gradient(180deg, var(--fondo) 0%, #12362a 26%, var(--fondo) 84%);
-  --sem-amarillo-escena: linear-gradient(180deg, var(--fondo) 0%, #3a3012 26%, var(--fondo) 84%);
-  --sem-naranja-escena: linear-gradient(180deg, var(--fondo) 0%, #43281a 26%, var(--fondo) 84%);
-  --sem-rojo-escena: linear-gradient(180deg, var(--fondo) 0%, #451c28 26%, var(--fondo) 84%);
-  --sem-sin-escena: linear-gradient(180deg, var(--fondo) 0%, #1d3242 26%, var(--fondo) 84%);
-  --agua: #2f86b8;
-  --agua-luz: #9fd8f0;
-  --agua-honda: #0b3a5c;
-  --tanque-vidrio: rgb(220 238 250 / 0.1);
-  --tanque-brillo: rgb(235 246 255 / 0.62);
-  --tanque-canto: rgb(214 232 245 / 0.5);
-  --tanque-sombra: rgb(0 0 0 / 0.5);
-  --tanque-tapa: #4d6273;
-  --tanque-tapa-luz: #71889a;
-  --tanque-tapa-honda: #324657;
-  --tanque-apagado: #3a4e5e;
-  --tanque-apagado-honda: #273a49;
+  /* En oscuro la elevación es una superficie más clara */
+  --sombra: none;
+  --agua: #255a82;
+  --agua-honda: #205277;
 }
 
 /* Alto contraste (Ajustes): texto y bordes al máximo, en los dos temas */
@@ -268,7 +219,6 @@
   --sem-amarillo-texto: #4d3500;
   --sem-naranja-texto: #6e2606;
   --sem-rojo-texto: #6e1220;
-  --boton: linear-gradient(180deg, #083a60 0%, #083a60 100%);
 }
 
 :root.vt-contraste.ion-palette-dark {
@@ -295,5 +245,4 @@
   --sem-amarillo-texto: #ffe58a;
   --sem-naranja-texto: #ffd0ac;
   --sem-rojo-texto: #ffd0d6;
-  --boton: linear-gradient(180deg, #b9dcf7 0%, #b9dcf7 100%);
 }

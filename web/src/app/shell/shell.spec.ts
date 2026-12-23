@@ -60,8 +60,16 @@ describe('Barra superior', () => {
     vi.unstubAllGlobals();
   });
 
-  it('tiene las seis pestañas y el contenido principal', async () => {
-    await crear();
+  it('Usuarios está en el menú principal, solo para quien administra', async () => {
+    await crear('ADMIN');
+    expect(todos('nav a')).toHaveLength(7);
+    const ultimo = todos('nav a').at(-1)!;
+    expect(ultimo.querySelector('.texto')!.textContent).toBe('Usuarios');
+    expect(ultimo.getAttribute('href')).toBe('/usuarios');
+  });
+
+  it('supervisión tiene las seis pestañas y el contenido principal', async () => {
+    await crear('SUPERVISOR');
     expect(todos('nav a app-icono svg')).toHaveLength(6);
     expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Ovitrampas', 'Inspecciones', 'Alertas']);
     expect($('main#contenido')).toBeTruthy();
@@ -69,7 +77,7 @@ describe('Barra superior', () => {
   });
 
   it.each([
-    ['ADMIN', ['Ajustes', 'Usuarios', 'Cerrar sesión']],
+    ['ADMIN', ['Ajustes', 'Cerrar sesión']],
     ['SUPERVISOR', ['Ajustes', 'Cerrar sesión']],
   ])('menú de %s: %j', async (rol, esperado) => {
     await crear(rol);

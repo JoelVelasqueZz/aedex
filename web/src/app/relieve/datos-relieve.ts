@@ -75,6 +75,47 @@ export function limites(c: CantonGeo): [number, number, number, number] {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** Distancia de un punto al borde más cercano, en grados. */
+function holgura(anillos: Punto[][], [x, y]: Punto): number {
+  let menor = Infinity;
+  for (const a of anillos) {
+    for (let i = 1; i < a.length; i++) {
+      const [[x1, y1], [x2, y2]] = [a[i - 1], a[i]];
+      const [dx, dy] = [x2 - x1, y2 - y1];
+      const t = Math.min(1, Math.max(0, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+      menor = Math.min(menor, (x - x1 - t * dx) ** 2 + (y - y1 - t * dy) ** 2);
+    }
+  }
+  return Math.sqrt(menor);
+}
+
+const REJILLA = 22;
+/**
+ * Sitios donde puede ir el nombre de un cantón: lejos del borde y separados entre sí, del mejor al
+ * peor. Al estar dentro, el nombre queda sobre su cantón se mire desde donde se mire.
+ */
+export function puntosDentro(c: CantonGeo, cuantos = 7): Punto[] {
+  const [o, s, e, n] = limites(c);
+  const anillos = c.poligonos.flat();
+  const sitios: { p: Punto; holgura: number }[] = [];
+  for (let i = 0; i < REJILLA; i++) {
+    for (let j = 0; j < REJILLA; j++) {
+      const p: Punto = [o + ((i + 0.5) / REJILLA) * (e - o), s + ((j + 0.5) / REJILLA) * (n - s)];
+      if (cantonEn([c], p) === 0) sitios.push({ p, holgura: holgura(anillos, p) });
+    }
+  }
+  const elegidos: Punto[] = [];
+  const mejor = Math.max(0, ...sitios.map((x) => x.holgura));
+  const nota = ({ p, holgura: h }: { p: Punto; holgura: number }) =>
+    h < mejor * 0.35 ? -1 : Math.min(h, ...elegidos.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * 0.6));
+  while (elegidos.length < cuantos && sitios.length) {
+    const sitio = sitios.reduce((a, b) => (nota(b) > nota(a) ? b : a));
+    if (nota(sitio) <= 0) break;
+    elegidos.push(sitio.p);
+  }
+  return elegidos;
+}
+
 /** Trazado SVG de un cantón, con el norte arriba, en unidades de 100 por grado. */
 export const trazado = (c: CantonGeo, m: MedidasRelieve): string =>
   c.poligonos

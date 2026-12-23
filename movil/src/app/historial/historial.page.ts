@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { bugOutline, checkmarkCircleOutline, warning } from 'ionicons/icons';
+import { bugOutline, checkmarkCircleOutline, warningOutline } from 'ionicons/icons';
 import { Demo } from '../core/demo/demo';
 import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
@@ -95,7 +95,7 @@ export class HistorialPage {
   readonly demo = inject(Demo);
 
   constructor() {
-    addIcons({ bugOutline, checkmarkCircleOutline, warning });
+    addIcons({ bugOutline, checkmarkCircleOutline, warningOutline });
   }
 
   readonly numeros = signal<MisNumeros | null>(null);

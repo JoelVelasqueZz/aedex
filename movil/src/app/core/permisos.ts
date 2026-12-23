@@ -17,8 +17,8 @@ export function estadoPermiso(valor: string | undefined): EstadoPermiso {
 }
 
 export const TEXTO_PERMISO: Record<EstadoPermiso, { texto: string; icono: string; clase: string }> = {
-  concedido: { texto: 'Permitido', icono: 'checkmark-circle', clase: 'vt-chip--bajo' },
-  denegado: { texto: 'Bloqueado', icono: 'alert-circle', clase: 'vt-chip--critico' },
+  concedido: { texto: 'Permitido', icono: 'checkmark-circle-outline', clase: 'vt-chip--bajo' },
+  denegado: { texto: 'Bloqueado', icono: 'alert-circle-outline', clase: 'vt-chip--critico' },
   preguntar: { texto: 'Se pedirá al usarla', icono: 'help-circle-outline', clase: '' },
   desconocido: { texto: 'No se sabe', icono: 'help-circle-outline', clase: '' },
 };

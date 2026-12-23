@@ -6,10 +6,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
-  timeOutline, warning, water,
-} from 'ionicons/icons';
+import { alertCircleOutline, cameraOutline, checkmarkCircleOutline, closeOutline, createOutline, ellipseOutline, locateOutline, refreshOutline, sunnyOutline, timeOutline, warningOutline, waterOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { FranjaSync } from '../componentes/franja-sync';
@@ -111,8 +108,8 @@ export class InspeccionPage {
   readonly guardando = signal(false);
   readonly chip = computed(() => chipUbicacion(this.buscandoGps(), this.gps(), this.distancia()));
   readonly opciones = [
-    { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water' },
-    { valor: 'SECA', texto: 'Seca', icono: 'sunny' },
+    { valor: 'CON_AGUA', texto: 'Con agua', icono: 'water-outline' },
+    { valor: 'SECA', texto: 'Seca', icono: 'sunny-outline' },
   ] as const;
   readonly huevos = signal<number | string | null>(null);
   readonly observaciones = signal('');
@@ -140,10 +137,7 @@ export class InspeccionPage {
   private id = crypto.randomUUID();
 
   constructor() {
-    addIcons({
-      alertCircle, cameraOutline, checkmarkCircle, close, createOutline, ellipseOutline, locateOutline, refresh, sunny,
-      timeOutline, warning, water,
-    });
+    addIcons({ alertCircleOutline, cameraOutline, checkmarkCircleOutline, closeOutline, createOutline, ellipseOutline, locateOutline, refreshOutline, sunnyOutline, timeOutline, warningOutline, waterOutline });
     effect(() => {
       const contenido = this.contenido();
       if (this.listo()) untracked(() => void this.autoguardar(contenido));

@@ -31,6 +31,7 @@ nav a.activo { background: var(--barra-activo); color: var(--marca-texto); font-
 .lista-canton { bottom: auto; top: 50%; translate: 0 -72%; animation-name: abrir-lista; --control: 38px; }
 @keyframes abrir-lista { from { opacity: 0; translate: -10px -72%; } }
 .quien { margin: 0; padding: var(--espacio-2) var(--espacio-3); color: var(--suave); font-size: var(--letra-etiqueta); overflow-wrap: anywhere; border-bottom: 1px solid var(--borde); }
+.quien strong { display: block; color: var(--titulo); font-size: var(--letra-texto); }
 .desplegable a, .desplegable button { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; min-height: var(--control); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); background: transparent; color: var(--texto); font-weight: 400; text-align: left; text-decoration: none; }
 .desplegable a:hover, .desplegable button:hover { background: var(--acento-fondo); }
 .desplegable :focus-visible { outline-color: var(--acento-texto); outline-offset: -2px; }
@@ -48,8 +49,8 @@ main:focus { outline: none; }
 :host:has(app-mapa) { height: 100dvh; grid-template-rows: minmax(0, 1fr); }
 main:has(app-mapa) { grid-area: 1 / 2; position: relative; display: flex; flex-direction: column; min-height: 0; max-width: none; padding: 0; }
 :host:has(app-mapa) app-pie-demo { grid-area: 1 / 2; z-index: 500; align-self: end; justify-self: center; padding: 0 var(--espacio-2) var(--espacio-1); pointer-events: none; }
-/* Con el relieve, el crédito de los datos va a la derecha y la línea de demostración a la izquierda */
-@media (min-width: 801px) { :host:has(app-mapa > .credito) app-pie-demo { justify-self: start; padding-left: var(--espacio-4); } }
+/* Sobre el mapa, los créditos van a la derecha y la línea de demostración a la izquierda */
+@media (min-width: 801px) { :host:has(app-mapa) app-pie-demo { justify-self: start; margin: 0 0 var(--espacio-1) var(--espacio-4); padding: 0 var(--espacio-2); border-radius: var(--radio-s); background: var(--placa); color: var(--titulo); } }
 /* En modo sala el mapa lleva la suya: a pantalla completa esta no se ve */
 :host:has(app-mapa.sala) app-pie-demo { visibility: hidden; }
 .saltar { position: absolute; left: var(--espacio-2); top: -80px; z-index: 2000; padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-s); background: var(--superficie); }

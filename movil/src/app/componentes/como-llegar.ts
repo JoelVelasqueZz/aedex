@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { navigate } from 'ionicons/icons';
+import { navigateOutline } from 'ionicons/icons';
 import { ComoLlegar, posicionValida, textoCoordenadas } from '../core/como-llegar';
 import { Posicion } from '../core/geo';
 import { UiBanner, UiBoton, VarianteBoton } from '../ui';
@@ -17,16 +17,17 @@ import { UiBanner, UiBoton, VarianteBoton } from '../ui';
   styles: `
     :host { display: grid; gap: var(--espacio-2); }
     .coordenadas { margin: 0; overflow-wrap: anywhere; }
+    .coordenadas span { display: inline-block; }
   `,
   template: `
     @if (valido()) {
       <button uiBoton principal [variante]="variante()" type="button" [disabled]="abriendo()" (click)="ir('https')">
-        <ion-icon name="navigate" aria-hidden="true" />Cómo llegar
+        <ion-icon name="navigate-outline" aria-hidden="true" />Cómo llegar
       </button>
       @if (fallo()) {
         <ui-banner tono="alerta">No se pudo abrir la app de mapas. Puedes buscar estas coordenadas en tu app de mapas.</ui-banner>
       }
-      <p class="ui-texto ui-suave coordenadas">{{ rotulo() }}: {{ coordenadas() }}</p>
+      <p class="ui-texto ui-suave coordenadas">{{ rotulo() }}: <span>{{ coordenadas() }}</span></p>
       @if (nativo) {
         <button uiBoton variante="texto" type="button" [disabled]="abriendo()" (click)="ir('geo')">Abrir en otra app de mapas</button>
       }
@@ -54,7 +55,7 @@ export class ComoLlegarBloque {
   readonly nativo = this.como.nativo;
 
   constructor() {
-    addIcons({ navigate });
+    addIcons({ navigateOutline });
   }
 
   async ir(esquema: 'https' | 'geo'): Promise<void> {

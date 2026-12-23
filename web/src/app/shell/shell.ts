@@ -28,6 +28,7 @@ const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
   { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },
 ];
+const USUARIOS = { ruta: '/usuarios', texto: 'Usuarios', icono: 'usuarios' as NombreIcono };
 
 @Component({
   selector: 'app-shell',
@@ -52,7 +53,8 @@ export class Shell {
   protected readonly plegado = signal(false);
   protected readonly menu = signal(false);
   protected readonly menuCanton = signal(false);
-  protected readonly pestanas = PESTANAS;
+  /** Usuarios, solo para quien administra; la ruta y el servidor lo comprueban aparte. */
+  protected readonly pestanas = computed(() => (this.admin() ? [...PESTANAS, USUARIOS] : PESTANAS));
   protected readonly cantones = CANTONES;
   protected readonly temaActual = computed(() => TEMAS[this.tema.apariencia()]);
   private readonly siguiente = computed(() => APARIENCIAS[(APARIENCIAS.indexOf(this.tema.apariencia()) + 1) % APARIENCIAS.length]);

@@ -30,6 +30,8 @@ describe('un solo aviso de envío, y rojo solo si hay que hacer algo', () => {
 
   it('sin señal, «Hoy» no repite lo que ya dice la franja de la barra inferior', async () => {
     localStorage.clear();
+    // También el navegador está sin conexión: la comprobación del arranque llega más tarde y no debe pisar esta
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const ruta = [{ objeto_id: 'a1', nombre: 'OV-0001', tipo: 'OVITRAMPA', estado: 'ACTIVO', zona_id: 'z', ubicacion: { type: 'Point', coordinates: [-79.96, -3.26] } }];
     await Preferences.set({ key: 'ruta', value: JSON.stringify(ruta) });
     TestBed.configureTestingModule({
@@ -48,6 +50,7 @@ describe('un solo aviso de envío, y rojo solo si hay que hacer algo', () => {
     const red = TestBed.inject(Red);
     red.leerRed = async () => ({ connected: false, connectionType: 'none' });
     await red.comprobar();
+    expect(red.conectado()).toBe(false);
     const f = TestBed.createComponent(RutaPage);
     const entrar = f.componentInstance.ionViewWillEnter();
     const api = TestBed.inject(HttpTestingController);
@@ -60,5 +63,7 @@ describe('un solo aviso de envío, y rojo solo si hay que hacer algo', () => {
     const texto = (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
     expect(texto).toContain('OV-0001');
     expect(texto).not.toMatch(/sin conexión|sin señal|en cola|por enviar|no se pudo actualizar/i);
+    expect(red.conectado()).toBe(false);
+    vi.restoreAllMocks();
   });
 });

@@ -10,14 +10,14 @@
   gap: var(--espacio-4);
   align-content: start;
   /* Hueco al final: ni la franja «Demo académica» ni los avisos flotantes tapan la última tarjeta */
-  padding: var(--espacio-4) var(--espacio-4) calc(var(--espacio-7) * 2);
+  padding: var(--espacio-5) var(--espacio-5) calc(var(--espacio-7) * 2);
 }
 
 .ui-cabecera {
   display: flex;
   align-items: center;
   gap: var(--espacio-3);
-  padding: var(--espacio-3) var(--espacio-4) 0;
+  padding: var(--espacio-3) var(--espacio-5) 0;
 
   h1 {
     flex: 1;
@@ -82,12 +82,7 @@
   border: 1px solid var(--borde);
   border-radius: var(--radio-l);
   background: var(--superficie);
-  box-shadow: var(--sombra-1);
   color: var(--texto);
-}
-
-.ui-tarjeta--destacada {
-  box-shadow: var(--sombra-2);
 }
 
 // Grupo de filas: sin relleno propio, las filas llevan el suyo
@@ -115,9 +110,7 @@
   padding: 0 var(--espacio-5);
   border: 1.5px solid transparent;
   border-radius: var(--radio-s);
-  background: var(--boton);
-  background-origin: border-box;
-  box-shadow: var(--boton-luz);
+  background: var(--acento);
   color: var(--sobre-acento);
   font: inherit;
   font-size: var(--letra-subtitulo);
@@ -156,31 +149,33 @@
   font-size: var(--letra-seccion);
 }
 
+// El azul relleno es solo de la acción principal: lo demás va en el color del texto
 .ui-boton--secundario {
-  border-color: var(--acento-texto);
-  background: var(--superficie);
-  box-shadow: none;
-  color: var(--acento-texto);
+  border-color: var(--borde-control);
+  background: transparent;
+  color: var(--titulo);
 }
 
 .ui-boton--suave {
-  background: var(--acento-fondo);
-  box-shadow: none;
-  color: var(--acento-texto);
+  background: var(--neutro-fondo);
+  color: var(--titulo);
 }
 
 .ui-boton--texto {
   justify-self: start;
   padding: 0 var(--espacio-3);
   background: transparent;
-  box-shadow: none;
-  color: var(--acento-texto);
+  color: var(--titulo);
+  font-size: var(--letra-texto);
+  text-decoration: underline;
+  text-decoration-color: var(--borde-control);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
 
 .ui-boton--peligro {
   border-color: var(--peligro-texto);
-  background: var(--superficie);
-  box-shadow: none;
+  background: transparent;
   color: var(--peligro-texto);
 }
 
@@ -266,11 +261,9 @@ button.ui-fila {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radio-s);
-  background: var(--acento-fondo);
-  color: var(--acento-texto);
+  width: var(--icono-l);
+  height: var(--icono-l);
+  color: var(--suave);
 
   ion-icon {
     font-size: var(--icono);
@@ -278,12 +271,10 @@ button.ui-fila {
 }
 
 .ui-fila__icono--aviso {
-  background: var(--aviso-fondo);
   color: var(--aviso-texto);
 }
 
 .ui-fila__icono--peligro {
-  background: var(--peligro-fondo);
   color: var(--peligro-texto);
 }
 
@@ -299,6 +290,7 @@ button.ui-fila {
   font-weight: var(--peso-etiqueta);
   line-height: 1.3;
   color: var(--titulo);
+  overflow-wrap: anywhere;
 }
 
 .ui-fila__detalle {
@@ -363,7 +355,7 @@ button.ui-fila {
 
 // Cuatro opciones no caben en una fila angosta: dos y dos, sin dejar una suelta
 @media (max-width: 400px) {
-  .ui-segmentos:has(> :nth-child(4):last-child) {
+  .ui-segmentos:not(.ui-segmentos--lineas):has(> :nth-child(4):last-child) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -374,7 +366,7 @@ button.ui-fila {
   flex-wrap: wrap;
   gap: var(--espacio-1);
   padding: var(--espacio-1);
-  border-radius: var(--radio-l);
+  border-radius: var(--radio-s);
   background: var(--neutro-fondo);
 }
 
@@ -416,6 +408,24 @@ button.ui-fila {
     color: var(--acento-texto);
     box-shadow: inset 0 0 0 2px var(--acento-texto);
     font-weight: var(--peso-titulo);
+  }
+}
+
+.ui-segmentos--lineas {
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--borde);
+  border-radius: 0;
+  background: none;
+
+  .ui-segmentos__opcion {
+    padding: var(--espacio-2) var(--espacio-1);
+    border-radius: 0;
+
+    &[aria-checked='true'] {
+      background: none;
+      box-shadow: inset 0 -3px 0 0 var(--acento);
+    }
   }
 }
 
@@ -464,6 +474,27 @@ button.ui-fila {
   font-size: var(--letra-etiqueta);
   line-height: 1.4;
   color: var(--suave);
+}
+
+.ui-campo__caja {
+  position: relative;
+}
+
+.ui-campo__caja:has(.ui-campo__mostrar) .ui-campo__entrada {
+  padding-inline-end: calc(var(--espacio-7) * 2);
+}
+
+.ui-campo__mostrar {
+  position: absolute;
+  inset: 0 0 0 auto;
+  min-width: var(--tactil);
+  padding: 0 var(--espacio-4);
+  border: 0;
+  background: none;
+  color: var(--titulo);
+  font: inherit;
+  font-size: var(--letra-texto);
+  font-weight: var(--peso-etiqueta);
 }
 
 .ui-campo__error {
@@ -523,11 +554,6 @@ button.ui-fila {
   font-weight: var(--peso-titulo);
   text-decoration: underline;
   cursor: pointer;
-}
-
-.ui-banner--info {
-  background: var(--acento-fondo);
-  color: var(--acento-texto);
 }
 
 .ui-banner--ok {
@@ -633,117 +659,103 @@ button.ui-fila {
 }
 
 .ui-progreso {
-  height: 10px;
+  height: 6px;
   overflow: hidden;
   border-radius: var(--radio-s);
-  background: var(--neutro-fondo);
-  box-shadow: inset 0 0 0 1px var(--borde-control);
+  background: var(--borde);
 
   span {
     display: block;
     height: 100%;
     border-radius: var(--radio-s);
-    background: var(--acento);
+    background: var(--titulo);
     transition: width var(--normal) var(--curva);
   }
 }
 
 // ---- Semáforo semanal (la pieza principal) ------------------------------
-// La escena ocupa todo el ancho y nace del fondo de la app; el agua del tanque refleja el color del nivel.
+// Fondo neutro: el nivel se marca con una línea y una palabra en su color. Lo demás, en color normal.
 
 .ui-semaforo {
-  --reflejo: var(--sem-verde-agua);
+  --linea: var(--sem-verde-agua);
+  --palabra: var(--sem-verde-texto);
 
   display: grid;
-  padding: var(--espacio-2) var(--espacio-5) var(--espacio-7);
-  background: var(--sem-verde-escena);
-  color: var(--sem-verde-texto);
+  padding: var(--espacio-3) var(--espacio-5) 0;
+  color: var(--texto);
 }
 
 @each $nivel in amarillo, naranja, rojo {
   .ui-semaforo--#{$nivel} {
-    --reflejo: var(--sem-#{$nivel}-agua);
-
-    background: var(--sem-#{$nivel}-escena);
-    color: var(--sem-#{$nivel}-texto);
+    --linea: var(--sem-#{$nivel}-agua);
+    --palabra: var(--sem-#{$nivel}-texto);
   }
 }
 
-.ui-semaforo--sin-datos {
-  background: var(--sem-sin-escena);
-  color: var(--texto);
-}
-
-.ui-semaforo__contexto {
+.ui-semaforo__contexto,
+.ui-semaforo__pie {
   font-size: var(--letra-texto);
-  font-weight: var(--peso-etiqueta);
+  line-height: 1.4;
+  color: var(--suave);
+  text-wrap: balance;
 }
 
 .ui-semaforo__nivel {
   margin-top: var(--espacio-1);
   font-family: var(--fuente-titulo);
-  font-size: var(--letra-cifra-s);
+  font-size: var(--letra-titulo);
   font-weight: var(--peso-titulo);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--titulo);
   text-wrap: balance;
 }
 
 .ui-semaforo__escena {
-  position: relative;
-  height: min(292px, 40vh);
-  min-height: 232px;
-  margin: var(--espacio-2) calc(-1 * var(--espacio-3)) 0;
-
-  ui-tanque {
-    position: absolute;
-    inset: 0;
-  }
+  display: flex;
+  height: 168px;
+  margin: var(--espacio-5) 0;
 }
 
-.ui-semaforo--sin-datos .ui-semaforo__escena {
-  height: 216px;
-}
-
-// La escala va a la altura del agua de cada nivel
+// Cada nivel va a la altura del agua que le toca; la línea del de hoy sale del agua misma
 .ui-semaforo__escala {
-  position: absolute;
-  inset: 0 0 0 70%;
+  position: relative;
+  flex: 1;
   margin: 0;
   padding: 0;
   list-style: none;
-  pointer-events: none;
 
   li {
     position: absolute;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     display: flex;
     align-items: center;
-    gap: var(--espacio-2);
-    font-size: var(--letra-etiqueta);
-    font-weight: var(--peso-etiqueta);
-    line-height: 1.1;
+    gap: var(--espacio-3);
+    font-size: var(--letra-texto);
+    line-height: 1.15;
+    color: var(--suave);
     transform: translateY(-50%);
 
     &::before {
       content: '';
       flex: none;
-      width: 10px;
-      height: 2px;
-      border-radius: var(--radio-s);
-      background: currentcolor;
+      width: 8px;
+      height: 1px;
+      margin-inline-start: var(--espacio-5);
+      background: var(--borde-control);
     }
   }
 
   .actual {
-    font-size: var(--letra-texto);
+    white-space: nowrap;
     font-weight: var(--peso-titulo);
+    color: var(--palabra);
 
     &::before {
-      width: 20px;
-      height: 4px;
-      background: var(--reflejo);
+      width: 32px;
+      height: 3px;
+      margin-inline-start: 0;
+      background: var(--linea);
     }
   }
 }
@@ -751,13 +763,11 @@ button.ui-fila {
 .ui-semaforo__texto {
   margin: 0;
   font-size: var(--letra-subtitulo);
-  font-weight: var(--peso-etiqueta);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .ui-semaforo__pie {
   margin-top: var(--espacio-1);
-  font-size: var(--letra-etiqueta);
 }
 
 // Con letra muy grande los rótulos se pisarían: quedan las marcas y el nivel de hoy
@@ -783,18 +793,17 @@ button.ui-fila {
 
   ion-icon {
     flex: none;
-    margin-top: var(--espacio-1);
     font-size: var(--icono);
-    color: var(--acento-texto);
+    color: var(--suave);
   }
 }
 
 .ui-rango {
   position: relative;
-  height: 12px;
-  margin: var(--espacio-3) var(--espacio-1) var(--espacio-1);
+  height: 6px;
+  margin: var(--espacio-3) 0 var(--espacio-1);
   border-radius: var(--radio-s);
-  background: var(--neutro-fondo);
+  background: var(--borde);
 }
 
 .ui-rango__banda {
@@ -802,7 +811,7 @@ button.ui-fila {
   top: 0;
   bottom: 0;
   border-radius: var(--radio-s);
-  background: var(--acento);
+  background: var(--titulo);
 }
 
 .ui-rango__etiquetas {
@@ -819,8 +828,8 @@ button.ui-fila {
 
   > ion-icon {
     flex: none;
-    font-size: var(--icono-l);
-    color: var(--acento-texto);
+    font-size: var(--icono);
+    color: var(--titulo);
   }
 }
 
@@ -984,9 +993,22 @@ button.ui-fila {
 
 /* Bienvenida: centrada en vertical, el botón siempre al alcance */
 .ui-bienvenida {
+  position: relative;
   min-height: 100%;
-  align-content: center;
-  padding-top: var(--espacio-7);
+}
+
+// Las curvas de nivel de El Oro, de scripts/relieve/curvas.mjs: muy tenues y del color del texto
+.ui-curvas {
+  position: absolute;
+  inset: 0 0 auto 34%;
+  height: 62%;
+  background: var(--titulo);
+  opacity: 0.13;
+  pointer-events: none;
+  -webkit-mask: url('/assets/curvas.svg') center / cover no-repeat, var(--desvanecer);
+  -webkit-mask-composite: source-in;
+  mask: url('/assets/curvas.svg') center / cover no-repeat, var(--desvanecer);
+  mask-composite: intersect;
 }
 
 // ---- Línea de estados de un reporte ---------------------------------------
@@ -1079,9 +1101,10 @@ button.ui-fila {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--espacio-3);
   align-items: center;
+  align-content: center;
   width: 100%;
   min-height: 60px;
-  padding: var(--espacio-3) var(--espacio-1);
+  padding: var(--espacio-3) 0;
   border: 0;
   border-bottom: 1px solid var(--borde);
   background: transparent;
@@ -1109,11 +1132,11 @@ button.ui-fila {
   justify-content: space-between;
   gap: var(--espacio-3);
   width: 100%;
-  min-height: 72px;
-  padding: var(--espacio-3) var(--espacio-4);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-s);
-  background: var(--superficie);
+  min-height: 64px;
+  padding: var(--espacio-3) 0;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  background: transparent;
   color: var(--texto);
   font: inherit;
   text-align: start;

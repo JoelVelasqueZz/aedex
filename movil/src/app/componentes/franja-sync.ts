@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, closeOutline, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline } from 'ionicons/icons';
 import { filter } from 'rxjs';
 import { EstadoFranja, estadoFranja } from '../cola/estado-sync';
 import { ContenidoCola, Sincronizador } from '../cola/sincronizador';
@@ -44,7 +44,7 @@ export class DescarteAviso {
           <ion-button fill="clear" (click)="actuar(e.accion)">{{ e.accion }}</ion-button>
         }
         <button type="button" class="cerrar" aria-label="Cerrar aviso" (click)="cerrar()">
-          <ion-icon name="close" aria-hidden="true" />
+          <ion-icon name="close-outline" aria-hidden="true" />
         </button>
       </div>
     }
@@ -93,7 +93,7 @@ export class FranjaSync {
   });
 
   constructor() {
-    addIcons({ alertCircle, checkmarkCircle, close, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, closeOutline, cloudOfflineOutline, syncOutline, timeOutline, wifiOutline });
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => this.url.set(e.urlAfterRedirects));
     // Sin aviso que mostrar, el próximo que aparezca ya es otro episodio
     effect(() => {

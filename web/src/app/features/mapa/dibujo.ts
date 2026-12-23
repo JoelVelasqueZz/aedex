@@ -6,6 +6,10 @@ import { Proveedor, Teselas } from '../../core/config';
 import { Clase, claseDe } from './coropleta';
 import { conMovimiento } from '../../core/movimiento';
 import { Umbrales, simbolo } from './simbologia';
+import type { Territorio } from '../../relieve/datos-relieve';
+import type { TinteCanton } from '../../relieve/escena';
+import type { Caja } from '../../relieve/rotulos';
+import { ProvinciaPlana } from './provincia-plana';
 import { Capa, Cercano, Densidad, Elemento, Geobase } from './tipos';
 
 /** Desde este zoom se dibujan las viviendas: antes tapan lo importante. */
@@ -17,7 +21,7 @@ const FALLOS_TOLERADOS = 4;
 const SEPARACION = 28;
 
 /** De abajo arriba: los nombres de barrio nunca tapan focos ni ovitrampas. */
-const PANELES = { barrios: 410, resaltes: 420, viviendas: 430, nombres: 450, ovitrampas: 610, focos: 620 };
+const PANELES = { cantones: 405, barrios: 410, resaltes: 420, viviendas: 430, nombres: 450, ovitrampas: 610, focos: 620 };
 
 /** Solo para viviendas: ovitrampas y barrios abren su ficha. Con textContent, nunca como HTML. */
 export function popup({ id, properties: p }: Elemento, barrios: Map<string, string>): HTMLElement {
@@ -30,8 +34,9 @@ export function popup({ id, properties: p }: Elemento, barrios: Map<string, stri
 /** El marcador de un foco: una punta sobre el lugar y dentro, los huevos. */
 const MARCADOR = '<svg viewBox="0 0 32 40" aria-hidden="true"><path d="M16 39C13.5 34 3 24.500 3 15.500a13 13 0 1 1 26 0C29 24.500 18.500 34 16 39z"/></svg>';
 
-/** Dónde probar un nombre dentro de su barrio, de 0 a 1; primero arriba a la izquierda. */
-const SITIOS = [[0.14, 0.12], [0.5, 0.1], [0.86, 0.12], [0.14, 0.5], [0.86, 0.5], [0.14, 0.88], [0.5, 0.9], [0.86, 0.88]] as const;
+/** Dónde probar un nombre respecto a su barrio: de 0 a 1 es dentro; primero arriba. */
+const PASOS_SITIO = [0.04, 0.27, 0.5, 0.73, 0.96];
+const SITIOS = [...PASOS_SITIO, -0.12, 1.12].flatMap((y) => PASOS_SITIO.map((x) => [x, y] as const));
 
 function dentroDe(p: L.Point, borde: L.Point[]): boolean {
   let dentro = false;
@@ -48,14 +53,20 @@ export interface Acciones {
   barrio(id: string): void;
   punto(elemento: Elemento, posicion: L.LatLng): void;
   mapa(posicion: L.LatLng): void;
+  /** El cursor pasa por aquí; null al salir. */
+  mover(posicion: L.LatLng | null): void;
 }
 
-/** Lo que el mapa va contando: zoom, centro o cursor, y la escala en pantalla. */
+/** Lo que el mapa va contando: zoom y escala en pantalla. */
 export interface Vista {
   zoom(nivel: number): void;
-  posicion(p: L.LatLng): void;
   escala(metros: number, pixeles: number): void;
+  /** Cambió lo que se ve: los rótulos de los cantones se recolocan. */
+  movida(): void;
 }
+
+/** De lejos, la provincia entera cabe junto a los paneles aunque asomen los vecinos. */
+const holgados = (ancho: number) => L.latLngBounds(LIMITES_EL_ORO).pad(ancho > 800 ? 1.2 : 4);
 
 const PASOS = [5, 2, 1];
 /** Mayor distancia «redonda» que no pasa de `metros`. */
@@ -97,15 +108,16 @@ export class Dibujo {
     this.mapa = L.map(contenedor, {
       center: centro,
       zoom,
-      minZoom: 10,
+      minZoom: 8,
       maxZoom: teselas.maxZoom,
       maxBounds: LIMITES_EL_ORO,
-      // Medios niveles: los barrios encuadran más de cerca
-      zoomSnap: 0.5,
+      // Cuartos de nivel: los barrios encuadran más de cerca
+      zoomSnap: 0.25,
       zoomDelta: 0.5,
       zoomControl: false,
     });
     // Abajo a la derecha: arriba están el riel y el panel
+    this.mapa.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(this.mapa);
     for (const [nombre, z] of Object.entries(PANELES)) this.mapa.createPane(nombre).style.zIndex = String(z);
     this.grupos = {
@@ -117,7 +129,12 @@ export class Dibujo {
     this.resaltes.addTo(this.mapa);
     this.enfoque.addTo(this.mapa);
     this.mapa.on('click', (e: L.LeafletMouseEvent) => this.acciones.mapa(e.latlng));
+    this.mapa.on('mousemove', (e: L.LeafletMouseEvent) => this.acciones.mover(e.latlng));
+    this.mapa.on('mouseout', () => this.acciones.mover(null));
+    this.mapa.on('move zoomend resize', () => vista.movida());
+    for (const gesto of ['mousedown', 'touchstart', 'wheel', 'keydown']) contenedor.addEventListener(gesto, () => (this.intacta = false), { capture: true, passive: true });
     this.mapa.on('zoomend', () => {
+      this.mapa.options.maxBounds = this.mapa.getZoom() < 11 && this.plana ? holgados(this.mapa.getSize().x) : L.latLngBounds(LIMITES_EL_ORO);
       if (!this.oculto) {
         this.mostrar(this.visibles);
         this.rotular();
@@ -130,14 +147,8 @@ export class Dibujo {
       const metros = this.mapa.distance(this.mapa.containerPointToLatLng([0, y]), this.mapa.containerPointToLatLng([100, y]));
       if (metros > 0) vista.escala(redondear(metros), Math.round((100 * redondear(metros)) / metros));
     };
-    this.mapa.on('mousemove', (e: L.LeafletMouseEvent) => vista.posicion(e.latlng));
-    // En pantallas táctiles no hay cursor: se muestra el centro
-    this.mapa.on('moveend', () => {
-      vista.posicion(this.mapa.getCenter());
-      medir();
-    });
+    this.mapa.on('moveend', medir);
     vista.zoom(zoom);
-    vista.posicion(this.mapa.getCenter());
     medir();
   }
 
@@ -241,6 +252,7 @@ export class Dibujo {
     if (!this.oculto) this.mostrar(this.visibles);
     this.elegir(this.elegida);
     this.despejar();
+    this.rotular();
   }
 
   /** Donde dos marcadores chocan, el de más huevos conserva la cifra y el otro queda en pequeño. */
@@ -308,7 +320,12 @@ export class Dibujo {
 
   /** Pone cada nombre dentro de su barrio, en la esquina donde tapa menos puntos y otros nombres. */
   private rotular(): void {
-    const puntos = [...this.marcadores.values()].map((m) => this.mapa.latLngToContainerPoint(m.getLatLng()));
+    // Lo que ocupa cada marcador, no solo su punto: la punta de un foco sube desde el lugar
+    const puntos = [...this.marcadores.values()].map((m) => {
+      const { iconSize, iconAnchor } = m.options.icon!.options;
+      const esquina = this.mapa.latLngToContainerPoint(m.getLatLng()).subtract(iconAnchor as L.PointExpression);
+      return L.bounds(esquina.subtract([3, 3]), esquina.add(iconSize as L.PointExpression).add([3, 3]));
+    });
     const puestos: L.Bounds[] = [];
     for (const [id, rotulo] of this.rotulos) {
       const poligono = this.poligonos.get(id);
@@ -316,14 +333,14 @@ export class Dibujo {
       const borde = (poligono.getLatLngs()[0] as L.LatLng[]).map((p) => this.mapa.latLngToContainerPoint(p));
       const b = L.bounds(borde);
       // Caja aproximada del rótulo, en píxeles
-      const [ancho, alto] = [(this.nombres.get(id)?.length ?? 0) * 7.4 + 18, 24];
+      const [ancho, alto] = [(this.nombres.get(id)?.length ?? 0) * 7.8 + 18, 26];
       const [libreX, libreY] = [Math.max(0, b.getSize().x - ancho), Math.max(0, b.getSize().y - alto)];
       const opciones = SITIOS.map(([x, y], orden) => {
         const esquina = b.min!.add(L.point(libreX * x, libreY * y));
         const caja = L.bounds(esquina, esquina.add(L.point(ancho, alto)));
         const fuera = [caja.min!, caja.max!, caja.getTopRight(), caja.getBottomLeft()].filter((p) => !dentroDe(p, borde)).length;
-        const choques = puntos.filter((p) => L.bounds(caja.min!.subtract([12, 0]), caja.max!.add([12, 30])).contains(p)).length;
-        return { caja, coste: choques * 3 + fuera * 2 + puestos.filter((o) => caja.overlaps(o)).length * 6 + orden * 0.1 };
+        const choques = puntos.filter((p) => caja.overlaps(p)).length;
+        return { caja, coste: choques * 5 + fuera * 2 + puestos.filter((o) => caja.overlaps(o)).length * 12 + orden * 0.02 };
       });
       const mejor = opciones.reduce((a, o) => (o.coste < a.coste ? o : a));
       puestos.push(mejor.caja);
@@ -335,13 +352,61 @@ export class Dibujo {
   }
 
   encuadrar(centro: [number, number], zoom: number): void {
+    this.intacta = false;
     this.mapa.setView(centro, zoom, { animate: false });
   }
 
+  // ---- La provincia en plano ----
+  private plana?: ProvinciaPlana;
+  /** Encuadrada por el panel y sin que nadie la haya movido: puede reajustarse sola. */
+  intacta = false;
+
+  territorio(t: Territorio): void {
+    this.plana = new ProvinciaPlana(this.mapa, t);
+  }
+
+  tenir(tintes: TinteCanton[]): void {
+    this.plana?.tenir(tintes);
+  }
+
+  senalarCanton(id: string | null): void {
+    this.plana?.senalar(id);
+  }
+
+  mostrarProvincia(ver: boolean): void {
+    this.plana?.mostrar(ver);
+  }
+
+  encuadrarProvincia(segundos = 0.9): void {
+    if (!this.plana) return this.encuadrarBarrios();
+    this.mapa.options.maxBounds = holgados(this.mapa.getSize().x);
+    this.volar(this.plana.limites, { paddingTopLeft: [this.margenIzquierdo, 72], paddingBottomRight: [this.mapa.getSize().x > 800 ? 84 : 24, this.margenAbajo] }, segundos);
+    this.intacta = true;
+  }
+
+  enPantalla([lng, lat]: [number, number]): L.Point {
+    return this.mapa.latLngToContainerPoint([lat, lng]);
+  }
+
+  /** Lo que ocupan las ovitrampas con huevos, para que ningún nombre las tape. */
+  cajasDeFocos(): Caja[] {
+    return (this.grupos.focos.getLayers() as L.Marker[]).map((m) => {
+      const p = this.mapa.latLngToContainerPoint(m.getLatLng());
+      return { x: p.x - 9, y: p.y - 22, ancho: 18, alto: 24 };
+    });
+  }
+
   /** Vuela solo si el lienzo se ve y se permiten animaciones. */
-  private volar(limites: L.LatLngBounds, opciones: L.FitBoundsOptions): void {
-    if (this.animar && conMovimiento()) this.mapa.flyToBounds(limites, { ...opciones, duration: 0.9, easeLinearity: 0.3 });
+  private volar(limites: L.LatLngBounds, opciones: L.FitBoundsOptions, segundos = 0.9): void {
+    this.intacta = false;
+    if (this.animar && conMovimiento()) this.mapa.flyToBounds(limites, { ...opciones, duration: segundos, easeLinearity: 0.3 });
     else this.mapa.fitBounds(limites, { ...opciones, animate: false });
+  }
+
+  /** Corre el mapa unos píxeles, sin cambiar de zoom. */
+  correr(x: number, y: number): void {
+    if (!x && !y) return;
+    this.mapa.panBy([x, y], { animate: this.animar && conMovimiento(), duration: 0.34, easeLinearity: 0.4 });
   }
 
   encuadrarBarrios(id?: string): void {
@@ -354,6 +419,7 @@ export class Dibujo {
   irA(id: string): boolean {
     const m = this.marcadores.get(id);
     if (!m) return false;
+    this.intacta = false;
     // Centrada en el hueco que dejan los paneles
     const zoom = Math.max(16, this.mapa.getZoom());
     const centro = this.mapa.unproject(this.mapa.project(m.getLatLng(), zoom).subtract([(this.margenIzquierdo - 96) / 2, -40]), zoom);
@@ -412,7 +478,7 @@ export class Dibujo {
     // Una animación de zoom puede terminar después: sin esto, avisaría a un mapa ya desmontado
     this.vigia?.disconnect();
     this.mapa.stop();
-    this.mapa.off('zoomend moveend');
+    this.mapa.off('zoomend moveend move resize mousemove mouseout');
     this.mapa.remove();
   }
 }

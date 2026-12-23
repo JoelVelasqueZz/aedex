@@ -1,9 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { Graficos } from '../../core/graficos';
 import { Sesion } from '../../core/sesion';
+import { Tema } from '../../core/tema';
 import { ATRIBUCION } from '../../relieve/datos-relieve';
-import { Lectura, Relieve } from '../../relieve/relieve';
+import { Lectura, Relieve, admite3D } from '../../relieve/relieve';
+import { AvisoGraficos } from '../../ui/aviso-graficos';
 import { Icono } from '../../ui/icono';
 import { Logo } from '../../ui/logo';
 import { PieDemo } from '../../ui/pie-demo';
@@ -15,11 +19,14 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
 
 @Component({
   selector: 'app-login',
-  imports: [Icono, Logo, PieDemo, Relieve, RouterLink],
+  imports: [AvisoGraficos, Icono, Logo, NgTemplateOutlet, PieDemo, Relieve, RouterLink],
   template: `
-    <app-relieve #relieve modo="portada" (lectura)="lectura.set($event)">
-      <img class="fija" src="relieve/entrada.webp" alt="" />
-    </app-relieve>
+    @if (graficos.ligero()) {
+      <div class="fondo"><ng-container [ngTemplateOutlet]="fija" /></div>
+    } @else {
+      <app-relieve modo="portada" (lectura)="lectura.set($event)"><ng-container [ngTemplateOutlet]="fija" /></app-relieve>
+    }
+    <ng-template #fija><img class="fija" [src]="tema.oscuro() ? 'relieve/entrada-oscura.webp' : 'relieve/entrada.webp'" alt="" /></ng-template>
     <main (pointermove)="acompanar($event)">
       <header class="marca">
         <p class="nombre"><app-logo /> AEDEX</p>
@@ -45,6 +52,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
         <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
       </form>
 
+      <app-aviso-graficos />
       <footer>
         <p class="lectura" aria-hidden="true">
           @if (lectura(); as l) {
@@ -61,6 +69,9 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
         </p>
         <div class="legal">
           <span>{{ atribucion }}</span>
+          @if (puede3d) {
+            <button type="button" class="enlace" (click)="alternar3D()">{{ graficos.ligero() ? 'Activar 3D' : 'Desactivar 3D' }}</button>
+          }
           <a routerLink="/privacidad">Privacidad (versión provisional)</a>
           <app-pie-demo />
         </div>
@@ -72,9 +83,12 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     /* Aquí se desvanece la escena entera, no solo el formulario */
     :host { view-transition-name: pantalla; }
     main { view-transition-name: none; }
-    app-relieve { position: fixed; z-index: -1; }
+    app-relieve, .fondo { position: fixed; inset: 0; z-index: -1; }
+    .fondo { background: var(--rel-cielo); animation: aparecer 500ms ease both; }
+    @keyframes aparecer { from { opacity: 0; } }
+    app-aviso-graficos { position: absolute; right: var(--espacio-8); bottom: var(--espacio-8); }
+    .enlace { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--acento-texto); font: inherit; text-decoration: underline; }
     .fija { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    :host-context(.oscuro) .fija { filter: brightness(0.42) saturate(0.8); }
     main { display: grid; grid-template-rows: auto 1fr auto; min-height: 100dvh; padding: var(--espacio-7) var(--espacio-8) var(--espacio-5); pointer-events: none; }
     main > *, .legal > * { pointer-events: auto; }
     .marca { justify-self: start; }
@@ -104,6 +118,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
       main { padding: var(--espacio-5) var(--espacio-4) var(--espacio-4); }
       form { width: 100%; }
       footer { margin: 0 calc(-1 * var(--espacio-4)) calc(-1 * var(--espacio-4)); padding: var(--espacio-3) var(--espacio-4); }
+      app-aviso-graficos { position: static; margin: 0 0 var(--espacio-4); }
       .lectura { display: none; }
       .legal { justify-content: flex-start; margin: 0; }
     }
@@ -117,6 +132,9 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
 })
 export class Login {
   private readonly relieve = viewChild(Relieve);
+  protected readonly tema = inject(Tema);
+  protected readonly graficos = inject(Graficos);
+  protected readonly puede3d = admite3D();
   protected readonly atribucion = ATRIBUCION;
   protected readonly lectura = signal<Lectura | null>(null);
   protected readonly visible = signal(false);
@@ -128,6 +146,11 @@ export class Login {
   readonly volver = input<string>();
   protected readonly error = signal('');
   protected readonly enviando = signal(false);
+
+  protected alternar3D(): void {
+    this.lectura.set(null);
+    this.graficos.alternar();
+  }
 
   protected acompanar(e: PointerEvent): void {
     this.relieve()?.inclinar((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);

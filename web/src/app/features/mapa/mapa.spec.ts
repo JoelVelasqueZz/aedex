@@ -40,6 +40,7 @@ describe('Mapa', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
+    trampas = TRAMPAS;
   });
 
   const asentar = async () => {
@@ -50,7 +51,8 @@ describe('Mapa', () => {
   const pedida = (ruta: string): TestRequest => api.expectOne((r) => r.urlWithParams.startsWith(`${API}${ruta}`));
   /** Contesta la unión de inspecciones y ovitrampas; sin nada que contestar no hace nada. */
   const responderLecturas = async (leidas: { nombre: string; huevos: number; fecha?: string }[] = LEIDAS, estado = 200) => {
-    for (const p of api.match((r) => r.url.startsWith(`${API}/objetos`))) p.flush(TRAMPAS);
+    for (const p of api.match((r) => r.url.startsWith(`${API}/objetos`))) p.flush(trampas);
+    for (const p of api.match((r) => r.url === `${API}/zonas`)) p.flush([{ id: 'z-1', nombre: 'Zona nueva', parroquia: 'Machala' }]);
     for (const p of api.match((r) => r.url === `${API}/inspecciones`)) {
       if (estado !== 200) p.flush({}, { status: estado, statusText: 'x' });
       else p.flush(leidas.map(inspeccion), { headers: { 'X-Total-Count': String(leidas.length) } });
@@ -65,6 +67,7 @@ describe('Mapa', () => {
     if (contestarLecturas) await responderLecturas();
     return g.request.urlWithParams;
   };
+  let trampas: object[] = TRAMPAS;
   let contestarLecturas = true;
   const crear = async ({ umbrales = true, datos = true, lecturas = true } = {}) => {
     contestarLecturas = lecturas;
@@ -319,6 +322,79 @@ describe('Mapa', () => {
     expect(panel().hidden).toBe(true);
   });
 
+  describe('paneles plegables', () => {
+    const asa = (cual: 'panel' | 'muelle') => $<HTMLButtonElement>(`.asa-${cual}`);
+    const muelle = () => $('#muelle-mapa');
+    const atajo = async (mas: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent('keydown', { key: 'p', altKey: true, bubbles: true, cancelable: true, ...mas });
+      (document.activeElement ?? document.body).dispatchEvent(e);
+      await asentar();
+      return e;
+    };
+
+    it('cada uno se pliega con su botón y deja una pestaña con su nombre para volver a abrirlo', async () => {
+      await crear();
+      for (const [cual, seccion, nombre] of [['panel', panel, 'Prioridades'], ['muelle', muelle, 'Semanas y leyenda']] as const) {
+        expect(asa(cual).getAttribute('aria-expanded')).toBe('true');
+        expect(asa(cual).getAttribute('aria-controls')).toBe(seccion().id);
+        await pulsar(asa(cual));
+        expect(seccion().hidden).toBe(true);
+        expect(asa(cual).getAttribute('aria-expanded')).toBe('false');
+        expect(asa(cual).textContent).toContain(nombre);
+        expect(asa(cual).getAttribute('aria-label')).toContain(nombre);
+        await pulsar(asa(cual));
+        expect(seccion().hidden).toBe(false);
+      }
+    });
+
+    it('plegar no cambia lo elegido: ni el panel, ni la semana, ni la ovitrampa', async () => {
+      await crear();
+      await pulsar(riel('capas'));
+      await pulsar(riel('prioridades'));
+      await pulsar($('app-prioridades .fila'));
+      await pulsar(todos('.semana').at(-2)!);
+      const antes = [$('.periodo').textContent, $('app-ficha-ovitrampa').textContent, $('.semana[aria-pressed=true]').textContent];
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([false, false]);
+      expect([$('.periodo').textContent, $('app-ficha-ovitrampa').textContent, $('.semana[aria-pressed=true]').textContent]).toEqual(antes);
+      expect(riel('prioridades').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('«Ocultar paneles» pliega los dos aunque uno ya lo esté, y luego muestra los dos', async () => {
+      await crear();
+      await pulsar(asa('panel'));
+      await pulsar(boton('Ocultar paneles'));
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      expect(todos('[role=status]').some((x) => x.textContent!.includes('Paneles ocultos'))).toBe(true);
+      await pulsar(boton('Mostrar paneles'));
+      expect([panel().hidden, muelle().hidden]).toEqual([false, false]);
+    });
+
+    it('el atajo no salta al escribir, y nadie se queda con el foco en un panel oculto', async () => {
+      await crear();
+      await atajo({ altKey: false });
+      await atajo({ ctrlKey: true });
+      expect(panel().hidden).toBe(false);
+      document.body.append(el());
+      $('app-prioridades .fila').focus();
+      const e = await atajo();
+      expect(e.defaultPrevented).toBe(true);
+      expect(panel().hidden).toBe(true);
+      expect(document.activeElement).toBe($('.alternar-paneles'));
+    });
+
+    it('en modo sala también, y «Simulado» sigue a la vista', async () => {
+      await crear();
+      await pulsar(boton('Modo sala'));
+      await atajo();
+      expect([panel().hidden, muelle().hidden]).toEqual([true, true]);
+      expect($('.chip-simulado').closest('[hidden]')).toBeNull();
+      expect($('app-pie-demo').closest('[hidden]')).toBeNull();
+    });
+  });
+
   it('las pestañas cambian entre Capas, Filtros y Mapa base', async () => {
     await crear();
     expect(todos('[role=tab]').map((t) => t.textContent!.trim())).toEqual(['Capas', 'Filtros', 'Mapa base']);
@@ -352,12 +428,21 @@ describe('Mapa', () => {
     expect(info).toContain('no se registra');
   });
 
-  it('muestra coordenadas y escala', async () => {
+  it('muestra la escala, sin coordenadas', async () => {
     await crear();
-    const barra = $('.coordenadas').textContent!;
-    expect(barra).toMatch(/LAT\s*-3\.\d{5}/);
-    expect(barra).toMatch(/LON\s*-79\.\d{5}/);
-    expect(barra).toMatch(/\d+ (m|km)/);
+    expect($('.regla').textContent).toMatch(/\d+ (m|km)/);
+    expect(texto()).not.toMatch(/\bLAT\b|\bLON\b/);
+  });
+
+  it('cuenta también las ovitrampas activas que solo están en el registro', async () => {
+    trampas = [...TRAMPAS, { id: 'uuid-9', nombre: 'OV-0009', tipo: 'OVITRAMPA', estado: 'ACTIVO', zona_id: 'z-1', ubicacion: { type: 'Point', coordinates: [-79.95, -3.26] } }];
+    await crear();
+    expect($('.contador-capas').textContent).toContain('de 3 ovitrampas');
+    expect(todos('.punto-ovitrampas')).toHaveLength(3);
+    // Un filtro no la hace reaparecer donde no toca
+    await cambiar('#barrio', 'barrio-02');
+    await responder();
+    expect((vista.componentInstance as any).ovitrampas().some((o: { id: string }) => o.id === 'OV-0009')).toBe(false);
   });
 
   it('la herramienta elegida sigue puesta al cerrar el panel, y el mapa lo dice', async () => {
@@ -448,6 +533,7 @@ describe('Mapa', () => {
     it('pide todas las páginas', async () => {
       await crear({ lecturas: false });
       for (const p of api.match((r) => r.url.startsWith(`${API}/objetos`))) p.flush(TRAMPAS);
+      pedida('/zonas').flush([]);
       pedida('/inspecciones').flush([], { headers: { 'X-Total-Count': '230' } });
       await asentar();
       const resto = api.match((r) => r.url === `${API}/inspecciones`);

@@ -55,6 +55,16 @@ describe('Ajustes', () => {
     expect(JSON.parse(localStorage.getItem('vt-panel-preferencias')!)).toMatchObject({ texto: 'grande' });
   });
 
+  it('«Gráficos 3D» tiene tres opciones, explica la elegida y se guarda', async () => {
+    const opciones = [...el().querySelectorAll<HTMLInputElement>('input[name=graficos]')];
+    expect(opciones.map((o) => o.closest('label')!.textContent!.trim())).toEqual(['Automático', 'Alta calidad', 'Ligero']);
+    expect(opciones.map((o) => o.checked)).toEqual([true, false, false]);
+    await pulsar('graficos-ligero');
+    expect(valor().graficos).toBe('ligero');
+    expect(JSON.parse(localStorage.getItem('vt-panel-preferencias')!).graficos).toBe('ligero');
+    expect(texto()).toContain('con los mismos datos');
+  });
+
   it('guarda las opciones del mapa', async () => {
     await pulsar('mapaBase-oscuro');
     await pulsar('capa-viviendas');

@@ -6,6 +6,9 @@ import { LecturasApi } from './lecturas';
 const LAPSO = { desde: Date.parse('2026-12-01T00:00:00Z'), hasta: Date.parse('2026-12-22T00:00:00Z') };
 const inspeccion = (objeto_id: string, huevos: number) => ({ objeto_id, timestamp: '2026-12-10T10:00:00Z', formulario: { huevos } });
 
+const sitio = { zona_id: 'z1', ubicacion: { type: 'Point', coordinates: [-79.95, -3.26] } };
+const OBJETOS = [{ id: 'u1', nombre: 'OV-0001', estado: 'ACTIVO', ...sitio }, { id: 'u2', nombre: 'OV-0002', estado: 'RETIRADO', ...sitio }];
+
 describe('LecturasApi', () => {
   const crear = (paginas: object[][], total: number, falla = false) => {
     const listar = vi.fn(async ({ pagina = 1 }: { pagina?: number }) => {
@@ -15,7 +18,7 @@ describe('LecturasApi', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: InspeccionesApi, useValue: { listar } },
-        { provide: OvitrampasApi, useValue: { listar: async () => [{ id: 'u1', nombre: 'OV-0001' }, { id: 'u2', nombre: 'OV-0002' }] } },
+        { provide: OvitrampasApi, useValue: { listar: async () => OBJETOS, zonas: async () => [{ id: 'z1', nombre: 'Centro', parroquia: 'Machala' }] } },
       ],
     });
     return { listar, api: TestBed.inject(LecturasApi) };
@@ -27,6 +30,11 @@ describe('LecturasApi', () => {
     expect(r.lista.map((l) => [l.nombre, l.huevos])).toEqual([['OV-0001', 0], ['OV-0002', 7]]);
     expect([...r.conocidas]).toEqual(['OV-0001', 'OV-0002']);
     expect(listar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'OVITRAMPA', desde: '2026-12-01T00:00:00.000Z', hasta: '2026-12-22T00:00:00.000Z' }));
+  });
+
+  it('da las activas con su sitio, su zona y su cantón; las retiradas no', async () => {
+    const { api } = crear([[]], 0);
+    expect((await api.entre(LAPSO)).activas).toEqual([{ nombre: 'OV-0001', lugar: [-79.95, -3.26], zona: 'Centro', canton: 'Machala' }]);
   });
 
   it('recorre todas las páginas', async () => {

@@ -10,6 +10,14 @@ export type NombresZona = Record<string, string>;
 
 export const nombreZona = (nombres: NombresZona, id: string): string => nombres[id] || 'Zona sin nombre';
 
+/** Sufijo de las zonas de demostración: la pantalla ya lo dice una vez. */
+export const SIMULADO = /\s*\(simulad[oa]\)$/i;
+
+/** Las de demostración llevan el sector y un número en el código: se leen mejor como lugar, igual que en el panel. */
+export const nombreClaro = (nombre: string, zona: string): string => {
+  const numero = /^SIM-/i.test(nombre) ? Number(nombre.split('-').at(-1)) : 0;
+  return numero ? `${zona}, ovitrampa ${numero}` : nombre;
+};
 
 /** Nombres de zona de tag-service. Son un adorno: si fallan no se interrumpe la ruta. */
 @Injectable({ providedIn: 'root' })

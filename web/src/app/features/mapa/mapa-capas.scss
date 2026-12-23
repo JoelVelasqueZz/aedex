@@ -12,6 +12,27 @@ app-mapa {
   path.barrio:hover { fill-opacity: 0.58; }
   path.barrio:focus-visible { stroke: var(--texto); stroke-width: 4; }
 
+  /* La provincia en plano: el color de cada cantón y su relieve, sobre las calles */
+  .territorio { overflow: visible; animation: aparecer-territorio 420ms ease both; }
+  @keyframes aparecer-territorio { from { opacity: 0; } }
+  .territorio .canton { fill: var(--suave); stroke: var(--superficie); stroke-width: 0.35; stroke-linejoin: round; transition: fill 420ms ease; }
+  .territorio .parte-0 { fill: var(--tono-0); }
+  .territorio .parte-1 { fill: var(--tono-1); }
+  .territorio .parte-2 { fill: var(--tono-2); }
+  .territorio .parte-3 { fill: var(--tono-3); }
+  .territorio .parte-sin { fill: var(--hundido); }
+  .territorio .guia { stroke: var(--titulo); stroke-width: 0.5; }
+  .territorio .encima { stroke: var(--titulo); stroke-width: 0.8; }
+  .territorio .sombreado { mix-blend-mode: soft-light; }
+  .territorio .trama { fill: none; }
+  .territorio .sin-datos { fill: url(#trama-plana); }
+  .territorio .raya { fill: var(--parte-sin); }
+  .provincia .leaflet-tile-pane { opacity: 0.55; }
+  .provincia .leaflet-barrios-pane { display: none; }
+  .sobre-canton.leaflet-container { cursor: pointer; }
+  /* Mientras Leaflet escala la imagen, los nombres esperan */
+  > .lienzo:has(.leaflet-zoom-anim) ~ app-rotulos-cantones { opacity: 0; }
+
   .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-etiqueta)/1.6 var(--fuente-texto); pointer-events: none; }
   .nombre-barrio::before { display: none; }
   .con-nombres .nombre-barrio { display: block; }
@@ -48,10 +69,10 @@ app-mapa {
   .muestra-ovitrampas { border: 2px solid var(--pin-aro); border-radius: 50%; background: var(--mapa-leida); box-shadow: 0 0 0 1px var(--mapa-contorno); }
   .muestra-viviendas { background: var(--mapa-vivienda); border: 1px solid var(--mapa-aro); border-radius: 50%; scale: 0.75; }
   .muestra-pin { width: 14px; height: 14px; flex: none; border-radius: 50% 50% 50% 0; background: var(--pin); rotate: -45deg; }
-  .parte-0 { background: var(--parte-0); }
-  .parte-1 { background: var(--parte-1); }
-  .parte-2 { background: var(--parte-2); }
-  .parte-3 { background: var(--parte-3); }
+  .parte-0 { background: var(--tono-0); }
+  .parte-1 { background: var(--tono-1); }
+  .parte-2 { background: var(--tono-2); }
+  .parte-3 { background: var(--tono-3); }
   .parte-sin { background: var(--trama); }
 
   path.vivienda { fill: var(--mapa-vivienda); fill-opacity: 1; stroke: var(--mapa-aro); stroke-width: 1; }
@@ -70,7 +91,7 @@ app-mapa {
   .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
   .leaflet-popup-content { font: 400 var(--letra-texto)/1.5 var(--fuente-texto); }
   .leaflet-popup-content .simulado { margin: var(--espacio-1) 0 0; }
-  .leaflet-control-attribution { background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
+  .leaflet-control-attribution { line-height: 1.35; background: var(--superficie); color: var(--suave); font-size: var(--letra-etiqueta); }
   .leaflet-bar { border: 0; border-radius: var(--radio-s); box-shadow: var(--sombra); overflow: hidden; }
   .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
   .leaflet-container a { color: var(--acento-texto); }

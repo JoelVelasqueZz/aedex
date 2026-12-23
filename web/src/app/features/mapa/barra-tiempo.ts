@@ -27,7 +27,7 @@ import { Eleccion, SemanaMapa } from './periodo';
     .dias { flex: none; padding: 0 var(--espacio-3); font-weight: 600; white-space: nowrap; }
     .paso { flex: none; display: grid; place-items: center; width: 36px; padding: 0; }
     .paso:disabled { opacity: 0.3; }
-    ol { display: flex; flex: 1; gap: var(--espacio-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
+    ol { container-type: inline-size; display: flex; flex: 1; gap: var(--espacio-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
     li { flex: 1; min-width: 0; }
     .semana { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-1); width: 100%; min-height: 60px; padding: var(--espacio-1) 0; border-radius: var(--radio-s); }
     .riel-barra { display: flex; align-items: flex-end; width: 100%; max-width: 26px; height: 44px; }
@@ -37,6 +37,12 @@ import { Eleccion, SemanaMapa } from './periodo';
     button[aria-pressed='true'] { background: var(--acento-fondo); color: var(--acento-texto); }
     .semana[aria-pressed='true'] .barra { background: var(--serie-1); }
     .semana[aria-pressed='true'] .numero { color: var(--titulo); font-weight: 700; }
+    /* Con poco ancho se numera una de cada dos, y siempre la elegida */
+    @container (max-width: 330px) {
+      li:nth-last-child(even) .semana:not([aria-pressed='true']) .numero { visibility: hidden; }
+      li:has(+ li .semana[aria-pressed='true']) .numero, li:has(.semana[aria-pressed='true']) + li .numero { visibility: hidden; }
+      .semana[aria-pressed='true'] .numero { visibility: visible; }
+    }
     @media (hover: hover) { button:not(:disabled):hover { background: var(--acento-fondo); } }
     @media (max-width: 800px) { .paso { display: none; } .semana { min-height: 52px; } .riel-barra { height: 26px; } }
   `,

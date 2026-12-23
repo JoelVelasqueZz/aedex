@@ -18,7 +18,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 @Component({
   selector: 'app-cobertura-semana',
   imports: [EtiquetaSimulado, UiProgreso],
-  styles: `ui-progreso { display: block; margin-top: var(--espacio-2); } p { margin: 0; font-size: var(--letra-texto); }`,
+  styles: `ui-progreso { display: block; margin-top: var(--espacio-3); } p { margin: 0; font-size: var(--letra-texto); text-wrap: balance; }`,
   template: `
     @if (!demo.datos() && estado(); as e) {
       <p class="vt-suave" aria-live="polite">
@@ -29,7 +29,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         } @else if (e.visitadas) {
           Esta semana: {{ e.visitadas }} de {{ e.activas }} ovitrampas visitadas ({{ formato(e.porcentaje ?? 0) }}&nbsp;%)
           @if (etiqueta()) {
-            <app-etiqueta-simulado [icono]="false" />
+            <app-etiqueta-simulado />
           }
         } @else {
           Aún no hay ovitrampas visitadas esta semana.

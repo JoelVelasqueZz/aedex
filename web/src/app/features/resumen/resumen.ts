@@ -103,8 +103,8 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
       <div class="graficos">
         @let s = serie();
         <app-tarjeta-grafico class="principal" titulo="Focos y huevos por semana" fuente="ovitrampas del mapa, últimas 12 semanas" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
-          <app-serie-semanal nombre="Focos" [datos]="s.focos" [eje]="false" [parcial]="enCurso()" [(activa)]="semanaVista" />
-          <app-serie-semanal nombre="Huevos" forma="area" [datos]="s.huevos" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-serie-semanal nombre="Focos" [datos]="s.focos" [eje]="false" [reposo]="s.promedio === null ? 'Pasa por una semana para ver su cifra' : 'Promedio de semanas anteriores: ' + decimal(s.promedio)" [promedio]="s.promedio" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-serie-semanal nombre="Huevos" forma="area" [datos]="s.huevos" reposo="Señala una semana para ver sus cifras" [parcial]="enCurso()" [(activa)]="semanaVista" />
           <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
         </app-tarjeta-grafico>
         <div class="cinta">
@@ -148,35 +148,31 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     :host { display: block; }
     .portada { display: grid; grid-template-columns: minmax(0, 6fr) minmax(300px, 5fr); align-items: center; gap: var(--espacio-6) var(--espacio-7); }
     .portada.sola app-estado-vacio { align-items: flex-start; padding-left: 0; text-align: left; }
-    app-encabezado-pagina { --letra-cifra-s: var(--letra-portada); margin-bottom: var(--espacio-4); animation: llegar var(--entrada) both; }
-    .donde { max-width: 46ch; margin: 0; color: var(--texto); font-size: var(--letra-seccion); line-height: 1.4; animation: llegar var(--entrada) 80ms both; }
+    app-encabezado-pagina { text-wrap: balance; --letra-cifra-s: var(--letra-portada); margin-bottom: var(--espacio-4); animation: llegar var(--entrada) both; }
+    .donde { max-width: 46ch; margin: 0; color: var(--texto); font-size: var(--letra-seccion); line-height: 1.4; text-wrap: pretty; animation: llegar var(--entrada) 80ms both; }
     .acciones { margin: var(--espacio-5) 0 0; animation: llegar var(--entrada) 160ms both; }
     @keyframes llegar { from { opacity: 0; translate: 0 16px; } }
     figure { min-width: 0; margin: 0; }
     figcaption { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-etiqueta); text-align: center; }
     ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espacio-1) var(--espacio-4); margin: 0; padding: 0; list-style: none; }
     li { display: inline-flex; align-items: center; gap: var(--espacio-2); }
-    i { width: 14px; height: 14px; border-radius: 50%; }
-    .p-0 { background: var(--parte-0); }
-    .p-1 { background: var(--parte-1); }
-    .p-2 { background: var(--parte-2); }
-    .p-3 { background: var(--parte-3); }
+    i { width: 16px; height: 12px; }
+    .p-0 { background: var(--tono-0); }
+    .p-1 { background: var(--tono-1); }
+    .p-2 { background: var(--tono-2); }
+    .p-3 { background: var(--tono-3); }
     .p-sin { background: var(--trama); }
 
-    /* Cuatro cifras en una fila, sin cajas */
-    .cinta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espacio-5) 0; margin: var(--espacio-5) 0; padding: var(--espacio-5) 0; border-block: 1px solid var(--borde); }
+    /* Tres cifras en una fila, sin cajas; los focos ya están en el título */
+    .cinta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-5) 0; margin: var(--espacio-5) 0; padding: var(--espacio-5) 0; border-block: 1px solid var(--borde); }
     .cinta > * { padding: 0 var(--espacio-5); border-left: 1px solid var(--borde); }
     .cinta > :first-child { padding-left: 0; border-left: 0; }
     .graficos { display: block; margin-top: var(--espacio-6); }
     .rotulo { margin: var(--espacio-6) 0 var(--espacio-3); }
     .nota { margin: var(--espacio-4) 0 0; }
     .informativo { display: flex; align-items: flex-start; gap: var(--espacio-3); margin: 0 0 var(--espacio-5); color: var(--suave); }
-    @media (max-width: 1150px) {
-      .cinta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .cinta > :nth-child(odd) { padding-left: 0; border-left: 0; }
-    }
     @media (max-width: 860px) { .portada { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 560px) {
+    @media (max-width: 700px) {
       .cinta { grid-template-columns: minmax(0, 1fr); }
       .cinta > * { padding: 0; border: 0; }
     }
@@ -300,6 +296,8 @@ export class Resumen {
     };
   });
 
+  protected readonly decimal = (n: number) => porcentaje.format(n);
+
   protected irA(nombre: string): void {
     const c = CANTONES.find((x) => x.nombre === nombre);
     if (c) this.selector.elegir(c.id);
@@ -323,7 +321,7 @@ export class Resumen {
 
   protected readonly subtitulo = computed(() => {
     const s = this.semana();
-    return s ? `${dias(s.inicio, s.fin)} · Semana epidemiológica ${s.semana} · Actualizado: ${fecha.format(s.ultima)}` : 'Indicadores semanales';
+    return s ? `${dias(s.inicio, s.fin)} · Semana epidemiológica ${s.semana} · Último foco: ${fecha.format(s.ultima)}` : 'Indicadores semanales';
   });
 
   protected readonly numeroSemana = computed(() => this.semana()?.semana);
@@ -354,7 +352,6 @@ export class Resumen {
       reintentar: () => void this.cargarFocos(),
     });
     return [
-      geobase('Focos', (l) => l.length),
       geobase('Huevos', (l) => l.reduce((s, r) => s + r.huevos, 0)),
       this.tarjetaCobertura(),
       {
@@ -379,8 +376,7 @@ export class Resumen {
     if (estado === 'ok') {
       const total = semanas.reduce((a, s) => a + s.focos, 0);
       const alta = semanas.reduce((a, s) => (s.focos > a.focos ? s : a));
-      const ultima = semanas.at(-1)!;
-      descripcion = `En las últimas ${semanas.length} semanas hubo ${total} focos. La semana con más fue la S${alta.semana}, con ${alta.focos}; ${this.enCurso() ? `la actual, S${ultima.semana}, lleva` : `la última, S${ultima.semana}, tuvo`} ${ultima.focos} ${ultima.focos === 1 ? 'foco' : 'focos'} y ${ultima.huevos} ${ultima.huevos === 1 ? 'huevo' : 'huevos'}.`;
+      descripcion = `En las últimas ${semanas.length} semanas hubo ${total} focos. La semana con más fue la S${alta.semana}, con ${alta.focos}.`;
     }
     // Solo si antes de la primera semana con focos no hay ninguno, tampoco fuera de las 12 mostradas
     let nota = '';
@@ -397,6 +393,7 @@ export class Resumen {
       estado,
       descripcion,
       nota,
+      promedio: typeof focos !== 'string' && semana ? comparar(focos, semana.inicio.getTime(), (l) => l.length).promedio : null,
       focos: semanas.map((s) => ({ etiqueta: `S${s.semana}`, valor: s.focos })),
       huevos: semanas.map((s) => ({ etiqueta: `S${s.semana}`, valor: s.huevos })),
       tabla: { columnas: ['Semana', 'Desde', 'Focos', 'Huevos'], filas: semanas.map((s) => [`S${s.semana}`, s.desde, s.focos, s.huevos]) },

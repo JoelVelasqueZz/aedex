@@ -10,7 +10,7 @@
   </button>
   <div id="navegacion" class="cuerpo" [class.abierto]="plegado()">
     <nav aria-label="Principal">
-      @for (p of pestanas; track p.ruta) {
+      @for (p of pestanas(); track p.ruta) {
         <a [routerLink]="p.ruta" routerLinkActive="activo" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">
           <app-icono [nombre]="p.icono" />
           <span class="texto">{{ p.texto }}</span>
@@ -49,14 +49,11 @@
       <div #zonaUsuario class="usuario" (keydown.escape)="cerrarMenu()">
         <button #botonUsuario type="button" class="plano chip-usuario" [attr.aria-expanded]="menu()" aria-controls="menu-usuario" (click)="menu.set(!menu())">
           <span class="inicial" aria-hidden="true">{{ inicial() }}</span>
-          <span class="rol">{{ rol() }}</span>
+          <span>Mi cuenta</span>
         </button>
         <div id="menu-usuario" class="desplegable menu-usuario" [hidden]="!menu()">
-          <p class="quien">{{ sesion.usuario()?.email }}</p>
+          <p class="quien"><strong>{{ rol() }}</strong>{{ sesion.usuario()?.email }}</p>
           <a routerLink="/ajustes"><app-icono nombre="ajustes" /> Ajustes</a>
-          @if (admin()) {
-            <a routerLink="/usuarios"><app-icono nombre="usuarios" /> Usuarios</a>
-          }
           <button type="button" (click)="salir()"><app-icono nombre="salir" /> Cerrar sesión</button>
         </div>
       </div>

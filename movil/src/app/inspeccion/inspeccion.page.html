@@ -10,15 +10,15 @@
     <app-rotulo-demo />
     <div class="chips">
       @if (origen().canal === 'MANUAL') {
-        <span class="vt-chip vt-chip--medio"><ion-icon name="warning" aria-hidden="true" />Manual, sin etiqueta</span>
+        <span class="vt-chip vt-chip--medio"><ion-icon name="warning-outline" aria-hidden="true" />Manual, sin etiqueta</span>
       } @else {
-        <span class="vt-chip"><ion-icon name="checkmark-circle" aria-hidden="true" />Leída por {{ origen().canal }}</span>
+        <span class="vt-chip"><ion-icon name="checkmark-circle-outline" aria-hidden="true" />Leída por {{ origen().canal }}</span>
       }
       @if (ultimaLectura(); as u) {
         <span class="vt-chip"><ion-icon name="time-outline" aria-hidden="true" />Última lectura: {{ u }}</span>
       }
       @if (completo()) {
-        <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle" aria-hidden="true" />Listo para enviar</span>
+        <span class="vt-chip vt-chip--bajo" role="status"><ion-icon name="checkmark-circle-outline" aria-hidden="true" />Listo para enviar</span>
       } @else if (conContenido()) {
         <span class="vt-chip" role="status"><ion-icon name="create-outline" aria-hidden="true" />Borrador guardado</span>
       }
@@ -29,7 +29,7 @@
         {{ chip().texto }}
       </span>
       <ion-button fill="clear" (click)="ubicar()" [disabled]="buscandoGps()">
-        <ion-icon slot="start" name="refresh" aria-hidden="true" />
+        <ion-icon slot="start" name="refresh-outline" aria-hidden="true" />
         {{ gps() ? 'Actualizar' : 'Reintentar' }}
       </ion-button>
     </div>
@@ -52,7 +52,7 @@
         <button type="button" class="opcion" [attr.aria-pressed]="estado() === o.valor" (click)="elegirEstado(o.valor)">
           <ion-icon class="vt-principal" [name]="o.icono" aria-hidden="true" />
           {{ o.texto }}
-          <ion-icon class="marca" [name]="estado() === o.valor ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true" />
+          <ion-icon class="marca" [name]="estado() === o.valor ? 'checkmark-circle-outline' : 'ellipse-outline'" aria-hidden="true" />
         </button>
       }
     </div>

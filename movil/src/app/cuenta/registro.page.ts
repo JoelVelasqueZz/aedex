@@ -6,7 +6,7 @@ import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar 
 import { Aviso } from '../componentes/aviso';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
-import { UiBoton, UiCampo, UiTarjeta } from '../ui';
+import { UiBoton, UiCampo } from '../ui';
 
 const CORREO = /^\S+@\S+\.\S+$/;
 
@@ -20,7 +20,7 @@ const RECHAZOS: Record<number, string> = {
 /** Registro público: auth-service crea siempre una cuenta CIUDADANO. */
 @Component({
   selector: 'app-registro',
-  imports: [Aviso, FormsModule, RouterLink, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBoton, UiCampo, UiTarjeta],
+  imports: [Aviso, FormsModule, RouterLink, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBoton, UiCampo],
   styles: `
     form { display: grid; gap: var(--espacio-4); }
     p { margin: 0; line-height: 1.5; }
@@ -34,7 +34,6 @@ const RECHAZOS: Record<number, string> = {
     </ion-header>
     <ion-content>
       <div class="ui-pagina">
-        <ui-tarjeta>
           <form (ngSubmit)="crear()" novalidate>
             <p class="ui-suave">Para reportar criaderos de mosquitos.</p>
             <ui-campo etiqueta="Nombre" autocompletar="name" [(valor)]="nombre" />
@@ -43,7 +42,6 @@ const RECHAZOS: Record<number, string> = {
             <p class="ui-suave">Al crear la cuenta aceptas el <a routerLink="/privacidad">aviso de privacidad</a>.</p>
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Creando…' : 'Crear cuenta' }}</button>
           </form>
-        </ui-tarjeta>
       </div>
       <div slot="fixed" class="vt-flotantes">
         @if (error()) { <app-aviso [texto]="error()" [cerrable]="true" (cerrar)="error.set('')" /> }

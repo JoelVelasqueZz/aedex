@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, untracked, viewChild } fro
 import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonIcon, IonInput, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircle, checkmarkCircle, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, searchOutline, timeOutline } from 'ionicons/icons';
+import { alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, searchOutline, timeOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { IndicadorPendientes } from '../componentes/indicador-pendientes';
 import { RotuloDemo } from '../componentes/rotulo-demo';
@@ -13,7 +13,7 @@ import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { ComoLlegar } from '../core/como-llegar';
 import { fechaCorta } from '../core/frescura';
-import { Lecturas, sinLectura, textoAtraso, textoUltima } from '../core/lecturas';
+import { Lecturas, sinLectura, textoHace, textoUltima } from '../core/lecturas';
 import { Preferencias } from '../core/preferencias';
 import { AvisoSinLectura } from './aviso-sin-lectura';
 import { codigoError, mensajeError } from '../core/mensajes';
@@ -21,7 +21,7 @@ import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
-import { NombresZona, Zonas, nombreZona } from '../core/zonas';
+import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
 import { UiBoton, UiProgreso, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
@@ -32,8 +32,8 @@ import { Candidata, enOrden, puntoCardinal, rumbo } from './siguiente';
 
 const ESTADOS = {
   PENDIENTE: { texto: 'Pendiente', icono: 'time-outline', clase: '' },
-  VISITADA: { texto: 'Visitada', icono: 'checkmark-circle', clase: 'bien' },
-  RECHAZADA: { texto: 'Rechazada', icono: 'alert-circle', clase: 'mal' },
+  VISITADA: { texto: 'Visitada', icono: 'checkmark-circle-outline', clase: 'bien' },
+  RECHAZADA: { texto: 'Rechazada', icono: 'alert-circle-outline', clase: 'mal' },
 } as const;
 
 const FILTROS: OpcionSegmento[] = [
@@ -43,21 +43,11 @@ const FILTROS: OpcionSegmento[] = [
   { valor: 'RECHAZADA', etiqueta: 'Rechazadas' },
 ];
 
-const SIMULADO = /\s*\(simulad[oa]\)$/i;
 const MAXIMO_ATRASADAS = 5;
 const DESPUES = 3;
+const NUNCA = 'Nunca leída';
 /** Lo que se espera al GPS antes de proponer una sin él. */
 const ESPERA_GPS = 4000;
-
-/** Las de demostración llevan el sector y un número en el código: se leen mejor como lugar, igual que en el panel. */
-const numeroSimulada = (nombre: string) => (/^SIM-/i.test(nombre) ? Number(nombre.split('-').at(-1)) || null : null);
-
-/** Las curvas de nivel de la marca, cada vez más abiertas, para el fondo de la escena. */
-const CURVAS = [1.7, 2.5, 3.5, 4.8, 6.4, 8.4, 10.8, 13.6].map((k) => {
-  const x = (n: number) => (268 + (n - 16) * k * 1.5).toFixed(1);
-  const y = (n: number) => (92 + (n - 16) * k * 0.98 + k * 5).toFixed(1);
-  return `M${x(3.6)} ${y(27.2)}C${x(8)} ${y(21.4)} ${x(9.4)} ${y(5)} ${x(15.7)} ${y(5)}S${x(22.6)} ${y(19.6)} ${x(28.4)} ${y(27.2)}`;
-});
 
 /** Pantalla «Hoy»: a qué ovitrampa ir ahora, cuánto falta y, plegado, el resto de la ruta. */
 @Component({
@@ -88,7 +78,6 @@ export class RutaPage {
   readonly lecturas = inject(Lecturas);
 
   readonly filtros = FILTROS;
-  protected readonly curvas = CURVAS;
   private readonly preferencias = inject(Preferencias);
   private readonly avisoLectura = inject(AvisoSinLectura);
   readonly diasLimite = this.preferencias.diasSinLectura;
@@ -152,26 +141,44 @@ export class RutaPage {
   });
   readonly siguiente = computed(() => this.propuestas()[0]);
   readonly despues = computed(() => this.propuestas().slice(1));
+  /** «Nunca leídas» se dice una vez en el título, no en cada fila. */
+  readonly lecturaComun = computed(() => {
+    const l = this.despues();
+    return l.length > 1 && l.every((d) => d.lectura === NUNCA) ? 'nunca leídas' : '';
+  });
 
-  /** Con el dato del servidor hay una sola barra, la de la semana; lo de hoy va en texto. */
-  readonly conSemana = computed(() => {
-    const e = this.semanal()?.estado();
-    return !!e && typeof e === 'object' && !!e.visitadas;
+  /** Un solo avance: el de la semana, que da el servidor. El de hoy, que sabe el teléfono, solo cuando falta ese. */
+  readonly deHoy = computed(() => {
+    if (this.demo.datos() || !this.red.conectado() || this.sinConexion()) return true;
+    return typeof this.semanal()?.estado() === 'string';
   });
 
   readonly rechazadas = computed(() => this.sincronizador.rechazadas());
 
-  private readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), this.preferencias.diasSinLectura(), new Date()));
+  protected readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), this.preferencias.diasSinLectura(), new Date()));
   readonly cuantasAtrasadas = computed(() => this.atrasadas().length);
-  readonly masAtrasadas = computed(() => Math.max(0, this.atrasadas().length - MAXIMO_ATRASADAS));
+  /** En dos grupos: las que nadie ha leído, y las leídas hace tiempo con sus días. */
   readonly atrasadasVista = computed(() =>
-    this.atrasadas()
-      .slice(0, MAXIMO_ATRASADAS)
-      .map((l) => ({
-        objeto_id: l.objeto_id,
-        nombre: nombreTrampa({ objeto_id: l.objeto_id, nombre: l.nombre ?? undefined }),
-        zona: this.sector(l.zona_id),
-        hace: textoAtraso(l),
+    [
+      { titulo: 'Nunca leídas', lista: this.atrasadas().filter((l) => l.ultima_lectura === null) },
+      { titulo: 'Leídas hace tiempo', lista: this.atrasadas().filter((l) => l.ultima_lectura !== null) },
+    ]
+      .filter((g) => g.lista.length)
+      .map(({ titulo, lista }) => ({
+        titulo,
+        total: lista.length,
+        mas: lista.length - MAXIMO_ATRASADAS,
+        items: lista.slice(0, MAXIMO_ATRASADAS).map((l) => {
+          const nombre = nombreTrampa({ objeto_id: l.objeto_id, nombre: l.nombre ?? undefined });
+          const zona = this.sector(l.zona_id);
+          const claro = nombreClaro(nombre, zona);
+          return {
+            objeto_id: l.objeto_id,
+            nombre: claro,
+            zona: claro !== nombre ? nombre : zona,
+            hace: l.ultima_lectura !== null ? textoHace(l.dias) : l.dias === null ? '' : `Instalada ${textoUltima(l.dias)}`,
+          };
+        }),
       })),
   );
 
@@ -182,7 +189,7 @@ export class RutaPage {
       const dias = this.preferencias.diasSinLectura();
       untracked(() => void this.avisoLectura.sincronizar(n, dias));
     });
-    addIcons({ alertCircle, checkmarkCircle, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scan, searchOutline, timeOutline });
+    addIcons({ alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, searchOutline, timeOutline });
     // El envío en segundo plano puede cambiar una trampa a rechazada
     effect(() => {
       this.sincronizador.pendientes();
@@ -209,13 +216,13 @@ export class RutaPage {
     const grados = aqui ? rumbo(aqui, { lat, lng }) : 0;
     const zona = this.sector(trampa.zona_id);
     const nombre = nombreTrampa(trampa);
-    const numero = numeroSimulada(nombre);
+    const claro = nombreClaro(nombre, zona);
     return {
       id: trampa.objeto_id,
       trampa,
-      nombre: numero ? `${zona}, ovitrampa ${numero}` : nombre,
-      lugar: numero ? nombre : trampa.tipo === 'OVITRAMPA' ? zona : `${tipoLegible(trampa.tipo)}, ${zona}`,
-      lectura: dias === undefined ? '' : dias === null ? 'Nunca leída' : `Leída ${textoUltima(dias)}`,
+      nombre: claro,
+      lugar: claro !== nombre ? nombre : trampa.tipo === 'OVITRAMPA' ? zona : `${tipoLegible(trampa.tipo)}, ${zona}`,
+      lectura: dias === undefined ? '' : dias === null ? NUNCA : `Leída ${textoUltima(dias)}`,
       motivo: leidaEstaSemana ? 'Ya leída esta semana' : saltada ? 'Otra por leer' : aqui ? (dias === undefined ? 'La más cercana por leer' : 'La más cercana sin leer esta semana') : dias === undefined ? 'Siguiente por leer' : 'Sin tu ubicación, la más atrasada',
       distancia: distanciaLegible(metros),
       grados,
@@ -230,7 +237,7 @@ export class RutaPage {
 
   proponer(id: string): void {
     this.saltos.set(Math.max(0, this.orden().findIndex((c) => c.trampa.objeto_id === id)));
-    document.querySelector('app-ruta .escena')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    document.querySelector('app-ruta .siguiente')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }
 
   comoLlegar(t: Trampa): void {

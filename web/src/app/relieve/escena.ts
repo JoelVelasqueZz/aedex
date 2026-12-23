@@ -8,7 +8,9 @@ import {
   RGFormat, RedFormat, Scene, ShaderMaterial, TorusGeometry, Vector2, Vector3, Vector4, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { CantonGeo, MedidasRelieve, Punto, Territorio, alturaEn, cantonEn, limites } from './datos-relieve';
+import { Calidad, NIVELES, Nivel, REPOSO_SOFTWARE } from './calidad';
+import type { Caja, Margen } from './rotulos';
+import { CantonGeo, MedidasRelieve, Punto, Territorio, alturaEn, cantonEn, limites, puntosDentro } from './datos-relieve';
 import { CIELO_FRAGMENTO, CIELO_VERTICE, COLUMNA_FRAGMENTO, COLUMNA_VERTICE, TERRENO_FRAGMENTO, TERRENO_VERTICE } from './sombreado';
 
 /** Una unidad de la escena son 10 km. */
@@ -20,8 +22,15 @@ export const EXAGERACION = 2.6;
 const MAX_CANTONES = 15;
 /** Puntos de los límites por cada punto del relieve: de cerca no se ven escalones. */
 const FINURA = 4;
-/** Milisegundos por cuadro a partir de los que se baja la calidad. */
-const LENTO = 21;
+/** Lo que se espera, ya quieto, para volver a dibujar con todo el detalle. */
+const PAUSA_REPOSO = 140;
+/** Lo que tarda el mapa en ocupar el hueco de un panel que se pliega. */
+const AJUSTE = 340;
+/** Hasta dónde se aleja la cámara. */
+const LEJOS = 30;
+/** Lo aprendido vale para toda la visita: el mapa no vuelve a empezar de cero tras la entrada. */
+let nivelAprendido = 0;
+
 
 export interface TinteCanton {
   id: string;
@@ -47,6 +56,12 @@ export interface Opciones {
   modo: 'portada' | 'mapa';
   /** false con «Reducir animaciones»: todo queda en su sitio final. */
   animar: boolean;
+  /** Dibuja el procesador: se empieza por el nivel más ligero. */
+  porSoftware: boolean;
+  /** Se pidió «Alta calidad»: no baja el detalle al moverse. */
+  alta: boolean;
+  /** Va lento incluso con el mínimo detalle. */
+  alAgotarse?: () => void;
   alDibujar?: () => void;
 }
 
@@ -192,9 +207,19 @@ export class Escena {
   private alturaPrevia = new Map<string, number>();
   private cuadro = 0;
   private ultimo = 0;
-  private lentos = 0;
-  private calidad = 0;
-  private margen = { izquierda: 0, derecha: 0, abajo: 0 };
+  private readonly calidad: Calidad;
+  private readonly terreno: Mesh<BufferGeometry, ShaderMaterial>;
+  private readonly mallas = new Map<number, BufferGeometry>();
+  private enMarcha = false;
+  /** Con todo el detalle, que es como se ve quieto. */
+  private afinada = false;
+  private reposo?: ReturnType<typeof setTimeout>;
+  private margen: Margen = { izquierda: 0, derecha: 0, abajo: 0 };
+  private margenFinal = this.margen;
+  /** La vista general tal cual, sin que nadie la haya movido: puede volver a encuadrarse sola. */
+  private intacta = true;
+  private sitios = new Map<string, Punto[]>();
+  private barras: { pie: Vector3; alto: number }[] = [];
   private tamano = { ancho: 1, alto: 1 };
   private vista: Vista;
   private inclinacion = { x: 0, y: 0, metaX: 0, metaY: 0 };
@@ -237,11 +262,12 @@ export class Escena {
     const m = territorio.relieve;
     const latMedia = ((m.norte + m.sur) / 2) * RAD;
     this.medida = new Vector2((m.este - m.oeste) * GRADO_LNG * Math.cos(latMedia) * KM, (m.norte - m.sur) * GRADO_LAT * KM);
-    this.pintor = new WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.pintor = new WebGLRenderer({ canvas: lienzo, antialias: opciones.alta || !opciones.porSoftware, alpha: true, powerPreference: 'high-performance' });
     // Leer el informe de cada programa detiene la página hasta que termina de compilar
     this.pintor.debug.checkShaderErrors = false;
     this.pintor.outputColorSpace = LinearSRGBColorSpace;
     this.pintor.setClearColor(0, 0);
+    this.calidad = new Calidad(opciones.alta ? 0 : opciones.porSoftware ? NIVELES.length - 1 : nivelAprendido, opciones.alta);
     this.u = {
       uAltura: { value: texturas.altura },
       uCantones: { value: texturas.cantones },
@@ -262,18 +288,18 @@ export class Escena {
       uBarrido: { value: 5 }, uBrillo: { value: 0.55 }, uCurvas: { value: opciones.modo === 'portada' ? 0.5 : 0.34 },
       uPasosSombra: { value: 26 }, uCamara: { value: this.camara.position }, uLejos: { value: 22 },
     };
-    const terreno = new Mesh(
-      this.cuadricula(2),
+    this.terreno = new Mesh(
+      this.malla(NIVELES[0].malla),
       new ShaderMaterial({
         uniforms: this.u, vertexShader: TERRENO_VERTICE, fragmentShader: TERRENO_FRAGMENTO,
         side: DoubleSide, transparent: true, premultipliedAlpha: true,
       }),
     );
-    terreno.frustumCulled = false;
+    this.terreno.frustumCulled = false;
     const cielo = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ uniforms: this.uCielo, vertexShader: CIELO_VERTICE, fragmentShader: CIELO_FRAGMENTO, depthWrite: false, depthTest: false }));
     cielo.frustumCulled = false;
     cielo.renderOrder = -1;
-    this.escena.add(cielo, terreno);
+    this.escena.add(cielo, this.terreno);
     this.vista = this.vistaGeneral();
     this.colores();
     this.hora(1);
@@ -281,17 +307,26 @@ export class Escena {
     if (opciones.modo === 'mapa') {
       this.mandos = new OrbitControls(this.camara, lienzo);
       Object.assign(this.mandos, {
-        enableDamping: opciones.animar, dampingFactor: 0.12, minDistance: 4, maxDistance: 24,
+        enableDamping: opciones.animar, dampingFactor: 0.12, minDistance: 4, maxDistance: LEJOS,
         minPolarAngle: 0.12, maxPolarAngle: 1.22, screenSpacePanning: false, zoomSpeed: 0.7, rotateSpeed: 0.55,
       });
       this.mandos.target.copy(this.vista.hacia);
       this.mandos.addEventListener('change', () => this.pedir());
       // Si alguien toma el mando a mitad de un vuelo, manda la persona
-      this.mandos.addEventListener('start', () => this.soltarVuelo());
+      this.mandos.addEventListener('start', () => {
+        this.intacta = false;
+        this.soltarVuelo();
+      });
     }
   }
 
   // ---- Construcción ----
+
+  private malla(cada: number): BufferGeometry {
+    const hecha = this.mallas.get(cada) ?? this.cuadricula(cada);
+    this.mallas.set(cada, hecha);
+    return hecha;
+  }
 
   private cuadricula(cada: number): BufferGeometry {
     const { ancho, alto } = this.territorio.relieve;
@@ -370,13 +405,16 @@ export class Escena {
     );
   }
 
-  private vistaGeneral(): Vista {
+  private vistaGeneral(margen = this.margen): Vista {
     const estrecha = this.tamano.ancho < this.tamano.alto;
     if (this.opciones.modo === 'portada') {
       return { hacia: this.enEscena([-79.93, -3.5], 0.3), distancia: estrecha ? 17 : 10.6, giro: 47, subida: 21 };
     }
-    const util = (this.tamano.ancho - this.margen.izquierda - this.margen.derecha) / Math.max(1, this.tamano.alto - this.margen.abajo);
-    return { hacia: this.enEscena([-79.89, -3.51], 0), distancia: Math.max(16.4, 19 / Math.max(0.5, util)), giro: -8, subida: 50 };
+    const [w, h] = [Math.max(1, this.tamano.ancho - margen.izquierda - margen.derecha), Math.max(1, this.tamano.alto - margen.abajo)];
+    // Lo que hay que alejarse para que la provincia quepa a lo ancho y a lo alto del hueco libre
+    const cabe = Math.max((17.6 * this.tamano.alto) / w, (13.8 * this.tamano.alto) / h);
+    // En el teléfono se acerca a la costa, que es donde están las ovitrampas
+    return { hacia: this.enEscena([-79.87, -3.51], 0), distancia: estrecha ? Math.min(24, Math.max(18.2, 22.5 / Math.max(0.5, w / h))) : Math.min(LEJOS, cabe), giro: -8, subida: 50 };
   }
 
   private colocar({ hacia, distancia, giro, subida }: Vista): void {
@@ -422,12 +460,14 @@ export class Escena {
 
   irAProvincia(dura = 1100): Promise<void> {
     this.enfocar(0, dura);
-    return this.volar(this.vistaGeneral(), dura);
+    this.intacta = true;
+    return this.volar(this.vistaGeneral(this.margenFinal), dura);
   }
 
   irACanton(id: string, dura = 1150): Promise<void> {
     const i = this.territorio.cantones.findIndex((c) => c.id === id);
     if (i < 0) return Promise.resolve();
+    this.intacta = false;
     const [o, s, e, n] = limites(this.territorio.cantones[i]);
     const centro: Punto = [(o + e) / 2, (s + n) / 2];
     this.enfocar(i + 1, dura * 0.7);
@@ -454,8 +494,11 @@ export class Escena {
       ? { hacia: this.enEscena([-80.15, -3.36], 0), distancia: final.distancia * 1.32, giro: 74, subida: 10 }
       : { ...final, distancia: final.distancia * 1.14, giro: final.giro - 14, subida: 36 };
     const dura = portada ? 4200 : 1500;
+    this.llegando = true;
     await this.animar(dura, (t) => {
       const k = frena(t);
+      // Si entretanto se pliega un panel, se llega al encuadre nuevo
+      const final = this.vista;
       this.hora(portada ? Math.min(1, t * 1.1) : 0.55 + 0.45 * k);
       this.u.uAlza.value = portada ? 1 : 0.25 + 0.75 * frena(Math.min(1, t * 1.4));
       this.u.uBarrido.value = portada ? 4.6 * Math.min(1, t * 1.25) ** 1.5 : 5;
@@ -466,8 +509,10 @@ export class Escena {
         subida: inicio.subida + (final.subida - inicio.subida) * k,
       });
     });
+    this.llegando = false;
     this.u.uBarrido.value = 5;
   }
+  private llegando = false;
 
   /** Al entrar al panel, la cámara avanza sobre la costa. */
   avanzar(): Promise<void> {
@@ -516,6 +561,7 @@ export class Escena {
       (g.material as ShaderMaterial).dispose();
     }
     this.grupos = [];
+    this.barras = [];
     const nuevas = new Map<string, number>();
     const crear = (suyas: Columna[], geometria: BufferGeometry, radio: number, alto: (c: Columna) => number) => {
       if (!suyas.length) return;
@@ -530,6 +576,7 @@ export class Escena {
         this.token(c.color).toArray(color, i * 3);
         desde[i] = this.alturaPrevia.get(c.id) ?? 0;
         hasta[i] = alto(c);
+        if (c.tipo === 'con-huevos') this.barras.push({ pie: p, alto: hasta[i] });
         turno[i] = Math.min(1, Math.max(0, p.x / this.medida.x + 0.5));
         nuevas.set(c.id, hasta[i]);
       });
@@ -575,6 +622,30 @@ export class Escena {
     return { x: ((v.x + 1) / 2) * this.tamano.ancho, y: ((1 - v.y) / 2) * this.tamano.alto };
   }
 
+  /** Dónde puede ir el nombre de un cantón, del mejor sitio al peor. */
+  sitiosDe(id: string): Punto[] {
+    let s = this.sitios.get(id);
+    if (!s) {
+      const c = this.territorio.cantones.find((x) => x.id === id);
+      this.sitios.set(id, (s = c ? puntosDentro(c) : []));
+    }
+    return s;
+  }
+
+  /** Lo que ocupan en el lienzo las columnas con huevos, para no taparlas con un rótulo. */
+  cajasDeColumnas(): Caja[] {
+    const v = new Vector3();
+    const enPantalla = (x: number, y: number, z: number) => {
+      v.set(x, y, z).project(this.camara);
+      return [((v.x + 1) / 2) * this.tamano.ancho, ((1 - v.y) / 2) * this.tamano.alto];
+    };
+    return this.barras.map(({ pie, alto }) => {
+      const [x, y] = enPantalla(pie.x, pie.y, pie.z);
+      const [cx, cy] = enPantalla(pie.x, pie.y + alto, pie.z);
+      return { x: Math.min(x, cx) - 4, y: Math.min(y, cy), ancho: Math.abs(x - cx) + 8, alto: Math.abs(y - cy) };
+    });
+  }
+
   /** Lo que hay bajo un punto del lienzo. */
   bajo(x: number, y: number): { lugar: Punto; metros: number; canton: CantonGeo | null } | null {
     const desde = this.camara.position;
@@ -612,25 +683,60 @@ export class Escena {
   medir(ancho: number, alto: number, margen = this.margen): void {
     if (ancho < 2 || alto < 2) return;
     const primera = this.tamano.ancho === 1;
+    const antes = this.margen;
+    const cambia = (['izquierda', 'derecha', 'abajo'] as const).some((l) => margen[l] !== this.margenFinal[l]);
     this.tamano = { ancho, alto };
+    this.margenFinal = margen;
+    if (cambia && !primera && this.mandos && this.opciones.animar) {
+      // Un panel se abre o se pliega: el mapa se corre a la vez, sin saltar
+      this.encuadrar();
+      if (this.intacta && this.llegando) this.vista = this.vistaGeneral(margen);
+      else if (this.intacta) void this.volar(this.vistaGeneral(margen), AJUSTE);
+      void this.animar(AJUSTE, (t) => {
+        // Si llega otro cambio a mitad, manda el último
+        if (this.margenFinal !== margen) return;
+        const k = suave(t);
+        const entre = (l: 'izquierda' | 'derecha' | 'abajo') => antes[l] + (margen[l] - antes[l]) * k;
+        this.margen = { izquierda: entre('izquierda'), derecha: entre('derecha'), abajo: entre('abajo') };
+        this.encuadrar();
+      });
+      return;
+    }
     this.margen = margen;
-    this.ajustarNitidez();
-    this.camara.aspect = ancho / alto;
-    // El centro de la escena queda en el hueco que dejan los paneles
-    this.camara.setViewOffset(ancho, alto, -(margen.izquierda - margen.derecha) / 2, margen.abajo / 2, ancho, alto);
-    this.camara.updateProjectionMatrix();
-    // En una pantalla estrecha la cámara va más lejos: la bruma también
-    this.u.uLejos.value = Math.max(22, this.vistaGeneral().distancia * 1.34);
-    if (!this.movimientos.size && (primera || !this.mandos)) this.colocar((this.vista = this.vistaGeneral()));
+    this.encuadrar();
+    if (!this.movimientos.size && (primera || !this.mandos || (cambia && this.intacta))) this.colocar((this.vista = this.vistaGeneral()));
+    this.detalle(this.enReposo());
     this.dibujar();
   }
 
-  private ajustarNitidez(): void {
-    const tope = [1.75, 1.25, 1, 0.75][this.calidad];
-    this.pintor.setPixelRatio(Math.min(window.devicePixelRatio || 1, tope));
-    this.pintor.setSize(this.tamano.ancho, this.tamano.alto, false);
-    this.u.uPasosSombra.value = [26, 20, 14, 10][this.calidad];
+  /** El centro de la escena queda en el hueco que dejan los paneles. */
+  private encuadrar(): void {
+    const [{ ancho, alto }, m] = [this.tamano, this.margen];
+    this.camara.aspect = ancho / alto;
+    this.camara.setViewOffset(ancho, alto, -(m.izquierda - m.derecha) / 2, m.abajo / 2, ancho, alto);
+    this.camara.updateProjectionMatrix();
+    // En una pantalla estrecha la cámara va más lejos: la bruma también
+    this.u.uLejos.value = Math.max(22, this.vistaGeneral().distancia * 1.34);
   }
+
+  private enReposo(): Nivel {
+    return this.opciones.porSoftware && !this.opciones.alta ? REPOSO_SOFTWARE : NIVELES[0];
+  }
+
+  /** Cambiar el tamaño borra el lienzo: después siempre se dibuja. */
+  private detalle(n: Nivel): void {
+    this.afinada = n === this.enReposo();
+    const nitidez = Math.min(window.devicePixelRatio || 1, n.nitidez);
+    const { ancho, alto } = this.tamano;
+    if (this.puesto.nitidez !== nitidez || this.puesto.ancho !== ancho || this.puesto.alto !== alto) {
+      this.puesto = { nitidez, ancho, alto };
+      this.pintor.setPixelRatio(nitidez);
+      this.pintor.setSize(ancho, alto, false);
+    }
+    this.u.uPasosSombra.value = n.pasosSombra;
+    this.terreno.geometry = this.malla(n.malla);
+  }
+  private puesto = { nitidez: 0, ancho: 0, alto: 0 };
 
   private animar(dura: number, paso: (t: number) => void, alEmpezar?: (m: Movimiento) => void): Promise<void> {
     if (!this.opciones.animar || dura <= 0) {
@@ -675,17 +781,23 @@ export class Escena {
       sigue = true;
     }
     if (!sigue && this.mandos?.update()) sigue = true;
-    // Si el equipo no llega, baja la nitidez, nunca la fluidez
-    if (sigue && transcurrido < 200) {
-      this.lentos = transcurrido > LENTO ? this.lentos + 1 : Math.max(0, this.lentos - 0.5);
-      if (this.lentos > 14 && this.calidad < 3) {
-        this.calidad++;
-        this.lentos = 0;
-        this.ajustarNitidez();
-      }
+    clearTimeout(this.reposo);
+    if (sigue) {
+      // El primer cuadro tras una pausa no dice nada de la velocidad
+      if (this.enMarcha && this.calidad.anotar(transcurrido) && !this.opciones.porSoftware) nivelAprendido = this.calidad.nivel;
+      this.detalle(NIVELES[this.calidad.nivel]);
+      if (this.calidad.agotada) this.opciones.alAgotarse?.();
     }
+    this.enMarcha = sigue;
     this.dibujar();
     if (sigue) this.pedir();
+    else if (!this.afinada) {
+      this.reposo = setTimeout(() => {
+        if (this.destruida) return;
+        this.detalle(this.enReposo());
+        this.dibujar();
+      }, PAUSA_REPOSO);
+    }
   }
 
   private dibujar(): void {
@@ -699,6 +811,7 @@ export class Escena {
   destruir(): void {
     this.destruida = true;
     cancelAnimationFrame(this.cuadro);
+    clearTimeout(this.reposo);
     for (const m of this.movimientos) m.fin?.();
     this.movimientos.clear();
     this.mandos?.dispose();
@@ -711,6 +824,7 @@ export class Escena {
         (o.material as ShaderMaterial).dispose();
       }
     });
+    for (const g of this.mallas.values()) g.dispose();
     this.pintor.dispose();
     this.pintor.forceContextLoss();
     this.lienzo.width = 0;

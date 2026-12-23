@@ -14,8 +14,12 @@ import { Cifra } from '../cifra';
     <p class="nombre">
       <span>{{ nombre() }}</span>
       @if (v.vista; as p) {
-        <span class="cifra valor"><app-cifra [valor]="p.valor" /></span>
-        <span class="suave">{{ p.etiqueta }}{{ v.cambio }}</span>
+        @if (reposo() && activa() === null) {
+          <span class="suave">{{ reposo() }}</span>
+        } @else {
+          <span class="cifra valor"><app-cifra [valor]="p.valor" /></span>
+          <span class="suave">{{ p.etiqueta }}{{ v.cambio }}</span>
+        }
       }
     </p>
     <div class="lienzo" [style.height.px]="alto()" (pointermove)="mover($event)" (pointerdown)="mover($event)" (pointerleave)="activa.set(null)">
@@ -29,6 +33,9 @@ import { Cifra } from '../cifra';
       </svg>
       @if (forma() === 'area') {
         <div class="relleno" [style.clip-path]="v.recorte"></div>
+      }
+      @if (v.media !== null) {
+        <span class="media" [style.bottom.%]="v.media"></span>
       }
       @for (p of v.puntos; track $index) {
         <div class="paso" [class.activo]="$index === v.i" [class.parcial]="parcial() && $last" [style.left.%]="p.x" [style.width.%]="v.ancho" [style.--turno]="$index">
@@ -73,6 +80,7 @@ import { Cifra } from '../cifra';
     .parcial .barra { border: 2px dashed var(--serie-1); border-bottom: 0; background: var(--acento-fondo); }
     .punto { position: absolute; left: 50%; width: 12px; height: 12px; translate: -50% 50%; border: 2.5px solid var(--superficie); border-radius: 50%; background: var(--serie-1); scale: 0; transition: scale 160ms ease; }
     .activo .punto { scale: 1; }
+    .media { position: absolute; right: 0; left: 0; border-top: 1px dashed var(--borde-control); }
     .mayor { position: absolute; left: 50%; translate: -50% 0; padding-bottom: var(--espacio-1); color: var(--suave); font-size: var(--letra-etiqueta); font-weight: 600; }
     .eje { display: flex; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-etiqueta); }
     .eje span { flex: 1; min-width: 0; text-align: center; }
@@ -89,6 +97,9 @@ export class SerieSemanal {
   readonly eje = input(true);
   /** La última semana no ha terminado: se dibuja distinta y no se compara. */
   readonly parcial = input(false);
+  /** Qué se lee sin señalar ninguna semana, si la última ya está dicha en otro sitio. */
+  readonly reposo = input('');
+  readonly promedio = input<number | null>(null);
   /** Semana señalada, compartida entre series; sin ninguna se lee la última. */
   readonly activa = model<number | null>(null);
 
@@ -104,6 +115,7 @@ export class SerieSemanal {
       puntos,
       i,
       vista: puntos[i],
+      media: this.promedio() === null ? null : (this.promedio()! / max) * 88,
       ancho: 100 / Math.max(1, lista.length),
       cambio: this.parcial() && i === lista.length - 1 ? ', hasta hoy' : cambio === null ? '' : cambio === 0 ? ', igual que la anterior' : `, ${Math.abs(cambio)} ${cambio > 0 ? 'más' : 'menos'} que la anterior`,
       linea: puntos.map((p, n) => `${n ? 'L' : 'M'}${p.x.toFixed(2)} ${(100 - p.alto).toFixed(2)}`).join(''),

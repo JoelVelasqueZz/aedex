@@ -84,7 +84,7 @@ describe('Resumen por cantón', () => {
   it('empieza en toda la provincia: cuenta todo y no filtra las alertas', async () => {
     await crear();
     expect(TestBed.inject(Canton).actual().id).toBe('el-oro');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('2');
+    expect(el().querySelector('h1')!.textContent).toMatch(/^\s*2\sfocos/);
     expect(alertasPedidas().length).toBeGreaterThan(0);
     expect(alertasPedidas().some((u) => u.includes('zona_id'))).toBe(false);
   });
@@ -106,7 +106,7 @@ describe('Resumen por cantón', () => {
   it('un cantón sin lecturas esa semana dice «Sin lecturas», no cero', async () => {
     await crear();
     await elegir('balsas');
-    expect(tarjetas()).toHaveLength(4);
+    expect(tarjetas()).toHaveLength(3);
     for (const t of tarjetas()) {
       expect(t).toContain('Sin lecturas');
       expect(t).not.toMatch(/\b0\b/);
@@ -118,7 +118,7 @@ describe('Resumen por cantón', () => {
     await crear();
     await elegir('balsas');
     await elegir('el-oro');
-    expect(el().querySelector('app-tarjeta-indicador .valor')!.textContent).toBe('2');
+    expect(el().querySelector('h1')!.textContent).toMatch(/^\s*2\sfocos/);
     expect(alertasPedidas().some((u) => u.includes('zona_id'))).toBe(false);
   });
 });

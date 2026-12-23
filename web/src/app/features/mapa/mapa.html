@@ -1,6 +1,9 @@
 <h1 class="solo-lectores">Mapa</h1>
 
-<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13" [class.calles-oscuras]="callesOscuras()" [class.lejos]="zoom() < 12" [inert]="capa3d()"></div>
+<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13" [class.calles-oscuras]="callesOscuras()" [class.lejos]="zoom() < 12" [class.provincia]="enPlano()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
+@if (enPlano() && modo() === 'explorar') {
+  <app-rotulos-cantones #rotulosPlanos [etiquetas]="etiquetasCanton()" (elegir)="elegirCanton($event)" (senalar)="bajoCursor.set($event)" (cambio)="rotularPlano()" />
+}
 @if (montado3d() && puede3d()) {
   <app-relieve modo="mapa" [class.fuera]="!capa3d()" [inert]="!capa3d()" [tintes]="tintes()" [columnas]="columnas()" [etiquetas]="etiquetasCanton()" [margen]="margenRelieve()" [senalada]="trampa()" (elegir)="elegirCanton($event)" (lectura)="lecturaRelieve.set($event)" />
 }
@@ -31,9 +34,10 @@
   @if (fondoRespaldo() && !capa3d()) {
     <p class="mensaje" role="status">Las calles se muestran con OpenStreetMap: el proveedor principal no respondió.</p>
   }
-  @if (activo() && modo() !== 'explorar' && panel() !== 'herramientas') {
+  @if (activo() && modo() !== 'explorar' && abierto() !== 'herramientas') {
     <p class="mensaje herramienta-activa">Herramienta activa: {{ nombreModo() }}</p>
   }
+  <app-aviso-graficos (ligero)="plano.set(true)" />
   <ul class="etiquetas" aria-label="Filtros activos">
     @for (e of etiquetas(); track e.texto) {
       <li><button type="button" [attr.aria-label]="'Quitar filtro ' + e.texto" (click)="quitar(e)">{{ e.texto }} <app-icono nombre="cerrar" /></button></li>
@@ -43,22 +47,30 @@
 
 <nav class="riel" aria-label="Paneles del mapa">
   @for (r of riel; track r.id) {
-    <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="panel() === r.id || (r.id === 'capas' && panel() === 'base')" (click)="alternarPanel(r.id)">
+    <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="abierto() === r.id || (r.id === 'capas' && abierto() === 'base')" (click)="alternarPanel(r.id)">
       <app-icono [nombre]="r.icono" />
       <span class="rotulo" aria-hidden="true">{{ r.nombre }}</span>
     </button>
   }
 </nav>
 <div class="vistas">
+  <button type="button" class="alternar-paneles" aria-keyshortcuts="Alt+P" [title]="textoPaneles() + ' (Alt + P)'" (click)="alternarPaneles()"><app-icono nombre="paneles" /><span>{{ textoPaneles() }}</span></button>
   @if (puede3d() && canton().id === 'el-oro') {
-    <button type="button" (click)="plano.set(!plano())"><app-icono [nombre]="en3d() ? 'plano' : 'relieve'" /><span>{{ en3d() ? 'Ver en plano' : 'Ver en relieve' }}</span></button>
+    <button type="button" (click)="plano.set(!plano())"><app-icono [nombre]="en3d() ? 'plano' : 'relieve'" /><span>{{ en3d() ? 'Ver en plano' : 'Ver en 3D' }}</span></button>
   } @else if (canton().id !== 'el-oro') {
     <button type="button" (click)="elegirCanton('el-oro')"><app-icono nombre="atras" /><span>Toda la provincia</span></button>
   }
   <button type="button" (click)="alternarSala()"><app-icono [nombre]="sala() ? 'cerrar' : 'pantalla'" /><span>{{ sala() ? 'Salir de sala' : 'Modo sala' }}</span></button>
 </div>
 
-<section id="panel-mapa" class="flotante panel-mapa" [attr.aria-label]="tituloPanel()" [hidden]="!panel()">
+<p class="solo-lectores" role="status">{{ avisoPaneles() }}</p>
+
+<div class="caja-panel">
+<button type="button" class="asa asa-panel" aria-controls="panel-mapa" [attr.aria-label]="'Panel ' + tituloPanel()" [attr.aria-expanded]="!!abierto()" [title]="abierto() ? 'Plegar' : 'Mostrar ' + tituloPanel()" (click)="panelPlegado.set(!panelPlegado())">
+  <span class="texto-asa">{{ tituloPanel() }}</span>
+  <app-icono [nombre]="abierto() ? 'atras' : 'adelante'" />
+</button>
+<section #seccionPanel id="panel-mapa" class="flotante plegable panel-mapa" [attr.aria-label]="tituloPanel()" [hidden]="!abierto()">
   <div [hidden]="panel() !== 'prioridades'">
     <app-prioridades [lista]="prioridades()" [cuentas]="cuentas()" [contando]="contando()" [umbrales]="umbrales()" [periodo]="textoPeriodo()" [pasado]="pasado()" [lugar]="lugar()" [vacio]="sinPrioridades()" [elegida]="trampa()" (elegir)="abrirTrampa($event)" />
     @if (sala() && prioridades().length) {
@@ -87,7 +99,7 @@
         <p class="aviso error" role="alert">{{ avisoBusqueda() }}</p>
       }
     </form>
-    <app-pestanas [opciones]="pestanas" [activa]="panel() ?? 'capas'" (activaChange)="panel.set($any($event))" nombre="Panel del mapa" />
+    <app-pestanas [opciones]="pestanas" [activa]="panel()" (activaChange)="panel.set($any($event))" nombre="Panel del mapa" />
   </div>
 
   <div id="panel-capas" class="contenido" role="tabpanel" aria-labelledby="pestana-capas" [hidden]="panel() !== 'capas'">
@@ -100,7 +112,7 @@
           {{ c.nombre }}
         </label>
       }
-      @if (capa3d()) {
+      @if (capa3d() || enPlano()) {
         <p class="suave ayuda">Los barrios y las viviendas se ven al entrar en un cantón.</p>
       }
       @if (sinViviendas()) {
@@ -110,7 +122,7 @@
         <p class="suave ayuda">Acerca el mapa para ver las viviendas.</p>
       }
     </fieldset>
-    <fieldset [disabled]="!activo()" [hidden]="capa3d()">
+    <fieldset [disabled]="!activo()" [hidden]="capa3d() || enPlano()">
       <legend class="sobretitulo">Color de los barrios</legend>
       <label for="metrica" class="solo-lectores">Colorear barrios por</label>
       <select #metricaSel id="metrica" (change)="elegirMetrica(metricaSel.value)">
@@ -274,6 +286,7 @@
     </dl>
   </div>
 </section>
+</div>
 
 @if (activo() && ficha(); as b) {
   <div class="derecha">
@@ -287,19 +300,24 @@
   </div>
 }
 
-<div class="flotante muelle">
+<div class="caja-muelle">
+<button type="button" class="asa asa-muelle" aria-controls="muelle-mapa" aria-label="Semanas y leyenda" [attr.aria-expanded]="!muellePlegado()" [title]="muellePlegado() ? 'Mostrar semanas y leyenda' : 'Plegar'" (click)="muellePlegado.set(!muellePlegado())">
+  <span class="texto-asa">Semanas y leyenda</span>
+  <app-icono [nombre]="muellePlegado() ? 'arriba' : 'abajo'" />
+</button>
+<div #seccionMuelle id="muelle-mapa" class="flotante plegable muelle" [hidden]="muellePlegado()"><div class="muelle-dentro">
 @if (activo() && todos().length) {
   <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" (elegir)="elegirPeriodo($event)" />
 }
 <div class="leyenda-compacta">
-  <span class="contador-capas" aria-live="polite">{{ activo() ? contador() : '' }}</span>
-  @if (activo() && capa3d() && umbrales(); as u) {
+  <span class="contador-capas" [class.solo-lectores]="abierto() === 'prioridades'" aria-live="polite">{{ activo() ? contador() : '' }}</span>
+  @if (activo() && (capa3d() || enPlano()) && umbrales(); as u) {
     <div class="simbolos">
-      <span class="unidad">Columnas, huevos</span>
+      <span class="unidad">{{ capa3d() ? 'Columnas, huevos' : 'Huevos' }}</span>
       <ul>
-        <li><span class="columna sev-baja" aria-hidden="true"></span>menos de {{ u.media }}</li>
-        <li><span class="columna sev-media" aria-hidden="true"></span>{{ u.media }} a {{ u.alta - 1 }}</li>
-        <li><span class="columna sev-alta" aria-hidden="true"></span>{{ u.alta }} o más</li>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-baja" aria-hidden="true"></span>menos de {{ u.media }}</li>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-media" aria-hidden="true"></span>{{ u.media }} a {{ u.alta - 1 }}</li>
+        <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-alta" aria-hidden="true"></span>{{ u.alta }} o más</li>
       </ul>
     </div>
   } @else if (activo() && !capa3d()) {
@@ -311,7 +329,7 @@
       </ul>
     </div>
   }
-  @if (activo() && capa3d()) {
+  @if (activo() && (capa3d() || enPlano())) {
     <div class="leyenda">
       <span class="unidad">Ovitrampas leídas con huevos</span>
       <ul>
@@ -331,9 +349,7 @@
     </div>
   }
 </div>
-@if (capa3d()) {
-  <p class="credito">{{ atribucionRelieve }}</p>
-}
+</div></div>
 </div>
 
 @if (sala()) {
@@ -346,13 +362,6 @@
     }
     {{ atribucionRelieve }}
   </p>
-} @else if (cursor()) {
-  @let p = cursor()!;
-  <div class="flotante coordenadas" aria-hidden="true">
-    <span>LAT {{ p.lat.toFixed(5) }}</span>
-    <span>LON {{ p.lng.toFixed(5) }}</span>
-    @if (regla(); as r) {
-      <span class="regla"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</span>
-    }
-  </div>
+} @else if (regla(); as r) {
+  <div class="flotante regla" aria-hidden="true"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</div>
 }

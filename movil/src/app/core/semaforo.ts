@@ -25,6 +25,8 @@ export interface Semaforo {
   razones: Razon[];
   /** Casos por semana en las próximas semanas: una estimación, nunca un dato. */
   rango: { inferior: number; superior: number; semanas: number } | null;
+  /** De qué semanas es el rango, en orden. */
+  semanasPrevistas: number[];
   /** Nivel del panel de supervisión, que mide otra cosa. */
   nivelPanel: string | null;
   datosHasta: string;
@@ -75,6 +77,7 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
     desactualizado: r['desactualizado'] === true,
     razones,
     rango,
+    semanasPrevistas: previstas.map((x) => numero(x['semana'])).filter((n) => n !== null),
     nivelPanel: texto(r['nivelPanel']) || null,
     // El servicio lo manda como {anio, semana, fechaInicio}; se guarda solo la fecha
     datosHasta: texto(typeof r['datosHasta'] === 'object' && r['datosHasta'] ? (r['datosHasta'] as Record<string, unknown>)['fechaInicio'] : r['datosHasta']),
@@ -95,7 +98,7 @@ export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[]
     if (r.codigo === 'CASOS') {
       const marca = `Se notificaron ${entero(r.casos)} casos en la provincia esta semana.`;
       lista.push({
-        icono: 'analytics',
+        icono: 'analytics-outline',
         texto:
           r.casos <= r.p75
             ? `${marca} Es lo habitual para esta época del año.`
@@ -109,20 +112,23 @@ export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[]
         BAJA: 'Se espera que los casos bajen en las próximas semanas.',
         ESTABLE: 'Se espera que los casos se mantengan en las próximas semanas.',
       };
-      lista.push({ icono: r.tendencia === 'SUBE' ? 'trending-up' : r.tendencia === 'BAJA' ? 'trending-down' : 'remove', texto: frases[r.tendencia] });
+      lista.push({ icono: r.tendencia === 'SUBE' ? 'trending-up-outline' : r.tendencia === 'BAJA' ? 'trending-down-outline' : 'remove-outline', texto: frases[r.tendencia] });
     }
   }
   if (esTemporadaDeLluvias(hoy)) {
-    lista.push({ icono: 'rainy', texto: 'Es temporada de lluvias: el agua se acumula con más facilidad en patios y recipientes.' });
+    lista.push({ icono: 'rainy-outline', texto: 'Es temporada de lluvias: el agua se acumula con más facilidad en patios y recipientes.' });
   }
   return lista.slice(0, 3);
 }
 
-/** Lo que no se sabe, dicho aparte de las razones. */
+/**
+ * De qué parte la estimación de las próximas semanas: solo de casos confirmados. Los preliminares cuentan para el
+ * nivel de la semana, pero el cálculo no los usa (servicios/ms7-ml, última semana confirmada).
+ */
 export function textoIncertidumbre(s: Semaforo): string {
   return s.preliminar || s.razones.some((r) => r.codigo === 'PRELIMINAR')
-    ? 'Es una estimación con datos preliminares del Ministerio de Salud Pública: puede cambiar cuando se confirmen.'
-    : 'Es una estimación con los casos notificados por el Ministerio de Salud Pública: puede cambiar cuando se actualicen.';
+    ? 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública, sin los datos preliminares, y puede cambiar.'
+    : 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública y puede cambiar.';
 }
 
 /** Enero a mayo, la época de lluvias de la costa. */
