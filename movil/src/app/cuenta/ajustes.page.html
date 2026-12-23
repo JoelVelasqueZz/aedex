@@ -149,7 +149,7 @@
 
       <h2 class="ui-titulo-seccion">Modo demostración</h2>
       <ui-tarjeta lista>
-        <ui-interruptor titulo="Datos de demostración" detalle="12 trampas simuladas. No se envían al servidor." icono="flask-outline" [marcado]="demo.datos()" (marcadoChange)="cambiarDemo('datos', $event)" />
+        <ui-interruptor titulo="Datos de demostración" detalle="12 ovitrampas de ejemplo. No se envían al servidor." icono="flask-outline" [marcado]="demo.datos()" (marcadoChange)="cambiarDemo('datos', $event)" />
         <ui-interruptor titulo="Simular sin señal" detalle="Lo que guardes se queda en la cola." icono="cloud-offline-outline" [marcado]="demo.sinSenal()" (marcadoChange)="cambiarDemo('sinSenal', $event)" />
       </ui-tarjeta>
     }
@@ -218,7 +218,7 @@
               <li><span>{{ f.nombre }}</span><span class="ui-suave">{{ f.aporta }}</span></li>
             }
           </ul>
-          <p class="ui-suave">Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. AEDEX no ofrece diagnóstico ni consejo médico.</p>
+          <p class="ui-suave">{{ simulado.visible() ? 'Las lecturas de ovitrampas y los reportes que se marcan «Simulado» son de demostración. ' : '' }}AEDEX no ofrece diagnóstico ni consejo médico.</p>
         </div>
         <div class="vt-hoja__pie">
           <button uiBoton principal (click)="fuentes.set(false)">Cerrar</button>

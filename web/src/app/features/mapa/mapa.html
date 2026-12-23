@@ -269,10 +269,12 @@
   <div class="contenido acerca" [hidden]="panel() !== 'info'">
     @if (simulado.visible()) {
       <p class="simulado">SIMULADO</p>
-    }
-    <p>Mapa de demostración de El Oro: zonas aproximadas y puntos generados. No son datos reales. Solo Machala tiene viviendas, puestas al azar.</p>
-    @if (geobase(); as g) {
-      <p>{{ g.aviso }}</p>
+      <p>Mapa de demostración de El Oro: zonas aproximadas y puntos generados. No son datos reales. Solo Machala tiene viviendas, puestas al azar.</p>
+      @if (geobase(); as g) {
+        <p>{{ g.aviso }}</p>
+      }
+    } @else {
+      <p>Las zonas son aproximadas y solo Machala muestra viviendas.</p>
     }
     <dl>
       <dt>Fuente</dt>

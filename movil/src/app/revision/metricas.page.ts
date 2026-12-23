@@ -5,6 +5,7 @@ import { addIcons } from 'ionicons';
 import { warningOutline } from 'ionicons/icons';
 import { codigoError, mensajeError } from '../core/mensajes';
 import { semanaDe } from '../core/semana';
+import { Simulado } from '../core/simulado';
 import { TEXTO_ESTADO } from '../ciudadano/reporte';
 import { UiBanner, UiBoton, UiChip, UiFila, UiSkeleton, UiSparkline, UiTarjeta } from '../ui';
 import { ApiRevision } from './api-revision';
@@ -81,7 +82,7 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
             <div class="marcas">
               <span class="ui-cifra">{{ ultimoIpo() }}</span>
               <span class="ui-texto ui-suave">% de ovitrampas positivas, semana {{ ultimaSemana() }}</span>
-              @if (ipoSimulado()) { <ui-chip tono="aviso" icono="warning-outline">Simulado</ui-chip> }
+              @if (ipoSimulado() && simulado.visible()) { <ui-chip tono="aviso" icono="warning-outline">Simulado</ui-chip> }
             </div>
             @if (valoresIpo().length > 1) {
               <div class="linea"><ui-sparkline [valores]="valoresIpo()" etiqueta="Índice de positividad de ovitrampas por semana" /></div>
@@ -101,6 +102,7 @@ export class MetricasPage {
   readonly textoEstado = TEXTO_ESTADO;
   readonly resumen = signal<ResumenRevision | null>(null);
   private readonly puntos = signal<PuntoIpo[]>([]);
+  readonly simulado = inject(Simulado);
   readonly ipoSimulado = signal(false);
   readonly cargando = signal(true);
   readonly error = signal('');

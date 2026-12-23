@@ -100,7 +100,7 @@ describe('Resumen', () => {
 
   it('avisa de las alertas urgentes posteriores a la semana mostrada', async () => {
     await cargar(FOCOS, [alerta('2026-12-15T13:00:00Z'), alerta('2026-12-07T13:00:00Z')]);
-    expect(texto()).toContain('Aquí se cuentan solo las de la semana 49. Hay 1 alerta urgente posterior; el contador de la barra suma las de todas las semanas.');
+    expect(texto()).toContain('Aquí se cuentan solo las de la semana 49. Hay 1 alerta urgente posterior; el contador de la barra cuenta las de los últimos 7 días.');
     const aviso = el().querySelector('.informativo')!;
     expect(aviso.querySelector('app-icono svg')).toBeTruthy();
     expect(aviso.classList).not.toContain('medio');

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Config } from './config';
 
-/** Quita el « (simulado)» que traen los nombres de la geobase. Solo para mostrar. */
+/** Quita el « (simulado)» que traen los nombres de zonas y barrios. Solo para mostrar: la pantalla ya lo dice una vez. */
 export const quitarSufijoSimulado = (nombre: string) => nombre.replace(' (simulado)', '');
 
 /**

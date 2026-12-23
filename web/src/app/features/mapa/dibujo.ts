@@ -5,6 +5,7 @@ import { quitarSufijoSimulado } from '../../core/simulado';
 import { Proveedor, Teselas } from '../../core/config';
 import { Clase, claseDe } from './coropleta';
 import { conMovimiento } from '../../core/movimiento';
+import { codigoCorto } from './periodo';
 import { Umbrales, simbolo } from './simbologia';
 import type { Territorio } from '../../relieve/datos-relieve';
 import type { TinteCanton } from '../../relieve/escena';
@@ -228,7 +229,9 @@ export class Dibujo {
         const huevos = (capa === 'focos' ? f.properties.huevos : f.properties.mayor) ?? 0;
         const s = simbolo(capa, huevos, umbrales, f.properties.lectura);
         const trampa = capa === 'focos' ? (f.properties.ovitrampa_id ?? f.id) : f.id;
-        const nombre = `Ovitrampa ${trampa}: ${s.titulo}`;
+        const corto = codigoCorto(trampa);
+        const barrio = f.properties.barrio_id && this.barrios.get(f.properties.barrio_id);
+        const nombre = `${corto === trampa || !barrio ? `Ovitrampa ${trampa}` : `${quitarSufijoSimulado(barrio)}, ${corto}`}: ${s.titulo}`;
         const alto = capa === 'focos' ? s.tamano * 1.25 : s.tamano;
         const m = L.marker(posicion(f.geometry.coordinates), {
           pane: capa,

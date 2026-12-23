@@ -66,6 +66,13 @@
   --serie-tenue: #a9c1d3;
   --trama: repeating-linear-gradient(135deg, #9fb0bd 0 2px, #dde6ec 2px 7px);
 
+  /* Pronóstico: lo publicado en tinta, lo estimado en azul y dentro de su zona */
+  --est-real: rgb(10 34 56 / 0.07);
+  --est-preliminar: #5f7688;
+  --est-zona: rgb(15 94 152 / 0.07);
+  --est-banda: rgb(15 94 152 / 0.2);
+  --est-carril: #d8e1e8;
+
   /* Mapa: escala de la coropleta y símbolos */
   --coro-0: #e4ebf1;
   --coro-1: #a5c0d8;
@@ -198,6 +205,11 @@
   --serie-1: #8cc4ef;
   --serie-1-area: linear-gradient(180deg, rgb(140 196 239 / 0.34), rgb(140 196 239 / 0));
   --serie-tenue: #3d5a70;
+  --est-real: rgb(230 238 244 / 0.07);
+  --est-preliminar: #93a8b8;
+  --est-zona: rgb(140 196 239 / 0.07);
+  --est-banda: rgb(140 196 239 / 0.22);
+  --est-carril: #243a4b;
   --trama: repeating-linear-gradient(135deg, #5b7081 0 2px, #1a2d3c 2px 7px);
 
   --coro-0: #1b2c3a;

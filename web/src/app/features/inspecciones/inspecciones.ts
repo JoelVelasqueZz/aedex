@@ -4,6 +4,7 @@ import { AlertasApi, Trampa } from '../../core/alertas-api';
 import { descargar } from '../../core/csv';
 import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
 import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
+import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
@@ -66,7 +67,9 @@ export class Inspecciones {
     inject(DestroyRef).onDestroy(() => this.soltarFotos());
   }
 
-  protected readonly zona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
+  /** El nombre tal cual, para la exportación, que declara lo simulado. */
+  private readonly nombreZona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
+  protected readonly zona = (id: string) => quitarSufijoSimulado(this.nombreZona(id));
   protected trampa(i: Inspeccion): string | undefined {
     return this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
   }
@@ -149,7 +152,7 @@ export class Inspecciones {
         total = r.total;
         for (const i of r.items) todas.set(i.id, i);
       }
-      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.zona));
+      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.nombreZona));
       if (total > TOPE_CSV) this.avisoCsv.set(`Se exportaron las ${TOPE_CSV} más recientes de ${total}. Acota las fechas para el resto.`);
     } catch {
       this.avisoCsv.set('No se pudo exportar. Vuelve a intentarlo.');

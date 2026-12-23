@@ -5,6 +5,7 @@ import { AlertController, IonContent, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, statsChartOutline, timeOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
+import { Simulado } from '../core/simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
 import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
@@ -170,8 +171,10 @@ export class PendientesPage {
     this.cargado.set(true);
   }
 
+  private readonly simulado = inject(Simulado);
+
   legible(nombre: string, objetoId?: string): string {
-    return nombreGuardado(nombre, objetoId && this.codigos().get(objetoId.toLowerCase()));
+    return this.simulado.codigo(nombreGuardado(nombre, objetoId && this.codigos().get(objetoId.toLowerCase())));
   }
 
   titulo(p: Pendiente): string {

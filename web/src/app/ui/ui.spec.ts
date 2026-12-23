@@ -104,6 +104,19 @@ describe('Componentes base', () => {
     expect(texto()).toContain('Fuente: Geobase');
   });
 
+  it('gráfico plegable: se abre y se cierra pulsando en cualquier punto de la fila, no solo en el título', async () => {
+    const { vista, el } = await crear(TarjetaGrafico, { titulo: 'Cómo se calcula', fuente: 'x', plegable: true, resumen: 'Método y fuentes' });
+    const boton = el.querySelector('.plegar')!;
+    const cuerpo = el.querySelector<HTMLElement>('.cuerpo')!;
+    for (const zona of ['.plegar', '.resumen', '.flecha', 'header']) {
+      for (const abierta of [true, false]) {
+        el.querySelector(zona)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await vista.whenStable();
+        expect([zona, boton.getAttribute('aria-expanded'), cuerpo.hidden]).toEqual([zona, String(abierta), !abierta]);
+      }
+    }
+  });
+
   it('tabla: filtra sin distinguir mayúsculas y dice cuando no queda nada', async () => {
     const { vista, el, texto } = await crear(TablaFiltros, {
       titulo: 'Inspecciones',

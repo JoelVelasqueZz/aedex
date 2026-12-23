@@ -21,6 +21,7 @@ import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
+import { Simulado } from '../core/simulado';
 import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
 import { UiBoton, UiProgreso, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
@@ -97,6 +98,7 @@ export class RutaPage {
   readonly verRuta = signal(false);
   readonly zona = signal('');
   readonly estado = signal<EstadoTrampa | ''>('');
+  private readonly etiqueta = inject(Simulado);
   readonly codigo = signal('');
   private readonly semanal = viewChild(CoberturaSemana);
   readonly cargando = signal(true);
@@ -175,7 +177,7 @@ export class RutaPage {
           return {
             objeto_id: l.objeto_id,
             nombre: claro,
-            zona: claro !== nombre ? nombre : zona,
+            zona: claro !== nombre ? this.etiqueta.codigo(nombre) : zona,
             hace: l.ultima_lectura !== null ? textoHace(l.dias) : l.dias === null ? '' : `Instalada ${textoUltima(l.dias)}`,
           };
         }),
@@ -221,7 +223,7 @@ export class RutaPage {
       id: trampa.objeto_id,
       trampa,
       nombre: claro,
-      lugar: claro !== nombre ? nombre : trampa.tipo === 'OVITRAMPA' ? zona : `${tipoLegible(trampa.tipo)}, ${zona}`,
+      lugar: claro !== nombre ? this.etiqueta.codigo(nombre) : trampa.tipo === 'OVITRAMPA' ? zona : `${tipoLegible(trampa.tipo)}, ${zona}`,
       lectura: dias === undefined ? '' : dias === null ? NUNCA : `Leída ${textoUltima(dias)}`,
       motivo: leidaEstaSemana ? 'Ya leída esta semana' : saltada ? 'Otra por leer' : aqui ? (dias === undefined ? 'La más cercana por leer' : 'La más cercana sin leer esta semana') : dias === undefined ? 'Siguiente por leer' : 'Sin tu ubicación, la más atrasada',
       distancia: distanciaLegible(metros),

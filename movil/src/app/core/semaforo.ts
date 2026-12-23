@@ -5,6 +5,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import type { NivelSemaforo } from '../ui/semaforo';
 import { urlApi } from './api';
 import { codigoError } from './mensajes';
+import { diasEntreSemanas, semanaDe } from './semana';
 
 const CLAVE = 'semaforo-ultimo';
 const NIVELES: Record<string, NivelSemaforo> = { VERDE: 'verde', AMARILLO: 'amarillo', NARANJA: 'naranja', ROJO: 'rojo' };
@@ -25,6 +26,12 @@ export interface Semaforo {
   razones: Razon[];
   /** Casos por semana en las próximas semanas: una estimación, nunca un dato. */
   rango: { inferior: number; superior: number; semanas: number } | null;
+  /** Promedio esperado por semana, si el servicio lo manda: es la cifra central, el rango va después. */
+  esperado: number | null;
+  /** Última semana que cubre la estimación, `AAAA-SS`. */
+  previstoHasta: string | null;
+  /** Los días que cubre la estimación, «6 dic al 2 ene»; vacío si el servicio no dice de qué semanas es. */
+  diasPrevistos: string;
   /** De qué semanas es el rango, en orden. */
   semanasPrevistas: number[];
   /** Nivel del panel de supervisión, que mide otra cosa. */
@@ -45,6 +52,7 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
   if (!nivel || anio === null || semana === null) return null;
 
   const razones: Razon[] = [];
+  let esperado: number | null = null;
   for (const x of Array.isArray(r['razones']) ? r['razones'] : []) {
     const z = (x ?? {}) as Record<string, unknown>;
     const [casos, p75, p90] = [numero(z['casos']), numero(z['p75']), numero(z['p90'])];
@@ -52,6 +60,7 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
       razones.push({ codigo: 'CASOS', casos, p75, p90 });
     } else if (z['codigo'] === 'TENDENCIA' && ['SUBE', 'BAJA', 'ESTABLE'].includes(String(z['tendencia']))) {
       razones.push({ codigo: 'TENDENCIA', tendencia: z['tendencia'] as 'SUBE' });
+      esperado = numero(z['promedioPrevisto']);
     } else if (z['codigo'] === 'PRELIMINAR') {
       razones.push({ codigo: 'PRELIMINAR' });
     }
@@ -68,6 +77,12 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
       }
     : null;
 
+  // Un promedio fuera de su propio rango no se enseña
+  if (!rango || esperado === null || esperado < rango.inferior || esperado > rango.superior) esperado = null;
+  const hasta = previstas.at(-1);
+  const [anioDesde, semanaDesde] = [numero(previstas[0]?.['anio']), numero(previstas[0]?.['semana'])];
+  const [anioHasta, semanaHasta] = [numero(hasta?.['anio']), numero(hasta?.['semana'])];
+
   return {
     nivel,
     anio,
@@ -77,6 +92,9 @@ export function interpretarSemaforo(crudo: unknown): Semaforo | null {
     desactualizado: r['desactualizado'] === true,
     razones,
     rango,
+    esperado,
+    previstoHasta: anioHasta && semanaHasta ? `${anioHasta}-${String(semanaHasta).padStart(2, '0')}` : null,
+    diasPrevistos: anioDesde && semanaDesde && anioHasta && semanaHasta ? diasEntreSemanas([anioDesde, semanaDesde], [anioHasta, semanaHasta]) : '',
     semanasPrevistas: previstas.map((x) => numero(x['semana'])).filter((n) => n !== null),
     nivelPanel: texto(r['nivelPanel']) || null,
     // El servicio lo manda como {anio, semana, fechaInicio}; se guarda solo la fecha
@@ -90,6 +108,9 @@ export interface RazonVista {
 }
 
 const entero = (n: number) => Math.round(n).toLocaleString('es-EC');
+
+/** La estimación ya no cubre ninguna semana de hoy en adelante. */
+export const estimacionVencida = (s: Semaforo, hoy: Date = new Date()): boolean => !!s.previstoHasta && s.previstoHasta < semanaDe(hoy);
 
 /** Las 2 o 3 razones del color, en palabras de la gente. Sin diagnóstico y sin alarma. */
 export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[] {
@@ -106,7 +127,7 @@ export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[]
               ? `${marca} Es más de lo habitual para esta época del año.`
               : `${marca} Supera lo que se vio en la misma semana de años anteriores.`,
       });
-    } else if (r.codigo === 'TENDENCIA') {
+    } else if (r.codigo === 'TENDENCIA' && !estimacionVencida(s, hoy)) {
       const frases = {
         SUBE: 'Se espera que los casos suban en las próximas semanas.',
         BAJA: 'Se espera que los casos bajen en las próximas semanas.',
@@ -127,12 +148,15 @@ export function textosRazones(s: Semaforo, hoy: Date = new Date()): RazonVista[]
  */
 export function textoIncertidumbre(s: Semaforo): string {
   return s.preliminar || s.razones.some((r) => r.codigo === 'PRELIMINAR')
-    ? 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública, sin los datos preliminares, y puede cambiar.'
+    ? 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública, sin los datos preliminares: por eso puede quedar por debajo de los casos ya notificados. Puede cambiar.'
     : 'Se calcula con los casos ya confirmados por el Ministerio de Salud Pública y puede cambiar.';
 }
 
 /** Enero a mayo, la época de lluvias de la costa. */
 export const esTemporadaDeLluvias = (fecha: Date): boolean => fecha.getMonth() <= 4;
+
+export const textoEsperado = (s: Semaforo): string | null =>
+  s.esperado === null || !s.rango ? null : `Cerca de ${entero(s.esperado)} casos por semana en la provincia.`;
 
 export const textoRango = (s: Semaforo): string | null =>
   s.rango
@@ -143,7 +167,7 @@ export const textoRango = (s: Semaforo): string | null =>
 
 /** Cómo se relaciona este color con el nivel del panel de supervisión. */
 export const NOTA_PANEL =
-  'Este color compara los casos de esta semana con la misma época de años anteriores. No es el nivel de riesgo del panel de supervisión, que estima la próxima semana frente a las demás provincias: pueden no coincidir.';
+  'Este color compara los casos de esta semana con la misma época de años anteriores. No es el nivel de riesgo del panel de supervisión, que estima los casos que vienen frente a las demás provincias: pueden no coincidir.';
 
 export type EstadoSemaforo = 'cargando' | 'listo' | 'sin-datos' | 'sin-modelo' | 'error';
 

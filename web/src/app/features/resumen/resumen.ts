@@ -126,7 +126,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
           }
         </div>
         @if (posteriores(); as n) {
-          <p class="informativo" role="status"><app-icono nombre="info" />Aquí se cuentan solo las de la semana {{ numeroSemana() }}. Hay {{ n }} {{ n === 1 ? 'alerta urgente posterior' : 'alertas urgentes posteriores' }}; el contador de la barra suma las de todas las semanas.</p>
+          <p class="informativo" role="status"><app-icono nombre="info" />Aquí se cuentan solo las de la semana {{ numeroSemana() }}. Hay {{ n }} {{ n === 1 ? 'alerta urgente posterior' : 'alertas urgentes posteriores' }}; el contador de la barra cuenta las de los últimos 7 días.</p>
         }
         <h2 class="rotulo">Más detalle</h2>
         @let v = porSeveridad();

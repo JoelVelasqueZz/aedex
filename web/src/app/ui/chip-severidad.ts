@@ -18,7 +18,7 @@ export const NIVELES_SEVERIDAD: Record<SeveridadAlerta, { nombre: string; pasos:
         <rect [attr.x]="i * 5" [attr.y]="10 - i * 3" width="4" [attr.height]="4 + i * 3" rx="1" [class.lleno]="i < nivel().pasos" />
       }
     </svg>
-    {{ nivel().nombre }}
+    {{ nombre() || nivel().nombre }}
   `,
   styles: `
     :host { display: inline-flex; align-items: center; gap: var(--espacio-2); font-weight: 600; white-space: nowrap; }
@@ -37,5 +37,7 @@ export const NIVELES_SEVERIDAD: Record<SeveridadAlerta, { nombre: string; pasos:
 })
 export class ChipSeveridad {
   readonly severidad = input.required<SeveridadAlerta>();
+  /** Otro texto para el mismo nivel, como «Críticas» en un grupo. */
+  readonly nombre = input('');
   protected readonly nivel = computed(() => NIVELES_SEVERIDAD[this.severidad()]);
 }

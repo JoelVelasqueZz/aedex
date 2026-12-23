@@ -607,6 +607,23 @@ cd ~/aedex && docker compose build --pull && docker compose build --no-cache pan
 
 **Al terminar de usarla:** apagar la VM **desde el portal**, no con `shutdown` (se sigue cobrando).
 
+### Ocultar la etiqueta «Simulado» en una presentación
+
+Por defecto se muestra. Para ocultarla en el panel y en la app, en `~/aedex`:
+
+1. `nano .env` y dejar la línea `MOSTRAR_ETIQUETA_SIMULADO=false` (si no está, añadirla). Solo el texto `false` la apaga.
+2. Aplicarlo. No hace falta reconstruir nada, pero `restart` no sirve: no vuelve a leer `.env`.
+
+   ```bash
+   docker compose up -d api-gateway
+   ```
+
+3. Recargar el panel y cerrar y volver a abrir la app.
+
+**Comprobación:** `curl -s https://aedex.app/api/config` responde `false` en lugar de `true`.
+
+Siguen siempre el pie «Demo académica» y el aviso de datos simulados de los CSV. **Al terminar la presentación, volver a `true`** y repetir los pasos 2 y 3.
+
 ### Restaurar
 
 Hace falta el mismo `.env` del que salió la copia. **Borra los datos actuales.**

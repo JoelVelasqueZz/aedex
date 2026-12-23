@@ -16,6 +16,7 @@ import { Avisos } from '../core/avisos';
 import { DatosLocales } from '../core/datos-locales';
 import { filasDiagnostico } from '../core/diagnostico';
 import { Demo, OpcionDemo } from '../core/demo/demo';
+import { Simulado } from '../core/simulado';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Permisos, TEXTO_PERMISO } from '../core/permisos';
@@ -53,6 +54,7 @@ export class AjustesPage {
   readonly tema = inject(Tema);
   readonly avisos = inject(Avisos);
   readonly demo = inject(Demo);
+  readonly simulado = inject(Simulado);
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
   private readonly sincronizador = inject(Sincronizador);

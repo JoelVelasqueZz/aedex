@@ -34,13 +34,13 @@ describe('Inspecciones', () => {
     await asentar();
     return p.request.params.toString();
   };
-  const crear = async () => {
+  const crear = async (zona = 'Zona demo') => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Inspecciones);
     vista.autoDetectChanges();
     await asentar();
-    api.expectOne(`${API}/zonas`).flush([{ id: 'z-demo', nombre: 'Zona demo' }]);
+    api.expectOne(`${API}/zonas`).flush([{ id: 'z-demo', nombre: zona }]);
     api.expectOne(`${API}/trampas`).flush([{ objeto_id: 'obj-1', nombre: 'OV-DEMO', tipo: 'OVITRAMPA', zona_id: 'z-demo', ubicacion: { coordinates: [-79.9554, -3.2581] } }]);
   };
   const cargar = async (items = [inspeccion('a')], total = items.length) => {
@@ -160,6 +160,19 @@ describe('Inspecciones', () => {
     expect(lineas).toHaveLength(5);
     expect(lineas[2]).toContain(`'=1+1`);
     expect(contenido).not.toContain('tecnico');
+  });
+
+  it('«(simulado)» no sale en la tabla, el filtro ni el detalle, pero el CSV lo conserva', async () => {
+    const guardar = vi.spyOn(csv.descargas, 'guardar').mockImplementation(() => {});
+    await crear('Centro (simulado)');
+    await responder([inspeccion('a')]);
+    await pulsar(todos('tbody tr button, tbody tr')[0]);
+    expect(texto()).toContain('Centro');
+    expect(texto()).not.toContain('(simulado)');
+    await pulsar(boton('Exportar CSV'));
+    contestar(listados()[0], [inspeccion('a')]);
+    await asentar();
+    expect(guardar.mock.calls[0][1]).toContain('Centro (simulado)');
   });
 
   it('en una inspección manual, el canal no se repite en la lectura ni en la tabla', async () => {

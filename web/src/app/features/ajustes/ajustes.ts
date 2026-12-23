@@ -26,7 +26,7 @@ const LICENCIAS = [
 const APARIENCIA: Record<Apariencia, string> = { sistema: 'Sistema', claro: 'Claro', oscuro: 'Oscuro' };
 const GRAFICO: Record<ModoGraficos, string> = {
   auto: 'Se adapta al equipo: baja el detalle al moverse solo si hace falta.',
-  alta: 'No baja la calidad al moverse. En un equipo modesto puede ir a saltos.',
+  alta: 'No baja la calidad al moverse. Puede ir muy lento en equipos sin aceleración gráfica.',
   ligero: 'Sin 3D: la entrada muestra una imagen fija del relieve y el Mapa abre en plano, con los mismos datos.',
 };
 const SEVERIDAD: Record<SeveridadAlerta, string> = { CRITICA: 'Crítica', ALTA: 'Alta', MEDIA: 'Media', BAJA: 'Baja' };
@@ -112,7 +112,7 @@ interface Grupo {
               }
             </div>
           </fieldset>
-          <p class="suave ayuda">Afectan a los avisos de alertas nuevas y al contador de la barra, que suma las críticas y altas que dejes visibles.</p>
+          <p class="suave ayuda">Afectan a los avisos de alertas nuevas y al contador de la barra, que suma las críticas y altas de los últimos 7 días que dejes visibles.</p>
         </section>
 
         <section class="panel" id="cuenta" aria-labelledby="s-cuenta">

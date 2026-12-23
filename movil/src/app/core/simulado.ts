@@ -32,6 +32,11 @@ export class Simulado {
     this.mostrar.set(mostrar);
   }
 
+  /** Los códigos de demostración empiezan por «SIM-»: sin la etiqueta, tampoco se enseña el prefijo. Solo para mostrar. */
+  codigo(nombre: string): string {
+    return this.mostrar() ? nombre : nombre.replace(/^SIM-/i, '');
+  }
+
   private async refrescar(): Promise<void> {
     try {
       const r = await firstValueFrom(

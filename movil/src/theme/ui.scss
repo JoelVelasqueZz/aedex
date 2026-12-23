@@ -811,7 +811,22 @@ button.ui-fila {
   top: 0;
   bottom: 0;
   border-radius: var(--radio-s);
-  background: var(--titulo);
+  background: var(--borde-control);
+}
+
+.ui-rango__marca {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 8px;
+  translate: -50% 0;
+  border: 2px solid var(--fondo);
+  border-radius: var(--radio-s);
+  background: var(--acento);
+}
+
+.ui-rango__etiquetas--cenidas {
+  min-width: 72px;
 }
 
 .ui-rango__etiquetas {

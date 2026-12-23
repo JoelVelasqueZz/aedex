@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Preferences } from '@capacitor/preferences';
 import { NIVELES } from '../ui/semaforo';
 import {
-  NOTA_PANEL, SemaforoServicio, esTemporadaDeLluvias, interpretarSemaforo, textoIncertidumbre, textoRango, textosRazones,
+  NOTA_PANEL, SemaforoServicio, esTemporadaDeLluvias, estimacionVencida, interpretarSemaforo, textoEsperado, textoIncertidumbre, textoRango, textosRazones,
 } from './semaforo';
 
 const respuesta = (extra: Record<string, unknown> = {}) => ({
@@ -51,6 +51,7 @@ describe('interpretarSemaforo', () => {
     expect(s.razones).toEqual([{ codigo: 'PRELIMINAR' }]);
     expect(s.rango).toEqual({ inferior: 70, superior: 110, semanas: 2 });
     expect(lectura({ pronostico: [] }).rango).toBeNull();
+    expect([s.diasPrevistos, lectura({ pronostico: [{ inferior: 1, superior: 2 }] }).diasPrevistos]).toEqual(['6 dic al 19 dic', '']);
   });
 });
 
@@ -90,6 +91,20 @@ describe('«¿Por qué este color?»', () => {
     expect(textoRango(lectura({ pronostico: [{ inferior: 40, superior: 40 }] }))).toBe('Cerca de 40 casos por semana en la provincia.');
     expect(textoRango(lectura({ pronostico: [] }))).toBeNull();
     expect(NOTA_PANEL).toContain('No es el nivel de riesgo del panel');
+  });
+
+  it('el valor esperado sale solo si el servicio lo manda y cae dentro de su rango', () => {
+    const con = (promedioPrevisto?: number) => textoEsperado(lectura({ razones: [{ codigo: 'TENDENCIA', tendencia: 'SUBE', promedioPrevisto }] }));
+    expect(con(90.4)).toBe('Cerca de 90 casos por semana en la provincia.');
+    expect([con(), con(500), con(3)]).toEqual([null, null, null]);
+    expect(textoEsperado(lectura({ pronostico: [] }))).toBeNull();
+  });
+
+  it('una estimación vencida no se da por actual, ni en las razones', () => {
+    const [vigente, vencida] = [new Date(2026, 11, 15), new Date(2027, 0, 12)]; // cubre hasta la semana 50
+    expect([estimacionVencida(lectura(), vigente), estimacionVencida(lectura(), vencida)]).toEqual([false, true]);
+    expect(textosRazones(lectura(), vigente).some((r) => r.texto.includes('Se espera'))).toBe(true);
+    expect(textosRazones(lectura(), vencida).some((r) => r.texto.includes('Se espera'))).toBe(false);
   });
 });
 

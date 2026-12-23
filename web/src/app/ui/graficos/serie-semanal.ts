@@ -18,7 +18,7 @@ import { Cifra } from '../cifra';
           <span class="suave">{{ reposo() }}</span>
         } @else {
           <span class="cifra valor"><app-cifra [valor]="p.valor" /></span>
-          <span class="suave">{{ p.etiqueta }}{{ v.cambio }}</span>
+          <span class="suave">{{ prefijo() }}{{ p.etiqueta }}{{ v.cambio }}</span>
         }
       }
     </p>
@@ -45,7 +45,7 @@ import { Cifra } from '../cifra';
             <span class="punto" [style.bottom.%]="p.alto"></span>
           }
           @if (p.esMayor && $index !== v.i) {
-            <span class="mayor" [style.bottom.%]="p.alto">{{ p.valor }}</span>
+            <span class="mayor" [style.bottom.%]="p.alto">{{ p.valor.toLocaleString('es-EC') }}</span>
           }
         </div>
       }
@@ -97,6 +97,8 @@ export class SerieSemanal {
   readonly eje = input(true);
   /** La última semana no ha terminado: se dibuja distinta y no se compara. */
   readonly parcial = input(false);
+  /** Lo que precede a la semana señalada si el eje solo lleva números. */
+  readonly prefijo = input('');
   /** Qué se lee sin señalar ninguna semana, si la última ya está dicha en otro sitio. */
   readonly reposo = input('');
   readonly promedio = input<number | null>(null);

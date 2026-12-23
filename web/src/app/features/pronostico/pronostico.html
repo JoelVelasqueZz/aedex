@@ -1,121 +1,175 @@
 <div class="contenido">
-  <app-encabezado-pagina titulo="Pronóstico" [sobretitulo]="subtitulo()">
-    <label for="provincia">Provincia</label>
-    <select id="provincia" [value]="provincia()" (change)="elegir($any($event.target).value)">
-      @for (p of provincias(); track p.provincia) {
-        <option [value]="p.provincia" [selected]="p.provincia === provincia()">{{ p.nombre }}</option>
-      } @empty {
-        <option value="EL_ORO">El Oro</option>
-      }
-    </select>
-  </app-encabezado-pagina>
-
-  <p class="aviso medio" role="note">Estimación a partir de casos notificados. <strong>No es un diagnóstico clínico.</strong></p>
-
   @let d = datos();
-  <div class="principal">
-    <section class="panel resumen" aria-live="polite">
+  @let v = vigencia();
+  <header class="portada">
+    <div class="dicho" aria-live="polite">
       @if (d === 'cargando') {
-        <app-esqueleto [lineas]="5" />
+        <app-encabezado-pagina titulo="Pronóstico" sobretitulo="Casos de dengue por semana" />
+        <app-esqueleto [lineas]="3" />
       } @else if (d === 'error') {
+        <app-encabezado-pagina titulo="Pronóstico" sobretitulo="Casos de dengue por semana" />
         <app-estado-error mensaje="No se pudo cargar el pronóstico." (reintentar)="cargar()" />
-      } @else {
-        <h2>{{ d.p.nombre }}</h2>
-        @if (d.p.disponible) {
-          <app-chip-riesgo [nivel]="d.p.nivelRiesgo" [tendencia]="d.p.tendencia" />
-          <ul class="semanas">
-            @for (s of d.p.pronostico; track s.fechaInicio) {
-              <li>
-                <span class="sobretitulo">Semana {{ s.semana }}</span>
-                <strong class="cifra">{{ s.casos.toFixed(0) }}</strong>
-                <span class="suave">entre {{ s.inferior.toFixed(0) }} y {{ s.superior.toFixed(0) }}</span>
-              </li>
-            }
-          </ul>
-          @if (d.p.referenciaTendencia; as r) {
-            <p class="suave">Tendencia: casos pronosticados frente a las 4 últimas semanas confirmadas (promedio {{ r.casosPromedio }} por semana).</p>
-          }
-          <p class="suave">
-            Riesgo: casos por 100 000 habitantes frente al historial de todas las provincias@if (d.p.cortesRiesgo.length === 3) { (medio desde {{ d.p.cortesRiesgo[0] }}, alto desde {{ d.p.cortesRiesgo[1] }}, muy alto desde {{ d.p.cortesRiesgo[2] }})}. Si la provincia no supera lo habitual para esas semanas, queda como máximo en medio. No es un umbral oficial.
-          </p>
+      } @else if (v) {
+        <p class="estado" [class.vencido]="v.vencido">
+          <strong>{{ v.vencido ? 'Vencido' : 'Vigente' }}</strong>
+          {{ v.vencido ? 'desde el ' + v.desde : 'hasta el ' + v.hasta }}
+        </p>
+        <h1>{{ titular() }}</h1>
+        @if (v.vencido) {
+          <p class="lead">Llegaba hasta la semana {{ v.foco.semana }}. <strong>{{ v.semanasSin === 1 ? 'Para esta semana no hay estimación.' : 'Van ' + v.semanasSin + ' semanas sin estimación, contando esta.' }}</strong></p>
+          <p class="suave">Hace falta cargar los casos nuevos del Ministerio y volver a calcular. Mientras tanto, decide con las ovitrampas del mapa.</p>
         } @else {
-          <p class="aviso medio">Datos insuficientes: {{ d.p.motivo }}. No se muestra pronóstico.</p>
+          <p class="lead">Cerca de <strong>{{ n(v.foco.casos) }} casos</strong> {{ v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana' }}, {{ v.foco.dias }}. Pueden ser desde {{ n(v.foco.inferior) }} hasta {{ n(v.foco.superior) }}.</p>
+          <p class="riesgo"><app-chip-riesgo [nivel]="v.foco.nivelRiesgo" />&ngsp;<span class="suave">frente a las demás provincias</span></p>
+          @if (porque(); as t) {
+            <p class="suave">{{ t }}</p>
+          }
+          @if (v.quedan <= 2) {
+            <p class="suave">{{ v.quedan === 1 ? 'Es la última semana del pronóstico' : 'Quedan dos semanas de pronóstico, contando esta' }}: después del {{ v.hasta }} hará falta uno nuevo.</p>
+          }
         }
+      } @else {
+        <p class="estado vencido"><strong>Sin pronóstico</strong></p>
+        <h1>No hay pronóstico para {{ d.p.nombre }}</h1>
+        <p class="lead">Datos insuficientes: {{ d.p.motivo }}.</p>
+        <p class="suave">Abajo están los casos ya publicados.</p>
       }
-    </section>
-    @let s = situacion();
-    @if (s === 'cargando') {
-      <section class="panel"><app-esqueleto [lineas]="6" /></section>
-    } @else if (s === 'error') {
-      <section class="panel"><app-estado-error mensaje="No se pudo cargar la situación actual." (reintentar)="cargarSituacion()" /></section>
-    } @else {
-      <app-situacion-actual [situacion]="s" />
-    }
-  </div>
+    </div>
+    <div class="elegir">
+      <label for="provincia">Provincia</label>
+      <select id="provincia" [value]="provincia()" (change)="elegir($any($event.target).value)">
+        @for (p of provincias(); track p.provincia) {
+          <option [value]="p.provincia" [selected]="p.provincia === provincia()">{{ p.nombre }}</option>
+        } @empty {
+          <option value="EL_ORO">El Oro</option>
+        }
+      </select>
+    </div>
+  </header>
 
   @if (d !== 'cargando' && d !== 'error') {
     @let g = grafico()!;
-    <app-tarjeta-grafico titulo="Línea de tiempo semanal" fuente="MSP (gacetas y base de OBSALUD), OpenDengue, Open-Meteo y NOAA CPC" [descripcion]="g.descripcion" [nota]="g.nota" [tabla]="g.tabla">
-      <app-linea-tiempo [datos]="d.linea" />
+    <app-tarjeta-grafico class="protagonista" [titulo]="'Casos de dengue por semana en ' + d.p.nombre" [imagen]="false" fuente="Ministerio de Salud Pública y OpenDengue" [descripcion]="g.descripcion" [nota]="g.nota" [tablaPropia]="true">
+      <div cabecera class="rango" role="group" aria-label="Cuánto pasado se ve">
+        @for (r of rangos; track r.semanas) {
+          <button type="button" [attr.aria-pressed]="pasadas() === r.semanas" (click)="pasadas.set(r.semanas)">{{ r.texto }}</button>
+        }
+      </div>
+      <app-linea-tiempo [datos]="d.linea" [pasadas]="pasadas()" [fecha]="hoy" />
+      <app-tabla-semanas enTabla [datos]="d.linea" [pasadas]="pasadas()" [fecha]="hoy" />
     </app-tarjeta-grafico>
-    <p class="suave nota-nino">{{ notaNino() }}</p>
 
-    @if (d.p.errorPorHorizonte || modelo()) {
-      <section class="panel errores">
-        <h2 class="sobretitulo">Cuánto se equivoca (2025 a la última semana confirmada, casos por semana)</h2>
-        <p class="suave">Las semanas que aquí se pronostican están a 5 a 8 semanas de la última confirmada; las de 1 a 4 ya tienen cifra preliminar. En negrita, el menor error.</p>
-        <div class="dos">
-          @if (d.p.errorPorHorizonte; as e) {
-            <app-errores-horizonte [titulo]="d.p.nombre" [errores]="e" />
-          }
-          @if (modelo(); as m) {
-            <app-errores-horizonte titulo="Todas las provincias" [errores]="m.metricas.porHorizonte" />
+    @if (v) {
+      <dl class="cinta">
+        <div>
+          <dt>{{ v.vencido ? 'Hacia dónde iba' : 'Hacia dónde va' }}</dt>
+          @if (d.p.tendencia && d.p.referenciaTendencia; as r) {
+            <dd class="cifra"><app-icono [nombre]="d.p.tendencia === 'SUBE' ? 'sube' : d.p.tendencia === 'BAJA' ? 'baja' : 'igual'" />{{ v.vencido ? iba[d.p.tendencia] : nombreTendencia[d.p.tendencia] }}</dd>
+            <dd>De {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }} casos por semana, entre las últimas 4 confirmadas y las {{ v.semanas.length }} estimadas.</dd>
+          } @else {
+            <dd>No se pudo comparar con las semanas anteriores.</dd>
           }
         </div>
-      </section>
+        <div>
+          <dt>{{ v.vencido ? 'Cuántas veces acertaba el margen' : 'Cuántas veces acierta el margen' }}</dt>
+          @if (cobertura(); as c) {
+            <dd class="cifra">{{ c }} de cada 10</dd>
+            <dd>semanas de prueba cayeron dentro.@if (v.vencido) { En la semana {{ v.foco.semana }}, iba de {{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }} casos.} @else { Es amplio: úsalo para prepararte, no como cifra exacta.}</dd>
+          } @else {
+            <dd class="cifra">{{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }}</dd>
+            <dd>casos es el margen de la semana {{ v.foco.semana }}.</dd>
+          }
+        </div>
+        <div>
+          <dt>Cuánto suele equivocarse</dt>
+          @if (desvio(); as e) {
+            <dd class="cifra">{{ n(e.modelo.mae) }} casos</dd>
+            <dd>por semana, de más o de menos, cuando se estima con {{ v.foco.horizonte }} semanas de adelanto. Sale de {{ e.n }} pruebas con semanas ya conocidas.</dd>
+          } @else {
+            <dd>Todavía no hay pruebas para {{ d.p.nombre }}.</dd>
+          }
+        </div>
+      </dl>
+      <app-dos-medidas [lugar]="d.p.nombre" [vigencia]="v" [cortes]="d.p.cortesRiesgo" [semaforo]="d.p.semaforo" />
     }
   }
 
-  @if (ordenadas().length) {
-    <section class="panel">
-      <h2 class="sobretitulo">Provincias, próxima semana pronosticada</h2>
-      <div class="marco" tabindex="0" role="region" aria-label="Riesgo por provincia">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Provincia</th>
-              <th scope="col">Riesgo y tendencia</th>
-              <th scope="col">Casos</th>
-              <th scope="col">Por 100 000</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (p of ordenadas(); track p.provincia) {
-              <tr [class.elegida]="p.provincia === provincia()">
-                <th scope="row"><button type="button" (click)="elegir(p.provincia)">{{ p.nombre }}</button></th>
-                <td>
-                  @if (p.disponible) {
-                    <app-chip-riesgo [nivel]="p.nivelRiesgo" [tendencia]="p.tendencia" />
-                  } @else {
-                    <span class="suave">Datos insuficientes: {{ p.motivo }}</span>
-                  }
-                </td>
-                <td>{{ p.proximaSemana ? p.proximaSemana.casos.toFixed(0) : '—' }}</td>
-                <td>{{ p.proximaSemana ? p.proximaSemana.tasaPor100000.toFixed(1) : '—' }}</td>
+  <section class="detalle">
+    <h2>Más detalle</h2>
+    @if (ordenadas().length) {
+      <app-tarjeta-grafico [titulo]="tituloProvincias()" fuente="casos publicados y este cálculo" [plegable]="true" [imagen]="false" [resumen]="lugarEntreProvincias()" [estado]="semanal() === 'cargando' ? 'cargando' : 'ok'" (abiertaChange)="$event && cargarSemanal()">
+        <p class="suave">{{ notaProvincias() }} Una provincia que no supera lo habitual queda como máximo en medio, aunque tenga más casos por habitante. Elige una provincia para ver su gráfico.</p>
+        <div class="marco" tabindex="0" role="region" aria-label="Riesgo por provincia">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Provincia</th>
+                <th scope="col">Riesgo y tendencia</th>
+                <th scope="col" class="num">Casos estimados</th>
+                <th scope="col" class="num">Por cada 100 000 personas</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-  }
-
-  @if (d !== 'cargando' && d !== 'error') {
-    <footer class="suave">
-      Fuentes:
-      @for (f of d.p.fuentes; track f.clave; let ultima = $last) {
-        <a [href]="f.enlace" target="_blank" rel="noopener">{{ f.atribucion }}</a> ({{ f.licencia }}){{ ultima ? '.' : ' · ' }}
+            </thead>
+            <tbody>
+              @for (p of ordenadas(); track p.provincia) {
+                <tr [class.elegida]="p.provincia === provincia()">
+                  <th scope="row"><button type="button" [attr.aria-current]="p.provincia === provincia()" (click)="elegir(p.provincia)">{{ p.nombre }}</button></th>
+                  <td>
+                    @if (p.disponible) {
+                      <app-chip-riesgo [corto]="true" [nivel]="p.nivel" [tendencia]="p.tendencia" />
+                    } @else {
+                      <span class="suave">{{ p.motivo?.startsWith('Sin datos') ? p.motivo : 'Sin datos: ' + p.motivo }}</span>
+                    }
+                  </td>
+                  <td class="num">{{ p.previsto ? n(p.previsto.casos) : '—' }}</td>
+                  <td class="num">{{ p.previsto ? decimal(p.previsto.tasaPor100000) : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-tarjeta-grafico>
+    }
+    @let s = situacion();
+    <app-tarjeta-grafico titulo="El dengue en todo el país" [fuente]="fuenteNacional()" [plegable]="true" [imagen]="false" [estado]="s === 'cargando' || s === 'error' ? s : 'ok'" [resumen]="resumenNacional()" (reintentar)="cargarSituacion()">
+      @if (s !== 'cargando' && s !== 'error') {
+        <app-situacion-actual [situacion]="s" />
       }
-    </footer>
-  }
+    </app-tarjeta-grafico>
+    @if (d !== 'cargando' && d !== 'error') {
+      <app-tarjeta-grafico titulo="Lluvia y El Niño" fuente="Open-Meteo y NOAA" [plegable]="true" [imagen]="false" [resumen]="resumenClima()">
+        <app-clima-contexto [lluvia]="d.linea.lluvia" [oni]="d.linea.oni" [nota]="notaNino()" />
+      </app-tarjeta-grafico>
+      @if (d.p.errorPorHorizonte || modelo()) {
+        <app-tarjeta-grafico titulo="Cuánto se ha equivocado" fuente="pruebas con semanas ya conocidas, desde 2025" [plegable]="true" [imagen]="false" [resumen]="resumenErrores()">
+          <p class="suave">Casos por semana de diferencia entre lo estimado y lo que pasó. En negrita, el que menos falla. {{ resumenNacionalErrores() }}</p>
+          <div class="dos">
+            @if (d.p.errorPorHorizonte; as e) {
+              <app-errores-horizonte [titulo]="d.p.nombre" [errores]="e" />
+            }
+            @if (modelo(); as m) {
+              <app-errores-horizonte titulo="Todas las provincias" [errores]="m.metricas.porHorizonte" />
+            }
+          </div>
+        </app-tarjeta-grafico>
+      }
+      <app-tarjeta-grafico titulo="Cómo se calcula" [fuente]="'datos publicados hasta la semana ' + d.p.datosHasta.semana + ' de ' + d.p.datosHasta.anio" [plegable]="true" [imagen]="false" resumen="Método, límites y fuentes">
+        <div class="metodo">
+          @if (d.p.ultimaSemanaConfirmada; as o) {
+            <p>El pronóstico parte de la semana {{ o.semana }}, última semana confirmada. Lo publicado después es preliminar y no entra en el cálculo.</p>
+          }
+          <p>El sistema aprendió cómo cambiaron los casos en años anteriores en todas las provincias. Con eso estima las semanas siguientes y un margen.</p>
+          <p>
+            El riesgo compara los casos estimados por cada 100 000 habitantes con el historial de todas las provincias@if (d.p.cortesRiesgo.length === 3) {: medio desde {{ decimal(d.p.cortesRiesgo[0]) }}, alto desde {{ decimal(d.p.cortesRiesgo[1]) }} y muy alto desde {{ decimal(d.p.cortesRiesgo[2]) }}}. Si la provincia no supera lo habitual para esas semanas, queda como máximo en medio. No es un umbral oficial.
+          </p>
+          <p class="suave">
+            Fuentes:
+            @for (f of fuentes(); track f.clave; let ultima = $last) {
+              <a [href]="f.enlace" target="_blank" rel="noopener">{{ f.atribucion }}</a> ({{ f.licencia }}){{ ultima ? '.' : '; ' }}
+            }
+          </p>
+        </div>
+      </app-tarjeta-grafico>
+    }
+  </section>
+  <p class="suave">Estimación a partir de casos notificados. No es un diagnóstico clínico.</p>
 </div>

@@ -42,6 +42,13 @@ describe('interruptor de la etiqueta: lectura y caché', () => {
   const sinRed = () => api.expectOne('/api/config').error(new ProgressEvent('error'));
   const asentar = () => new Promise((r) => setTimeout(r));
 
+  it('el prefijo de los códigos de demostración se va con la etiqueta, y solo al mostrar', () => {
+    simulado.usar(true);
+    expect(simulado.codigo('SIM-MACHALA-05')).toBe('SIM-MACHALA-05');
+    simulado.usar(false);
+    expect([simulado.codigo('SIM-MACHALA-05'), simulado.codigo('OV-0001')]).toEqual(['MACHALA-05', 'OV-0001']);
+  });
+
   it('en el navegador pide /api/config', () => expect(urlConfig()).toBe('/api/config'));
 
   it('nunca leído y sin conexión: se muestra', async () => {

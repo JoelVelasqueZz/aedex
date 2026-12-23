@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Config } from '../../core/config';
+import { NivelCiudadano } from './vista/dos-medidas';
 import { Situacion } from './vista/situacion-actual';
 import { Errores, LluviaSemana, Nivel, Observado, Oni, Previsto, Semana, Tendencia } from './vista/tipos';
 
@@ -21,6 +22,8 @@ export interface Pronostico {
   tendencia: Tendencia | null;
   referenciaTendencia: { semanas: Semana[]; casosPromedio: number } | null;
   errorPorHorizonte?: Record<string, Errores>;
+  /** El nivel que ve la ciudadanía en la app: mide otra cosa. */
+  semaforo?: NivelCiudadano;
   fuentes: { clave: string; atribucion: string; enlace: string; licencia: string }[];
 }
 
@@ -36,7 +39,7 @@ export interface ProvinciaRiesgo {
 
 export interface Modelo {
   receta: { rezago_oni: number | null; objetivo: string };
-  metricas: { porHorizonte: Record<string, Errores> };
+  metricas: { porHorizonte: Record<string, Errores>; coberturaIntervalo80?: number };
   aporteOni: Record<string, number> | null;
 }
 

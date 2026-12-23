@@ -1,22 +1,28 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icono } from '../../ui/icono';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import { Modelo, Pronostico as Datos, PronosticoApi, ProvinciaRiesgo } from './pronostico-api';
 import { ChipRiesgo } from './vista/chip-riesgo';
+import { ClimaContexto, mesDe, temperatura } from './vista/clima-contexto';
+import { DosMedidas } from './vista/dos-medidas';
 import { ErroresHorizonte } from './vista/errores-horizonte';
-import { columnas, numeroSemana } from './vista/linea';
 import { LineaTiempo } from './vista/linea-tiempo';
+import { acierto, comparacion, entero, titular, vigencia } from './vista/respuesta';
+import { TablaSemanas } from './vista/tabla-semanas';
 import { Situacion, SituacionActual } from './vista/situacion-actual';
-import { DatosLinea, NOMBRE_NIVEL, NOMBRE_TENDENCIA, Nivel, Oni } from './vista/tipos';
+import { DatosLinea, NOMBRE_TENDENCIA, Nivel, Oni } from './vista/tipos';
 
 type Carga<T> = T | 'cargando' | 'error';
+const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
+const EN_PARALELO = 6;
 const ORDEN: Nivel[] = ['MUY_ALTO', 'ALTO', 'MEDIO', 'BAJO', 'SIN_DATOS'];
 
 @Component({
   selector: 'app-pronostico',
-  imports: [ChipRiesgo, EncabezadoPagina, ErroresHorizonte, Esqueleto, EstadoError, LineaTiempo, SituacionActual, TarjetaGrafico],
+  imports: [ChipRiesgo, ClimaContexto, DosMedidas, EncabezadoPagina, ErroresHorizonte, Esqueleto, EstadoError, Icono, LineaTiempo, SituacionActual, TablaSemanas, TarjetaGrafico],
   templateUrl: './pronostico.html',
   styleUrl: './pronostico.scss',
 })
@@ -28,18 +34,112 @@ export class Pronostico {
   protected readonly provincias = signal<ProvinciaRiesgo[]>([]);
   protected readonly modelo = signal<Modelo | null>(null);
   protected readonly situacion = signal<Carga<Situacion>>('cargando');
-  protected readonly nombreNivel = NOMBRE_NIVEL;
   protected readonly nombreTendencia = NOMBRE_TENDENCIA;
 
-  protected readonly subtitulo = computed(() => {
+  protected readonly iba = { SUBE: 'Subía', BAJA: 'Bajaba', ESTABLE: 'Seguía estable' };
+  protected readonly n = entero;
+  protected readonly decimal = (v: number) => uno.format(v);
+  protected readonly hoy = new Date();
+  protected readonly rangos = [{ semanas: 13, texto: '3 meses' }, { semanas: 26, texto: '6 meses' }, { semanas: 52, texto: '1 año' }];
+  protected readonly pasadas = signal(26);
+
+  private readonly listo = computed(() => {
     const d = this.datos();
-    return typeof d === 'string' ? 'Casos de dengue por semana' : `Datos publicados hasta la semana ${d.p.datosHasta.semana} de ${d.p.datosHasta.anio}`;
+    return typeof d === 'string' ? null : d;
+  });
+  protected readonly vigencia = computed(() => {
+    const p = this.listo()?.p;
+    return p?.disponible ? vigencia(p.pronostico, this.hoy) : null;
+  });
+  protected readonly titular = computed(() => titular(this.listo()!.p.nombre, this.vigencia()!, this.listo()!.p.tendencia));
+  protected readonly promedioPrevisto = computed(() => {
+    const l = this.listo()?.p.pronostico ?? [];
+    return l.reduce((s, x) => s + x.casos, 0) / Math.max(1, l.length);
+  });
+  protected readonly desvio = computed(() => this.listo()?.p.errorPorHorizonte?.[String(this.vigencia()?.foco.horizonte)] ?? null);
+  /** Parte de las semanas de prueba que cayó dentro del margen, de cada 10. */
+  protected readonly cobertura = computed(() => {
+    const c = this.modelo()?.metricas.coberturaIntervalo80;
+    return c === undefined ? null : Math.round(c * 10);
+  });
+
+  /** El último dato publicado puede ir por encima de lo estimado: se explica por qué aun así «sube». */
+  protected readonly porque = computed(() => {
+    const p = this.listo()?.p;
+    const ultimo = p?.observado.at(-1);
+    if (!p?.tendencia || !p.referenciaTendencia || !ultimo?.preliminar) return '';
+    const frase = { SUBE: 'Sube frente a', BAJA: 'Baja frente a', ESTABLE: 'Se parece a' }[p.tendencia];
+    return `${frase} las últimas semanas confirmadas, con ${entero(p.referenciaTendencia.casosPromedio)} casos de media. Los ${entero(ultimo.casos)} de la semana ${ultimo.semana} aún no están confirmados y no entran en el cálculo.`;
+  });
+  private readonly FRASE = {
+    siempre: 'falla menos que repetir el último dato confirmado',
+    promedio: 'se desvía menos en promedio que repetir el último dato, pero no siempre en los fallos grandes',
+    'a-veces': 'no siempre mejora a repetir el último dato confirmado',
+  };
+  protected readonly resumenErrores = computed(() => {
+    const p = this.listo()?.p;
+    return p?.errorPorHorizonte ? `En ${p.nombre} ${this.FRASE[comparacion(p.errorPorHorizonte)]}` : 'Comparado con repetir el último dato confirmado';
+  });
+  protected readonly resumenNacionalErrores = computed(() => {
+    const m = this.modelo();
+    return m ? `En el conjunto del país, ${this.FRASE[comparacion(m.metricas.porHorizonte)]}.` : '';
+  });
+  /** Dos series del mismo origen se citan una vez. */
+  protected readonly fuentes = computed(() => {
+    const vistas = this.listo()?.p.fuentes ?? [];
+    return vistas.filter((f, i) => vistas.findIndex((x) => x.enlace === f.enlace && x.atribucion === f.atribucion) === i);
+  });
+
+  /** Cada provincia en la semana en curso. `/riesgo` solo trae la primera del pronóstico: se pide una a una, al abrir la tabla. */
+  protected readonly semanal = signal<Datos[] | 'cargando' | null>(null);
+  private readonly focoProvincias = computed(() => {
+    const s = this.semanal();
+    const lista = Array.isArray(s) ? s.find((p) => p.disponible)?.pronostico : this.provincias().flatMap((p) => p.proximaSemana ?? []).slice(0, 1);
+    return vigencia(lista ?? [], this.hoy);
+  });
+  private readonly filasProvincias = computed(() => {
+    const s = this.semanal();
+    const detalle = new Map(Array.isArray(s) ? s.map((p) => [p.provincia, p]) : []);
+    const fecha = this.focoProvincias()?.foco.fechaInicio;
+    return this.provincias().map((p) => {
+      const previsto = detalle.size ? (detalle.get(p.provincia)?.pronostico.find((x) => x.fechaInicio === fecha) ?? null) : p.proximaSemana;
+      return { ...p, previsto, nivel: previsto?.nivelRiesgo ?? p.nivelRiesgo };
+    });
+  });
+  protected readonly tituloProvincias = computed(() => {
+    const v = this.focoProvincias();
+    return this.semanal() === 'cargando' || !v || (!this.semanal() && !this.fallaSemanal()) ? 'Todas las provincias' : `Todas las provincias, semana ${v.foco.semana}`;
+  });
+  protected readonly fallaSemanal = signal(false);
+  protected readonly notaProvincias = computed(() => {
+    const v = this.focoProvincias();
+    if (!v) return '';
+    if (this.fallaSemanal()) return `No se pudo consultar la semana actual: estas cifras son de la semana ${v.foco.semana}, la primera del pronóstico.`;
+    return v.vencido ? `Es la última semana calculada y ya pasó.` : `Lo que se espera ${v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana'}, ${v.foco.dias}.`;
+  });
+  protected readonly lugarEntreProvincias = computed(() => {
+    if (!Array.isArray(this.semanal()) && !this.fallaSemanal()) return 'Riesgo y casos esperados en cada una';
+    const con = this.filasProvincias().filter((p) => p.previsto);
+    const orden = [...con].sort((a, b) => b.previsto!.tasaPor100000 - a.previsto!.tasaPor100000);
+    const i = orden.findIndex((p) => p.provincia === this.provincia());
+    return i < 0 ? '' : `${orden[i].nombre} es la número ${i + 1} de ${con.length} en casos por habitante`;
+  });
+  protected readonly resumenNacional = computed(() => {
+    const s = this.situacion();
+    const ultima = typeof s === 'string' ? undefined : s.casosSemanales.at(-1);
+    return ultima ? `${entero(ultima.casos)} casos en la semana ${ultima.semana}${ultima.estado === 'OK' ? '' : ', cifra preliminar'}` : 'Sin datos';
+  });
+  protected readonly fuenteNacional = computed(() => {
+    const s = this.situacion();
+    return typeof s === 'string' || !s.fuenteDeCasos ? 'Ministerio de Salud Pública' : `${s.fuenteDeCasos}${s.fechaCorte ? `, datos hasta el ${s.fechaCorte.split('-').reverse().join('/')}` : ''}`;
+  });
+  protected readonly resumenClima = computed(() => {
+    const o = this.listo()?.linea.oni.at(-1);
+    return o ? `El Pacífico está ${temperatura(o)} (${mesDe(o)})` : 'Contexto de estas semanas';
   });
 
   protected readonly ordenadas = computed(() =>
-    [...this.provincias()].sort(
-      (a, b) => ORDEN.indexOf(a.nivelRiesgo) - ORDEN.indexOf(b.nivelRiesgo) || (b.proximaSemana?.tasaPor100000 ?? 0) - (a.proximaSemana?.tasaPor100000 ?? 0),
-    ),
+    [...this.filasProvincias()].sort((a, b) => ORDEN.indexOf(a.nivel) - ORDEN.indexOf(b.nivel) || (b.previsto?.tasaPor100000 ?? 0) - (a.previsto?.tasaPor100000 ?? 0)),
   );
 
   /** Qué dijo la evaluación sobre El Niño, con las cifras del propio modelo. */
@@ -50,29 +150,21 @@ export class Pronostico {
     const base = 'El Niño se muestra como contexto.';
     if (sin === undefined || con === undefined) return base;
     return con < sin
-      ? `${base} En la evaluación, incluirlo redujo poco el error (MAE ${sin} sin él, ${con} con él).`
-      : `${base} En la evaluación no mejoró el modelo: el error medio fue ${sin} sin él y ${con} con él.`;
+      ? `${base} En las pruebas, tenerlo en cuenta redujo poco el error: de ${uno.format(sin)} a ${uno.format(con)} casos por semana.`
+      : `${base} En las pruebas no mejoró el pronóstico: se desvió ${uno.format(sin)} casos por semana sin él y ${uno.format(con)} con él.`;
   });
 
   protected readonly grafico = computed(() => {
     const d = this.datos();
     if (typeof d === 'string') return null;
-    const cols = columnas(d.linea);
     const ultimo = d.p.observado.at(-1);
-    const filas = cols.map((c) => [
-      `S${c.semana}`,
-      c.observado && !c.observado.preliminar ? c.observado.casos : '',
-      c.observado?.preliminar ? c.observado.casos : '',
-      c.previsto ? Math.round(c.previsto.casos) : '',
-      c.previsto ? `${Math.round(c.previsto.inferior)} a ${Math.round(c.previsto.superior)}` : '',
-      c.lluvia === undefined ? '' : Math.round(c.lluvia),
-      c.oni ?? '',
-    ]);
-    const origen = d.p.ultimaSemanaConfirmada;
+    const a = acierto(d.p.estimaciones, d.p.observado);
+    const cuantas = (n: number) => (n === a!.total ? (n === 1 ? 'La semana' : `Las ${n} semanas`) : `${n} de las ${a!.total} semanas`);
     return {
-      tabla: { columnas: ['Semana', 'Confirmado', 'Preliminar', 'Modelo', 'Intervalo 80 %', 'Lluvia (mm)', 'ONI'], filas },
-      descripcion: ultimo ? `Último dato publicado: semana ${ultimo.semana}, ${ultimo.casos} casos${ultimo.preliminar ? ' (preliminar)' : ''}.` : '',
-      nota: origen ? `El pronóstico parte de la SE ${origen.semana}, última semana confirmada. Lo publicado después es preliminar y no entra en el cálculo.` : '',
+      descripcion: ultimo ? `Último dato publicado: ${ultimo.casos} casos en la semana ${ultimo.semana}${ultimo.preliminar ? ', sin confirmar' : ''}.${this.pasadas() === 52 ? ' Los de hace un año también son casos reales, publicados por el Ministerio.' : ''}` : '',
+      nota: a
+        ? `${cuantas(a.dentro)} ya ${a.dentro === 1 ? 'publicada quedó' : 'publicadas después del cálculo quedaron'} dentro del margen${a.encima > a.total / 2 ? `, pero ${a.encima === a.total ? 'siempre' : `${a.encima} veces`} con más casos de los estimados: lo real puede ir por encima` : ''}.`
+        : '',
     };
   });
 
@@ -86,8 +178,6 @@ export class Pronostico {
     this.provincia.set(codigo);
     void this.cargar();
   }
-
-  protected semana = (fecha: string) => numeroSemana(fecha);
 
   protected async cargar(): Promise<void> {
     const codigo = this.provincia();
@@ -117,6 +207,23 @@ export class Pronostico {
       this.modelo.set(modelo);
     } catch {
       this.provincias.set([]);
+    }
+  }
+
+  protected async cargarSemanal(): Promise<void> {
+    if (this.semanal()) return;
+    this.semanal.set('cargando');
+    this.fallaSemanal.set(false);
+    try {
+      const codigos = this.provincias().map((p) => p.provincia);
+      const todas: Datos[] = [];
+      for (let i = 0; i < codigos.length; i += EN_PARALELO) {
+        todas.push(...(await Promise.all(codigos.slice(i, i + EN_PARALELO).map((c) => this.api.pronostico(c)))));
+      }
+      this.semanal.set(todas);
+    } catch {
+      this.fallaSemanal.set(true);
+      this.semanal.set(null);
     }
   }
 

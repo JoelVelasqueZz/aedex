@@ -38,7 +38,7 @@ Las tarjetas comparten relleno (24 px) y sus etiquetas caben en una línea, para
 
 **`MOSTRAR_ETIQUETA_SIMULADO`** en `.env` (marcador en `.env.example`). Por defecto `true`; solo el texto `false` la apaga.
 
-**En el sitio público va siempre en `true`. `false` se usa únicamente en el computador local, durante la defensa.** Al terminar, volver a `true`.
+**Lo normal es `true`, también en el sitio público. `false` se usa solo durante una presentación.** Al terminar, volver a `true`. En el servidor: [DESPLIEGUE.md](DESPLIEGUE.md#ocultar-la-etiqueta-simulado-en-una-presentación).
 
 Aplicar el cambio (no hace falta reconstruir imágenes; `restart` no vuelve a leer `.env`) y recargar el panel o reabrir la app:
 

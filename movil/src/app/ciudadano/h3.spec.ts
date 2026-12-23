@@ -8,6 +8,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { NOTA_PANEL } from '../core/semaforo';
+import { Simulado } from '../core/simulado';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
 import { ApiReportes } from './api-reportes';
@@ -88,6 +89,22 @@ describe('Inicio del ciudadano', () => {
     });
   });
 
+  it('muestra primero el valor esperado y después el margen', async () => {
+    const { raiz } = await abrir(async () =>
+      (await pedida(SEMAFORO)).flush(semaforo({ razones: [{ codigo: 'TENDENCIA', tendencia: 'SUBE', promedioPrevisto: 91.4 }] })),
+    );
+    const texto = raiz.textContent!;
+    expect(texto).toContain('Cerca de 91 casos por semana en la provincia.');
+    expect(texto.indexOf('Pueden ser desde 70 hasta 110')).toBeGreaterThan(texto.indexOf('Cerca de 91'));
+  });
+
+  it('con la estimación vencida lo dice y no enseña cifras viejas', async () => {
+    const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo({ pronostico: [{ anio: 2025, semana: 52, inferior: 70, superior: 110 }] })));
+    expect(raiz.textContent).toContain('Sin estimación para esta semana');
+    expect(raiz.textContent).toContain('hasta la semana 52');
+    expect(raiz.textContent).not.toContain('Entre 70 y 110');
+  });
+
   it('sin cantón elegido pide elegirlo y no consulta nada; al elegirlo muestra la tendencia con SIMULADO', async () => {
     const f = TestBed.createComponent(InicioPage);
     const entrada = f.componentInstance.ionViewWillEnter();
@@ -107,6 +124,10 @@ describe('Inicio del ciudadano', () => {
     });
     expect(raiz.textContent).toContain('Tu cantón: Machala');
     expect(raiz.querySelector('app-etiqueta-simulado .vt-chip')!.textContent).toContain('SIMULADO');
+    TestBed.inject(Simulado).usar(false);
+    TestBed.tick();
+    await f.whenStable();
+    expect(raiz.textContent).not.toMatch(/simulad|demostraci/i);
   });
 
   it('con pocas lecturas no hay flecha: dice que aún no alcanza', async () => {

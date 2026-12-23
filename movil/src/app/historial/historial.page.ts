@@ -8,6 +8,7 @@ import { Aviso } from '../componentes/aviso';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { mensajeError } from '../core/mensajes';
+import { Simulado } from '../core/simulado';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { coincideCodigo } from '../ruta/progreso';
 import { UiCampo, UiSkeleton, UiTarjeta, UiVacio } from '../ui';
@@ -93,6 +94,7 @@ export class HistorialPage {
   private readonly api = inject(ApiHistorial);
   private readonly trampas = inject(Trampas);
   readonly demo = inject(Demo);
+  private readonly simulado = inject(Simulado);
 
   constructor() {
     addIcons({ bugOutline, checkmarkCircleOutline, warningOutline });
@@ -114,7 +116,7 @@ export class HistorialPage {
         return {
           ...i,
           trampa,
-          nombre: nombreTrampa(trampa),
+          nombre: this.simulado.codigo(nombreTrampa(trampa)),
           positiva: huevos > 0,
           detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'} · ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
         };

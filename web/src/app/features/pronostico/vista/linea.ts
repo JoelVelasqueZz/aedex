@@ -25,15 +25,19 @@ export function numeroSemana(fecha: string): number {
   return Math.floor((d.getTime() - inicio(anio)) / (7 * 86_400_000)) + 1;
 }
 
-/** Una columna por semana, sin saltos, con todo alineado por su fecha de inicio. */
-export function columnas(d: DatosLinea): Columna[] {
-  const observadas = d.observado.slice(-SEMANAS_PASADAS);
+/** Semanas sin pronóstico que se llegan a dibujar: más allá, el hueco taparía lo que sí se sabe. */
+const TOPE_HUECO = 8;
+
+/** Una columna por semana, sin saltos, con todo alineado por su fecha de inicio. Con `hasta`, el eje llega a esa semana. */
+export function columnas(d: DatosLinea, { pasadas = SEMANAS_PASADAS, hasta = '' }: { pasadas?: number; hasta?: string } = {}): Columna[] {
+  const observadas = d.observado.slice(-pasadas);
   const fechas = [...observadas, ...d.estimaciones, ...d.pronostico].map((x) => x.fechaInicio).sort();
   if (!fechas.length) return [];
   const lluvia = new Map(d.lluvia.map((x) => [x.fechaInicio.slice(0, 10), x.lluviaMm]));
   const oni = new Map(d.oni.map((x) => [`${x.anio}-${String(x.mes).padStart(2, '0')}`, x.oni]));
   const salida: Columna[] = [];
-  const fin = Date.parse(`${fechas.at(-1)}T00:00:00Z`);
+  const ultima = Date.parse(`${fechas.at(-1)}T00:00:00Z`);
+  const fin = hasta ? Math.max(ultima, Math.min(Date.parse(`${hasta}T00:00:00Z`), ultima + TOPE_HUECO * 7 * 86_400_000)) : ultima;
   for (let t = Date.parse(`${fechas[0]}T00:00:00Z`); t <= fin; t += 7 * 86_400_000) {
     const fecha = new Date(t).toISOString().slice(0, 10);
     // La semana cae en el mes de su miércoles

@@ -20,6 +20,12 @@ export function semanaDe(fecha: Date, desplazar = 0): string {
 
 const corta = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
+/** Del domingo de una semana al sábado de otra: «6 dic al 2 ene». */
+export function diasEntreSemanas(desde: [anio: number, semana: number], hasta: [anio: number, semana: number]): string {
+  const domingo = ([anio, semana]: [number, number]) => miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;
+  return [domingo(desde), domingo(hasta) + 6 * DIA].map((d) => corta.format(d).replace('.', '')).join(' al ');
+}
+
 /** De qué domingo a qué sábado va una semana epidemiológica: «29 nov al 5 dic». */
 export function diasDeSemana(anio: number, semana: number): string {
   const domingo = miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;

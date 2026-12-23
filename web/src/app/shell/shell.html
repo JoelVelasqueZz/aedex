@@ -15,7 +15,7 @@
           <app-icono [nombre]="p.icono" />
           <span class="texto">{{ p.texto }}</span>
           @if (p.ruta === '/alertas' && alertas.total(); as n) {
-            <span class="contador" role="img" [attr.aria-label]="n + ' alertas críticas y altas'">{{ n }}</span>
+            <span class="contador" role="img" title="Críticas y altas de los últimos 7 días" [attr.aria-label]="n + ' alertas críticas y altas en los últimos 7 días'">{{ n }}</span>
           }
         </a>
       }

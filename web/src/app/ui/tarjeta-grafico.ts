@@ -19,15 +19,15 @@ let siguiente = 0;
   imports: [Esqueleto, EstadoError, EstadoVacio, Icono],
   host: { '[class.plegable]': 'plegable()', '[class.abierta]': 'abierta()' },
   template: `
-    <header>
-      <h2 class="sobretitulo">@if (plegable()) {<button type="button" class="plegar" [attr.aria-expanded]="abierta()" [attr.aria-controls]="id + '-cuerpo'" (click)="abierta.set(!abierta())">{{ titulo() }}</button>} @else {{{ titulo() }}}</h2>
+    <header (click)="plegable() && alternar($event)">
+      <h2 class="sobretitulo">@if (plegable()) {<button type="button" class="plegar" [attr.aria-expanded]="abierta()" [attr.aria-controls]="id + '-cuerpo'">{{ titulo() }}</button>} @else {{{ titulo() }}}</h2>
       @if (plegable()) {
         <span class="resumen">{{ enUnaLinea() }}</span>
         <app-icono class="flecha" nombre="abajo" />
       }
       <div class="herramientas" [hidden]="!visible()">
         <ng-content select="[cabecera]" />
-        @if (tabla() && estado() === 'ok') {
+        @if ((tabla() || tablaPropia()) && estado() === 'ok') {
           <button type="button" class="alternar" (click)="comoTabla.set(!comoTabla())">{{ comoTabla() ? 'Ver como gráfico' : 'Ver como tabla' }}</button>
         }
       </div>
@@ -55,7 +55,9 @@ let siguiente = 0;
         @if (nota()) {
           <p class="nota-grafico">{{ nota() }}</p>
         }
-        @if (comoTabla() && tabla(); as t) {
+        @if (comoTabla() && tablaPropia()) {
+          <ng-content select="[enTabla]" />
+        } @else if (comoTabla() && tabla(); as t) {
           <div class="marco" tabindex="0" role="region" [attr.aria-label]="titulo()">
             <table>
               <caption class="solo-lectores">{{ titulo() }}</caption>
@@ -94,11 +96,10 @@ let siguiente = 0;
     p { margin: 0; }
     /* Plegable: una fila con su resumen que se abre en el sitio */
     :host(.plegable) { gap: 0; padding: 0; background: none; border: 0; border-top: 1px solid var(--borde); border-radius: 0; box-shadow: none; }
-    :host(.plegable) header { position: relative; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) auto; min-height: 64px; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio-s); transition: background-color var(--transicion); }
+    :host(.plegable) header { position: relative; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) auto; min-height: 64px; cursor: pointer; padding: var(--espacio-2) var(--espacio-3); border-radius: var(--radio-s); transition: background-color var(--transicion); }
     .plegar { padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-    .plegar::after { content: ''; position: absolute; inset: 0; border-radius: var(--radio-s); }
+    :host(.plegable) header:has(.plegar:focus-visible) { outline: 3px solid var(--acento-texto); }
     .plegar:focus-visible { outline: none; }
-    .plegar:focus-visible::after { outline: 3px solid var(--acento-texto); }
     .resumen { color: var(--suave); }
     .flecha { color: var(--suave); transition: rotate var(--transicion); }
     :host(.abierta) .flecha { rotate: 180deg; }
@@ -130,6 +131,8 @@ export class TarjetaGrafico {
   /** Aclaración bajo el dibujo. */
   readonly nota = input('');
   readonly tabla = input<Tabla | null>(null);
+  /** La tabla la pone quien usa la tarjeta, con el atributo `enTabla`. */
+  readonly tablaPropia = input(false);
   /** Se muestra como una fila con `resumen` y se abre al pedirlo. */
   readonly plegable = input(false);
   readonly resumen = input('');
@@ -138,5 +141,13 @@ export class TarjetaGrafico {
   protected readonly enUnaLinea = computed(() => ({ cargando: 'Cargando…', error: 'No se pudo cargar', vacio: this.resumen() || 'Sin datos', ok: this.resumen() })[this.estado()]);
   readonly reintentar = output<void>();
   protected readonly comoTabla = signal(false);
+  /**
+   * Escucha la fila entera; el botón (ratón o teclado) llega aquí por propagación. No sirve estirar el
+   * botón con un ::after: al pulsar se mueve 1 px, la zona se encoge y el navegador descarta el clic.
+   */
+  protected alternar(e: Event): void {
+    if (!(e.target as Element).closest('.herramientas')) this.abierta.set(!this.abierta());
+  }
+
   protected readonly id = `grafico-${siguiente++}`;
 }

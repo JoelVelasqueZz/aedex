@@ -7,8 +7,9 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CantonServicio, ResumenCanton, textoCanton } from '../core/canton';
 import { fechaCorta } from '../core/frescura';
 import { diasDeSemana, semanaDe } from '../core/semana';
-import { NOTA_PANEL, SemaforoServicio, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
+import { NOTA_PANEL, SemaforoServicio, estimacionVencida, textoEsperado, textoIncertidumbre, textoRango, textosRazones } from '../core/semaforo';
 import { ConfigMovilServicio } from '../core/config-movil';
+import { Simulado } from '../core/simulado';
 import { UiBanner, UiBoton, UiFila, UiLogo, UiSemaforo, UiSkeleton } from '../ui';
 import { pedirCanton } from './elegir-canton';
 
@@ -90,15 +91,26 @@ export const escalaDelRango = (superior: number): number => {
             </section>
           }
 
-          @if (rango(); as r) {
+          @if (vencida(); as hasta) {
+            <section>
+              <h2>Sin estimación para esta semana</h2>
+              <p class="ui-texto">La última llegaba hasta la semana {{ hasta }}. Habrá una nueva cuando se publiquen más casos.</p>
+            </section>
+          } @else if (rango(); as r) {
             <section>
               <h2>{{ tituloRango() }}</h2>
               <p class="rango">{{ r.frase }}</p>
+              @if (r.margen) {
+                <p class="ui-texto">{{ r.margen }}</p>
+              }
               <div>
-                <div class="ui-rango" role="img" [attr.aria-label]="r.frase + ' En una escala de 0 a ' + r.escala + '.'">
+                <div class="ui-rango" role="img" [attr.aria-label]="r.frase + ' ' + r.margen + ' En una escala de 0 a ' + r.escala + '.'">
                   <span class="ui-rango__banda" [style.left.%]="r.desde" [style.width.%]="r.ancho"></span>
+                  @if (r.marca !== null) {
+                    <span class="ui-rango__marca" [style.left.%]="r.marca"></span>
+                  }
                 </div>
-                <div class="ui-rango__etiquetas"><span>0</span><span>{{ r.escala }} casos</span></div>
+                <div class="ui-rango__etiquetas ui-rango__etiquetas--cenidas" [style.margin-left.%]="r.desde" [style.width.%]="r.ancho"><span>{{ r.inferior }}</span><span>{{ r.superior }}</span></div>
               </div>
               <p class="ui-texto ui-suave">{{ incertidumbre() }}</p>
             </section>
@@ -128,10 +140,11 @@ export const escalaDelRango = (superior: number): number => {
                 }
                 <p class="ui-texto">{{ textoCanton(c) }}</p>
               </div>
-              @if (c.tendencia || (c.origen && c.origen !== 'CAMPO')) {
+              @let deDemo = !!c.origen && c.origen !== 'CAMPO' && simulado.visible();
+              @if (c.tendencia || deDemo) {
                 <p class="ui-texto ui-suave">
-                  {{ c.tendencia ? 'Con ' + c.lecturas + ' lecturas' : 'Ovitrampas' }}{{ c.origen && c.origen !== 'CAMPO' ? ' de demostración.' : ' de ovitrampas esta semana.' }}
-                  @if (c.origen && c.origen !== 'CAMPO') { <app-etiqueta-simulado /> }
+                  {{ c.tendencia ? 'Con ' + c.lecturas + ' lecturas' : 'Ovitrampas' }}{{ deDemo ? ' de demostración.' : ' de ovitrampas esta semana.' }}
+                  @if (deDemo) { <app-etiqueta-simulado /> }
                 </p>
               }
             }
@@ -175,6 +188,7 @@ export class InicioPage {
   protected readonly semaforo = inject(SemaforoServicio);
   protected readonly canton = inject(CantonServicio);
   protected readonly config = inject(ConfigMovilServicio);
+  protected readonly simulado = inject(Simulado);
   private readonly router = inject(Router);
   private readonly hoja = inject(ActionSheetController);
 
@@ -199,17 +213,26 @@ export class InicioPage {
   protected readonly incertidumbre = computed(() => (this.datos() ? textoIncertidumbre(this.datos()!) : ''));
   /** Con las semanas a la vista: el cálculo llega hasta la 52 y alguna ya puede haber pasado. */
   protected readonly tituloRango = computed(() => {
-    const semanas = this.datos()?.semanasPrevistas ?? [];
-    return semanas.length > 1 ? `Estimación para las semanas ${semanas[0]} a ${semanas.at(-1)}` : 'Estimación para las próximas semanas';
+    const dias = this.datos()?.diasPrevistos;
+    return dias ? `Estimación del ${dias}` : 'Estimación para las próximas semanas';
+  });
+  protected readonly vencida = computed(() => {
+    const s = this.datos();
+    return s && estimacionVencida(s) ? s.semanasPrevistas.at(-1) : null;
   });
   protected readonly rango = computed(() => {
     const s = this.datos();
-    const frase = s && textoRango(s);
-    if (!s?.rango || !frase) return null;
+    const rango = s && textoRango(s);
+    if (!s?.rango || !rango) return null;
+    const esperado = textoEsperado(s);
     const escala = escalaDelRango(s.rango.superior);
     return {
-      frase,
+      frase: esperado ?? rango,
+      margen: esperado && s.rango.inferior !== s.rango.superior ? `Pueden ser desde ${s.rango.inferior} hasta ${s.rango.superior}: el margen es amplio.` : '',
+      marca: esperado ? (s.esperado! / escala) * 100 : null,
       escala,
+      inferior: s.rango.inferior,
+      superior: s.rango.superior,
       desde: (s.rango.inferior / escala) * 100,
       ancho: Math.max(2, ((s.rango.superior - s.rango.inferior) / escala) * 100),
     };

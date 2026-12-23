@@ -39,7 +39,8 @@ describe('Alertas', () => {
     await asentar();
     return pedidas.map((p) => p.request.urlWithParams.split('?')[1]);
   };
-  const crear = async () => {
+  /** Las pruebas de la lista por fecha entran por ese orden; `importancia` se queda con el que sale al abrir. */
+  const crear = async (orden: 'fecha' | 'importancia' = 'fecha') => {
     servidor = servidorSSE();
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     TestBed.inject(Sesion).usar(token());
@@ -47,8 +48,28 @@ describe('Alertas', () => {
     vista = TestBed.createComponent(Alertas);
     vista.autoDetectChanges();
     await asentar();
-    api.expectOne(`${API}/zonas`).flush([{ id: 'z-demo', nombre: 'Zona demo' }]);
+    api.expectOne(`${API}/zonas`).flush([{ id: 'z-demo', nombre: 'Zona demo (simulado)' }]);
     api.expectOne(`${API}/notificaciones/umbrales`).flush({ media: 20, alta: 50 });
+    if (orden === 'importancia') return;
+    listados();
+    boton('Por fecha').click();
+    await asentar();
+  };
+  const POR_IMPORTANCIA: Record<string, Alerta[]> = {
+    CRITICA: [alerta('c1', { severidad: 'CRITICA', regla: 'ZONA_REINCIDENTE' })],
+    ALTA: Array.from({ length: 8 }, (_, i) => alerta(`h${i}`, { ocurrida_en: new Date(Date.now() - (i < 6 ? i : i * 10) * 86_400_000).toISOString() })),
+    MEDIA: [],
+    BAJA: [alerta('b1', { severidad: 'BAJA', huevos: 3 }), alerta('b2', { severidad: 'BAJA', huevos: 9 }), alerta('b3', { severidad: 'BAJA', huevos: 5, zona_id: 'z-2' })],
+  };
+  const importancia = async () => {
+    await crear('importancia');
+    const pedidas = listados();
+    for (const p of pedidas) {
+      const items = POR_IMPORTANCIA[p.request.params.get('severidad')!];
+      p.flush({ items, total: items.length });
+    }
+    await asentar();
+    return pedidas.map((p) => p.request.urlWithParams.split('?')[1]);
   };
   const cargar = async (items = [alerta('a1'), alerta('a2', { severidad: 'BAJA', huevos: 3 })], total = items.length) => {
     await crear();
@@ -69,6 +90,63 @@ describe('Alertas', () => {
     vi.restoreAllMocks();
   });
 
+  it('al entrar ordena por importancia: lo grave a la vista y las leves plegadas por zona', async () => {
+    expect(await importancia()).toEqual(['CRITICA', 'ALTA', 'MEDIA', 'BAJA'].map((s) => `severidad=${s}&tamano=100`));
+    expect(boton('Por importancia').getAttribute('aria-pressed')).toBe('true');
+    expect(todos('.grave').map((s) => s.getAttribute('aria-label'))).toEqual(['Críticas', 'Altas']);
+    expect(todos('.grave.alta .lista li')).toHaveLength(6);
+    boton('Ver las 2 anteriores').click();
+    await asentar();
+    expect(todos('.grave.alta .lista li')).toHaveLength(8);
+    expect(texto()).not.toContain('Medias');
+    const bajas = todos('.leves .plegar')[0];
+    expect(bajas.textContent!.replace(/\s+/g, ' ')).toContain('Bajas 3 en 2 zonas');
+    expect(todos('.zonas li')).toHaveLength(0);
+    bajas.click();
+    await asentar();
+    expect(todos('.zonas > li').map((li) => li.textContent!.replace(/\s+/g, ' '))[0]).toContain('Zona demo 2 alertas 3 a 9 huevos');
+    todos('.zonas .plegar')[0].click();
+    await asentar();
+    expect(todos('.zonas .lista li').map((li) => li.getAttribute('data-id'))).toEqual(['b2', 'b1']);
+  });
+
+  it('críticas y altas empiezan abiertas, se pliegan y siguen diciendo cuántas hay', async () => {
+    await importancia();
+    const [criticas, altas] = todos<HTMLButtonElement>('.grave .plegar');
+    expect([criticas, altas].map((b) => b.getAttribute('aria-expanded'))).toEqual(['true', 'true']);
+    altas.click();
+    await asentar();
+    expect(altas.getAttribute('aria-expanded')).toBe('false');
+    expect(todos('.grave.alta .lista')).toHaveLength(0);
+    expect(boton('Ver las 2 anteriores')).toBeUndefined();
+    expect(altas.textContent!.replace(/\s+/g, ' ')).toContain('Altas 6 en los últimos 7 días, 8 en total');
+    expect(todos('.grave.critica .lista li')).toHaveLength(1);
+    TestBed.inject(FlujoAlertas).conectar();
+    await asentar();
+    servidor.conexiones[0].enviar(`id: n2\nevent: alerta\ndata: ${JSON.stringify(alerta('n2'))}\n\n`);
+    await asentar();
+    expect(altas.textContent).toContain('1 nueva');
+    altas.click();
+    await asentar();
+    expect(todos('.grave.alta .lista li').length).toBeGreaterThan(0);
+  });
+
+  it('una alerta en vivo entra en su grupo, y los filtros también valen por importancia', async () => {
+    await importancia();
+    TestBed.inject(FlujoAlertas).conectar();
+    await asentar();
+    const n = alerta('n1', { severidad: 'CRITICA', ocurrida_en: '2026-12-11T15:00:00Z' });
+    servidor.conexiones[0].enviar(`id: n1\nevent: alerta\ndata: ${JSON.stringify(n)}\n\n`);
+    await asentar();
+    expect(todos('.grave.critica .lista li').map((li) => li.getAttribute('data-id'))).toEqual(['n1', 'c1']);
+    expect(el().querySelector('.grave.critica .lista li')!.textContent).toContain('Nueva');
+    await cambiar('#regla', 'ZONA_REINCIDENTE');
+    for (const p of listados()) p.flush({ items: POR_IMPORTANCIA[p.request.params.get('severidad')!], total: 1 });
+    await asentar();
+    expect(el().querySelector('h1')!.textContent).toBe('1 alerta con estos filtros');
+    expect(boton('Limpiar filtros')).toBeTruthy();
+  });
+
   it('muestra esqueleto mientras carga y luego la lista con severidad, zona y regla', async () => {
     await crear();
     expect(el().querySelector('app-esqueleto')).toBeTruthy();
@@ -77,6 +155,7 @@ describe('Alertas', () => {
     expect(fila.querySelector('app-chip-severidad')!.textContent).toContain('Alta');
     expect(fila.textContent).toContain('Ovitrampa con 60 huevos a1');
     expect(fila.textContent).toContain('Zona demo');
+    expect(texto()).not.toContain('(simulado)'); // tampoco en el filtro de zona
     expect(fila.textContent).toContain('Ovitrampa positiva');
     expect(el().querySelectorAll('app-etiqueta-simulado')).toHaveLength(1);
   });
