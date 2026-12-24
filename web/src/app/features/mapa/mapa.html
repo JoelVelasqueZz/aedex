@@ -20,8 +20,12 @@
     <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {
     <p class="mensaje" role="status">Todavía no hay ovitrampas en el mapa.</p>
+  } @else if (parroquias.trampasFallidas()) {
+    <p class="mensaje" role="status">No se pudo saber qué ovitrampas hay en {{ nombreLugar() }}. <button type="button" (click)="parroquias.cargarTrampas()">Reintentar</button></p>
+  } @else if (sinOvitrampas()) {
+    <p class="mensaje" role="status">{{ nombreLugar() }}: sin ovitrampas. <button type="button" (click)="parroquias.elegir('')">Ver todo el cantón</button></p>
   } @else if (sinFocos()) {
-    <p class="mensaje" role="status">{{ canton().nombre }}: {{ sinFocos() }} en este periodo.</p>
+    <p class="mensaje" role="status">{{ nombreLugar() }}: {{ sinFocos() }} en este periodo.</p>
   } @else if (nadaCumple()) {
     <p class="mensaje" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
   }
@@ -79,6 +83,9 @@
         <button type="button" class="principal" (click)="pasarPrioridad(1)">Siguiente lugar</button>
       </div>
     }
+    @if (canton().id !== 'el-oro') {
+      <app-por-parroquia [filas]="filasParroquia()" [total]="totalCanton()" [hayUrbanas]="hayUrbanas()" [elegida]="parroquias.elegida()?.codigo ?? null" [fallo]="parroquias.estado() === 'error'" (elegir)="parroquias.elegir($event)" (reintentar)="parroquias.cargarContornos()" />
+    }
   </div>
   <div [hidden]="!conPestanas()">
     <form class="buscador" (submit)="buscar($event, buscarCampo.value)">
@@ -111,6 +118,15 @@
           <span class="muestra muestra-{{ c.id }}" aria-hidden="true"></span>
           {{ c.nombre }}
         </label>
+      }
+      @if (parroquias.contornos().length) {
+        <label class="opcion" for="capa-parroquias">
+          <input type="checkbox" id="capa-parroquias" [checked]="verParroquias()" (change)="verParroquias.set(!verParroquias())" />
+          <span class="muestra-limite" aria-hidden="true"></span>
+          Límites de parroquias
+        </label>
+      } @else if (parroquias.contornosFallidos()) {
+        <p class="suave ayuda">No se pudieron cargar los límites de las parroquias. <button type="button" (click)="parroquias.cargarContornos()">Reintentar</button></p>
       }
       @if (capa3d() || enPlano()) {
         <p class="suave ayuda">Los barrios y las viviendas se ven al entrar en un cantón.</p>
@@ -261,6 +277,19 @@
       <li><span class="muestra-lectura sin-lectura" aria-hidden="true"></span>Sin lectura</li>
       <li><span class="muestra-lectura desconocida" aria-hidden="true"><b>?</b></span>Sin lectura conocida</li>
     </ul>
+    @if (parroquias.contornos().length) {
+      <p class="sobretitulo">Límites</p>
+      <ul>
+        <li><span class="muestra-limite" aria-hidden="true"></span>Parroquia (oficial, CONALI)</li>
+        @if (hayUrbanas()) {
+          <li><span class="muestra-limite urbana" aria-hidden="true"></span>Parroquia urbana ({{ parroquias.fuentes()?.urbanas?.fuente }})</li>
+        }
+      </ul>
+      <p class="suave ayuda">{{ textoCabecera }}</p>
+    }
+    @if (intervencionesPorSemana().size) {
+      <p class="suave ayuda">El rombo sobre una semana marca una intervención simulada.</p>
+    }
     @if (puede3d()) {
       <p class="suave ayuda">En el relieve, la altura de cada columna son los huevos. El color del cantón dice qué parte de sus ovitrampas leídas tenía huevos: sale solo de las ovitrampas, nunca de los casos ni del pronóstico. Las montañas se ven 2,6 veces más altas de lo que son.</p>
     }
@@ -281,6 +310,16 @@
       <dd>ovitrampas de AEDEX y sus inspecciones</dd>
       <dt>Relieve y cantones</dt>
       <dd>{{ atribucionRelieve }}</dd>
+      @if (parroquias.fuentes(); as f) {
+        <dt>Límites de parroquias</dt>
+        <dd>{{ f.oficiales.fuente }}, edición {{ f.oficiales.edicion }}, {{ f.oficiales.licencia }}. Contornos simplificados para dibujar.</dd>
+        @if (f.urbanas; as u) {
+          <dt>Parroquias urbanas</dt>
+          <dd>{{ u.fuente }}. Licencia: {{ u.licencia }}.
+            @for (n of notasUrbanas(); track n.codigo) { {{ n.etiqueta }}: {{ n.nota }} }
+          </dd>
+        }
+      }
       <dt>Periodo de los focos mostrados</dt>
       <dd>{{ periodo() }}</dd>
       <dt>Fecha de generación</dt>
@@ -309,7 +348,10 @@
 </button>
 <div #seccionMuelle id="muelle-mapa" class="flotante plegable muelle" [hidden]="muellePlegado()"><div class="muelle-dentro">
 @if (activo() && todos().length) {
-  <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" (elegir)="elegirPeriodo($event)" />
+  <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" [intervenciones]="intervencionesPorSemana()" (elegir)="elegirPeriodo($event)" />
+  @if (intervencionesDelPeriodo().length) {
+    <p class="intervencion"><strong>{{ intervencionesDelPeriodo().length === 1 ? 'Intervención simulada' : 'Intervenciones simuladas' }}:</strong> {{ intervencionesDelPeriodo().join('; ') }}.</p>
+  }
 }
 <div class="leyenda-compacta">
   <span class="contador-capas" [class.solo-lectores]="abierto() === 'prioridades'" aria-live="polite">{{ activo() ? contador() : '' }}</span>

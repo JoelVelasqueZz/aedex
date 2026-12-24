@@ -18,6 +18,7 @@
   </header>
 
   <div class="ui-pagina">
+    <app-filtro-parroquia [trampas]="lista()" />
     <!-- Lo primero: a dónde ir ahora -->
     <section class="siguiente" aria-live="polite" [attr.aria-busy]="buscando()">
       @if (buscando()) {
@@ -41,7 +42,7 @@
       } @else if (lista().length) {
         <p class="motivo">Ruta de hoy</p>
         <h2>{{ rechazadas() ? 'Solo quedan las rechazadas' : 'Completa' }}</h2>
-        <p class="lugar">{{ rechazadas() ? 'Revisa el motivo en la Cola y vuelve a enviarlas.' : 'Leíste todas las ovitrampas de tu ruta.' }}</p>
+        <p class="lugar">{{ rechazadas() ? 'Revisa el motivo en la Cola y vuelve a enviarlas.' : 'Leíste todas las ovitrampas de ' + (parroquias.elegida() ? parroquias.nombre() : 'tu ruta') + '.' }}</p>
       } @else {
         <p class="motivo">Tu ruta</p>
         <h2>{{ error() || sinConexion() ? 'No está disponible' : 'Aún no tiene ovitrampas' }}</h2>
@@ -69,7 +70,7 @@
           <ui-progreso [valor]="avance().fraccion" etiqueta="Avance de la ruta de hoy" />
         }
         <!-- Sin señal lo dice la franja de abajo, y sin servidor el aviso de la ruta: una sola vez -->
-        @if (red.conectado() && !sinConexion()) {
+        @if (red.conectado() && !sinConexion() && !parroquias.elegida()) {
           <app-cobertura-semana [etiqueta]="false" />
         }
         @if (simulada()) {
@@ -97,7 +98,7 @@
     }
 
     <div class="plegados">
-      @if (atrasadas().length) {
+      @if (cuantasAtrasadas()) {
         <section>
           <button type="button" class="ui-pliegue" [attr.aria-expanded]="verAtrasadas()" (click)="verAtrasadas.set(!verAtrasadas())">
             <span>

@@ -1,5 +1,6 @@
 import { Db, Document } from 'mongodb';
 import { aplicarEsquema, Indices } from '../mongo/esquema';
+import { TIPOS_INTERVENCION } from '../demo/territorio';
 import { SOURCE } from './modelo';
 
 const texto = { bsonType: 'string' };
@@ -44,6 +45,9 @@ const VALIDADORES: Record<string, Document> = {
     fecha: { bsonType: 'date' },
     huevos: { bsonType: 'int', minimum: 1 },
   }),
+  intervenciones: esquema({
+    barrio_id: texto, zona_id: texto, tipo: { enum: [...TIPOS_INTERVENCION] }, fecha: { bsonType: 'date' }, source, canton: texto, lote: texto,
+  }),
 };
 
 const INDICES: Indices = {
@@ -51,6 +55,7 @@ const INDICES: Indices = {
   viviendas: [[{ ubicacion: '2dsphere' }], [{ barrio_id: 1 }]],
   ovitrampas: [[{ ubicacion: '2dsphere' }]],
   focos: [[{ ubicacion: '2dsphere' }], [{ barrio_id: 1 }]],
+  intervenciones: [[{ fecha: -1 }], [{ barrio_id: 1, fecha: -1 }]],
 };
 
 export const prepararGeolab = (db: Db): Promise<void> => aplicarEsquema(db, VALIDADORES, INDICES);

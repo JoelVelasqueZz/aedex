@@ -9,6 +9,8 @@ export interface Config {
   /** URL de tag-service, para verificar la firma de las etiquetas. */
   tagServiceUrl: string;
   geocercaMetros: number;
+  /** Carpeta con los límites, y si se cargan además las parroquias urbanas de la Prefectura. */
+  parroquias: { carpeta: string; urbanas: boolean };
   /** Proxies delante del servicio cuyo X-Forwarded-For se cree. */
   saltosProxy: number;
   /** Reportes ciudadanos admitidos al día. */
@@ -61,6 +63,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     participacionSecreto,
     tagServiceUrl: (env.TAG_SERVICE_URL || 'http://localhost:8082').replace(/\/+$/, ''),
     geocercaMetros: numero('GEOCERCA_METROS', 30),
+    parroquias: { carpeta: env.PARROQUIAS_DIR || 'datos', urbanas: env.PARROQUIAS_URBANAS === 'si' },
     saltosProxy,
     reportes: {
       porUsuario: numero('REPORTES_LIMITE_USUARIO_DIA', 10),

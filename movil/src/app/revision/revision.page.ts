@@ -6,6 +6,7 @@ import { addIcons } from 'ionicons';
 import { chevronDownOutline, timeOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CANTONES, Canton } from '../core/canton';
+import { Parroquias, TEXTO_CABECERA } from '../core/parroquias';
 import { TIPOS_CRIADERO, TipoCriadero } from '../ciudadano/reporte';
 import { UiBanner, UiBoton, UiSegmentos, UiSkeleton, UiVacio, type OpcionSegmento } from '../ui';
 import { Preferencias } from '../core/preferencias';
@@ -48,6 +49,9 @@ const SEGMENTOS: OpcionSegmento[] = [
           <ui-segmentos lineas etiqueta="Estado de los reportes" [opciones]="segmentos" [valor]="bandeja.filtros().estado ?? ''" (valorChange)="cambiarEstado($any($event))" />
           <div class="mas-filtros">
             <button type="button" [class.puesto]="bandeja.filtros().canton" (click)="elegirCanton()">{{ bandeja.filtros().canton || 'Todos los cantones' }}<ion-icon name="chevron-down-outline" aria-hidden="true" /></button>
+            @if (bandeja.filtros().canton) {
+              <button type="button" [class.puesto]="bandeja.filtros().parroquia" (click)="elegirParroquia()">{{ parroquias.etiqueta(bandeja.filtros().parroquia) || 'Todas las parroquias' }}<ion-icon name="chevron-down-outline" aria-hidden="true" /></button>
+            }
             <button type="button" [class.puesto]="bandeja.filtros().tipo" (click)="elegirTipo()">{{ tipoActual() }}<ion-icon name="chevron-down-outline" aria-hidden="true" /></button>
           </div>
           @if (simulados()) { <app-etiqueta-simulado /> }
@@ -101,6 +105,7 @@ export class RevisionPage {
   private readonly router = inject(Router);
   private readonly hojas = inject(ActionSheetController);
   private readonly preferencias = inject(Preferencias);
+  protected readonly parroquias = inject(Parroquias);
   readonly segmentos = SEGMENTOS;
   /** Lo que pide atención va delante y lo dice el título, no cada fila. */
   readonly grupos = computed(() => {
@@ -148,8 +153,26 @@ export class RevisionPage {
     const hoja = await this.hojas.create({
       header: 'Cantón',
       buttons: [
-        { text: 'Todos los cantones', handler: () => void this.bandeja.cargar({ ...this.bandeja.filtros(), canton: '' }) },
-        ...CANTONES.map((c) => ({ text: c, handler: () => void this.bandeja.cargar({ ...this.bandeja.filtros(), canton: c as Canton }) })),
+        { text: 'Todos los cantones', handler: () => void this.bandeja.cargar({ ...this.bandeja.filtros(), canton: '', parroquia: '' }) },
+        ...CANTONES.map((c) => ({ text: c, handler: () => void this.bandeja.cargar({ ...this.bandeja.filtros(), canton: c as Canton, parroquia: '' }) })),
+        { text: 'Cancelar', role: 'cancel' },
+      ],
+    });
+    await hoja.present();
+  }
+
+  async elegirParroquia(): Promise<void> {
+    await this.parroquias.cargar();
+    const { canton } = this.bandeja.filtros();
+    const elegir = (parroquia: string) => () => void this.bandeja.cargar({ ...this.bandeja.filtros(), parroquia });
+    const lista = this.parroquias.delCanton(canton ?? '');
+    const urbanas = this.parroquias.fuentes()?.urbanas;
+    const hoja = await this.hojas.create({
+      header: lista.length ? `Parroquia de ${canton}` : 'No se pudieron cargar las parroquias',
+      subHeader: !lista.length ? 'Conéctate y vuelve a intentar.' : urbanas ? `${TEXTO_CABECERA} Urbanas: ${urbanas.fuente}; las demás: CONALI.` : TEXTO_CABECERA,
+      buttons: [
+        ...(lista.length ? [{ text: 'Todas las parroquias', handler: elegir('') }] : []),
+        ...lista.flatMap((p) => [{ text: p.etiqueta, handler: elegir(p.codigo) }, ...p.urbanas.map((u) => ({ text: `${u.etiqueta}, urbana`, handler: elegir(u.codigo) }))]),
         { text: 'Cancelar', role: 'cancel' },
       ],
     });

@@ -26,7 +26,7 @@ export interface Territorio {
 }
 
 /** Lo que hay que citar mientras se ve el relieve; el texto completo está en cantones.json. */
-export const ATRIBUCION = 'Relieve: Copernicus DEM (DLR, Airbus, ESA). Límites: INEC y geoBoundaries.';
+export const ATRIBUCION = 'Relieve: Copernicus DEM (DLR, Airbus, ESA). Límites: Ministerio de Gobierno (CONALI), CC BY 4.0, simplificados.';
 
 /** Deshace el formato de scripts/relieve/recortar.py: bytes bajos, bytes altos y diferencias por fila. */
 export function descifrar(planos: Uint8Array, { ancho, alto, pasoM }: Pick<MedidasRelieve, 'ancho' | 'alto' | 'pasoM'>): Float32Array {

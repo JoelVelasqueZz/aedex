@@ -151,14 +151,14 @@ Supervisión imprime las etiquetas **antes** de saber dónde irá cada ovitrampa
 
 | Servicio | Colecciones de MongoDB |
 |---|---|
-| inspection-service | `inspecciones`, `trampas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
+| inspection-service | `inspecciones`, `trampas`, `parroquias`, `parroquias_urbanas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
 | datos-service (base `vectortrack_datos`) | `casos_semanales`, `clima_semanal`, `enos_mensual`, `provincias`, `fuentes`, `ingestas` |
 | epi-service | `conteos_huevos`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones`, `modelos`, `backtests` (base `vectortrack_ml`) |
 
 Las series epidemiológicas y de clima son de datos-service: ml-service las lee **solo por su API** y se entera de los cambios por `datos.updated`. Las fuentes, licencias y límites están en [fase5/FUENTES.md](fase5/FUENTES.md). Solo se guardan agregados por provincia o cantón, ningún dato personal.
 
-Aparte, inspection-service es dueño de la base `vectortrack_geolab` (`barrios`, `viviendas`, `ovitrampas`, `focos`): un laboratorio geográfico con datos **simulados** para las evidencias de índices y consultas 2dsphere. No alimenta la operación ni se comparte con otros servicios.
+Aparte, inspection-service es dueño de la base `vectortrack_geolab` (`barrios`, `viviendas`, `ovitrampas`, `focos`, `intervenciones`): un laboratorio geográfico con datos **simulados** para las evidencias de índices y consultas 2dsphere. No alimenta la operación ni se comparte con otros servicios.
 
 Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *positiva* es una inspección con huevos; en el **mapa** del panel, una ovitrampa *con focos* es una ovitrampa de la geobase simulada con al menos un foco en el periodo filtrado. El mapa nunca las llama «positivas».
 
@@ -169,7 +169,9 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | Colección | Tipo | Contenido y decisión de modelado |
 |---|---|---|
 | inspecciones | Normal | Un documento por visita. El formulario va **embebido** (se lee siempre junto) y el objeto se **referencia** por UUID. |
-| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. |
+| trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. `parroquia_id` y `urbana_id` se calculan aquí con `$geoIntersects`. |
+| parroquias | Normal (2dsphere) | Las 64 parroquias oficiales de El Oro (CONALI), con su `MultiPolygon`, fuente y licencia. Se cargan al arrancar. Son las únicas que suman: cada ovitrampa cae en una. |
+| parroquias_urbanas | Normal (2dsphere) | Opcional: subdivisión de la cabecera (Prefectura de El Oro, LOTAIP 2023), con referencia a su `parroquia_id`. Se quita con `PARROQUIAS_URBANAS=no`. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
 | conteos_huevos | Time-series | Un punto por inspección de ovitrampa: trampa y zona como metadatos; huevos, `inspeccion_id`, semana epidemiológica y `origen` (`SIMULADO` o `CAMPO`) como medidas. Sin técnico. No admite índice único ni se corrige: se conserva la primera lectura de cada inspección. |
 | casos_semanales, clima_semanal | Normal, índice único compuesto | En datos-service. No son time-series porque la ingesta repite las mismas semanas y necesita upsert por (provincia, año, semana, fuente). |
@@ -223,6 +225,8 @@ db.inspecciones.createIndex({ tecnico_id: 1, timestamp: -1 })         // histori
 db.inspecciones.createIndex({ timestamp: -1 },
   { partialFilterExpression: { sincronizado: false } })               // pendientes de sincronizar
 db.trampas.createIndex({ ubicacion: "2dsphere" })                     // para $near en trampas cercanas
+db.trampas.createIndex({ parroquia_id: 1, urbana_id: 1 })             // filtro por parroquia
+db.parroquias.createIndex({ geometria: "2dsphere" })                  // en qué parroquia cae un punto
 db.auditoria.createIndex({ creado_en: 1 }, { expireAfterSeconds: 7776000 })   // TTL 90 días
 ```
 
@@ -374,7 +378,7 @@ Cada característica se usa donde el dato lo pide, y cada una deja una evidencia
 | Modelado embebido vs referenciado | inspecciones | Diagrama de colecciones y justificación. |
 | CRUD con operadores | Registrar inspecciones y copia de trampas | Consultas ejecutadas con resultados. |
 | Índices simples, compuestos, parciales, TTL | inspecciones, auditoria | explain() antes y después. |
-| Índice 2dsphere y consultas geográficas | Geocerca, trampas cercanas | Consulta con resultado y mapa. |
+| Índice 2dsphere y consultas geográficas | Geocerca, trampas cercanas, parroquia de cada ovitrampa ([evidencia](evidencias/parroquias.md)) | Consulta con resultado y mapa. |
 | Aggregation pipeline | Indicadores por zona, ranking | Pipeline comentado etapa por etapa. |
 | Validación de esquema | inspecciones | Intento de inserción inválida rechazada. |
 | Time-series | conteos_huevos | Consultas por rango de fechas. |

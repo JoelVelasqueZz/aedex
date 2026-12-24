@@ -1,9 +1,10 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AlertasApi } from '../../core/alertas-api';
+import { Alerta, AlertasApi } from '../../core/alertas-api';
 import { SeveridadAlerta, SEVERIDADES } from '../../core/preferencias';
 import { Canton } from '../../core/canton';
 import { CANTONES, PROVINCIA, delCanton } from '../../core/cantones';
+import { ConteoParroquia, Parroquias, filtroAlertas, zonasDe } from '../../core/parroquias';
 import { PARTES, ParteCanton } from '../../core/partes';
 import { semanaEpi } from '../../core/semana';
 import { Silueta } from '../../relieve/silueta';
@@ -13,11 +14,13 @@ import { EstadoVacio } from '../../ui/estado-vacio';
 import { Barras } from '../../ui/graficos/barras';
 import { Icono } from '../../ui/icono';
 import { SerieSemanal } from '../../ui/graficos/serie-semanal';
+import { NotaParroquia } from '../../ui/nota-parroquia';
 import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
 import { EstadoDatos, TarjetaIndicador } from '../../ui/tarjeta-indicador';
 import { GeolabApi } from '../mapa/geolab-api';
 import { Densidad } from '../mapa/tipos';
 import { Cobertura, OperacionApi, Ranking } from './operacion-api';
+import { ListaIntervenciones } from './lista-intervenciones';
 import { OperacionSemanal } from './operacion-semanal';
 import { agruparSemanas, lugarPrincipal, topBarrios } from './resumen-datos';
 
@@ -26,6 +29,7 @@ interface Registro {
   huevos: number;
   ovitrampa: string;
   canton?: string;
+  barrio?: string;
 }
 
 interface Cifras {
@@ -72,11 +76,12 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
 
 @Component({
   selector: 'app-resumen',
-  imports: [Barras, EncabezadoPagina, EstadoError, EstadoVacio, Icono, OperacionSemanal, RouterLink, SerieSemanal, Silueta, TarjetaGrafico, TarjetaIndicador],
+  imports: [Barras, EncabezadoPagina, EstadoError, EstadoVacio, Icono, ListaIntervenciones, NotaParroquia, OperacionSemanal, RouterLink, SerieSemanal, Silueta, TarjetaGrafico, TarjetaIndicador],
   template: `
     <section class="portada" [class.sola]="!canton().conDatos || todoFalla()">
       <div class="dicho">
         <app-encabezado-pagina [titulo]="frase().titulo" [sobretitulo]="subtitulo()" [simulado]="true" />
+        <app-nota-parroquia />
         @if (canton().conDatos && todoFalla()) {
           <app-estado-error mensaje="No hay conexión con los datos. Revisa tu conexión y vuelve a intentar." (reintentar)="reintentarTodo()" />
         } @else if (canton().conDatos) {
@@ -150,6 +155,12 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
         </app-tarjeta-grafico>
       </div>
       }
+      @if (!todoFalla()) {
+        <app-lista-intervenciones />
+      }
+      @if (parroquia()) {
+        <p class="suave nota">Las tarjetas siguientes van por zona y cuentan todo el cantón {{ canton().nombre }}, no solo la parroquia.</p>
+      }
       <app-operacion-semanal [hidden]="todoFalla()" />
       <p class="suave nota" [hidden]="todoFalla()">Un foco es una ovitrampa del mapa leída con huevos. Cifras de esas ovitrampas, sus inspecciones y las alertas por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
     }
@@ -196,6 +207,22 @@ export class Resumen {
   private readonly operacion = inject(OperacionApi);
   protected readonly selector = inject(Canton);
   protected readonly canton = this.selector.actual;
+  private readonly parroquias = inject(Parroquias);
+  protected readonly parroquia = this.parroquias.elegida;
+  private readonly conteo = signal<ConteoParroquia | 'cargando' | 'error'>('cargando');
+  private turnoConteo = 0;
+  private readonly sinOvitrampas = computed(() => this.parroquias.activas()?.length === 0);
+  /** Ovitrampas del lugar leídas en la semana mostrada. */
+  private readonly leidas = computed<number | 'cargando' | 'error'>(() => {
+    if (this.parroquia()) {
+      const c = this.conteo();
+      return typeof c === 'string' ? c : c.leidas;
+    }
+    const cobertura = this.cobertura();
+    if (typeof cobertura === 'string') return cobertura;
+    const zonas = new Set(this.zonasDelCanton());
+    return cobertura.zonas.filter((z) => zonas.has(z.zona_id)).reduce((s, z) => s + z.visitadas, 0);
+  });
   protected readonly leyenda = PARTES;
   /** Semana señalada en el gráfico; la comparten las dos series. */
   protected readonly semanaVista = signal<number | null>(null);
@@ -223,18 +250,19 @@ export class Resumen {
 
   private readonly focos = computed(() => {
     const f = this.todos();
-    return typeof f === 'string' ? f : f.filter((r) => delCanton(this.canton(), r.canton));
+    if (typeof f === 'string') return f;
+    if (this.parroquia() && !this.parroquias.trampas()) return this.parroquias.trampasFallidas() ? 'error' : 'cargando';
+    const nombres = this.parroquias.nombres();
+    return f.filter((r) => delCanton(this.canton(), r.canton) && (!nombres || nombres.has(r.ovitrampa)));
   });
 
   /** Un cantón sin ninguna ovitrampa leída en la semana mostrada: un cero sería engañoso. */
   protected readonly sinLecturas = computed(() => {
-    const [focos, semana, cobertura] = [this.focos(), this.semana(), this.cobertura()];
+    const [focos, semana, leidas] = [this.focos(), this.semana(), this.leidas()];
     if (this.canton().id === PROVINCIA || typeof focos === 'string') return false;
     const inicio = semana?.inicio.getTime() ?? 0;
     if (focos.some((f) => f.fecha.getTime() >= inicio && f.fecha.getTime() < inicio + SEMANA_MS)) return false;
-    if (typeof cobertura === 'string') return cobertura === 'error' && !focos.length;
-    const zonas = new Set(this.zonasDelCanton());
-    return !cobertura.zonas.some((z) => zonas.has(z.zona_id) && z.visitadas > 0);
+    return typeof leidas === 'string' ? leidas === 'error' && !focos.length : !leidas;
   });
 
   private readonly sinFocosEnLaSemana = computed(() => {
@@ -246,15 +274,13 @@ export class Resumen {
 
   /** Un cantón con ovitrampas leídas y ningún foco: cuántas se leyeron. Si no es el caso, null. */
   private readonly sinFocos = computed(() => {
-    const cobertura = this.cobertura();
-    if (!this.sinFocosEnLaSemana() || typeof cobertura === 'string') return null;
-    const zonas = new Set(this.zonasDelCanton());
-    const leidas = cobertura.zonas.filter((z) => zonas.has(z.zona_id)).reduce((s, z) => s + z.visitadas, 0);
+    const leidas = this.leidas();
+    if (!this.sinFocosEnLaSemana() || typeof leidas === 'string') return null;
     return leidas ? `${leidas} ${leidas === 1 ? 'ovitrampa leída' : 'ovitrampas leídas'}` : null;
   });
 
   protected readonly tituloVacio = computed(() =>
-    this.sinLecturas() ? 'Sin lecturas' : this.sinFocos() ? 'Sin focos esta semana' : 'Sin datos',
+    this.sinOvitrampas() ? 'Sin ovitrampas' : this.sinLecturas() ? 'Sin lecturas' : this.sinFocos() ? 'Sin focos esta semana' : 'Sin datos',
   );
 
   protected readonly textoVacio = computed(() => {
@@ -294,7 +320,7 @@ export class Resumen {
    */
   protected readonly deMas = computed(() => {
     const [focos, semana] = [this.focos(), this.semana()];
-    if (typeof focos === 'string' || !semana) return null;
+    if (typeof focos === 'string' || !semana || this.parroquia()) return null;
     const delMapa = new Map<string, number>();
     for (const f of focos) {
       if (f.fecha < semana.inicio || f.fecha >= semana.fin) continue;
@@ -320,11 +346,12 @@ export class Resumen {
   /** Lo que pasa, en una frase, y dónde ir primero. */
   protected readonly frase = computed(() => {
     const [focos, semana, canton] = [this.focos(), this.semana(), this.canton()];
-    const lugar = canton.id === PROVINCIA ? 'El\u00a0Oro' : canton.nombre;
+    const lugar = canton.id === PROVINCIA ? 'El\u00a0Oro' : (this.parroquia()?.etiqueta ?? canton.nombre);
     const sin = (titulo: string) => ({ titulo, donde: null });
     if (!canton.conDatos) return sin(canton.nombre);
     if (typeof focos === 'string') return sin(focos === 'cargando' ? 'Leyendo la última semana…' : 'No se pudo leer la última semana');
     if (!semana) return sin('Todavía no hay lecturas');
+    if (this.sinOvitrampas()) return sin(`${lugar}: sin ovitrampas`);
     if (this.sinLecturas()) return sin(`${lugar}: sin lecturas en la semana ${semana.semana}`);
     const c = comparar(focos, semana.inicio.getTime(), (l) => l.length);
     if (!c.valor) return sin(this.sinFocos() ? `${lugar}: ningún foco en la semana ${semana.semana}` : `${lugar}: sin focos registrados en la semana ${semana.semana}`);
@@ -351,6 +378,20 @@ export class Resumen {
 
   /** Sigue la semana elegida en la tarjeta de cobertura de abajo y usa sus mismos datos. */
   private readonly tarjetaCobertura = computed(() => {
+    if (this.parroquia()) {
+      const [k, s] = [this.conteo(), this.semana()];
+      const hay = typeof k !== 'string' && k.ovitrampas > 0;
+      return {
+        titulo: 'Cobertura de ovitrampas',
+        fuente: 'ovitrampas activas y sus inspecciones',
+        estado: (typeof k === 'string' ? k : hay ? 'ok' : 'vacio') as EstadoDatos,
+        cifras: null,
+        cifra: hay ? `${k.leidas} de ${k.ovitrampas}` : null,
+        detalle: hay ? `${porcentaje.format((k.leidas / k.ovitrampas) * 100)} % visitadas en la semana ${s?.semana}` : '',
+        vacio: 'Sin ovitrampas',
+        reintentar: () => void this.cargarConteo(),
+      };
+    }
     const c = this.semanal()?.resumenCobertura();
     const total = c?.estado === 'ok' ? c.total : null;
     return {
@@ -383,8 +424,8 @@ export class Resumen {
     const sinLecturas = this.sinLecturas();
     const sinFocos = this.sinFocos();
     // Hasta saber cuántas se leyeron, un cero no se puede explicar
-    const porSaber = this.sinFocosEnLaSemana() && this.cobertura() === 'cargando';
-    const vacio = sinLecturas ? 'Sin lecturas' : 'Sin datos en este periodo.';
+    const porSaber = this.sinFocosEnLaSemana() && this.leidas() === 'cargando';
+    const vacio = this.sinOvitrampas() ? 'Sin ovitrampas' : sinLecturas ? 'Sin lecturas' : 'Sin datos en este periodo.';
     const estado = (datos: unknown[] | string): EstadoDatos =>
       typeof datos === 'string' ? (datos as EstadoDatos) : inicio === undefined || sinLecturas ? 'vacio' : 'ok';
     const geobase = (titulo: string, medir: (l: Registro[]) => number) => ({
@@ -462,8 +503,13 @@ export class Resumen {
 
   protected readonly porBarrio = computed(() => {
     const barrios = this.barrios();
-    const lista = typeof barrios === 'string' ? [] : topBarrios(barrios.filter((b) => delCanton(this.canton(), b.canton)), BARRIOS);
-    const estado: EstadoDatos = typeof barrios === 'string' ? barrios : lista.length ? 'ok' : 'vacio';
+    const focos = this.focos();
+    // En una parroquia se cuentan solo sus ovitrampas: un barrio puede cruzar el límite
+    const suyos = this.parroquia() && typeof barrios !== 'string' && typeof focos !== 'string'
+      ? barrios.map((b) => ({ ...b, focos: focos.filter((f) => f.barrio === b.barrio_id).length })).filter((b) => b.focos)
+      : barrios;
+    const lista = typeof suyos === 'string' ? [] : topBarrios(suyos.filter((b) => delCanton(this.canton(), b.canton)), BARRIOS);
+    const estado: EstadoDatos = typeof barrios === 'string' ? barrios : this.parroquia() && typeof focos === 'string' ? focos : lista.length ? 'ok' : 'vacio';
     return {
       estado,
       resumen: lista.length ? `${lista[0].nombre}, ${lista[0].valor} ${lista[0].valor === 1 ? 'foco' : 'focos'} en todo el periodo` : this.tituloVacio(),
@@ -479,7 +525,9 @@ export class Resumen {
     // Las alertas se piden por cantón: el total no se puede repartir en el navegador
     effect(() => {
       if (!this.canton().conDatos) return;
+      const [parroquia, trampas, fallo] = [this.parroquia(), this.parroquias.trampas(), this.parroquias.trampasFallidas()];
       untracked(() => {
+        if (parroquia) return void this.cargarAlertasDeParroquia(trampas && filtroAlertas(trampas), trampas ? zonasDe(trampas) : [], fallo);
         void this.cargarAlertas();
         void this.cargarSeveridades();
       });
@@ -493,7 +541,9 @@ export class Resumen {
     });
     effect(() => {
       const [canton, semana] = [this.canton(), this.semana()];
+      const parroquia = this.parroquia();
       if (canton.id === PROVINCIA || !canton.conDatos || !semana) return;
+      if (parroquia) return untracked(() => void this.cargarConteo());
       untracked(() => void this.cargarCobertura(`${semana.anio}-${String(semana.semana).padStart(2, '0')}`));
     });
   }
@@ -504,6 +554,56 @@ export class Resumen {
     const ids = (await this.api.zonas()).filter((z) => z.parroquia === canton.nombre).map((z) => z.id);
     this.zonasDelCanton.set(ids);
     return ids.length ? { zona_id: ids.join(',') } : { ninguna: true };
+  }
+
+  private async cargarConteo(): Promise<void> {
+    const [p, s, turno] = [this.parroquia(), this.semana(), ++this.turnoConteo];
+    if (!p || !s) return;
+    this.conteo.set('cargando');
+    try {
+      const c = await this.parroquias.conteo(p.codigo, s.inicio, s.fin);
+      if (turno === this.turnoConteo) this.conteo.set(c);
+    } catch {
+      if (turno === this.turnoConteo) this.conteo.set('error');
+    }
+  }
+
+  /** La API filtra por zona y una zona puede cruzar dos parroquias: se piden todas y se separan aquí. */
+  private async cargarAlertasDeParroquia(esSuya: ((a: Alerta) => boolean) | null, zonas: string[], fallo: boolean): Promise<void> {
+    const [a, t] = [++this.turnoAlertas, ++this.turnoTotales];
+    const vigente = () => a === this.turnoAlertas && t === this.turnoTotales;
+    const poner = (e: 'cargando' | 'error') => {
+      this.alertas.set(e);
+      this.totales.set(e);
+    };
+    poner(!esSuya && fallo ? 'error' : 'cargando');
+    if (!esSuya) return;
+    try {
+      const listas = await Promise.all(SEVERIDADES.map((s) => (zonas.length ? this.todasLasAlertas(s, zonas.join(',')) : [])));
+      if (!vigente()) return;
+      const suyas = listas.map((l) => l.filter(esSuya));
+      this.totales.set(suyas.map((l) => l.length));
+      this.alertas.set(SEVERIDADES.flatMap((s, i) => (s === 'CRITICA' || s === 'ALTA' ? suyas[i] : [])).map((x) => ({ fecha: new Date(x.ocurrida_en) })));
+    } catch {
+      if (vigente()) poner('error');
+    }
+  }
+
+  private async todasLasAlertas(severidad: SeveridadAlerta, zona_id: string): Promise<Alerta[]> {
+    const lista = new Map<string, Alerta>();
+    for (let pagina = 1, total = 1; (pagina - 1) * MAXIMO_ALERTAS < total; pagina++) {
+      const r = await this.api.listar({ severidad, zona_id, pagina, tamano: MAXIMO_ALERTAS });
+      total = r.total;
+      for (const a of r.items) lista.set(a.id, a);
+    }
+    return [...lista.values()];
+  }
+
+  /** Con una parroquia, las alertas dependen de saber cuáles son sus ovitrampas. */
+  private reintentarParroquia(): void {
+    const t = this.parroquias.trampas();
+    if (t) void this.cargarAlertasDeParroquia(filtroAlertas(t), zonasDe(t), false);
+    else void this.parroquias.cargarTrampas();
   }
 
   private async cargarCobertura(semana: string): Promise<void> {
@@ -518,6 +618,7 @@ export class Resumen {
   }
 
   protected async cargarSeveridades(): Promise<void> {
+    if (this.parroquia()) return this.reintentarParroquia();
     const turno = ++this.turnoTotales;
     this.totales.set('cargando');
     try {
@@ -540,6 +641,7 @@ export class Resumen {
   }
 
   protected async cargarFocos(): Promise<void> {
+    if (this.parroquias.trampasFallidas()) void this.parroquias.cargarTrampas();
     this.todos.set('cargando');
     try {
       const g = await this.geolab.focos();
@@ -549,6 +651,7 @@ export class Resumen {
           huevos: f.properties.huevos ?? 0,
           ovitrampa: f.properties.ovitrampa_id ?? f.id,
           canton: f.properties.canton,
+          barrio: f.properties.barrio_id,
         })),
       );
     } catch {
@@ -557,6 +660,7 @@ export class Resumen {
   }
 
   private async cargarAlertas(): Promise<void> {
+    if (this.parroquia()) return this.reintentarParroquia();
     const turno = ++this.turnoAlertas;
     this.alertas.set('cargando');
     try {

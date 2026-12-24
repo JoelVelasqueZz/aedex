@@ -17,6 +17,7 @@ import { Lecturas, sinLectura, textoHace, textoUltima } from '../core/lecturas';
 import { Preferencias } from '../core/preferencias';
 import { AvisoSinLectura } from './aviso-sin-lectura';
 import { TurnoAvisos } from '../componentes/turno-avisos';
+import { Parroquias, enParroquia } from '../core/parroquias';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
@@ -29,6 +30,7 @@ import { UiBoton, UiCampo, UiProgreso, UiSegmentos, UiSkeleton, UiVacio, type Op
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { CoberturaSemana } from './cobertura-semana';
 import { EstadoTrampa, distanciaLegible, estadoTrampa, filtrar, progreso, tipoLegible } from './progreso';
+import { FiltroParroquia } from './filtro-parroquia';
 import { sectoresDe } from './sectores';
 import { Candidata, enOrden, puntoCardinal, rumbo } from './siguiente';
 
@@ -61,6 +63,7 @@ const ESPERA_GPS = 4000;
     IndicadorPendientes,
     CoberturaSemana,
     EtiquetaSimulado,
+    FiltroParroquia,
     IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent,
     UiBoton, UiCampo, UiProgreso, UiSegmentos, UiSkeleton, UiVacio,
   ],
@@ -87,6 +90,7 @@ export class RutaPage {
   readonly fechaCopia = fechaCorta;
   readonly ayuda = signal(false);
   readonly lista = signal<Trampa[]>([]);
+  readonly parroquias = inject(Parroquias);
   private readonly nombres = signal<NombresZona>({});
   private readonly visitadas = signal<ReadonlySet<string>>(new Set());
   private readonly cola = signal<Pendiente[]>([]);
@@ -109,8 +113,13 @@ export class RutaPage {
 
   readonly hoy = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date());
 
+  /** La ruta, o solo la parroquia elegida: propuesta, avance, atrasadas y sectores salen de aquí. */
+  private readonly delLugar = computed(() => {
+    const codigo = this.parroquias.elegida();
+    return codigo ? this.lista().filter((t) => enParroquia(codigo, t)) : this.lista();
+  });
   private readonly items = computed(() =>
-    this.lista().map((trampa) => {
+    this.delLugar().map((trampa) => {
       const estado = estadoTrampa(trampa.objeto_id, this.visitadas(), this.cola());
       const [lng, lat] = trampa.ubicacion.coordinates;
       const aqui = this.posicion();
@@ -153,19 +162,26 @@ export class RutaPage {
 
   /** Un solo avance: el de la semana, que da el servidor. El de hoy, que sabe el teléfono, solo cuando falta ese. */
   readonly deHoy = computed(() => {
-    if (this.demo.datos() || !this.red.conectado() || this.sinConexion()) return true;
+    // La semana la da el servidor para toda la ruta, no por parroquia
+    if (this.parroquias.elegida() || this.demo.datos() || !this.red.conectado() || this.sinConexion()) return true;
     return typeof this.semanal()?.estado() === 'string';
   });
 
   readonly rechazadas = computed(() => this.sincronizador.rechazadas());
 
   protected readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), this.preferencias.diasSinLectura(), new Date()));
-  readonly cuantasAtrasadas = computed(() => this.atrasadas().length);
+  /** El aviso del teléfono cuenta todas; la pantalla, las del lugar elegido. */
+  readonly atrasadasLugar = computed(() => {
+    if (!this.parroquias.elegida()) return this.atrasadas();
+    const suyas = new Set(this.delLugar().map((t) => t.objeto_id));
+    return this.atrasadas().filter((l) => suyas.has(l.objeto_id));
+  });
+  readonly cuantasAtrasadas = computed(() => this.atrasadasLugar().length);
   /** En dos grupos: las que nadie ha leído, y las leídas hace tiempo con sus días. */
   readonly atrasadasVista = computed(() =>
     [
-      { titulo: 'Nunca leídas', lista: this.atrasadas().filter((l) => l.ultima_lectura === null) },
-      { titulo: 'Leídas hace tiempo', lista: this.atrasadas().filter((l) => l.ultima_lectura !== null) },
+      { titulo: 'Nunca leídas', lista: this.atrasadasLugar().filter((l) => l.ultima_lectura === null) },
+      { titulo: 'Leídas hace tiempo', lista: this.atrasadasLugar().filter((l) => l.ultima_lectura !== null) },
     ]
       .filter((g) => g.lista.length)
       .map(({ titulo, lista }) => ({
@@ -187,6 +203,11 @@ export class RutaPage {
   );
 
   constructor() {
+    // Otra parroquia es otra ruta: se vuelve a proponer desde la primera
+    effect(() => {
+      this.parroquias.elegida();
+      untracked(() => this.saltos.set(0));
+    });
     // El aviso local de «sin lectura» se rehace cada vez que cambia la cuenta de trampas atrasadas
     effect(() => {
       const n = this.atrasadas().length;

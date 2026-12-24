@@ -13,6 +13,17 @@ const punto = {
   },
 };
 
+/** El anillo cerrado y sin cruces lo exige el índice 2dsphere. */
+const poligonos = {
+  bsonType: 'object',
+  required: ['type', 'coordinates'],
+  properties: { type: { enum: ['Polygon', 'MultiPolygon'] }, coordinates: { bsonType: 'array', minItems: 1 } },
+};
+const parroquia = {
+  _id: texto, nombre: texto, canton: { enum: [...CANTONES] }, geometria: poligonos, geometria_mapa: poligonos,
+  fuente: texto, licencia: texto, version: texto,
+};
+
 /** Un cambio de revisión. Todo lo de revision es opcional en el reporte: los anteriores siguen siendo válidos. */
 const cambioRevision = {
   bsonType: 'object',
@@ -37,9 +48,24 @@ const VALIDADORES: Record<string, Document> = {
       estado: { enum: ESTADOS },
       zona_id: texto,
       ubicacion: punto,
+      // Opcionales: los calcula este servicio con $geoIntersects
+      parroquia_id: texto,
+      urbana_id: texto,
       instalada_en: fecha,
       actualizado_en: fecha,
     },
+  },
+  parroquias: {
+    bsonType: 'object',
+    required: [...Object.keys(parroquia), 'cabecera', 'area_km2', 'edicion'],
+    additionalProperties: false,
+    properties: { ...parroquia, cabecera: booleano, area_km2: { bsonType: 'number' }, edicion: texto },
+  },
+  parroquias_urbanas: {
+    bsonType: 'object',
+    required: [...Object.keys(parroquia), 'parroquia_id'],
+    additionalProperties: false,
+    properties: { ...parroquia, parroquia_id: texto, nota: texto },
   },
   inspecciones: {
     bsonType: 'object',
@@ -115,7 +141,9 @@ const VALIDADORES: Record<string, Document> = {
 };
 
 const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
-  trampas: [[{ ubicacion: '2dsphere' }]],
+  trampas: [[{ ubicacion: '2dsphere' }], [{ parroquia_id: 1, urbana_id: 1 }]],
+  parroquias: [[{ geometria: '2dsphere' }]],
+  parroquias_urbanas: [[{ geometria: '2dsphere' }], [{ parroquia_id: 1 }]],
   inspecciones: [
     [{ gps: '2dsphere' }],
     [{ objeto_id: 1, timestamp: -1 }],

@@ -7,7 +7,8 @@ import { Clase, claseDe } from './coropleta';
 import { conMovimiento } from '../../core/movimiento';
 import { codigoCorto } from './periodo';
 import { Umbrales, simbolo } from './simbologia';
-import type { Territorio } from '../../relieve/datos-relieve';
+import type { Contorno } from '../../core/parroquias';
+import { Punto, puntosDentro, type Territorio } from '../../relieve/datos-relieve';
 import type { TinteCanton } from '../../relieve/escena';
 import type { Caja } from '../../relieve/rotulos';
 import { ProvinciaPlana } from './provincia-plana';
@@ -22,7 +23,7 @@ const FALLOS_TOLERADOS = 4;
 const SEPARACION = 28;
 
 /** De abajo arriba: los nombres de barrio nunca tapan focos ni ovitrampas. */
-const PANELES = { cantones: 405, barrios: 410, resaltes: 420, viviendas: 430, nombres: 450, ovitrampas: 610, focos: 620 };
+const PANELES = { cantones: 405, parroquias: 407, barrios: 410, resaltes: 420, viviendas: 430, nombres: 450, ovitrampas: 610, focos: 620 };
 
 /** Solo para viviendas: ovitrampas y barrios abren su ficha. Con textContent, nunca como HTML. */
 export function popup({ id, properties: p }: Elemento, barrios: Map<string, string>): HTMLElement {
@@ -49,6 +50,8 @@ function dentroDe(p: L.Point, borde: L.Point[]): boolean {
 }
 
 const posicion = ([lng, lat]: [number, number]) => L.latLng(lat, lng);
+
+export const poligonosDe = ({ geometry: g }: Contorno): Punto[][][] => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
 
 export interface Acciones {
   barrio(id: string): void;
@@ -357,6 +360,38 @@ export class Dibujo {
   encuadrar(centro: [number, number], zoom: number): void {
     this.intacta = false;
     this.mapa.setView(centro, zoom, { animate: false });
+  }
+
+  // ---- Parroquias ----
+  private limitesParroquias?: L.LayerGroup;
+  private creditoParroquias = '';
+  /** Contornos oficiales con línea continua y urbanos con línea discontinua; el nombre se ve de lejos, antes que el de los barrios. */
+  parroquias(contornos: Contorno[], elegida: string | null, credito: string): void {
+    this.limitesParroquias?.remove();
+    if (this.creditoParroquias) this.mapa.attributionControl?.removeAttribution(this.creditoParroquias);
+    this.creditoParroquias = contornos.length ? credito : '';
+    if (!contornos.length) return;
+    this.mapa.attributionControl?.addAttribution(credito);
+    const conUrbanas = contornos.some((c) => c.properties.capa === 'urbana');
+    this.limitesParroquias = L.layerGroup().addTo(this.mapa);
+    // La elegida, al final: su trazo queda por encima del de sus vecinas
+    for (const c of [...contornos].sort((a, b) => Number(a.id === elegida) - Number(b.id === elegida))) {
+      const { capa, etiqueta, nombre } = c.properties;
+      const clase = `parroquia ${capa}${c.id === elegida ? ' actual' : ''}`;
+      L.geoJSON(c as never, { pane: 'parroquias', interactive: false, style: { className: clase } } as L.GeoJSONOptions).addTo(this.limitesParroquias);
+      // La cabecera ya lleva dentro los nombres de sus urbanas
+      if (conUrbanas && capa === 'oficial' && etiqueta.endsWith('(cabecera)')) continue;
+      const [sitio] = puntosDentro({ id: c.id, nombre, poligonos: poligonosDe(c) }, 1);
+      if (!sitio) continue;
+      const rotulo = document.createElement('span');
+      rotulo.textContent = nombre;
+      L.tooltip({ pane: 'nombres', permanent: true, direction: 'center', className: 'nombre-parroquia' }).setLatLng(posicion(sitio)).setContent(rotulo).addTo(this.limitesParroquias);
+    }
+  }
+
+  encuadrarParroquia(c: Contorno): void {
+    const limites = L.geoJSON(c as never).getBounds();
+    if (limites.isValid()) this.volar(limites, { paddingTopLeft: [this.margenIzquierdo, 72], paddingBottomRight: [96, this.margenAbajo] });
   }
 
   // ---- La provincia en plano ----

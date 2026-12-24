@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Canton } from '../../core/canton';
+import { sinDatosEn } from '../../testing/pruebas';
 import { Resumen } from './resumen';
 
 const API = 'http://127.0.0.1:8080/api';
@@ -184,11 +185,24 @@ describe('Resumen', () => {
   });
 
   it('un cantón sin datos lo dice en lugar de las tarjetas', async () => {
+    const restaurar = sinDatosEn('atahualpa');
+    try {
+      await cargar();
+      TestBed.inject(Canton).elegir('atahualpa');
+      await asentar();
+      expect(texto()).toContain('Atahualpa: sin datos todavía');
+      expect(tarjetas()).toHaveLength(0);
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('un cantón sin focos lo dice en el título y conserva las tarjetas', async () => {
     await cargar();
     TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Atahualpa: sin datos todavía');
-    expect(tarjetas()).toHaveLength(0);
+    expect(texto()).toContain('Atahualpa: sin focos registrados en la semana 49');
+    expect(tarjetas()).toHaveLength(3);
   });
 
   const tarjetasGrafico = () => [...el().querySelectorAll<HTMLElement>('.graficos app-tarjeta-grafico')];

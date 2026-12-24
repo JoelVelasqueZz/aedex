@@ -5,6 +5,7 @@ import { addIcons } from 'ionicons';
 import { chevronUp } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { TurnoAvisos } from '../componentes/turno-avisos';
+import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { Sincronizador } from '../cola/sincronizador';
 import { Pendiente } from '../cola/cola';
@@ -14,22 +15,26 @@ import { Visitas } from '../core/visitas';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { Posicion, distanciaMetros } from '../core/geo';
+import { Parroquias, TEXTO_CABECERA, enParroquia, textoFuentes } from '../core/parroquias';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
 import { obtenerGps } from '../inspeccion/dispositivo';
 import { UiVacio } from '../ui';
+import { FiltroParroquia } from './filtro-parroquia';
 import { MapaTrampas, Marca } from './mapa-trampas';
 import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
 
 /** Trampas de la ruta ordenadas por distancia. Funciona sin conexión con la ruta guardada. */
 @Component({
   selector: 'app-mapa',
-  imports: [Aviso, MapaTrampas, RotuloDemo, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiVacio],
+  imports: [Aviso, EtiquetaSimulado, FiltroParroquia, MapaTrampas, RotuloDemo, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiVacio],
   styles: `
     p { margin: 0; }
     .contenido p { padding-bottom: var(--espacio-2); }
     .pantalla { display: flex; flex-direction: column; height: 100%; }
+    .filtro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--espacio-3); padding-inline: var(--espacio-5); }
+    .contenido .limites { padding: var(--espacio-4) 0 0; }
     .zona-mapa { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 50%; }
     .zona-mapa app-rotulo-demo { padding: var(--espacio-2) var(--espacio-5); }
     .zona-mapa app-rotulo-demo:empty { display: none; }
@@ -50,11 +55,15 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
     @if (error()) { <app-aviso clave="mapa" [texto]="error()" accion="Reintentar" (actuar)="cargar()" /> }
     <ion-content [scrollY]="false">
       <div class="pantalla">
+        <div class="filtro">
+          <app-filtro-parroquia [trampas]="lista()" />
+          @if (simulada()) { <app-etiqueta-simulado /> }
+        </div>
         @if (conMapa()) {
           <div class="zona-mapa">
             <app-rotulo-demo />
             @if (visible()) {
-              <app-mapa-trampas [marcas]="marcas()" [posicion]="posicion()" (elegir)="inspeccionarPorId($event)" />
+              <app-mapa-trampas [marcas]="marcas()" [posicion]="posicion()" [contornos]="parroquias.contornos()" [parroquia]="parroquias.elegida()" (elegir)="inspeccionarPorId($event)" />
             }
           </div>
         }
@@ -88,6 +97,12 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
         @if (!ordenadas().length) {
           <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí." />
         }
+        @if (notaUrbana(); as nota) {
+          <p class="vt-suave limites">{{ parroquias.nombre() }}: {{ nota }}</p>
+        }
+        @if (parroquias.fuentes(); as f) {
+          <p class="vt-suave limites">{{ textoCabecera }} {{ textoFuentes(f) }}</p>
+        }
           </div>
           }
         </section>
@@ -103,7 +118,17 @@ export class MapaPage {
   private readonly zonas = inject(Zonas);
   private readonly turnoAvisos = inject(TurnoAvisos);
 
-  private readonly lista = signal<Trampa[]>([]);
+  readonly lista = signal<Trampa[]>([]);
+  readonly parroquias = inject(Parroquias);
+  readonly textoCabecera = TEXTO_CABECERA;
+  readonly textoFuentes = textoFuentes;
+  private readonly delLugar = computed(() => {
+    const codigo = this.parroquias.elegida();
+    return codigo ? this.lista().filter((t) => enParroquia(codigo, t)) : this.lista();
+  });
+  /** Zonas de demostración: los nombres van limpios y la pantalla lleva una sola etiqueta. */
+  readonly simulada = computed(() => this.delLugar().some((t) => SIMULADO.test(nombreZona(this.nombres(), t.zona_id))));
+  readonly notaUrbana = computed(() => this.parroquias.datos()?.parroquias.flatMap((p) => p.urbanas).find((u) => u.codigo === this.parroquias.elegida())?.nota);
   private readonly nombres = signal<NombresZona>({});
   readonly posicion = signal<Posicion | null>(null);
   readonly error = signal('');
@@ -121,7 +146,7 @@ export class MapaPage {
   readonly conMapa = computed(() => this.red.conectado() && this.marcas().length > 0);
 
   readonly marcas = computed<Marca[]>(() =>
-    this.lista().map((t) => {
+    this.delLugar().map((t) => {
       const [lng, lat] = t.ubicacion.coordinates;
       const estado = estadoTrampa(t.objeto_id, this.visitadas(), this.cola());
       return { id: t.objeto_id, nombre: this.nombre(t), estado, lat, lng };
@@ -135,7 +160,7 @@ export class MapaPage {
 
   readonly ordenadas = computed(() => {
     const aqui = this.posicion();
-    return this.lista()
+    return this.delLugar()
       .map((trampa) => {
         const [lng, lat] = trampa.ubicacion.coordinates;
         const metros = aqui && distanciaMetros(aqui, { lat, lng });
@@ -185,6 +210,7 @@ export class MapaPage {
     try {
       this.lista.set((await this.trampas.cargar()).lista);
       this.turnoAvisos.olvidar('mapa');
+      if (this.lista().some((t) => t.parroquia_id)) void this.parroquias.cargarContornos();
     } catch (e) {
       this.error.set('No se pudo cargar la ruta. ' + mensajeError(e));
     }

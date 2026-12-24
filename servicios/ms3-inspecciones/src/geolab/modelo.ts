@@ -50,9 +50,22 @@ export interface Foco extends Vivienda {
   huevos: number;
 }
 
+/** Acción de control sobre un barrio. Solo existe en los datos de demostración. */
+export interface Intervencion {
+  _id: string;
+  barrio_id: string;
+  zona_id: string;
+  tipo: string;
+  fecha: Date;
+  source: string;
+  canton: string;
+  lote: string;
+}
+
 export interface Datos {
   barrios: Barrio[];
   viviendas: Vivienda[];
   ovitrampas: Ovitrampa[];
   focos: Foco[];
+  intervenciones?: Intervencion[];
 }

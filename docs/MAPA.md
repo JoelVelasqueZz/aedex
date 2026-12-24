@@ -15,6 +15,17 @@ Responde «¿dónde hay que actuar hoy?». La provincia se abre en relieve 3D (o
 
 Distancias y áreas salen en las unidades elegidas en Ajustes; el CSV siempre en metros.
 
+## Parroquias
+
+- **Selector** junto al de cantón. La lista pone primero la cabecera, con sus parroquias urbanas debajo, y después las rurales. Un nombre repetido lleva su cantón: «Bellamaría (Balsas)».
+- **Contornos** al entrar en un cantón: línea continua para las oficiales y discontinua para las urbanas.
+- **Resumen por parroquia:** ovitrampas, lecturas y huevos. Las urbanas son una subdivisión: ya están contadas en su cabecera y no se suman otra vez. Donde no hay ovitrampas dice «Sin ovitrampas», no cero.
+- La misma parroquia filtra Resumen, Ovitrampas, Inspecciones (también el CSV) y Alertas.
+- **Dos fuentes, siempre distintas en pantalla:** límites oficiales del Ministerio de Gobierno (CONALI, CC BY 4.0) y urbanas de la **Prefectura de El Oro**, que no declara licencia y se usan como información pública (LOTAIP 2023). Detalle en [FUENTES.md](fase5/FUENTES.md#límites-cantonales-y-parroquiales).
+- **Quitar las urbanas:** `PARROQUIAS_URBANAS=no` en `.env` y `docker compose up -d inspection-service`, o borrar la carpeta `servicios/ms3-inspecciones/datos/urbanas-prefectura` y reconstruir. Quedan las 64 oficiales, con los mismos totales, y el aviso «cada cabecera incluye sus parroquias urbanas».
+- Las **intervenciones simuladas** aparecen en la línea de tiempo.
+- La ciudadanía sigue viendo datos por cantón: en una parroquia pequeña, un conteo de 1 o 2 podría señalar una casa.
+
 ## Mapa base
 
 Proveedor: **Stadia Maps**, estilos `alidade_smooth` (tema claro) y `alidade_smooth_dark` (tema oscuro). Condiciones consultadas el 13/12/2026; conviene revisarlas antes de cada entrega:

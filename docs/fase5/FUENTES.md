@@ -32,15 +32,18 @@ Total: 18 243 816. La misma población se usa para todos los años de la serie.
 **No se usa** OPS PLISA: solo da cifras nacionales, redundantes con OpenDengue, y su licencia
 es CC BY-NC.
 
-## Límites cantonales (OpenStreetMap)
+## Límites cantonales y parroquiales
 
-Los usa tag-service como zonas de respaldo; no intervienen en las series de casos ni de clima.
+No intervienen en las series de casos ni de clima. Los usan inspection-service (parroquias), el panel (contornos de cantón) y tag-service (14 zonas de respaldo para instalar por QR).
 
-- **Fuente y licencia:** © colaboradores de OpenStreetMap, [ODbL 1.0](https://www.openstreetmap.org/copyright). El archivo derivado, `servicios/ms2-etiquetas/src/cantones/limites.ts`, conserva esa licencia y el id de cada relación.
-- **Descarga:** 22/12/2026, una petición a `nominatim.openstreetmap.org/lookup` con las 14 relaciones (378 962 bytes, sha256 `b692992a59a8aec9bd4b84e844d7a83fccf594270a4f295a9a79ac10ef115690`).
-- **Comprobado con PostGIS:** los 14 polígonos son válidos, no se solapan y no dejan huecos entre ellos. Ninguno se corrigió a mano. Santa Rosa incluye el archipiélago de Jambelí.
-- **Simplificación:** tolerancia de 0,0002°, tramo a tramo, para que los vecinos sigan encajando. De unos 15 000 puntos a 6 237; desviación máxima de unos 23 m.
-- **Límite que hay que declarar:** **no son los límites oficiales**. Cerca de un borde, el cantón asignado puede ser el vecino.
+- **Fuente y licencia:** Ministerio de Gobierno del Ecuador (CONALI), [Organización Territorial Parroquial](https://www.datosabiertos.gob.ec/dataset/organizacion-territorial-parroquial), edición 03/02/2026, CC BY 4.0. Descarga y pasos en [scripts/parroquias](../../scripts/parroquias/README.md).
+- **Zonas de respaldo:** `servicios/ms2-etiquetas/src/cantones/limites.ts` es la unión de las parroquias de cada cantón, con tolerancia de 0,0002° (unos 22 m). Difiere menos del 0,2 % del área oficial. Hasta el 23/12/2026 venían de OpenStreetMap, que en Huaquillas difería un 35 %.
+- **Parroquias urbanas (aparte):** 26, de la [Prefectura de El Oro](https://services3.arcgis.com/i1nLxk851AxyHfXr/arcgis/rest/services/Cantones_y_Parroquias_de_El_Oro/FeatureServer/1), descargadas el 23/12/2026. **La capa no declara licencia.** Se usa como información pública y citando la fuente, según la Ley Orgánica de Transparencia y Acceso a la Información Pública (LOTAIP; Segundo Suplemento del Registro Oficial 245, 07/02/2023): el artículo 7 reconoce el derecho a reutilizar y redistribuir la información pública y el 31, numeral 3, pide publicarla en datos abiertos. La ley no equivale a una licencia concreta ni hay permiso escrito de la Prefectura; es la base que adoptó el proyecto el 23/12/2026.
+  - **Cita en pantalla:** «Prefectura de El Oro (LOTAIP 2023)», siempre aparte de la fuente oficial.
+  - **Para quitarlas:** `PARROQUIAS_URBANAS=no` en `.env` y volver a levantar `inspection-service`. Para retirarlas también del repositorio, borrar `servicios/ms3-inspecciones/datos/urbanas-prefectura/` y reconstruir (en el historial de git seguirían). En ambos casos quedan las 64 oficiales, con los mismos totales.
+- **Balneario Jambelí** (Santa Rosa) se dibuja como urbana, con una nota, pero el archivo oficial da ese territorio a la parroquia rural Jambelí: sus datos cuentan ahí.
+- **Incluyen agua:** el límite oficial abarca esteros y canales, por ejemplo en el archipiélago de Jambelí.
+- **Límite que hay que declarar:** están simplificados. A pocos metros de un borde, el cantón asignado puede ser el vecino.
 
 ## Qué se versiona
 

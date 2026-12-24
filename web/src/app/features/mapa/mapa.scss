@@ -94,6 +94,7 @@ app-mapa {
   .muelle { position: relative; min-height: 0; overflow: hidden; pointer-events: auto; }
   .muelle-dentro { padding: var(--espacio-2) var(--espacio-3) var(--espacio-3); }
   .leyenda-compacta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-1) var(--espacio-5); margin-top: var(--espacio-2); padding: 0 var(--espacio-3); font-size: var(--letra-detalle); }
+  .intervencion { margin: var(--espacio-1) 0 0; padding: 0 var(--espacio-3); font-size: var(--letra-detalle); }
   .contador-capas { font-weight: 600; }
   .leyenda, .simbolos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-3); }
   .unidad { color: var(--suave); }
@@ -102,7 +103,7 @@ app-mapa {
   .regla { bottom: var(--espacio-1); left: 372px; display: flex; align-items: center; gap: var(--espacio-2); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); box-shadow: none; font-size: var(--letra-detalle); white-space: nowrap; }
   .credito { position: absolute; z-index: 2; right: var(--espacio-4); bottom: var(--espacio-1); margin: 0; padding: 0 var(--espacio-2); border-radius: var(--radio-s); background: var(--placa); color: var(--titulo); font-size: var(--letra-detalle); }
   /* Abajo, sin encimarse: línea de demostración, escala y créditos */
-  .leaflet-bottom.leaflet-right { left: 500px; }
+  .leaflet-bottom.leaflet-right { left: 520px; }
   .regla i { display: inline-block; height: 6px; border: 1px solid var(--texto); border-top: 0; }
 
   /* Modo sala: se lee desde el fondo del aula */

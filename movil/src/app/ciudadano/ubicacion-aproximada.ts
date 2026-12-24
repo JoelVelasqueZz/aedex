@@ -16,12 +16,12 @@ export const ESPERA_GPS_MS = 12_000;
  */
 export const CENTROS_CANTON: Record<Canton, Posicion> = {
   Arenillas: { lat: -3.553, lng: -80.067 },
-  Atahualpa: { lat: -3.683, lng: -79.667 },
+  Atahualpa: { lat: -3.592, lng: -79.661 },
   Balsas: { lat: -3.767, lng: -79.817 },
-  Chilla: { lat: -3.583, lng: -79.617 },
+  Chilla: { lat: -3.458, lng: -79.591 },
   'El Guabo': { lat: -3.233, lng: -79.833 },
   Huaquillas: { lat: -3.477, lng: -80.231 },
-  'Las Lajas': { lat: -3.867, lng: -79.983 },
+  'Las Lajas': { lat: -3.8, lng: -80.07 },
   Machala: { lat: -3.258, lng: -79.955 },
   Marcabelí: { lat: -3.783, lng: -79.917 },
   Pasaje: { lat: -3.327, lng: -79.804 },

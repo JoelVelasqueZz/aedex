@@ -11,6 +11,8 @@ import { ATRIBUCION, Punto, Territorio, cantonEn, cargarTerritorio, puntosDentro
 import type { Columna, TinteCanton } from '../../relieve/escena';
 import { Lectura as LecturaRelieve, Relieve, admite3D } from '../../relieve/relieve';
 import { EtiquetaRelieve, RotulosCantones } from '../../relieve/rotulos';
+import { ESPERA_SECUNDARIA, Intervenciones, describir } from '../../core/intervenciones';
+import { Parroquias, TEXTO_CABECERA, enParroquia } from '../../core/parroquias';
 import { Config } from '../../core/config';
 import { Graficos } from '../../core/graficos';
 import { Preferencias } from '../../core/preferencias';
@@ -22,7 +24,7 @@ import { Pestana, Pestanas } from '../../ui/pestanas';
 import { TarjetaPlegable } from '../../ui/tarjeta-plegable';
 import { METRICAS, clases, formatear } from './coropleta';
 import { csvViviendas, descargar } from './csv';
-import { Dibujo, ZOOM_VIVIENDAS } from './dibujo';
+import { Dibujo, ZOOM_VIVIENDAS, poligonosDe } from './dibujo';
 import { semanaEpi } from '../../core/semana';
 import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { AvisoGraficos } from '../../ui/aviso-graficos';
@@ -33,6 +35,7 @@ import { Etiqueta, Filtros, SIN_FILTROS, etiquetas, parametros, validar } from '
 import { GeolabApi, RADIO_M } from './geolab-api';
 import { LecturasApi } from './lecturas';
 import { Eleccion, Lapso, Lecturas, densidadDe, eleccionInicial, enLapso, lapsoDe, ovitrampasDe, prioridades, semanas, soloDelRegistro, ultimosDias, ventana } from './periodo';
+import { FilaParroquia, PorParroquia } from './por-parroquia';
 import { Cuentas, Prioridad, Prioridades } from './prioridades';
 import { Umbrales, severidad } from './simbologia';
 import { CAPAS, Capa, Cercano, Densidad, Elemento, Geobase, Intervencion, RadioDeFoco } from './tipos';
@@ -99,9 +102,14 @@ function puntoDeEnfoque(q: ParamMap | undefined) {
   return { donde: L.latLng(lat, lng), etiqueta: q!.get('etiqueta')?.slice(0, 80) || 'Punto elegido' };
 }
 
+const contar = (lista: Elemento[]) => {
+  const de = (e: string) => lista.filter((o) => o.properties.lectura === e).length;
+  return { ovitrampas: lista.length, leidas: de('con-huevos') + de('sin-huevos'), conHuevos: de('con-huevos') };
+};
+
 @Component({
   selector: 'app-mapa',
-  imports: [AvisoGraficos, BarraTiempo, FichaBarrio, FichaOvitrampa, Icono, Pestanas, PieDemo, Prioridades, Relieve, RotulosCantones, TarjetaPlegable],
+  imports: [AvisoGraficos, BarraTiempo, FichaBarrio, FichaOvitrampa, Icono, Pestanas, PieDemo, PorParroquia, Prioridades, Relieve, RotulosCantones, TarjetaPlegable],
   host: {
     '[class.sala]': 'sala()',
     '[class.con-panel]': '!!abierto()',
@@ -133,6 +141,13 @@ export class Mapa {
 
   private readonly selector = inject(Canton);
   protected readonly canton = this.selector.actual;
+  protected readonly parroquias = inject(Parroquias);
+  private readonly intervenciones = inject(Intervenciones);
+  protected readonly textoCabecera = TEXTO_CABECERA;
+  protected readonly verParroquias = signal(true);
+  /** Lo que se mira: la parroquia elegida o, sin ella, el cantón. */
+  protected readonly nombreLugar = computed(() => this.parroquias.elegida()?.etiqueta ?? this.canton().nombre);
+  protected readonly sinOvitrampas = computed(() => this.parroquias.activas()?.length === 0);
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly lecturasApi = inject(LecturasApi);
   private readonly ahora = Date.now();
@@ -197,10 +212,24 @@ export class Mapa {
   private readonly nombres = computed(() => new Map(this.densidad().map((d) => [d.barrio_id, d.nombre])));
   /** Los que se ven. El CSV y los datos conservan `nombres`. */
   private readonly nombresVisibles = computed(() => new Map([...this.nombres()].map(([id, n]) => [id, quitarSufijoSimulado(n)])));
-  /** Solo lo del cantón elegido; la API entrega la geobase entera. */
+  /** Los barrios con alguna ovitrampa en la parroquia elegida; null sin parroquia. Uno puede cruzar el límite: se muestra entero. */
+  private readonly barriosElegidos = computed(() => {
+    const [g, nombres] = [this.geobase(), this.parroquias.nombres()];
+    return nombres && new Set(g?.features.filter((f) => f.properties.capa === 'ovitrampas' && nombres.has(f.id)).map((f) => f.properties.barrio_id));
+  });
+  /** Solo lo del cantón o la parroquia que se eligió; la API entrega la geobase entera. */
   private readonly suya = computed<Geobase | null>(() => {
     const [g, canton] = [this.geobase(), this.canton()];
-    return g && canton.id !== PROVINCIA ? { ...g, features: g.features.filter((f) => delCanton(canton, f.properties.canton)) } : g;
+    if (!g || canton.id === PROVINCIA) return g;
+    const [nombres, barrios, contorno] = [this.parroquias.nombres(), this.barriosElegidos(), this.parroquias.contornoElegido()];
+    const forma = contorno && { id: contorno.id, nombre: '', poligonos: poligonosDe(contorno) };
+    const dentro = ({ id, geometry, properties: p }: Elemento) => {
+      if (!nombres) return true;
+      if (p.capa === 'barrios') return barrios!.has(id);
+      if (p.capa === 'viviendas') return !!forma && cantonEn([forma], geometry.coordinates) === 0;
+      return nombres.has(p.ovitrampa_id ?? id);
+    };
+    return { ...g, features: g.features.filter((f) => delCanton(canton, f.properties.canton) && dentro(f)) };
   });
   private readonly conFechas = computed(() => !!this.filtros().desde || !!this.filtros().hasta);
   /** Lo decide toda la provincia, para que cambiar de cantón no cambie también de semana. */
@@ -211,7 +240,11 @@ export class Mapa {
     const p = parametros(this.filtros());
     return { desde: p['desde'] ? Date.parse(p['desde']) : 0, hasta: p['hasta'] ? Date.parse(p['hasta']) + 1 : this.ahora + 1 };
   });
-  private readonly suyos = computed(() => this.todos().filter((f) => delCanton(this.canton(), f.properties.canton)));
+  private readonly delCantonElegido = computed(() => this.todos().filter((f) => delCanton(this.canton(), f.properties.canton)));
+  private readonly suyos = computed(() => {
+    const nombres = this.parroquias.nombres();
+    return this.delCantonElegido().filter((f) => !nombres || nombres.has(f.properties.ovitrampa_id ?? f.id));
+  });
   private readonly ventana = computed(() => ventana(this.todos(), this.ahora));
   protected readonly barra = computed(() => {
     const nombres = new Set(this.ovitrampas().map((o) => o.id));
@@ -230,9 +263,10 @@ export class Mapa {
     return ultima ? `${semana}: la última con datos` : semana;
   });
   private readonly suDensidad = computed(() => {
-    const lista = this.densidad().filter((d) => delCanton(this.canton(), d.canton));
+    const barrios = this.barriosElegidos();
+    const lista = this.densidad().filter((d) => delCanton(this.canton(), d.canton) && (!barrios || barrios.has(d.barrio_id)));
     // Con fechas en Filtros la densidad ya viene calculada para ellas
-    return this.conFechas() || !this.todos().length ? lista : densidadDe(lista, enLapso(this.suyos(), this.lapso()!));
+    return this.conFechas() || !this.todos().length ? lista : densidadDe(lista, enLapso(this.delCantonElegido(), this.lapso()!));
   });
   protected readonly listaBarrios = computed(() =>
     this.suDensidad()
@@ -256,9 +290,37 @@ export class Mapa {
     const cumple = (o: Elemento) => (min === null || o.properties.mayor! >= min) && (max === null || o.properties.mayor! <= max);
     return [...con(de('ovitrampas')), ...con(this.delRegistro()).filter(cumple)];
   });
+  private readonly delCantonConLectura = computed(() => this.provincia().filter((o) => delCanton(this.canton(), o.properties.canton)));
   protected readonly ovitrampas = computed(() => {
-    const canton = this.canton();
-    return canton.id === PROVINCIA ? this.provincia() : this.provincia().filter((o) => delCanton(canton, o.properties.canton));
+    const nombres = this.parroquias.nombres();
+    return this.delCantonConLectura().filter((o) => !nombres || nombres.has(o.id));
+  });
+  /** Todo el cantón, aunque haya una parroquia elegida: así se pueden comparar. */
+  protected readonly filasParroquia = computed<FilaParroquia[] | null>(() => {
+    const [registro, lista] = [this.parroquias.porNombre(), this.parroquias.delCanton()];
+    if (!registro || !lista.length || this.contando()) return null;
+    const suyas = this.delCantonConLectura();
+    const fila = (codigo: string, etiqueta: string, urbana: boolean, cual: (o: Elemento) => boolean): FilaParroquia => ({ codigo, etiqueta, urbana, ...contar(suyas.filter(cual)) });
+    const en = (codigo: string) => (o: Elemento) => enParroquia(codigo, registro.get(o.id));
+    const filas = lista.flatMap((p) => [fila(p.codigo, p.etiqueta, false, en(p.codigo)), ...p.urbanas.map((u) => fila(u.codigo, u.etiqueta, true, en(u.codigo)))]);
+    const sin = fila('', 'Sin parroquia conocida', false, (o) => !registro.get(o.id)?.parroquia_id);
+    return sin.ovitrampas ? [...filas, sin] : filas;
+  });
+  protected readonly totalCanton = computed(() => contar(this.delCantonConLectura()));
+  protected readonly hayUrbanas = computed(() => this.parroquias.delCanton().some((p) => p.urbanas.length));
+  protected readonly notasUrbanas = computed(() => this.parroquias.delCanton().flatMap((p) => p.urbanas.filter((u) => u.nota)));
+  /** Por semana, para la barra de tiempo. */
+  protected readonly intervencionesPorSemana = computed(() => {
+    const m = new Map<number, string>();
+    for (const i of this.intervenciones.delLugar()) {
+      const inicio = semanaEpi(new Date(i.fecha)).inicio.getTime();
+      m.set(inicio, [m.get(inicio), describir(i)].filter(Boolean).join('; '));
+    }
+    return m;
+  });
+  protected readonly intervencionesDelPeriodo = computed(() => {
+    const l = this.lapso()!;
+    return this.intervenciones.delLugar().filter((i) => Date.parse(i.fecha) >= l.desde && Date.parse(i.fecha) < l.hasta).map(describir);
   });
   protected readonly prioridades = computed<Prioridad[]>(() =>
     prioridades(this.ovitrampas(), this.umbrales()).map(({ id, huevos, severidad: s, elemento: { properties: p } }) => ({
@@ -280,10 +342,11 @@ export class Mapa {
     if (this.cargando()) return 'Buscando dónde actuar…';
     if (this.error()) return 'Ahora no se sabe dónde actuar';
     if (!this.activo()) return 'Sin datos todavía';
+    if (this.sinOvitrampas()) return 'Sin ovitrampas';
     if (c.sin) return `Ninguna de las ${c.sin} leídas tenía huevos`;
     return c.desconocidas ? 'Ningún foco conocido en este periodo' : 'Nadie ha leído aquí en este periodo';
   });
-  protected readonly lugar = computed(() => (this.canton().id === PROVINCIA ? 'de la provincia' : `de ${this.canton().nombre}`));
+  protected readonly lugar = computed(() => (this.canton().id === PROVINCIA ? 'de la provincia' : `de ${this.nombreLugar()}`));
   protected readonly fichaTrampa = computed<DatosTrampa | null>(() => {
     const o = this.ovitrampas().find((x) => x.id === this.trampa());
     if (!o) return null;
@@ -500,6 +563,35 @@ export class Mapa {
       const [d] = [this.dibujo(), this.abierto(), this.muellePlegado(), this.sala()];
       if (d) untracked(() => this.ocuparHueco(d));
     });
+    // Lo secundario espera a que el mapa llegue al cantón, para no competir con sus datos
+    effect((alLimpiar) => {
+      if (this.canton().id === PROVINCIA) return;
+      const espera = setTimeout(() => void this.parroquias.cargarContornos(), ESPERA_SECUNDARIA);
+      alLimpiar(() => clearTimeout(espera));
+    });
+    effect((alLimpiar) => {
+      if (!this.todos().length) return;
+      const espera = setTimeout(() => void this.intervenciones.cargar(), ESPERA_SECUNDARIA);
+      alLimpiar(() => clearTimeout(espera));
+    });
+    effect(() => {
+      const [d, contornos, elegida, f] = [this.dibujo(), this.parroquias.contornos(), this.parroquias.elegida(), this.parroquias.fuentes()];
+      const credito = `Parroquias: CONALI, CC BY 4.0${f?.urbanas && contornos.some((c) => c.properties.capa === 'urbana') ? `. Urbanas: ${f.urbanas.fuente} (LOTAIP 2023)` : ''}`;
+      d?.parroquias(this.verParroquias() ? contornos : [], elegida?.codigo ?? null, credito);
+    });
+    let encuadrada = this.parroquias.elegida()?.codigo ?? '';
+    effect(() => {
+      const [d, p, contorno] = [this.dibujo(), this.parroquias.elegida(), this.parroquias.contornoElegido()];
+      const codigo = p?.codigo ?? '';
+      if (!d || codigo === encuadrada || (p && !contorno)) return;
+      encuadrada = codigo;
+      untracked(() => {
+        this.soltarHerramienta();
+        this.elegido.set('');
+        this.trampa.set(null);
+        if (this.canton().id !== PROVINCIA) this.encuadrar(d);
+      });
+    });
     effect(() => this.dibujo()?.elegir(this.trampa()));
     effect(() => {
       if (this.relieve()?.situacion() === 'sin-3d') this.puede3d.set(false);
@@ -667,7 +759,11 @@ export class Mapa {
   private encuadrar(d: Dibujo, barrio?: string): void {
     this.medirMargen(d);
     if (!barrio && this.canton().id === PROVINCIA) d.encuadrarProvincia();
-    else d.encuadrarBarrios(barrio);
+    else {
+      const contorno = !barrio && this.parroquias.contornoElegido();
+      if (contorno) d.encuadrarParroquia(contorno);
+      else d.encuadrarBarrios(barrio);
+    }
   }
 
   private cantonDe({ lng, lat }: L.LatLng): string | null {

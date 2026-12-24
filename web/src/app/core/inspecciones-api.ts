@@ -26,6 +26,8 @@ export interface FiltrosInspeccion {
   desde?: string;
   /** ISO, excluido. */
   hasta?: string;
+  /** Código de una parroquia, oficial o urbana. */
+  parroquia?: string;
   pagina?: number;
   tamano: number;
 }
@@ -36,11 +38,12 @@ export class InspeccionesApi {
   private readonly config = inject(Config);
 
   /** De la más reciente a la más antigua; la API no admite otro orden. */
-  async listar({ tipo, desde, hasta, pagina = 1, tamano }: FiltrosInspeccion) {
+  async listar({ tipo, desde, hasta, parroquia, pagina = 1, tamano }: FiltrosInspeccion) {
     let params = new HttpParams();
     if (tipo) params = params.set('tipo', tipo);
     if (desde) params = params.set('desde', desde);
     if (hasta) params = params.set('hasta', hasta);
+    if (parroquia) params = params.set('parroquia', parroquia);
     if (pagina > 1) params = params.set('pagina', pagina);
     params = params.set('tamano', tamano);
     const r = await firstValueFrom(

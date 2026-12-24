@@ -51,7 +51,8 @@ docker compose up -d --build panel-web
 docker compose exec inspection-service node dist/geolab/sembrar.js
 # recorrido de punta a punta con datos de demostración
 powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
-# datos simulados de toda la provincia con la semana actual (sembrar, resembrar, estado, borrar)
+# datos simulados de los 14 cantones (sembrar, resembrar, simular, verificar, estado, borrar); pide SI antes de borrar.
+# -FechaFin AAAA-MM-DD: último día de los datos (una fecha futura solo se puede simular)
 powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
@@ -79,8 +80,8 @@ Reglas que atraviesan todos los servicios:
 
 - Cada servicio es dueño de sus datos: ninguno lee la base de otro; usa su API o sus eventos. Se comunican por eventos en Redis Streams; REST (OpenAPI) solo si hace falta respuesta inmediata.
 - Los eventos asíncronos (`inspection.created`, `tag.registered`, `zona.updated`, `forecast.updated`, `alert.raised`) van por Redis Streams con consumer groups; el tiempo real hacia el panel, por Redis Pub/Sub + WebSocket.
-- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`. Sus estructuras de Redis (cobertura y ciudadanos únicos) y el ranking de `epi-service` son derivados y se reconstruyen desde MongoDB (ARQUITECTURA.md, sección 6).
-- `inspection-service` también es dueño de `vectortrack_geolab`, una base aparte con datos geográficos **simulados** (barrios, viviendas, ovitrampas, focos) para la evidencia de consultas 2dsphere; no alimenta la operación.
+- PostgreSQL guarda los maestros (usuarios, zonas, objetos de campo, etiquetas). `inspection-service` solo guarda `inspecciones` (con fotos en GridFS) y `trampas`, copia de lectura en GeoJSON alimentada por `tag.registered` (guarda `nombre`; `tipo`: `OVITRAMPA`, `PUNTO_CRITICO` o `VIVIENDA`; `estado`; y `zona_id`). También guarda `parroquias` (64 límites oficiales, los únicos que suman) y `parroquias_urbanas` (subdivisión opcional de la cabecera, capa de la Prefectura de El Oro, LOTAIP 2023; se quita con `PARROQUIAS_URBANAS=no`); la parroquia de una inspección es la de su trampa. `zona.parroquia` guarda, por historia, el nombre del **cantón**. La zona de cada inspección se toma de la trampa; no tiene copia de `zonas` ni consume `zona.updated`. Sus estructuras de Redis (cobertura y ciudadanos únicos) y el ranking de `epi-service` son derivados y se reconstruyen desde MongoDB (ARQUITECTURA.md, sección 6).
+- `inspection-service` también es dueño de `vectortrack_geolab`, una base aparte con datos geográficos **simulados** (barrios, viviendas, ovitrampas, focos, intervenciones) para la evidencia de consultas 2dsphere; no alimenta la operación.
 - `datos-service` es dueño de `casos_semanales`, `clima_semanal` y `enos_mensual` (base `vectortrack_datos`): solo agregados reales y públicos, con su fuente y licencia ([docs/fase5/FUENTES.md](docs/fase5/FUENTES.md)); publica `datos.updated`.
 - `epi-service` es dueño de `conteos_huevos` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones` y lee las series solo por la API de `datos-service`.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.

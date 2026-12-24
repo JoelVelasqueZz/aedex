@@ -13,6 +13,9 @@ export interface Trampa {
   estado: string;
   zona_id: string;
   ubicacion: { type: 'Point'; coordinates: [number, number] };
+  /** Parroquia oficial donde está; la calcula inspection-service. Falta en rutas guardadas antes y en las recién instaladas. */
+  parroquia_id?: string;
+  urbana_id?: string;
 }
 
 /** Lo que tag-service devuelve de un objeto de campo; sin instalar no tiene zona ni ubicación. */

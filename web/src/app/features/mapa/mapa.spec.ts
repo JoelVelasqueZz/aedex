@@ -3,6 +3,7 @@ import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@a
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Canton } from '../../core/canton';
+import { sinDatosEn } from '../../testing/pruebas';
 import { Simulado } from '../../core/simulado';
 import { descargas } from '../../core/csv';
 import { Preferencias } from '../../core/preferencias';
@@ -250,11 +251,35 @@ describe('Mapa', () => {
   });
 
   it('un cantón sin datos deshabilita todo, lo dice y no pide nada', async () => {
+    const restaurar = sinDatosEn('atahualpa');
+    try {
+      await crear();
+      TestBed.inject(Canton).elegir('atahualpa');
+      await asentar();
+      expect(texto()).toContain('Atahualpa: sin datos todavía');
+      expect(todos('fieldset').length).toBeGreaterThan(0);
+      for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(true);
+      expect(todos('.punto')).toHaveLength(0);
+      // Hacer zoom no debe traer de vuelta los puntos de Machala
+      const mapa = (vista.componentInstance as any).dibujo().mapa;
+      mapa.setZoom(mapa.getZoom() + 1, { animate: false });
+      await asentar();
+      expect(todos('.punto')).toHaveLength(0);
+      api.verify();
+      TestBed.inject(Canton).elegir('machala');
+      await asentar();
+      expect(todos('.punto-focos')).toHaveLength(2);
+    } finally {
+      restaurar();
+    }
+  });
+
+  it('un cantón sin lecturas no deshabilita nada, lo dice y no pide nada', async () => {
     await crear();
     TestBed.inject(Canton).elegir('atahualpa');
     await asentar();
-    expect(texto()).toContain('Atahualpa: sin datos todavía');
-    for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(true);
+    expect(texto()).toContain('Atahualpa: sin lecturas en este periodo.');
+    for (const g of todos('fieldset')) expect((g as HTMLFieldSetElement).disabled).toBe(false);
     expect(todos('.punto')).toHaveLength(0);
     // Hacer zoom no debe traer de vuelta los puntos de Machala
     const mapa = (vista.componentInstance as any).dibujo().mapa;

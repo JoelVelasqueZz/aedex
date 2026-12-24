@@ -33,6 +33,16 @@ app-mapa {
   /* Mientras Leaflet escala la imagen, los nombres esperan */
   > .lienzo:has(.leaflet-zoom-anim) ~ app-rotulos-cantones { opacity: 0; }
 
+  /* Oficial, continua; urbana, a trazos: son dos fuentes distintas */
+  path.parroquia { fill: none; stroke: var(--mapa-trazo); stroke-width: 1.75; }
+  path.parroquia.urbana { stroke-width: 1.25; stroke-dasharray: 5 4; }
+  path.parroquia.actual { stroke: var(--acento-texto); stroke-width: 3.5; }
+  .muestra-limite { width: 18px; height: 0; flex: none; border-top: 2px solid var(--mapa-trazo); }
+  .muestra-limite.urbana { border-top-style: dashed; }
+  .nombre-parroquia { padding: 0 var(--espacio-1); background: var(--placa); color: var(--titulo); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 500 var(--letra-detalle)/1.4 var(--fuente-texto); white-space: nowrap; pointer-events: none; }
+  .nombre-parroquia::before { display: none; }
+  .con-nombres .nombre-parroquia { display: none; }
+
   .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-detalle)/1.6 var(--fuente-texto); pointer-events: none; }
   .nombre-barrio::before { display: none; }
   .con-nombres .nombre-barrio { display: block; }

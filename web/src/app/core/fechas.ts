@@ -9,10 +9,15 @@ const soloDia = new Intl.DateTimeFormat('es-EC', { day: '2-digit', month: '2-dig
 export const dia = (iso: string) => soloDia.format(new Date(iso));
 export const fechaHora = (iso: string) => completa.format(new Date(iso));
 
+const numeroDeDia = (ms: number) => Math.floor((ms - 5 * 3_600_000) / 86_400_000);
+
 export function hace(iso: string, ahora = Date.now()): string {
-  const s = (new Date(iso).getTime() - ahora) / 1000;
+  const t = new Date(iso).getTime();
+  const s = (t - ahora) / 1000;
   const paso = PASOS.find(([, largo]) => Math.abs(s) >= largo);
-  return paso ? relativa.format(Math.round(s / paso[1]), paso[0]) : 'ahora';
+  if (!paso) return 'ahora';
+  // Los días se cuentan en el calendario: redondear las horas convertía 7 días y medio en 8
+  return relativa.format(paso[0] === 'day' ? numeroDeDia(t) - numeroDeDia(ahora) : Math.trunc(s / paso[1]), paso[0]);
 }
 
 const medianoche = (dia: string) => new Date(`${dia}T00:00:00-05:00`);

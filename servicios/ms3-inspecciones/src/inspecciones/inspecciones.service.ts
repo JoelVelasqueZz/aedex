@@ -11,6 +11,7 @@ import { Usuario } from '../auth/jwt-roles.guard';
 import { CONFIG, Config } from '../config';
 import { Inspeccion, UUID } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { ParroquiasService } from '../parroquias/parroquias.service';
 import { CoberturaService } from '../trampas/cobertura.service';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
@@ -41,6 +42,7 @@ export class InspeccionesService {
     private readonly auditoria: AuditoriaService,
     private readonly cobertura: CoberturaService,
     @Inject(CONFIG) private readonly config: Config,
+    private readonly parroquias: ParroquiasService,
   ) {
     this.fotos = new GridFSBucket(bd.db, { bucketName: 'fs' });
   }
@@ -197,12 +199,14 @@ export class InspeccionesService {
   }
 
   /** `total` cuenta todo lo que cumple el filtro, no solo la página devuelta. */
-  async listar({ objeto_id, zona_id, tipo, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
+  async listar({ objeto_id, zona_id, tipo, parroquia, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
     const filtro = {
       ...(tecnico !== undefined && { tecnico_id: tecnico }),
       ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }),
       ...(zona_id && { zona_id }),
       ...(tipo && { tipo }),
+      // En $and: así no pisa el filtro por objeto_id
+      ...(parroquia && { $and: [{ objeto_id: { $in: await this.parroquias.idsDeTrampas(parroquia) } }] }),
       ...((desde || hasta) && {
         timestamp: { ...(desde && { $gte: new Date(desde) }), ...(hasta && { $lt: new Date(hasta) }) },
       }),

@@ -3,7 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 import { ColaInspecciones } from '../cola/cola';
 
 /** Copias que se pueden volver a descargar y marcas de lo ya enviado. */
-const CACHE = ['ruta', 'ruta-demo', 'zonas', 'zonas-demo'];
+const CACHE = ['ruta', 'ruta-demo', 'zonas', 'zonas-demo', 'parroquias'];
 const VISITAS = 'visitas:';
 
 export interface ResumenLocal {
@@ -12,7 +12,7 @@ export interface ResumenLocal {
 }
 
 /**
- * «Borrar datos guardados» de Ajustes. Quita la ruta y los nombres de zona descargados
+ * «Borrar datos guardados» de Ajustes. Quita la ruta y los nombres de zona y parroquia descargados
  * y las marcas de «Visitada» (lo ya enviado). La cola de inspecciones sin enviar,
  * la sesión y los ajustes no se tocan.
  */

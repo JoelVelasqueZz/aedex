@@ -1,9 +1,10 @@
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 import { LECTURA, Roles } from '../auth/roles';
 import { ESTADOS, TIPOS, Trampa } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { CODIGO_PARROQUIA, ParroquiasService } from '../parroquias/parroquias.service';
 
 export class FiltrosTrampaDto {
   @IsOptional() @IsString()
@@ -14,6 +15,10 @@ export class FiltrosTrampaDto {
 
   @IsOptional() @IsIn(ESTADOS)
   estado?: string;
+
+  /** Oficial, o `u…` para una parroquia urbana. */
+  @IsOptional() @Matches(CODIGO_PARROQUIA)
+  parroquia?: string;
 }
 
 export class CercanasDto {
@@ -27,18 +32,23 @@ export class CercanasDto {
   radio?: number;
 }
 
-const salida = ({ _id, nombre, tipo, estado, zona_id, ubicacion }: Trampa) => ({
+const salida = ({ _id, nombre, tipo, estado, zona_id, ubicacion, parroquia_id, urbana_id }: Trampa) => ({
   objeto_id: _id,
   nombre,
   tipo,
   estado,
   zona_id,
   ubicacion,
+  ...(parroquia_id && { parroquia_id }),
+  ...(urbana_id && { urbana_id }),
 });
 
 @Injectable()
 export class TrampasService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    private readonly parroquias: ParroquiasService = new ParroquiasService(bd),
+  ) {}
 
   private get trampas() {
     return this.bd.db.collection<Trampa>('trampas');
@@ -53,6 +63,7 @@ export class TrampasService {
       estado: f.estado ?? 'ACTIVO',
       ...(f.zona_id && { zona_id: f.zona_id }),
       ...(f.tipo && { tipo: f.tipo }),
+      ...(f.parroquia && this.parroquias.condicion(f.parroquia)),
     };
     const lista = await this.trampas.find(filtro).sort({ zona_id: 1, _id: 1 }).limit(500).toArray();
     return lista.map(salida);

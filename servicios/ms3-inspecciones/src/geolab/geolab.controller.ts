@@ -86,6 +86,12 @@ export class GeolabController {
     return envolver(await this.geolab.intervencion(radio, canton));
   }
 
+  /** Acciones de control simuladas, de la más antigua a la más reciente. */
+  @Get('intervenciones')
+  async intervenciones(@Query() consulta: PeriodoDto) {
+    return envolver(await this.geolab.intervenciones(periodo(consulta)));
+  }
+
   @Get('barrios/densidad')
   async densidad(@Query() consulta: PeriodoDto) {
     return envolver(await this.geolab.densidad(periodo(consulta)));

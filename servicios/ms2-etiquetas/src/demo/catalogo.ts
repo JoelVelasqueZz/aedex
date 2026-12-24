@@ -1,7 +1,7 @@
-// Lugares públicos (parques, plazas y cruces de calles) tomados de OpenStreetMap el 19/12/2026.
+// Lugares públicos (parques, canchas, mercados y cruces de calles) tomados de OpenStreetMap el 19 y el 23/12/2026.
 // © Colaboradores de OpenStreetMap, ODbL: https://www.openstreetmap.org/copyright
 // Las zonas NO son límites oficiales: en Machala son los barrios de la geobase simulada y en el resto,
-// rectángulos alrededor de la cabecera cantonal. Ningún punto es una vivienda.
+// rectángulos alrededor de los puntos. Ningún punto es una vivienda.
 
 /** Marca de todo lo que siembra este catálogo; el borrado selectivo filtra por ella. */
 export const LOTE = 'datos-demo';
@@ -197,6 +197,9 @@ export const CATALOGO: ZonaDemo[] = [
       { osm: 'way/59425712', lugar: 'Parque', coordenadas: [-79.683443, -3.682809] },
       { osm: 'node/2154620711', lugar: 'Parque infantil', coordenadas: [-79.678513, -3.682593] },
       { osm: 'node/736901469', lugar: 'Esquina de González Suárez y Juan José Loayza', coordenadas: [-79.682952, -3.681215] },
+      { osm: 'way/60220631', lugar: 'Mercado sin nombre', coordenadas: [-79.681194, -3.681761] },
+      { osm: 'node/369394836', lugar: 'Esquina de Avenida Ángel Salvador Ochoa y Eloy Alfaro', coordenadas: [-79.684607, -3.680216] },
+      { osm: 'node/369394855', lugar: 'Esquina de Avenida de la Independencia y Avenida Ángel Salvador Ochoa', coordenadas: [-79.686011, -3.678309] },
     ],
   },
   {
@@ -209,6 +212,9 @@ export const CATALOGO: ZonaDemo[] = [
       { osm: 'way/441788707', lugar: 'Parque del Consuelo', coordenadas: [-79.616602, -3.714001] },
       { osm: 'way/603760965', lugar: 'Parque sin nombre', coordenadas: [-79.617651, -3.71683] },
       { osm: 'way/439255378', lugar: 'Parque Central', coordenadas: [-79.618887, -3.716009] },
+      { osm: 'way/1128129901', lugar: 'Juegos Infantiles', coordenadas: [-79.614728, -3.714335] },
+      { osm: 'way/666095174', lugar: 'Estadio de Portovelo', coordenadas: [-79.616465, -3.71538] },
+      { osm: 'way/602800214', lugar: 'Cancha', coordenadas: [-79.621493, -3.71947] },
     ],
   },
   {
@@ -221,6 +227,9 @@ export const CATALOGO: ZonaDemo[] = [
       { osm: 'node/746515043', lugar: 'Esquina de Colon y Ernesto Castro', coordenadas: [-79.61001, -3.692202] },
       { osm: 'node/2034885109', lugar: 'Esquina de 8 de Marzo y Rocafuerte', coordenadas: [-79.610566, -3.693955] },
       { osm: 'node/747613552', lugar: 'Esquina de M Samaniego y San Francisco', coordenadas: [-79.611104, -3.691857] },
+      { osm: 'node/14158841518', lugar: 'Coliseo del barrio San Carlos', coordenadas: [-79.608013, -3.688869] },
+      { osm: 'node/7248067827', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.611566, -3.690208] },
+      { osm: 'node/14090066938', lugar: 'Esquina de Jose Antonio Jara y Reinaldo Espinoza', coordenadas: [-79.614307, -3.692413] },
     ],
   },
   {
@@ -231,6 +240,11 @@ export const CATALOGO: ZonaDemo[] = [
     puntos: [
       { osm: 'way/83499629', lugar: 'Parque Central', coordenadas: [-79.824289, -3.761445] },
       { osm: 'way/452865776', lugar: 'Parque "Che"', coordenadas: [-79.822142, -3.7609] },
+      { osm: 'way/83499630', lugar: 'Mercado Municipal', coordenadas: [-79.825428, -3.760069] },
+      { osm: 'way/518088363', lugar: 'Estadio sin nombre', coordenadas: [-79.821582, -3.763571] },
+      { osm: 'way/518124035', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.822203, -3.765782] },
+      { osm: 'node/10939280846', lugar: 'Esquina de 13 de Noviembre y Sucre', coordenadas: [-79.823071, -3.761609] },
+      { osm: 'node/5054577961', lugar: 'Esquina de Juan Montalvo y Teodora Loaiza', coordenadas: [-79.825135, -3.762553] },
     ],
   },
   {
@@ -241,6 +255,247 @@ export const CATALOGO: ZonaDemo[] = [
     puntos: [
       { osm: 'way/334764061', lugar: 'Parque Central', coordenadas: [-79.911351, -3.78446] },
       { osm: 'way/786216609', lugar: 'Parque de la Madre', coordenadas: [-79.912017, -3.786628] },
+      { osm: 'node/11673050386', lugar: 'Esquina de 10 de agosto y Manuel U. Gallardo', coordenadas: [-79.909661, -3.781408] },
+      { osm: 'node/11673050397', lugar: 'Esquina de Manuel U. Gallardo y Normandi Ochoa', coordenadas: [-79.90851, -3.781251] },
+      { osm: 'node/3418374512', lugar: 'Esquina de 30 de Septiembre y Quito', coordenadas: [-79.91246, -3.784929] },
+      { osm: 'node/740235893', lugar: 'Esquina de Paquisha y Servio Córdova', coordenadas: [-79.913615, -3.785344] },
+      { osm: 'node/740235902', lugar: 'Esquina de 30 de Septiembre y Servio Córdova', coordenadas: [-79.910822, -3.786992] },
+      { osm: 'node/740235952', lugar: 'Esquina de Carlos Ramón y Quito', coordenadas: [-79.913938, -3.787482] },
+      { osm: 'node/740236015', lugar: 'Esquina de Batallón Imbabura y C. 2 de noviembre', coordenadas: [-79.910266, -3.78335] },
+      { osm: 'node/976336863', lugar: 'Esquina de General Miguel Iturralde y Manuel U. Gallardo', coordenadas: [-79.913109, -3.786778] },
+    ],
+  },
+  // Añadidas el 23/12/2026, siempre al final: de la posición salen los códigos SIM-…-NN y de zona y osm, los QR.
+  {
+    id: 'sim-machala-el-cambio',
+    canton: 'Machala',
+    nombre: 'El Cambio (simulado)',
+    anillo: [[-79.91436, -3.288039], [-79.907777, -3.288039], [-79.907777, -3.281216], [-79.91436, -3.281216], [-79.91436, -3.288039]],
+    puntos: [
+      { osm: 'node/14127335383', lugar: 'Monumento a los Mártires de 1968', coordenadas: [-79.911934, -3.286539] },
+      { osm: 'node/14158717181', lugar: 'Bosque Utmach', coordenadas: [-79.911507, -3.284406] },
+      { osm: 'node/14142891340', lugar: 'Estadio sin nombre', coordenadas: [-79.909277, -3.283748] },
+      { osm: 'node/14142891339', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.91286, -3.285277] },
+      { osm: 'node/14142891341', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.911011, -3.282716] },
+    ],
+  },
+  {
+    id: 'sim-machala-9-de-mayo',
+    canton: 'Machala',
+    nombre: '9 de Mayo (simulado)',
+    anillo: [[-79.964284, -3.283579], [-79.951508, -3.283579], [-79.951508, -3.27984], [-79.964284, -3.27984], [-79.964284, -3.283579]],
+    puntos: [
+      { osm: 'node/14140945282', lugar: 'Parque San Ramón', coordenadas: [-79.953008, -3.281797] },
+      { osm: 'node/10957031438', lugar: 'Esquina de Avenida Doctor Colón Tinoco y Via Balosa Machala', coordenadas: [-79.957384, -3.282079] },
+      { osm: 'node/3600819368', lugar: 'Esquina de Avendia 23 SE y Calle 6 SE', coordenadas: [-79.961447, -3.281395] },
+      { osm: 'node/3600819369', lugar: 'Esquina de 9 Pasaje 5 SE y Avendia 23 SE', coordenadas: [-79.962784, -3.28134] },
+    ],
+  },
+  {
+    id: 'sim-machala-jubones',
+    canton: 'Machala',
+    nombre: 'Jubones (simulado)',
+    anillo: [[-79.946481, -3.249276], [-79.937055, -3.249276], [-79.937055, -3.245084], [-79.946481, -3.245084], [-79.946481, -3.249276]],
+    puntos: [
+      { osm: 'way/927289292', lugar: 'Parque de Cabanilla', coordenadas: [-79.942987, -3.246682] },
+      { osm: 'node/10200231660', lugar: 'Esquina de 1.- Callejón 20 NE y Calle 6 NE', coordenadas: [-79.940761, -3.247433] },
+      { osm: 'node/10936338343', lugar: 'Esquina de 1.- Avenida 20A NE y Calle 9NE', coordenadas: [-79.938555, -3.247776] },
+      { osm: 'node/10936372985', lugar: 'Esquina de 1.- Pasaje 1NE y Avenida 17 NE', coordenadas: [-79.944981, -3.246584] },
+    ],
+  },
+  {
+    id: 'sim-machala-el-retiro',
+    canton: 'Machala',
+    nombre: 'El Retiro (simulado)',
+    anillo: [[-79.963185, -3.381385], [-79.958893, -3.381385], [-79.958893, -3.375363], [-79.963185, -3.375363], [-79.963185, -3.381385]],
+    puntos: [
+      { osm: 'node/5293419136', lugar: 'Esquina de Francisco y San fernando', coordenadas: [-79.961685, -3.378811] },
+      { osm: 'node/5293419137', lugar: 'Esquina de San fernando y Via Balosa', coordenadas: [-79.960393, -3.376863] },
+      { osm: 'node/8296930644', lugar: 'Esquina de HUMBERTO AYALA y Velazquez', coordenadas: [-79.960417, -3.379885] },
+    ],
+  },
+  {
+    id: 'sim-huaquillas-hualtaco',
+    canton: 'Huaquillas',
+    nombre: 'Hualtaco (simulado)',
+    anillo: [[-80.23159, -3.464596], [-80.225321, -3.464596], [-80.225321, -3.45874], [-80.23159, -3.45874], [-80.23159, -3.464596]],
+    puntos: [
+      { osm: 'way/1557239206', lugar: 'Cancha pequeña', coordenadas: [-80.228038, -3.462313] },
+      { osm: 'way/116759744', lugar: 'Cancha deportiva sin nombre', coordenadas: [-80.229995, -3.462682] },
+      { osm: 'node/1168021783', lugar: 'Esquina de Las Americas y Piñas', coordenadas: [-80.226821, -3.463096] },
+      { osm: 'node/1168022541', lugar: 'Esquina de Avenida Hualtaco y Avenida de los Libertadores', coordenadas: [-80.23009, -3.46024] },
+    ],
+  },
+  {
+    id: 'sim-huaquillas-union-lojana',
+    canton: 'Huaquillas',
+    nombre: 'Unión Lojana (simulado)',
+    anillo: [[-80.220378, -3.49402], [-80.210465, -3.49402], [-80.210465, -3.484658], [-80.220378, -3.484658], [-80.220378, -3.49402]],
+    puntos: [
+      { osm: 'node/14156149765', lugar: 'Parque Manzana 1', coordenadas: [-80.218878, -3.486886] },
+      { osm: 'way/415138426', lugar: 'Parque sin nombre', coordenadas: [-80.216767, -3.486158] },
+      { osm: 'way/958345423', lugar: 'Parque sin nombre', coordenadas: [-80.213311, -3.49252] },
+      { osm: 'way/415138206', lugar: 'Cancha deportiva sin nombre', coordenadas: [-80.211965, -3.486306] },
+    ],
+  },
+  {
+    id: 'sim-huaquillas-milton-reyes',
+    canton: 'Huaquillas',
+    nombre: 'Milton Reyes (simulado)',
+    anillo: [[-80.246217, -3.486604], [-80.23865, -3.486604], [-80.23865, -3.476373], [-80.246217, -3.476373], [-80.246217, -3.486604]],
+    puntos: [
+      { osm: 'way/953170977', lugar: 'Mercado Multifuncional Playita Sur', coordenadas: [-80.244717, -3.485104] },
+      { osm: 'way/415140079', lugar: 'Mercado sin nombre', coordenadas: [-80.24015, -3.481579] },
+      { osm: 'node/8936615248', lugar: 'Juan Montalvo', coordenadas: [-80.240725, -3.477873] },
+    ],
+  },
+  {
+    id: 'sim-santa-rosa-bellamaria',
+    canton: 'Santa Rosa',
+    nombre: 'Bellamaría de Santa Rosa (simulado)',
+    anillo: [[-79.845005, -3.514], [-79.838969, -3.514], [-79.838969, -3.510138], [-79.845005, -3.510138], [-79.845005, -3.514]],
+    puntos: [
+      { osm: 'way/1549473926', lugar: 'Parque del Amor', coordenadas: [-79.842513, -3.5125] },
+      { osm: 'way/1549481495', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.840469, -3.511853] },
+      { osm: 'node/3923666595', lugar: 'Esquina de Bellemaria - Valle Hermoso y Calle de Leony Castelly', coordenadas: [-79.843505, -3.511638] },
+    ],
+  },
+  {
+    id: 'sim-el-guabo-barbones',
+    canton: 'El Guabo',
+    nombre: 'Barbones (simulado)',
+    anillo: [[-79.859046, -3.19265], [-79.849508, -3.19265], [-79.849508, -3.185967], [-79.859046, -3.185967], [-79.859046, -3.19265]],
+    puntos: [
+      { osm: 'way/866499164', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.855146, -3.187467] },
+      { osm: 'way/866499167', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.857546, -3.188602] },
+      { osm: 'way/866502018', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.851008, -3.188451] },
+      { osm: 'way/866502019', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.855483, -3.19115] },
+    ],
+  },
+  {
+    id: 'sim-arenillas-palmales',
+    canton: 'Arenillas',
+    nombre: 'Palmales (simulado)',
+    anillo: [[-80.105722, -3.675967], [-80.099303, -3.675967], [-80.099303, -3.664128], [-80.105722, -3.664128], [-80.105722, -3.675967]],
+    puntos: [
+      { osm: 'node/14143641098', lugar: 'zona verde', coordenadas: [-80.103675, -3.665628] },
+      { osm: 'node/3758434346', lugar: 'Junta Parroquial', coordenadas: [-80.101598, -3.669325] },
+      { osm: 'node/7120093527', lugar: 'Mercado', coordenadas: [-80.100803, -3.668458] },
+      { osm: 'way/371078698', lugar: 'Parque', coordenadas: [-80.104222, -3.674467] },
+    ],
+  },
+  {
+    id: 'sim-pinas-moromoro',
+    canton: 'Piñas',
+    nombre: 'Moromoro (simulado)',
+    anillo: [[-79.746119, -3.68773], [-79.741842, -3.68773], [-79.741842, -3.683693], [-79.746119, -3.683693], [-79.746119, -3.68773]],
+    puntos: [
+      { osm: 'node/718269877', lugar: 'Esquina de Calle 7 y Callejón E', coordenadas: [-79.743342, -3.68623] },
+      { osm: 'node/7926165468', lugar: 'Esquina de Calle D y Callejón 3A', coordenadas: [-79.744055, -3.685193] },
+      { osm: 'node/7926165481', lugar: 'Esquina de Calle 2 y Callejón E', coordenadas: [-79.744619, -3.685698] },
+    ],
+  },
+  {
+    id: 'sim-portovelo-curtincapa',
+    canton: 'Portovelo',
+    nombre: 'Curtincapa (simulado)',
+    anillo: [[-79.551169, -3.733384], [-79.547629, -3.733384], [-79.547629, -3.728206], [-79.551169, -3.728206], [-79.551169, -3.733384]],
+    puntos: [
+      { osm: 'node/14138581395', lugar: 'Polidepotivo Curtincapac', coordenadas: [-79.549669, -3.729706] },
+      { osm: 'way/606857266', lugar: 'Parque sin nombre', coordenadas: [-79.549141, -3.731027] },
+      { osm: 'node/874892388', lugar: 'Esquina de Vía Curtincápac y Vía Salatí', coordenadas: [-79.549129, -3.731884] },
+    ],
+  },
+  {
+    id: 'sim-zaruma-huertas',
+    canton: 'Zaruma',
+    nombre: 'Huertas (simulado)',
+    anillo: [[-79.641309, -3.629735], [-79.636419, -3.629735], [-79.636419, -3.624625], [-79.641309, -3.624625], [-79.641309, -3.629735]],
+    puntos: [
+      { osm: 'node/14031427097', lugar: 'Parque central', coordenadas: [-79.639809, -3.628235] },
+      { osm: 'node/14031427098', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.63911, -3.627185] },
+      { osm: 'node/874841117', lugar: 'Esquina de Avenida Zaruma y Puente Minas nuevas', coordenadas: [-79.637919, -3.626125] },
+    ],
+  },
+  {
+    id: 'sim-balsas-bellamaria',
+    canton: 'Balsas',
+    nombre: 'Bellamaría de Balsas (simulado)',
+    anillo: [[-79.849389, -3.763898], [-79.844104, -3.763898], [-79.844104, -3.758442], [-79.849389, -3.758442], [-79.849389, -3.763898]],
+    puntos: [
+      { osm: 'way/334764062', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.84627, -3.759942] },
+      { osm: 'node/3418373636', lugar: 'Esquina de 3ra Sur y Manuel Apolo', coordenadas: [-79.845604, -3.761546] },
+      { osm: 'node/974740557', lugar: 'Esquina de 1ra Sur y Angel Apolo', coordenadas: [-79.847889, -3.762398] },
+    ],
+  },
+  {
+    id: 'sim-atahualpa-paccha',
+    canton: 'Atahualpa',
+    nombre: 'Paccha (simulado)',
+    anillo: [[-79.66881, -3.591452], [-79.662389, -3.591452], [-79.662389, -3.584252], [-79.66881, -3.584252], [-79.66881, -3.591452]],
+    puntos: [
+      { osm: 'way/572521322', lugar: 'Parque Cívico "Cabo Daniel de Jesús Martínez Ordóñez"', coordenadas: [-79.665426, -3.588374] },
+      { osm: 'way/572521323', lugar: 'Parque Central', coordenadas: [-79.666436, -3.588604] },
+      { osm: 'way/1306023875', lugar: 'Edificio municipal sin nombre', coordenadas: [-79.666126, -3.585752] },
+      { osm: 'node/4946005431', lugar: 'Esquina de Calle Miraflores y Juan Vásquez', coordenadas: [-79.663904, -3.589265] },
+      { osm: 'node/4946015478', lugar: 'Esquina de 10 de Agosto y Daniel Martínez Ordóñez', coordenadas: [-79.663889, -3.589952] },
+      { osm: 'node/5302484217', lugar: 'Esquina de Iván Meza y Rodrigo Eguiguren', coordenadas: [-79.666052, -3.588009] },
+      { osm: 'node/5485191150', lugar: 'Esquina de Mariano Nivicela y Padre Mario Albisua', coordenadas: [-79.666537, -3.587349] },
+      { osm: 'node/5485211328', lugar: 'Esquina de Iván Meza y Osvaldo Hurtado', coordenadas: [-79.66731, -3.587509] },
+    ],
+  },
+  {
+    id: 'sim-atahualpa-ayapamba',
+    canton: 'Atahualpa',
+    nombre: 'Ayapamba (simulado)',
+    anillo: [[-79.71713, -3.57689], [-79.710407, -3.57689], [-79.710407, -3.571299], [-79.71713, -3.571299], [-79.71713, -3.57689]],
+    puntos: [
+      { osm: 'way/463530094', lugar: 'Area de parqueo, parque arqueológico Yacuviñay', coordenadas: [-79.711907, -3.572799] },
+      { osm: 'way/463534229', lugar: 'Yacuviñay, parque arqueológico', coordenadas: [-79.71563, -3.57539] },
+    ],
+  },
+  {
+    id: 'sim-chilla',
+    canton: 'Chilla',
+    nombre: 'Chilla Centro (simulado)',
+    anillo: [[-79.585461, -3.462868], [-79.577257, -3.462868], [-79.577257, -3.449321], [-79.585461, -3.449321], [-79.585461, -3.462868]],
+    puntos: [
+      { osm: 'way/377933730', lugar: 'Parque Central', coordenadas: [-79.581053, -3.458502] },
+      { osm: 'way/377940234', lugar: 'El Panecillo de Chilla', coordenadas: [-79.5831, -3.458578] },
+      { osm: 'way/479802601', lugar: 'La cruz', coordenadas: [-79.582689, -3.454914] },
+      { osm: 'way/479816651', lugar: 'Cancha deportiva sin nombre', coordenadas: [-79.578757, -3.455722] },
+      { osm: 'node/3813314973', lugar: 'Esquina de Avenida Bolívar Madero y Peri. Ing. Mongomery Sanchez Reyes', coordenadas: [-79.583177, -3.450821] },
+      { osm: 'node/3813321907', lugar: 'Esquina de Eujenio Espejo y Peri. Ing. Mongomery Sanchez Reyes', coordenadas: [-79.583369, -3.45367] },
+      { osm: 'node/3813321925', lugar: 'Esquina de 8 de Septiembre y Peri. Ing. Mongomery Sanchez Reyes', coordenadas: [-79.583961, -3.454702] },
+      { osm: 'node/3813321953', lugar: 'Esquina de 26 de Marzo y Peri. Ing. Mongomery Sanchez Reyes', coordenadas: [-79.583719, -3.460111] },
+      { osm: 'node/3813322367', lugar: 'Esquina de Manuel Nagua y Peri. Ing. Mongomery Sanchez Reyes', coordenadas: [-79.582337, -3.461368] },
+      { osm: 'node/3813400967', lugar: 'Esquina de 26 de Marzo y Eloy Alfaro', coordenadas: [-79.582218, -3.459476] },
+    ],
+  },
+  {
+    id: 'sim-las-lajas-la-victoria',
+    canton: 'Las Lajas',
+    nombre: 'La Victoria (simulado)',
+    anillo: [[-80.066558, -3.789614], [-80.060477, -3.789614], [-80.060477, -3.781368], [-80.066558, -3.781368], [-80.066558, -3.789614]],
+    puntos: [
+      { osm: 'node/931377788', lugar: 'Municipio Las Lajas', coordenadas: [-80.063821, -3.785362] },
+      { osm: 'way/1553680772', lugar: 'parque miraflores', coordenadas: [-80.062792, -3.788114] },
+      { osm: 'node/1820074035', lugar: 'Esquina de Arenillas y Los Rios', coordenadas: [-80.064379, -3.784262] },
+      { osm: 'node/1820074043', lugar: 'Esquina de Cosncripto Flores y Raul Farias', coordenadas: [-80.065058, -3.782868] },
+      { osm: 'node/2747105928', lugar: 'Esquina de 4 de Octubre y Raul rafias', coordenadas: [-80.063159, -3.783516] },
+      { osm: 'node/2747105940', lugar: 'Esquina de Calle 1 y Primera', coordenadas: [-80.061977, -3.783611] },
+      { osm: 'node/2747105986', lugar: 'Esquina de Calle 2 y Tercera', coordenadas: [-80.062091, -3.78488] },
+    ],
+  },
+  {
+    id: 'sim-las-lajas-la-libertad',
+    canton: 'Las Lajas',
+    nombre: 'La Libertad (simulado)',
+    anillo: [[-80.096132, -3.881016], [-80.091424, -3.881016], [-80.091424, -3.876047], [-80.096132, -3.876047], [-80.096132, -3.881016]],
+    puntos: [
+      { osm: 'way/468434646', lugar: 'Petrino Gigante', coordenadas: [-80.092924, -3.879516] },
+      { osm: 'way/468435299', lugar: 'Gigante pretificado', coordenadas: [-80.094632, -3.878279] },
+      { osm: 'way/468435734', lugar: 'Petrino con lianas, mirador', coordenadas: [-80.094186, -3.877547] },
     ],
   },
 ];

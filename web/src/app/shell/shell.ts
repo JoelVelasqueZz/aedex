@@ -2,10 +2,11 @@ import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, vi
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { CANTONES } from '../core/cantones';
+import { CANTONES, PROVINCIA } from '../core/cantones';
 import { ContadorAlertas } from '../core/alertas';
 import { Alerta } from '../core/alertas-api';
 import { Canton } from '../core/canton';
+import { Parroquias, TEXTO_CABECERA } from '../core/parroquias';
 import { FlujoAlertas } from '../core/flujo-alertas';
 import { Sesion } from '../core/sesion';
 import { APARIENCIAS, Apariencia, Tema } from '../core/tema';
@@ -41,6 +42,7 @@ export class Shell {
   protected readonly sesion = inject(Sesion);
   protected readonly tema = inject(Tema);
   protected readonly canton = inject(Canton);
+  protected readonly parroquias = inject(Parroquias);
   protected readonly alertas = inject(ContadorAlertas);
   private readonly router = inject(Router);
   private readonly zonaUsuario = viewChild.required<ElementRef<HTMLElement>>('zonaUsuario');
@@ -48,11 +50,18 @@ export class Shell {
   private readonly zonaCanton = viewChild.required<ElementRef<HTMLElement>>('zonaCanton');
   private readonly botonCanton = viewChild.required<ElementRef<HTMLButtonElement>>('botonCanton');
 
+  private readonly zonaParroquia = viewChild<ElementRef<HTMLElement>>('zonaParroquia');
+  private readonly botonParroquia = viewChild<ElementRef<HTMLButtonElement>>('botonParroquia');
+
   private readonly dialogoInactividad = viewChild<ElementRef<HTMLElement>>('dialogoInactividad');
 
   protected readonly plegado = signal(false);
   protected readonly menu = signal(false);
   protected readonly menuCanton = signal(false);
+  protected readonly textoCabecera = TEXTO_CABECERA;
+  protected readonly menuParroquia = signal(false);
+  protected readonly conParroquias = computed(() => this.canton.actual().id !== PROVINCIA);
+  protected readonly nombreParroquia = computed(() => this.parroquias.elegida()?.etiqueta ?? 'todo el cantón');
   /** Usuarios, solo para quien administra; la ruta y el servidor lo comprueban aparte. */
   protected readonly pestanas = computed(() => (this.admin() ? [...PESTANAS, USUARIOS] : PESTANAS));
   protected readonly cantones = CANTONES;
@@ -84,6 +93,7 @@ export class Shell {
         this.plegado.set(false);
         this.menu.set(false);
         this.menuCanton.set(false);
+        this.menuParroquia.set(false);
         void this.alertas.actualizar();
       });
     void this.alertas.actualizar();
@@ -107,6 +117,7 @@ export class Shell {
 
   protected elegirCanton(id: string): void {
     this.canton.elegir(id);
+    this.menuParroquia.set(false);
     this.cerrarCanton();
   }
 
@@ -114,6 +125,23 @@ export class Shell {
     if (!this.menuCanton()) return;
     this.menuCanton.set(false);
     this.botonCanton().nativeElement.focus();
+  }
+
+  /** La lista se pide la primera vez que se abre. */
+  protected alternarParroquia(): void {
+    this.menuParroquia.update((v) => !v);
+    if (this.menuParroquia()) void this.parroquias.cargar();
+  }
+
+  protected elegirParroquia(codigo: string): void {
+    this.parroquias.elegir(codigo);
+    this.cerrarParroquia();
+  }
+
+  protected cerrarParroquia(): void {
+    if (!this.menuParroquia()) return;
+    this.menuParroquia.set(false);
+    this.botonParroquia()?.nativeElement.focus();
   }
 
   protected saltar(e: Event, destino: HTMLElement): void {
@@ -131,6 +159,8 @@ export class Shell {
     const fuera = (zona: ElementRef<HTMLElement>) => !zona.nativeElement.contains(e.target as Node);
     if (this.menu() && fuera(this.zonaUsuario())) this.menu.set(false);
     if (this.menuCanton() && fuera(this.zonaCanton())) this.menuCanton.set(false);
+    const parroquia = this.zonaParroquia();
+    if (this.menuParroquia() && parroquia && fuera(parroquia)) this.menuParroquia.set(false);
   }
 
   /** Mantiene el foco dentro del diálogo de inactividad. */

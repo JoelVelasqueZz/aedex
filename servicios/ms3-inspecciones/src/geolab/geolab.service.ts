@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Document } from 'mongodb';
 import { BaseDatos } from '../mongo/base-datos';
 import { coleccionGeoJson } from './geojson';
-import { Barrio, Capa, Foco, Ovitrampa, Posicion, RADIO_TIERRA_M, Vivienda } from './modelo';
+import { Barrio, Capa, Foco, Intervencion, Ovitrampa, Posicion, RADIO_TIERRA_M, Vivienda } from './modelo';
 
 type Cercano = Vivienda & { distancia_m: number };
 
@@ -91,6 +91,19 @@ export class GeolabService {
       geometria: { $geoIntersects: { $geometry: punto([lng, lat]) } },
     });
     return b && { id: b._id, nombre: b.nombre, area_km2: b.area_km2 };
+  }
+
+  /** Acciones de control, con el nombre de su barrio, para la línea de tiempo del mapa. */
+  intervenciones({ desde, hasta }: Periodo) {
+    return this.bd.geolab
+      .collection<Intervencion>('intervenciones')
+      .aggregate<{ id: string; barrio_id: string; zona_id: string; barrio: string; canton: string; tipo: string; fecha: Date }>([
+        { $match: rango('fecha', desde, hasta) },
+        { $lookup: { from: 'barrios', localField: 'barrio_id', foreignField: '_id', as: 'barrio' } },
+        { $sort: { fecha: 1, _id: 1 } },
+        { $project: { _id: 0, id: '$_id', barrio_id: 1, zona_id: 1, barrio: { $first: '$barrio.nombre' }, canton: 1, tipo: 1, fecha: 1 } },
+      ])
+      .toArray();
   }
 
   /** Focos por barrio. Usa el barrio_id que la siembra materializó con $geoIntersects. */

@@ -12,18 +12,21 @@ import { Db, GridFSBucket, ObjectId } from 'mongodb';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { Config } from '../config';
-import { Inspeccion, Reporte, Trampa } from '../dominio';
+import { Inspeccion, Punto, Reporte, Trampa } from '../dominio';
 import { STREAM_INSPECCIONES } from '../eventos/publicador';
 import { sembrarGeolab } from '../geolab/semilla';
 import { VerificadorEtiquetas } from '../inspecciones/verificador';
 import { BaseDatos } from '../mongo/base-datos';
+import { OFICIALES, Parroquia, lugarDe } from '../parroquias/carga';
 import { TrampasService } from '../trampas/trampas';
 import { cargarFotos } from './fotos';
-import { Manifiesto, generar } from './generador';
+import { Entradas, leerEntradas } from './entradas';
+import { Manifiesto, generar, huellaDe } from './generador';
 import { geobaseDemo } from './geobase';
+import { LOTE } from './lote';
 import { RespuestaPronostico, semanasDemo, serieDe } from './pronostico';
 
-export const LOTE = 'datos-demo';
+export { LOTE };
 /** Desde cuántos huevos la inspección lleva además una foto del criadero. */
 const HUEVOS_CON_FOTO_DE_CRIADERO = 30;
 
@@ -43,6 +46,8 @@ export interface Peticion {
   ahora: Date;
   carpetaFotos: string;
   pronostico: () => Promise<RespuestaPronostico>;
+  /** Pronóstico y lluvia guardados: sustituyen a `pronostico`. */
+  entradas?: Entradas;
 }
 
 const BUCKETS = ['fs', 'fotos_reportes'];
@@ -55,16 +60,20 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
   if (manifiesto.lote !== LOTE) throw new Error('El manifiesto no es del lote de demostración');
 
   // Todo lo que puede fallar va antes de tocar nada
+  if (ahora.getTime() > Date.now() + 60_000) throw new Error('No se siembra con una fecha futura: el panel y la app usan el reloj real');
   const semanas = semanasDemo(ahora);
-  const { serie, avisos } = serieDe(await p.pronostico(), semanas);
+  const { serie, lluvia, avisos } = p.entradas
+    ? { ...leerEntradas(p.entradas, ahora), avisos: p.entradas.avisos }
+    : { ...serieDe(await p.pronostico(), semanas), lluvia: undefined };
   const fotos = await cargarFotos(p.carpetaFotos);
   for (const t of manifiesto.trampas) {
     if (!(await verificador.esValida(t.objeto_id, t.firma, p.autorizacion))) {
       throw new Error(`La firma de ${t.nombre} no es válida en tag-service`);
     }
   }
-  const { lecturas, reportes } = generar({ manifiesto, pronostico: serie, ahora, tecnicoDemo: p.tecnico });
-  if (lecturas.some((l) => l.timestamp > new Date(ahora.getTime() + 60_000))) {
+  const datos = generar({ manifiesto, pronostico: serie, lluvia, ahora, tecnicoDemo: p.tecnico });
+  const { lecturas, reportes, intervenciones } = datos;
+  if (lecturas.some((l) => l.recibido_en > new Date(ahora.getTime() + 60_000))) {
     throw new Error('El generador produjo una hora futura');
   }
 
@@ -73,6 +82,7 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
   const idsTrampas = manifiesto.trampas.map((t) => t.objeto_id);
   await coleccionTrampas.deleteMany({ lote: LOTE, _id: { $nin: idsTrampas } } as object);
   for (const t of manifiesto.trampas) {
+    const ubicacion: Punto = { type: 'Point', coordinates: [t.lng, t.lat] };
     await coleccionTrampas.replaceOne(
       { _id: t.objeto_id },
       {
@@ -80,7 +90,8 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
         tipo: 'OVITRAMPA',
         estado: 'ACTIVO',
         zona_id: t.zona_id,
-        ubicacion: { type: 'Point', coordinates: [t.lng, t.lat] },
+        ubicacion,
+        ...(await lugarDe(bd.db, ubicacion)),
         actualizado_en: new Date(t.actualizado_en),
         simulado: true,
         lote: LOTE,
@@ -121,16 +132,26 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
       formulario: { estado: l.estado, huevos: l.huevos },
       fotos: ids,
       sincronizado: false,
-      capturada_offline: false,
-      recibido_en: l.timestamp,
+      capturada_offline: l.recibido_en > l.timestamp,
+      recibido_en: l.recibido_en,
       simulado: true,
       lote: LOTE,
     } as Inspeccion);
   }
 
   const documentos: Reporte[] = [];
+  const cantonDe = new Map((await bd.db.collection<Parroquia>(OFICIALES).find({}, { projection: { canton: 1 } }).toArray()).map((o) => [o._id, o.canton]));
   let n = 0;
   for (const r of reportes) {
+    // El cantón sale de los límites oficiales; junto a la frontera el punto puede caer fuera y se usa el de la ovitrampa
+    const candidatos: Punto[] = [[r.lng, r.lat], r.respaldo].map(([lng, lat]) => ({ type: 'Point', coordinates: [lng, lat] }));
+    let [ubicacion, canton] = [candidatos[0], r.canton];
+    for (const c of candidatos) {
+      const { parroquia_id } = await lugarDe(bd.db, c);
+      if (!parroquia_id) continue;
+      [ubicacion, canton] = [c, cantonDe.get(parroquia_id)!];
+      break;
+    }
     let foto: ObjectId | undefined;
     if (r.conFoto) {
       const prefijo = `reporte-${r.tipo_criadero.toLowerCase().replaceAll('_', '-')}`;
@@ -140,8 +161,10 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
       _id: r.id,
       usuario_id: r.usuario_id,
       tipo_criadero: r.tipo_criadero,
-      ubicacion: { type: 'Point', coordinates: [r.lng, r.lat] },
+      ubicacion,
+      canton,
       ...(foto && { foto }),
+      ...(r.revision && { revision: r.revision }),
       simulado: true,
       creado_en: r.creado_en,
       lote: LOTE,
@@ -160,7 +183,7 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
     lote: LOTE,
     detalle: { inspecciones: inspecciones.length, reportes: documentos.length },
   });
-  await sembrarGeolab(bd.geolab, geobaseDemo(manifiesto, lecturas));
+  await sembrarGeolab(bd.geolab, geobaseDemo(manifiesto, lecturas, intervenciones));
   await quitarDerivadas(deps.redis);
 
   return {
@@ -168,6 +191,8 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
     trampas: manifiesto.trampas.length,
     inspecciones: inspecciones.length,
     reportes: documentos.length,
+    intervenciones: intervenciones.length,
+    huella: huellaDe(datos),
     avisos: [...avisos, ...fotos.avisos],
   };
 }

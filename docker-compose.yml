@@ -184,6 +184,8 @@ services:
       TAG_SERVICE_URL: ${TAG_SERVICE_URL:-http://tag-service:3000}
       ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:3000}
       GEOCERCA_METROS: ${GEOCERCA_METROS:-30}
+      # `no` quita la capa de la Prefectura de El Oro sin borrar nada (docs/fase5/FUENTES.md)
+      PARROQUIAS_URBANAS: ${PARROQUIAS_URBANAS:-si}
       MAX_DIAS_OFFLINE: ${MAX_DIAS_OFFLINE:-7}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       REPORTES_LIMITE_USUARIO_DIA: ${REPORTES_LIMITE_USUARIO_DIA:-10}

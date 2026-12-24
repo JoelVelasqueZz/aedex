@@ -2,11 +2,15 @@
 /* Con el panel abierto queda poco sitio: lo que mide cada columna sigue en «Leyenda» */
 @media (max-width: 68.75em) { app-mapa { --panel: 320px; .simbolos { display: none; } &.sala { --panel: 400px; } .alternar-paneles { width: 44px; padding: 0; justify-content: center; } .alternar-paneles span { position: absolute; clip-path: inset(50%); } } }
 
+/* Con las parroquias, los créditos de las calles ocupan dos renglones; los del relieve suben uno para no pisar la línea de demostración */
+@media (min-width: 50.0625em) and (max-width: 87.5em) {
+  app-mapa:not(.sala) .caja-muelle { bottom: 56px; }
+  app-mapa > .credito { bottom: calc(var(--espacio-1) + 1.75rem); }
+}
+
 /* Sobre las calles los créditos son más largos y ocupan varias líneas */
 @media (min-width: 50.0625em) and (max-width: 68.75em) {
-  app-mapa .caja-muelle { bottom: 64px; }
-  /* No caben en una línea la de demostración y los créditos: estos suben un renglón */
-  app-mapa > .credito { bottom: calc(var(--espacio-1) + 1.75rem); }
+  app-mapa:not(.sala) .caja-muelle { bottom: 64px; }
 }
 
 /* Móvil: riel abajo y paneles como hoja inferior */
@@ -18,7 +22,7 @@
     .vistas button { padding: 0 var(--espacio-3); }
     .vistas span { position: absolute; clip-path: inset(50%); }
     .arriba, &.con-panel .arriba { left: var(--espacio-3); right: var(--espacio-3); }
-    .caja-panel, .derecha, &:not(.con-muelle) .derecha { top: auto; right: var(--espacio-2); left: var(--espacio-2); bottom: calc(100px + 1.625rem); width: auto; max-height: 50%; }
+    .caja-panel, .derecha, &:not(.con-muelle) .derecha { top: auto; right: var(--espacio-2); left: var(--espacio-2); bottom: calc(124px + 1.625rem); width: auto; max-height: 50%; }
     /* La hoja baja al plegarse y queda su pestaña, junto a la de semanas */
     &:not(.con-panel) .caja-panel { translate: 0 100%; }
     .asa-panel { top: auto; bottom: 100%; left: auto; right: var(--espacio-5); border: 1px solid var(--borde); border-bottom: 0; border-radius: var(--radio-s) var(--radio-s) 0 0; }
@@ -27,7 +31,7 @@
     .asa-panel[aria-expanded='false'] { right: auto; left: 0; border-bottom: 1px solid var(--borde); border-radius: var(--radio-s); }
     &.con-muelle .asa-panel[aria-expanded='false'] { visibility: hidden; }
     .derecha { z-index: 13; }
-    .caja-muelle, &.con-panel .caja-muelle { right: var(--espacio-2); left: var(--espacio-2); bottom: calc(100px + 1.625rem); }
+    .caja-muelle, &.con-panel .caja-muelle { right: var(--espacio-2); left: var(--espacio-2); bottom: calc(124px + 1.625rem); }
     &:not(:has(> .credito)) :is(.caja-panel, .caja-muelle, .derecha) { bottom: calc(116px + 1.625rem); }
     .leyenda ul { gap: var(--espacio-1) var(--espacio-2); }
     &.con-panel .caja-muelle, .derecha ~ .caja-muelle { display: none; }

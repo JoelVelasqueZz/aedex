@@ -1,7 +1,7 @@
 import { Db } from 'mongodb';
 import { generarDatos } from './datos';
 import { prepararGeolab } from './esquema';
-import { Barrio, CAPAS, Capa, Datos, Vivienda } from './modelo';
+import { Barrio, CAPAS, Capa, Datos, Intervencion, Vivienda } from './modelo';
 
 const TEMPORAL = 'tmp_siembra_barrios';
 
@@ -54,5 +54,10 @@ export async function sembrarGeolab(db: Db, datos: Datos = generarDatos()): Prom
     );
     await coleccion.deleteMany({ _id: { $nin: documentos[capa].map((d) => d._id) } });
   }
+  // Sin intervenciones (la geobase de siempre) la colección queda vacía
+  const intervenciones = datos.intervenciones ?? [];
+  const coleccion = db.collection<Intervencion>('intervenciones');
+  for (const i of intervenciones) await coleccion.replaceOne({ _id: i._id }, i, { upsert: true });
+  await coleccion.deleteMany({ _id: { $nin: intervenciones.map((i) => i._id) } });
   return Object.fromEntries(CAPAS.map((c) => [c, documentos[c].length])) as Record<Capa, number>;
 }

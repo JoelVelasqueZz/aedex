@@ -1,9 +1,10 @@
 import { Type } from 'class-transformer';
 import {
-  IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Max, MaxLength, Min,
+  IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min,
   ValidateNested,
 } from 'class-validator';
 import { CANALES, ESTADOS_AGUA, TIPOS } from '../dominio';
+import { CODIGO_PARROQUIA } from '../parroquias/parroquias.service';
 
 export class GpsDto {
   @IsNumber() @Min(-90) @Max(90)
@@ -82,6 +83,10 @@ export class FiltrosInspeccionDto {
 
   @IsOptional() @IsIn(TIPOS)
   tipo?: string;
+
+  /** La parroquia de su ovitrampa: oficial, o `u…` para una urbana. */
+  @IsOptional() @Matches(CODIGO_PARROQUIA)
+  parroquia?: string;
 
   /** Fecha de la inspección: desde (incluida) y hasta (excluida). */
   @IsOptional() @IsISO8601()

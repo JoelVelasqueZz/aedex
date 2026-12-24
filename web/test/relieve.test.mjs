@@ -54,7 +54,7 @@ test('están los 14 cantones, dentro del recorte y con los nombres del panel', (
 
 test('se cita el origen, en el archivo y en pantalla', () => {
   assert.match(atribucion.relieve, /Copernicus/i);
-  assert.match(atribucion.cantones, /geoBoundaries/);
+  assert.match(atribucion.cantones, /CONALI/);
   const enPantalla = readFileSync(ruta('../src/app/relieve/datos-relieve.ts'), 'utf8').match(/ATRIBUCION = '([^']+)'/)[1];
-  for (const quien of ['Copernicus DEM', 'INEC', 'geoBoundaries']) assert.ok(enPantalla.includes(quien));
+  for (const quien of ['Copernicus DEM', 'Ministerio de Gobierno', 'CONALI']) assert.ok(enPantalla.includes(quien));
 });

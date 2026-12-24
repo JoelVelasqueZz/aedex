@@ -5,6 +5,7 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { CONFIG, Config } from '../config';
 import { ESTADOS, Punto, TIPOS, Trampa, UUID } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { cambioDeLugar, lugarDe } from '../parroquias/carga';
 import { aObjeto, crearRedis } from '../redis';
 import { CoberturaService } from './cobertura.service';
 
@@ -109,6 +110,7 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
     const instalada_en = evento.instalada_en ? new Date(evento.instalada_en) : undefined;
     if (instalada_en && Number.isNaN(instalada_en.getTime())) throw new Error('tag.registered con instalada_en ilegible');
     const ubicacion = JSON.parse(evento.ubicacion) as Punto;
+    const { poner, quitar } = cambioDeLugar(await lugarDe(this.bd.db, ubicacion));
 
     try {
       // El filtro impide que un evento atrasado pise al más nuevo
@@ -116,11 +118,12 @@ export class ConsumidorTags implements OnModuleInit, OnModuleDestroy {
         { _id: objeto_id, actualizado_en: { $lte: actualizado_en } },
         {
           $set: {
-            tipo, estado, zona_id, ubicacion, actualizado_en,
+            tipo, estado, zona_id, ubicacion, actualizado_en, ...poner,
             ...(nombre && { nombre }),
             ...(instalada_en && { instalada_en }),
             ...(evento.lote && { lote: evento.lote, simulado: true }),
           },
+          ...quitar,
         },
         { upsert: true, returnDocument: 'before' },
       );

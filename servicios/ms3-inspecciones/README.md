@@ -88,6 +88,19 @@ Evidencia de índices y consultas: [docs/evidencias/geobase.md](../../docs/evide
 
 Con los [datos de demostración](../../docs/DATOS-DEMO.md) la geobase pasa a cubrir varios cantones (campo `canton`; `GET /api/geolab/intervencion` admite `canton=`). El comando de arriba la devuelve a la de Machala.
 
+## Parroquias
+
+`parroquias` (64 límites oficiales, CONALI) se carga al arrancar desde `datos/parroquias.json.gz`, sin duplicar. Cada ovitrampa recibe su `parroquia_id` con `$geoIntersects`. `parroquias_urbanas` es opcional: sale de `datos/urbanas-prefectura/` (Prefectura de El Oro, LOTAIP 2023) y se apaga con `PARROQUIAS_URBANAS=no`; sin ella todo funciona igual con las 64.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /api/parroquias` | Personal | Lista por cantón, con las urbanas dentro de su cabecera y las fuentes. |
+| `GET /api/parroquias/geojson` | Personal | Contornos simplificados para dibujar. |
+| `GET /api/parroquias/resumen?desde=&hasta=` | `SUPERVISOR`, `ADMIN` | Ovitrampas, lecturas y huevos por parroquia. |
+| `GET /api/geolab/intervenciones?desde=&hasta=` | `SUPERVISOR`, `ADMIN` | Intervenciones **simuladas**. |
+
+Trampas, inspecciones y revisión de reportes admiten `parroquia=` (código oficial o urbano). Fuentes: [FUENTES.md](../../docs/fase5/FUENTES.md); evidencia: [parroquias.md](../../docs/evidencias/parroquias.md).
+
 ## Eventos
 
 - Consume `eventos:tags` (grupo `inspection-service`, desde el inicio del stream) y mantiene `trampas`. Confirma con `XACK` después de guardar; lo que falla se reclama con `XAUTOCLAIM` y a la quinta entrega va a `eventos:tags:dlq`.
@@ -101,7 +114,7 @@ Claves derivadas `activas:{zona}`, `visitadas:{zona}:{semana}` y `activos:ciudad
 
 `PARTICIPACION_HMAC_SECRET` (opcional, 32 bytes o más): HMAC del id de usuario antes de `PFADD`. Sin ella la participación sale de MongoDB.
 
-`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7), `REPORTES_LIMITE_USUARIO_DIA` (10) `REPORTES_LIMITE_IP_DIA` (30; en desarrollo, 1000) y `TRUST_PROXY_HOPS` (1; 2 en producción, detrás de Caddy). Ver `.env.example`.
+`INSPECTION_MONGO_URI`, `JWT_SECRET`, `REDIS_PASSWORD` y, opcionales, `PARROQUIAS_URBANAS` (`si` o `no`), `INSPECTION_DB_NAME`, `GEOLAB_DB_NAME` (`vectortrack_geolab`; no puede ser la de inspecciones), `TAG_SERVICE_URL`, `GEOCERCA_METROS` (30), `MAX_DIAS_OFFLINE` (7), `REPORTES_LIMITE_USUARIO_DIA` (10) `REPORTES_LIMITE_IP_DIA` (30; en desarrollo, 1000) y `TRUST_PROXY_HOPS` (1; 2 en producción, detrás de Caddy). Ver `.env.example`.
 
 `tipo_criadero`: `LLANTA`, `TANQUE`, `RECIPIENTE`, `MACETA_O_FLORERO`, `BOTELLA_O_LATA`, `CANALETA` u `OTRO`. Las fotos se guardan re-codificadas a JPEG, sin EXIF (GPS incluido), y la ubicación con 3 decimales.
 

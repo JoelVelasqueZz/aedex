@@ -12,6 +12,8 @@ import { InspeccionesController } from './inspecciones/inspecciones.controller';
 import { InspeccionesService } from './inspecciones/inspecciones.service';
 import { VerificadorEtiquetas } from './inspecciones/verificador';
 import { BaseDatos } from './mongo/base-datos';
+import { ParroquiasController } from './parroquias/parroquias.controller';
+import { ParroquiasService } from './parroquias/parroquias.service';
 import { ReportesController } from './reportes/reportes.controller';
 import { ReportesService } from './reportes/reportes.service';
 import { RevisionController } from './reportes/revision.controller';
@@ -35,13 +37,14 @@ import { TrampasController, TrampasService } from './trampas/trampas';
   controllers: [
     // RevisionController antes que InspeccionesController: /api/inspecciones/revision no es un :id
     HealthController, TrampasController, RevisionController, InspeccionesController, ReportesController, GeolabController,
-    CoberturaController, ParticipacionController,
+    CoberturaController, ParticipacionController, ParroquiasController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
     { provide: BaseDatos, useFactory: (c: Config) => BaseDatos.conectar(c), inject: [CONFIG] },
     { provide: APP_GUARD, useClass: JwtRolesGuard },
     ConsumidorTags,
+    ParroquiasService,
     TrampasService,
     AuditoriaService,
     VerificadorEtiquetas,

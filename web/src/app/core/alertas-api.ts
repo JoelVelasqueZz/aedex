@@ -32,8 +32,13 @@ export interface Trampa {
   objeto_id: string;
   nombre?: string;
   tipo: string;
+  estado?: string;
   zona_id: string;
   ubicacion: { coordinates: [number, number] };
+  /** Código de la parroquia oficial en la que está. */
+  parroquia_id?: string;
+  /** Código de la urbana, una parte de la anterior. */
+  urbana_id?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -62,7 +67,8 @@ export class AlertasApi {
     return this.pedir<{ id: string; nombre: string; parroquia?: string }[]>('zonas');
   }
 
-  trampas() {
-    return this.pedir<Trampa[]>('trampas');
+  /** Las activas; las demás solo si se dice el estado. */
+  trampas(estado?: 'INACTIVO' | 'RETIRADO') {
+    return this.pedir<Trampa[]>('trampas', estado && new HttpParams().set('estado', estado));
   }
 }

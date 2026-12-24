@@ -5,6 +5,7 @@ import {
   CANTONES, EstadoRevision, ESTADOS_REVISION, MAXIMO_HISTORIAL, MOTIVOS_POR_ESTADO, Reporte, TRANSICIONES, UUID,
 } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
+import { ParroquiasService } from '../parroquias/parroquias.service';
 import { CambioRevisionDto, FiltrosRevisionDto } from './dto';
 
 const POR_DEFECTO = 50;
@@ -44,6 +45,7 @@ export class RevisionService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly auditoria: AuditoriaService,
+    private readonly parroquias: ParroquiasService,
   ) {
     this.fotos = new GridFSBucket(bd.db, { bucketName: 'fotos_reportes' });
   }
@@ -53,12 +55,13 @@ export class RevisionService {
   }
 
   /** Lo más reciente primero. `siguiente` es el cursor (`antes`) de la página que sigue, o null. */
-  async listar({ estado, canton, tipo, antes, limite }: FiltrosRevisionDto) {
+  async listar({ estado, canton, tipo, parroquia, antes, limite }: FiltrosRevisionDto) {
     const tamano = limite ?? POR_DEFECTO;
     const filtro: Filter<Reporte> = {
       ...(estado && conEstado(estado)),
       ...(canton && { canton }),
       ...(tipo && { tipo_criadero: tipo }),
+      ...(parroquia && (await this.parroquias.enParroquia(parroquia))),
       ...(antes && { creado_en: { $lt: new Date(antes) } }),
     };
     const lista = await this.reportes.find(filtro).sort({ creado_en: -1, _id: -1 }).limit(tamano + 1).toArray();
