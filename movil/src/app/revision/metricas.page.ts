@@ -55,6 +55,7 @@ import { TIPOS_CRIADERO } from '../ciudadano/reporte';
                   </div>
                 }
               }
+              @if (r.anulados) { <p class="ui-texto ui-suave">Anulados por quien reportó, fuera de estas cifras: {{ r.anulados }}.</p> }
             }
           </section>
 

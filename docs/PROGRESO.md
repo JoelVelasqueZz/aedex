@@ -503,7 +503,7 @@ Falta por probar:
 - [ ] Gesto «volver» desde Instalación y reubicación.
 - [ ] Teclado del teléfono abierto en observaciones y en la dirección escrita: nada queda tapado.
 - [ ] TalkBack lee los avisos al salir.
-- [ ] Ciudadanía: borrar un reporte desde «Mis reportes» y corregir uno devuelto por supervisión.
+- [ ] Ciudadanía: editar y anular un reporte desde «Mis reportes» y corregir uno devuelto por supervisión.
 - [ ] Ubicación bloqueada desde los ajustes de Android: Inspección y Reportar lo dicen, «Abrir ajustes del teléfono» lleva a la ficha de la app y «Reintentar» la vuelve a tomar.
 - [ ] «Cambiar contraseña»: la hoja no queda tapada por el teclado.
 - [ ] Más: «Avanzado» se abre y se cierra, los permisos salen bien y «Abrir ajustes del teléfono» funciona.
@@ -533,3 +533,14 @@ Falta por probar:
 - **Datos nuevos sembrados** en la base local; `verificar`, 10 de 10.
 - **Pendiente:** desplegar (procedimiento en [DESPLIEGUE.md](DESPLIEGUE.md)); APK nuevo para ver el filtro en el teléfono.
 - **Prueba inestable, ya en `main`:** «reubicar mueve la geocerca…» (`ms3 test/instalacion.e2e-spec.ts`) falla a veces.
+
+## El ciudadano gestiona sus reportes (24/12/2026, rama `feature/ciudadano-gestiona-reportes`, sin integrar)
+
+- Detalle, edición y **anulación** de los reportes propios mientras nadie los haya atendido o descartado; el servidor exige dueño y estado.
+- Anular no borra: queda «Anulado», sin foto y fuera de todos los conteos. Se ve en la Revisión de la app y en la pantalla nueva «Reportes» del panel.
+- `version` en el reporte: supervisión ya no puede cerrar uno que cambió mientras lo miraba.
+- Sin conexión: los enviados no se editan; los que están en cola, sí.
+- `verificar` de los datos demo tiene un control más (11).
+- **Al desplegar:** respaldar `reportes_ciudadanos` antes (el validador anterior no admite `ANULADO`) y repartir el APK nuevo a supervisión a la vez que el servidor (el instalado falla al abrir un anulado).
+- **Sin probar en un teléfono:** pasos en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
+

@@ -25,6 +25,7 @@ export const rutas: Routes = [
       { path: 'mapa', loadComponent: () => import('./features/mapa/mapa').then((m) => m.Mapa), title: 'Mapa · AEDEX' },
       { path: 'ovitrampas', loadComponent: () => import('./features/ovitrampas/ovitrampas').then((m) => m.Ovitrampas), title: 'Ovitrampas · AEDEX' },
       { path: 'inspecciones', loadComponent: () => import('./features/inspecciones/inspecciones').then((m) => m.Inspecciones), title: 'Inspecciones · AEDEX' },
+      { path: 'reportes', loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes), title: 'Reportes · AEDEX' },
       { path: 'alertas', loadComponent: () => import('./features/alertas/alertas').then((m) => m.Alertas), title: 'Alertas · AEDEX' },
       { path: 'ajustes', component: Ajustes, title: 'Ajustes · AEDEX' },
       { path: 'usuarios', component: Usuarios, canActivate: [soloAdmin], title: 'Usuarios · AEDEX' },

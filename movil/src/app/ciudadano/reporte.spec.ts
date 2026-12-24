@@ -18,7 +18,7 @@ describe('línea de estados de un reporte', () => {
   });
 
   it('hay un texto para cada estado y para cada motivo que acepta el servidor', () => {
-    expect(Object.keys(TEXTO_ESTADO).sort()).toEqual(['ATENDIDO', 'DESCARTADO', 'EN_REVISION', 'POR_CORREGIR', 'RECIBIDO']);
+    expect(Object.keys(TEXTO_ESTADO).sort()).toEqual(['ANULADO', 'ATENDIDO', 'DESCARTADO', 'EN_REVISION', 'POR_CORREGIR', 'RECIBIDO']);
     // Los mismos ocho motivos de ms3 (MOTIVOS_POR_ESTADO)
     expect(Object.keys(TEXTO_MOTIVO).sort()).toEqual([
       'DUPLICADO', 'FOTO_NO_CLARA', 'FUERA_DE_EL_ORO', 'NO_ES_CRIADERO', 'RESUELTO_POR_EL_HOGAR', 'TIPO_NO_COINCIDE', 'UBICACION_DUDOSA', 'VISITADO',

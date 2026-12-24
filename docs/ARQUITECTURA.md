@@ -179,7 +179,7 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | predicciones | Normal | Pronósticos por zona y horizonte, con la versión del modelo. |
 | auditoria | Normal + TTL | Acciones relevantes; se borran solas a los 90 días. |
 | fs.files / fs.chunks | GridFS | Fotos de inspección. |
-| reportes_ciudadanos | Normal (2dsphere) | Avisos de criaderos hechos por ciudadanos: `tipo_criadero` (lista cerrada), punto **redondeado a ~100 m**, `usuario_id` sin nombre ni correo, `simulado: true` mientras haya datos de prueba. No son inspecciones y no entran en los indicadores. |
+| reportes_ciudadanos | Normal (2dsphere) | Avisos de criaderos hechos por ciudadanos: `tipo_criadero` (lista cerrada), punto **redondeado a ~100 m**, `usuario_id` sin nombre ni correo, `simulado: true` mientras haya datos de prueba. No son inspecciones y no entran en los indicadores. Quien reporta puede editarlo o anularlo mientras nadie lo atienda ni lo descarte; un anulado se conserva sin foto y no cuenta en ningún conteo. |
 | fotos_reportes.files / .chunks | GridFS | Foto opcional del reporte, re-codificada sin metadatos (sin EXIF ni GPS). |
 
 ### Documento de inspección
@@ -338,7 +338,7 @@ Los streams se recortan con `MAXLEN ~10000` (las colas de errores, `~1000`) en l
 | Cobertura | `trampas` e `inspecciones` | Al arrancar, al reconectar y si falta la clave | `POST /api/trampas/cobertura/reconstruir` |
 | Ciudadanos únicos | `reportes_ciudadanos` (53 semanas) | Al arrancar, al reconectar y si falta la clave | `POST /api/inspecciones/participacion/reconstruir` |
 
-Un HyperLogLog no permite quitar elementos: cuando un ciudadano borra reportes, se reconstruyen las semanas afectadas. Su conteo es aproximado (error estándar de 0,81 %). La clave del HMAC va en `PARTICIPACION_HMAC_SECRET`; sin ella no se escribe el HyperLogLog y el número sale de MongoDB.
+Un HyperLogLog no permite quitar elementos: cuando un ciudadano borra o anula reportes, se reconstruyen las semanas afectadas (los anulados no entran). Su conteo es aproximado (error estándar de 0,81 %). La clave del HMAC va en `PARTICIPACION_HMAC_SECRET`; sin ella no se escribe el HyperLogLog y el número sale de MongoDB.
 
 La cobertura de una semana pasada se compara con las ovitrampas activas **de hoy**: no se guarda el histórico de altas y bajas. El orden de escritura dentro de cada servicio supone **una sola instancia**.
 

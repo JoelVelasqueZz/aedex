@@ -52,7 +52,8 @@ Dura lo que la ventana de PowerShell. Para quitarla antes: `Remove-Item Env:DEMO
 - inspecciones de inspection-service y conteos de epi-service, también por zona y semana;
 - sumas de parroquia, cantón y provincia, y que las urbanas nunca sumen más que su cabecera;
 - que cada ovitrampa esté en una parroquia de su cantón, cada reporte en el cantón que dice y haya lecturas en los 14;
-- que no haya fechas futuras y que todo lo sembrado lleve su marca.
+- que no haya fechas futuras y que todo lo sembrado lleve su marca;
+- que los reportes anulados no cuenten (el total más los anulados es lo guardado) ni conserven foto.
 
 Lo hecho a mano (sin lote) se cuenta aparte. epi-service guarda sus indicadores 5 minutos: si el panel estaba abierto mientras se sembraba, conviene esperar ese tiempo y repetir.
 

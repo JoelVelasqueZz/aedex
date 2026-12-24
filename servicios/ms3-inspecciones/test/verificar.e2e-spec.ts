@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import { GridFSBucket } from 'mongodb';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -124,6 +125,18 @@ describe('verificar y previa (e2e)', () => {
     expect(p.vectortrack_geolab).toMatchObject({ barrios: ZONAS.length, ovitrampas: manifiesto.trampas.length });
     expect(p.se_conserva).toEqual({ ovitrampas: 0, inspecciones: 0, reportes: 0, alertas: 0 });
     expect(await bd.db.collection('inspecciones').countDocuments()).toBe(inspecciones);
+  });
+
+  it('un reporte anulado no puede conservar la foto, ni como campo ni como archivo', async () => {
+    const reportes = bd.db.collection<any>('reportes_ciudadanos');
+    const uno = (await reportes.findOne({ lote: 'datos-demo', foto: { $exists: true } }))!;
+    const revision = { estado: 'ANULADO', revisor_id: null, actualizado_en: new Date(), historial: [] };
+    await reportes.updateOne({ _id: uno._id }, { $set: { revision } });
+    expect(malos(await verificarDemo(bd, otros()))).toEqual(['Los reportes anulados no cuentan']);
+    await reportes.updateOne({ _id: uno._id }, { $unset: { foto: '' } });
+    expect(malos(await verificarDemo(bd, otros()))).toEqual(['Los reportes anulados no cuentan']);
+    await new GridFSBucket(bd.db, { bucketName: 'fotos_reportes' }).delete(uno.foto);
+    expect((await verificarDemo(bd, otros())).ok).toBe(true);
   });
 
   it('las intervenciones salen por la API, marcadas como simuladas', async () => {

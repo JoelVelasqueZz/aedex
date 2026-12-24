@@ -35,5 +35,6 @@ export function cuerpoCorreccion(r: Reporte, c: Correccion, nueva?: Posicion) {
     ...(r.publicar_foto !== undefined && { publicar_foto: r.publicar_foto }),
     // Con una ubicación nueva (GPS) la marca se quita; si se deja la anterior, se conserva
     ...(r.ubicacion_aproximada && !(c.ubicar && nueva) && { ubicacion_aproximada: true }),
+    ...(r.version && { version: r.version }),
   };
 }

@@ -127,7 +127,7 @@ export const TOTAL_PASOS = 3;
                 <p class="ui-texto ui-suave">Quien revisa los reportes (supervisión) sí puede ver la foto para atenderlos.</p>
               </section>
             }
-            <p class="ui-texto ui-suave">El reporte no pide tu nombre, teléfono ni dirección. Puedes borrar tus reportes cuando quieras desde «Mis reportes».</p>
+            <p class="ui-texto ui-suave">El reporte no pide tu nombre, teléfono ni dirección. Puedes anular un reporte mientras no se haya atendido: se borra su foto y deja de contar. Puedes borrar todos tus reportes, o tu cuenta, cuando quieras.</p>
           }
         }
       </div>

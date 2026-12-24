@@ -2,10 +2,12 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Filter, GridFSBucket } from 'mongodb';
 import { AuditoriaService } from '../inspecciones/auditoria';
 import {
-  CANTONES, EstadoRevision, ESTADOS_REVISION, MAXIMO_HISTORIAL, MOTIVOS_POR_ESTADO, Reporte, TRANSICIONES, UUID,
+  CANTONES, EstadoReporte, EstadoRevision, ESTADOS_REVISION, MAXIMO_HISTORIAL, MOTIVOS_POR_ESTADO, Reporte, TRANSICIONES,
+  UUID,
 } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
 import { ParroquiasService } from '../parroquias/parroquias.service';
+import { mismoContenido, versionDe } from './contenido';
 import { CambioRevisionDto, FiltrosRevisionDto } from './dto';
 
 const POR_DEFECTO = 50;
@@ -13,10 +15,13 @@ const POR_DEFECTO = 50;
 const ZONA = 'America/Guayaquil';
 const DIA_MS = 24 * 60 * 60 * 1000;
 
-const estadoDe = (r: Pick<Reporte, 'revision'>): EstadoRevision => r.revision?.estado ?? 'RECIBIDO';
+const estadoDe = (r: Pick<Reporte, 'revision'>): EstadoReporte => r.revision?.estado ?? 'RECIBIDO';
+
+/** Lo anulado por su autor no entra en ningún conteo. */
+const VIGENTE = { 'revision.estado': { $ne: 'ANULADO' as const } };
 
 /** Sin `revision` el reporte está RECIBIDO: los anteriores a la revisión no se migraron. */
-const conEstado = (estado: EstadoRevision): Filter<Reporte> =>
+const conEstado = (estado: EstadoReporte): Filter<Reporte> =>
   estado === 'RECIBIDO'
     ? { $or: [{ revision: { $exists: false } }, { 'revision.estado': 'RECIBIDO' }] }
     : { 'revision.estado': estado };
@@ -35,7 +40,10 @@ export const salidaRevision = (r: Reporte) => ({
   estado: estadoDe(r),
   ...(r.revision?.motivo && { motivo: r.revision.motivo }),
   ...(r.revision && { actualizado_en: r.revision.actualizado_en, revisor_id: r.revision.revisor_id }),
+  version: versionDe(r),
 });
+
+const CAMBIADO = 'La persona cambió este reporte; revísalo de nuevo';
 
 /** Bandeja de revisión de reportes ciudadanos (SUPERVISOR y ADMIN). */
 @Injectable()
@@ -77,7 +85,7 @@ export class RevisionService {
     const desde = (dias: number) => new Date(ahora.getTime() - dias * DIA_MS);
     const [r] = await this.reportes
       .aggregate<{
-        estados: { _id: EstadoRevision; n: number }[];
+        estados: { _id: EstadoReporte; n: number }[];
         tipos: { _id: string; n: number }[];
         cantones: { _id: string; n: number }[];
         dias: { _id: string; n: number }[];
@@ -87,13 +95,13 @@ export class RevisionService {
         {
           $facet: {
             estados: [{ $group: { _id: { $ifNull: ['$revision.estado', 'RECIBIDO'] }, n: { $sum: 1 } } }],
-            tipos: [{ $group: { _id: '$tipo_criadero', n: { $sum: 1 } } }],
-            cantones: [{ $group: { _id: { $ifNull: ['$canton', 'SIN_DATO'] }, n: { $sum: 1 } } }],
+            tipos: [{ $match: VIGENTE }, { $group: { _id: '$tipo_criadero', n: { $sum: 1 } } }],
+            cantones: [{ $match: VIGENTE }, { $group: { _id: { $ifNull: ['$canton', 'SIN_DATO'] }, n: { $sum: 1 } } }],
             dias: [
-              { $match: { creado_en: { $gte: desde(14) } } },
+              { $match: { creado_en: { $gte: desde(14) }, ...VIGENTE } },
               { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$creado_en', timezone: ZONA } }, n: { $sum: 1 } } },
             ],
-            recientes: [{ $match: { creado_en: { $gte: desde(7) } } }, { $count: 'n' }],
+            recientes: [{ $match: { creado_en: { $gte: desde(7) }, ...VIGENTE } }, { $count: 'n' }],
             atrasados: [{ $match: { creado_en: { $lt: desde(2) }, ...conEstado('RECIBIDO') } }, { $count: 'n' }],
           },
         },
@@ -108,7 +116,8 @@ export class RevisionService {
       return { dia, n: dias[dia] ?? 0 };
     });
     return {
-      total: r.estados.reduce((suma, f) => suma + f.n, 0),
+      total: ESTADOS_REVISION.reduce((suma, e) => suma + (estados[e] ?? 0), 0),
+      anulados: estados.ANULADO ?? 0,
       por_estado: Object.fromEntries(ESTADOS_REVISION.map((e) => [e, estados[e] ?? 0])),
       por_tipo: por(r.tipos),
       por_canton: Object.fromEntries([...CANTONES, 'SIN_DATO'].map((c) => [c, por(r.cantones)[c] ?? 0])),
@@ -134,9 +143,10 @@ export class RevisionService {
 
   /**
    * Cambia el estado de un reporte. Pide el estado que quien revisa estaba viendo: si otra
-   * persona ya lo cambió, responde 409 con el estado actual y no pisa nada.
+   * persona ya lo cambió, responde 409 con el estado actual y no pisa nada. Con `version`
+   * tampoco cierra algo que su autor cambió entretanto.
    */
-  async cambiar(id: string, { estado_esperado: esperado, estado, motivo }: CambioRevisionDto, revisorId: string) {
+  async cambiar(id: string, { estado_esperado: esperado, estado, motivo, version }: CambioRevisionDto, revisorId: string) {
     const noExiste = new NotFoundException('El reporte no existe');
     if (!UUID.test(id)) throw noExiste;
     const _id = id.toLowerCase();
@@ -151,9 +161,12 @@ export class RevisionService {
       throw new ConflictException({ statusCode: 409, message: `No se puede pasar de ${esperado} a ${estado}`, estado_actual: esperado });
     }
 
+    const visto = version ? await this.reportes.findOne({ _id }) : null;
+    if (visto && estadoDe(visto) === esperado && versionDe(visto) !== version) throw this.cambiado(visto);
+
     const ahora = new Date();
     const reporte = await this.reportes.findOneAndUpdate(
-      { _id, ...conEstado(esperado) },
+      { _id, ...conEstado(esperado), ...(visto && { $and: [mismoContenido(visto)] }) },
       {
         $set: {
           'revision.estado': estado,
@@ -174,10 +187,15 @@ export class RevisionService {
     if (!reporte) {
       const actual = await this.reportes.findOne({ _id });
       if (!actual) throw noExiste;
+      const estadoActual = estadoDe(actual);
+      // El estado sigue igual: lo que cambió entretanto fue el contenido
+      if (version && estadoActual === esperado) throw this.cambiado(actual);
       throw new ConflictException({
         statusCode: 409,
-        message: 'Otra persona ya cambió este reporte; se muestra su estado actual',
-        estado_actual: estadoDe(actual),
+        message: estadoActual === 'ANULADO'
+          ? 'La persona anuló este reporte'
+          : 'Otra persona ya cambió este reporte; se muestra su estado actual',
+        estado_actual: estadoActual,
       });
     }
     await this.auditoria.registrar({
@@ -186,5 +204,11 @@ export class RevisionService {
       detalle: { reporte_id: _id, de: esperado, a: estado, ...(motivo && { motivo }) },
     });
     return salidaRevision(reporte);
+  }
+
+  private cambiado(actual: Reporte) {
+    return new ConflictException({
+      statusCode: 409, message: CAMBIADO, estado_actual: estadoDe(actual), reporte: salidaRevision(actual),
+    });
   }
 }

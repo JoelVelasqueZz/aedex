@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Req, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import {
+  Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Req, Res, StreamableFile, UploadedFile, UseInterceptors,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Roles } from '../auth/roles';
 import { MAXIMO_FOTO } from '../inspecciones/inspecciones.controller';
-import { ReemplazoReporteDto } from './dto';
+import { EdicionReporteDto } from './dto';
 import { ReportesService } from './reportes.service';
 
 /** Reporte ciudadano de criaderos. Solo CIUDADANO, y cada quien ve solo lo suyo. */
@@ -30,9 +32,32 @@ export class ReportesController {
     return this.reportes.mios(String(req.usuario.sub));
   }
 
+  // `mios` va antes que `:id`
+  @Get(':id')
+  detalle(@Param('id') id: string, @Req() req: any) {
+    return this.reportes.detalle(id, String(req.usuario.sub));
+  }
+
+  @Get(':id/foto')
+  async foto(@Param('id') id: string, @Req() req: any) {
+    return new StreamableFile(await this.reportes.foto(id, String(req.usuario.sub)), { type: 'image/jpeg' });
+  }
+
+  /** No borra: deja de contar y pierde la foto. Repetirlo responde igual. */
+  @Post(':id/anular')
+  @HttpCode(200)
+  anular(@Param('id') id: string, @Req() req: any) {
+    return this.reportes.anular(id, String(req.usuario.sub));
+  }
+
+  @Delete(':id/foto')
+  quitarFoto(@Param('id') id: string, @Req() req: any) {
+    return this.reportes.quitarFoto(id, String(req.usuario.sub));
+  }
+
   /** JSON completo de lo editable; el ValidationPipe global rechaza cualquier otro campo. */
   @Put(':id')
-  reemplazar(@Param('id') id: string, @Body() dto: ReemplazoReporteDto, @Req() req: any) {
+  reemplazar(@Param('id') id: string, @Body() dto: EdicionReporteDto, @Req() req: any) {
     return this.reportes.reemplazar(id, dto, String(req.usuario.sub));
   }
 

@@ -1,5 +1,5 @@
 import { CreateIndexesOptions, Db, Document, IndexSpecification } from 'mongodb';
-import { CANALES, CANTONES, ESTADOS, ESTADOS_AGUA, ESTADOS_REVISION, MAXIMO_HISTORIAL, MOTIVOS, TIPOS, TIPOS_CRIADERO } from '../dominio';
+import { CANALES, CANTONES, ESTADOS, ESTADOS_AGUA, ESTADOS_REPORTE, MAXIMO_HISTORIAL, MOTIVOS, TIPOS, TIPOS_CRIADERO } from '../dominio';
 
 const texto = { bsonType: 'string' };
 const fecha = { bsonType: 'date' };
@@ -30,7 +30,7 @@ const cambioRevision = {
   required: ['estado', 'revisor_id', 'en'],
   additionalProperties: false,
   properties: {
-    estado: { enum: [...ESTADOS_REVISION] },
+    estado: { enum: [...ESTADOS_REPORTE] },
     motivo: { enum: MOTIVOS },
     revisor_id: { bsonType: ['string', 'null'] },
     en: fecha,
@@ -121,7 +121,7 @@ const VALIDADORES: Record<string, Document> = {
         required: ['estado', 'revisor_id', 'actualizado_en', 'historial'],
         additionalProperties: false,
         properties: {
-          estado: { enum: [...ESTADOS_REVISION] },
+          estado: { enum: [...ESTADOS_REPORTE] },
           motivo: { enum: MOTIVOS },
           revisor_id: { bsonType: ['string', 'null'] },
           actualizado_en: fecha,

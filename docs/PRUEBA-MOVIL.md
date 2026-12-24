@@ -13,7 +13,10 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] Bienvenida de 3 pantallas, una sola vez.
 - [ ] Inicio: semáforo, «¿Por qué este color?», rango como estimación, «Tu cantón» con SIMULADO. Sin conexión: último valor con su fecha.
 - [ ] Reportar en 3 pasos: foto con la **cámara nativa**, ubicación (pide permiso), cantón opcional. El **botón atrás del teléfono** retrocede paso a paso y solo en el primero sale.
-- [ ] Mis reportes: estado y motivo; «Corregir» en uno «Por corregir»; borrar uno y todos.
+- [ ] Mis reportes: estado y motivo; «Corregir» en uno «Por corregir»; «Borrar todos mis reportes enviados».
+- [ ] Ver detalle: estado, cantón, zona y foto. **Editar** (tipo, cantón, «Volver a medir», quitar la foto) y **Anular** (pide confirmación; queda «Anulado», sin foto y sin botones). En uno «Atendido» o «Descartado» no hay botones.
+- [ ] Sin conexión (`adb reverse --remove-all`): en el detalle de un enviado, Editar y Anular salen apagados y dicen por qué; uno sin enviar se edita y, al volver la señal, sale ya cambiado.
+- [ ] Con un teléfono en «Editar», atender el reporte desde supervisión y guardar: dice «Ya fue atendido; tu cambio no se guardó».
 - [ ] Patio: marcar acciones; recordatorio semanal (Android: pide permiso de notificaciones; no usa alarma exacta).
 - [ ] Más → Preferencias: activar el recordatorio semanal (pide permiso de notificaciones) y elegir día y momento. No hay filas «Próximamente».
 - [ ] Más → Mi cuenta: cambiar nombre y contraseña; **Eliminar mi cuenta** con contraseña incorrecta (no borra nada) y con la correcta (vuelve a la entrada y la cuenta ya no entra).
@@ -45,6 +48,7 @@ Generar antes un lote en el panel (Ovitrampas → Generar etiquetas QR) e imprim
 
 - [ ] Entrar con la cuenta de supervisor: abre en **Revisión** (3 pestañas).
 - [ ] Abrir un reporte nuevo, ver la foto, pasarlo a «En revisión» y luego a «Atendido» con motivo.
+- [ ] Anular un reporte como ciudadano: sale en el filtro «Anulados», sin foto ni acciones, y en Métricas va aparte. En el panel web, «Reportes» lo marca como «Anulado».
 - [ ] Descartar pide un motivo de la lista. Con dos teléfonos sobre el mismo reporte, el segundo ve «Otra persona ya cambió este reporte» y no lo pisa.
 - [ ] Métricas: sin revisar >48 h, últimos 14 días con el punto final redondo, solo los estados y tipos que tienen algo, cantones, e índice de ovitrampas con «Simulado».
 - [ ] **Cómo llegar** en el detalle de un reporte (el botón va antes de los cambios de estado, con las coordenadas de unos 100 m debajo): con un reporte con GPS abre la ruta directo; con uno de «Ubicación aproximada» sale primero «Esta ubicación es aproximada, confírmala antes de ir» con Cancelar y Continuar; sin conexión (`adb reverse --remove-all`) sale el aviso y se puede abrir igual.

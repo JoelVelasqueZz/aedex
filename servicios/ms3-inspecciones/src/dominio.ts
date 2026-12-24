@@ -77,6 +77,12 @@ export type Canton = (typeof CANTONES)[number];
 export const ESTADOS_REVISION = ['RECIBIDO', 'EN_REVISION', 'ATENDIDO', 'DESCARTADO', 'POR_CORREGIR'] as const;
 export type EstadoRevision = (typeof ESTADOS_REVISION)[number];
 
+/** Estados de un reporte: los de la revisión y ANULADO, que solo pone quien lo envió. */
+export const ESTADOS_REPORTE = [...ESTADOS_REVISION, 'ANULADO'] as const;
+export type EstadoReporte = (typeof ESTADOS_REPORTE)[number];
+/** Con estos estados quien reportó ya no lo cambia. */
+export const ESTADOS_CERRADOS: readonly EstadoReporte[] = ['ATENDIDO', 'DESCARTADO', 'ANULADO'];
+
 /** Motivos predefinidos: no hay texto libre, así que no puede colarse un dato personal. */
 export const MOTIVOS_POR_ESTADO = {
   POR_CORREGIR: ['TIPO_NO_COINCIDE', 'UBICACION_DUDOSA'],
@@ -98,15 +104,15 @@ export const TRANSICIONES: Record<EstadoRevision, readonly EstadoRevision[]> = {
 export const MAXIMO_HISTORIAL = 20;
 
 export interface CambioRevision {
-  estado: EstadoRevision;
+  estado: EstadoReporte;
   motivo?: string;
-  /** Quien revisó (SUPERVISOR o ADMIN), o null cuando lo hizo la persona al corregir su reporte. */
+  /** Quien revisó (SUPERVISOR o ADMIN), o null cuando lo hizo la persona al corregir o anular su reporte. */
   revisor_id: string | null;
   en: Date;
 }
 
 export interface Revision {
-  estado: EstadoRevision;
+  estado: EstadoReporte;
   motivo?: string;
   revisor_id: string | null;
   actualizado_en: Date;
