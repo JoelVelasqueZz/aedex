@@ -5,12 +5,12 @@
 import {
   BufferAttribute, BufferGeometry, Color, ColorManagement, CylinderGeometry, DataTexture, DataUtils, DoubleSide, HalfFloatType,
   InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, NearestFilter, PerspectiveCamera, PlaneGeometry, RGBAFormat,
-  RGFormat, RedFormat, Scene, ShaderMaterial, TorusGeometry, Vector2, Vector3, Vector4, WebGLRenderer,
+  RedFormat, Scene, ShaderMaterial, TorusGeometry, Vector2, Vector3, Vector4, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Calidad, NIVELES, Nivel, REPOSO_SOFTWARE } from './calidad';
 import type { Caja, Margen } from './rotulos';
-import { CantonGeo, MedidasRelieve, Punto, Territorio, alturaEn, cantonEn, limites, puntosDentro } from './datos-relieve';
+import { CantonGeo, Marco, MedidasRelieve, Punto, Territorio, alturaEn, cantonEn, desenfocar, juntar, limites, mascaraMar, numerar, puntosDentro } from './datos-relieve';
 import { CIELO_FRAGMENTO, CIELO_VERTICE, COLUMNA_FRAGMENTO, COLUMNA_VERTICE, TERRENO_FRAGMENTO, TERRENO_VERTICE } from './sombreado';
 
 /** Una unidad de la escena son 10 km. */
@@ -22,15 +22,20 @@ export const EXAGERACION = 2.6;
 const MAX_CANTONES = 15;
 /** Puntos de los límites por cada punto del relieve: de cerca no se ven escalones. */
 const FINURA = 4;
+/** Parroquias que caben en un cantón, urbanas incluidas; es también el tamaño de las listas del sombreado. */
+const MAX_PARROQUIAS = 32;
+/** Celdas por lado de la imagen que dice de qué parroquia es cada punto. */
+const LADO_PARROQUIAS = 1536;
 /** Lo que se espera, ya quieto, para volver a dibujar con todo el detalle. */
 const PAUSA_REPOSO = 140;
 /** Lo que tarda el mapa en ocupar el hueco de un panel que se pliega. */
 const AJUSTE = 340;
+/** Hasta dónde se acerca la cámara, para distinguir las parroquias urbanas. */
+const MAS_CERCA = 0.5;
 /** Hasta dónde se aleja la cámara. */
 const LEJOS = 30;
 /** Lo aprendido vale para toda la visita: el mapa no vuelve a empezar de cero tras la entrada. */
 let nivelAprendido = 0;
-
 
 export interface TinteCanton {
   id: string;
@@ -39,6 +44,12 @@ export interface TinteCanton {
   sinDatos: boolean;
   /** El que se recomienda: color más firme y contorno. */
   guia: boolean;
+}
+
+/** Una parroquia del cantón que se mira. Las urbanas van después de su cabecera, para quedar encima. */
+export interface ZonaParroquia extends CantonGeo {
+  /** Nombre del token de color, sin los dos guiones. */
+  color: string;
 }
 
 export type TipoColumna = 'con-huevos' | 'sin-huevos' | 'sin-lectura';
@@ -86,56 +97,16 @@ const suave = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 
 const frena = (t: number) => 1 - (1 - t) ** 4;
 const RAD = Math.PI / 180;
 
-
-function desenfocar(origen: Float32Array, ancho: number, alto: number, radio: number): Float32Array {
-  const [paso, salida] = [new Float32Array(origen.length), new Float32Array(origen.length)];
-  const n = 2 * radio + 1;
-  for (let f = 0; f < alto; f++) {
-    let suma = 0;
-    const en = (c: number) => origen[f * ancho + Math.min(ancho - 1, Math.max(0, c))];
-    for (let c = -radio; c <= radio; c++) suma += en(c);
-    for (let c = 0; c < ancho; c++) {
-      paso[f * ancho + c] = suma / n;
-      suma += en(c + radio + 1) - en(c - radio);
-    }
-  }
-  for (let c = 0; c < ancho; c++) {
-    let suma = 0;
-    const en = (f: number) => paso[Math.min(alto - 1, Math.max(0, f)) * ancho + c];
-    for (let f = -radio; f <= radio; f++) suma += en(f);
-    for (let f = 0; f < alto; f++) {
-      salida[f * ancho + c] = suma / n;
-      suma += en(f + radio + 1) - en(f - radio);
-    }
-  }
-  return salida;
-}
-
 const respirar = () => new Promise<void>((r) => setTimeout(r));
 
 /** Número de cantón de cada punto, por barrido de filas: sin mezclas en los bordes. */
 function texturaCantones(territorio: Territorio): DataTexture {
   const { ancho, alto, oeste, este, sur, norte } = territorio.relieve;
   const [w, h] = [ancho * FINURA, alto * FINURA];
-  const datos = new Uint8Array(w * h);
-  territorio.cantones.forEach((c, n) => {
-    for (const anillos of c.poligonos) {
-      for (let f = 0; f < h; f++) {
-        const lat = norte - ((f + 0.5) / h) * (norte - sur);
-        const cortes: number[] = [];
-        for (const a of anillos) {
-          for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
-            if (a[i][1] > lat !== a[j][1] > lat) cortes.push(a[i][0] + ((lat - a[i][1]) / (a[j][1] - a[i][1])) * (a[j][0] - a[i][0]));
-          }
-        }
-        cortes.sort((x, y) => x - y);
-        for (let k = 0; k + 1 < cortes.length; k += 2) {
-          const [desde, hasta] = [cortes[k], cortes[k + 1]].map((x) => Math.round(((x - oeste) / (este - oeste)) * w));
-          datos.fill(n + 1, f * w + Math.max(0, desde), f * w + Math.min(w, hasta));
-        }
-      }
-    }
-  });
+  return texturaNumeros(numerar(territorio.cantones, [oeste, sur, este, norte], w, h), w, h);
+}
+
+function texturaNumeros(datos: Uint8Array, w: number, h: number): DataTexture {
   const t = new DataTexture(datos, w, h, RedFormat);
   t.minFilter = t.magFilter = NearestFilter;
   t.unpackAlignment = 1;
@@ -199,7 +170,7 @@ export class Escena {
   private readonly camara = new PerspectiveCamera(32, 1, 0.1, 80);
   private readonly mandos?: OrbitControls;
   private readonly u;
-  private readonly uColumnas = { uTiempo: { value: 1 }, uSol: { value: new Vector3(0, 1, 0) }, uGrosor: { value: 1 } };
+  private readonly uColumnas = { uTiempo: { value: 1 }, uSol: { value: new Vector3(0, 1, 0) }, uGrosor: { value: 1 }, uEstira: { value: 1 } };
   private readonly uCielo = { uArriba: { value: new Color() }, uAbajo: { value: new Color() }, uNiebla: { value: new Color() } };
   private readonly medida: Vector2;
   private readonly movimientos = new Set<Movimiento>();
@@ -233,13 +204,16 @@ export class Escena {
     await respirar();
     const [cerca, lejos] = [desenfocar(km, ancho, alto, 4), desenfocar(km, ancho, alto, 18)];
     await respirar();
-    const datos = new Uint16Array(km.length * 2);
+    const mar = mascaraMar(metros, ancho, alto);
+    await respirar();
+    const datos = new Uint16Array(km.length * 4);
     for (let i = 0; i < km.length; i++) {
-      datos[i * 2] = DataUtils.toHalfFloat(km[i]);
-      datos[i * 2 + 1] = DataUtils.toHalfFloat((cerca[i] - km[i]) * 0.9 + (lejos[i] - km[i]) * 0.45);
+      datos[i * 4] = DataUtils.toHalfFloat(km[i]);
+      datos[i * 4 + 1] = DataUtils.toHalfFloat((cerca[i] - km[i]) * 0.9 + (lejos[i] - km[i]) * 0.45);
+      datos[i * 4 + 2] = DataUtils.toHalfFloat(mar[i]);
     }
     await respirar();
-    const altura = new DataTexture(datos, ancho, alto, RGFormat, HalfFloatType);
+    const altura = new DataTexture(datos, ancho, alto, RGBAFormat, HalfFloatType);
     altura.minFilter = altura.magFilter = LinearFilter;
     altura.needsUpdate = true;
     const cantones = texturaCantones(territorio);
@@ -285,7 +259,12 @@ export class Escena {
       uTrama: { value: new Array<number>(MAX_CANTONES).fill(0) },
       uTinteGeneral: { value: 1 },
       uEncima: { value: 0 }, uGuia: { value: 0 }, uFoco: { value: 0 }, uFuerzaFoco: { value: 0 },
-      uBarrido: { value: 5 }, uBrillo: { value: 0.55 }, uCurvas: { value: opciones.modo === 'portada' ? 0.5 : 0.34 },
+      uBarrido: { value: 5 }, uLimite: { value: opciones.modo === 'mapa' ? 0.95 : 0.5 }, uBrillo: { value: 0.55 }, uCurvas: { value: opciones.modo === 'portada' ? 0.5 : 0.34 },
+      uParroquias: { value: texturaNumeros(new Uint8Array(1), 1, 1) }, uMarco: { value: new Vector4(0, 0, 1, 1) },
+      uDetalle: { value: texturaNumeros(new Uint8Array(1), 1, 1) }, uMarcoDetalle: { value: new Vector4(2, 2, 1, 1) },
+      uTono: { value: Array.from({ length: MAX_PARROQUIAS }, () => new Color()) },
+      uElegida: { value: new Array<number>(MAX_PARROQUIAS).fill(0) },
+      uDivision: { value: 0 }, uHayElegida: { value: 0 }, uParroquiaEncima: { value: 0 },
       uPasosSombra: { value: 26 }, uCamara: { value: this.camara.position }, uLejos: { value: 22 },
     };
     this.terreno = new Mesh(
@@ -307,7 +286,7 @@ export class Escena {
     if (opciones.modo === 'mapa') {
       this.mandos = new OrbitControls(this.camara, lienzo);
       Object.assign(this.mandos, {
-        enableDamping: opciones.animar, dampingFactor: 0.12, minDistance: 4, maxDistance: LEJOS,
+        enableDamping: opciones.animar, dampingFactor: 0.12, minDistance: MAS_CERCA, maxDistance: LEJOS,
         minPolarAngle: 0.12, maxPolarAngle: 1.22, screenSpacePanning: false, zoomSpeed: 0.7, rotateSpeed: 0.55,
       });
       this.mandos.target.copy(this.vista.hacia);
@@ -315,6 +294,7 @@ export class Escena {
       // Si alguien toma el mando a mitad de un vuelo, manda la persona
       this.mandos.addEventListener('start', () => {
         this.intacta = false;
+        this.repetir = undefined;
         this.soltarVuelo();
       });
     }
@@ -373,8 +353,9 @@ export class Escena {
     leer(this.u.uMonte, 'rel-monte');
     leer(this.u.uCumbre, 'rel-cumbre');
     leer(this.u.uLinea, 'rel-linea');
-    leer(this.u.uBorde, 'rel-borde');
+    leer(this.u.uBorde, this.opciones.modo === 'mapa' ? 'rel-limite' : 'rel-borde');
     leer(this.u.uVecino, 'rel-vecino');
+    this.pintarParroquias();
     leer(this.uCielo.uArriba, 'rel-cielo-alto');
     leer(this.uCielo.uAbajo, 'rel-cielo-bajo');
     leer(this.uCielo.uNiebla, 'rel-niebla');
@@ -459,8 +440,10 @@ export class Escena {
   }
 
   irAProvincia(dura = 1100): Promise<void> {
+    this.sinDetalle();
     this.enfocar(0, dura);
     this.intacta = true;
+    this.repetir = undefined;
     return this.volar(this.vistaGeneral(this.margenFinal), dura);
   }
 
@@ -469,10 +452,107 @@ export class Escena {
     if (i < 0) return Promise.resolve();
     this.intacta = false;
     const [o, s, e, n] = limites(this.territorio.cantones[i]);
-    const centro: Punto = [(o + e) / 2, (s + n) / 2];
     this.enfocar(i + 1, dura * 0.7);
-    const lado = Math.max(e - o, n - s) * GRADO_LNG * KM;
-    return this.volar({ hacia: this.enEscena(centro, this.kmEn(centro)), distancia: Math.max(4.6, lado * 2.5), giro: 0, subida: 66 }, dura);
+    this.sinDetalle();
+    this.repetir = () => this.volar(this.encuadre([o, s, e, n], 1.24, 66), AJUSTE);
+    return this.volar(this.encuadre([o, s, e, n], 1.24, 66), dura);
+  }
+
+  /** Si aparece un panel o un aviso, se vuelve a encuadrar; no si la persona ya movió la cámara. */
+  private repetir?: () => Promise<void>;
+
+  /** Una zona, centrada en el hueco que dejan los paneles y los avisos de arriba. */
+  private encuadre(marco: Marco, aire: number, subida: number): Vista {
+    const [o, s, e, n] = marco;
+    const distancia = this.alejarse(marco, aire);
+    const hacia = this.enEscena([(o + e) / 2, (s + n) / 2], this.kmEn([(o + e) / 2, (s + n) / 2]));
+    hacia.z -= ((this.margenFinal.arriba ?? 0) / 2) * ((0.573 * distancia) / this.tamano.alto);
+    return { hacia, distancia, giro: 0, subida };
+  }
+
+  /** Lo que hay que alejarse para que una zona quepa en el hueco que dejan los paneles. */
+  private alejarse([o, s, e, n]: Marco, aire: number): number {
+    const m = this.margenFinal;
+    const [w, h] = [Math.max(1, this.tamano.ancho - m.izquierda - m.derecha), Math.max(1, this.tamano.alto - m.abajo - (m.arriba ?? 0))];
+    const [ancho, alto] = [(e - o) * GRADO_LNG * KM, (n - s) * GRADO_LAT * KM];
+    // Con 32° de apertura se ve 0,573 veces la distancia
+    return Math.min(LEJOS, Math.max(MAS_CERCA * 1.4, (Math.max((ancho * this.tamano.alto) / w, (alto * this.tamano.alto) / h) * aire) / 0.573));
+  }
+
+  // ---- Parroquias del cantón que se mira ----
+  private zonas: ZonaParroquia[] = [];
+  private numeros?: { datos: Uint8Array; marco: Marco };
+
+  /** Divide el cantón en estas parroquias; con la lista vacía vuelve a ser uno solo. */
+  parroquias(lista: ZonaParroquia[]): void {
+    const desde = this.u.uDivision.value;
+    if (lista.length) {
+      this.zonas = lista.slice(0, MAX_PARROQUIAS);
+      for (const z of this.zonas) this.sitios.delete(z.id);
+      const marco = this.holgado(juntar(this.zonas.map(limites)), 0.02);
+      const datos = numerar(this.zonas, marco, LADO_PARROQUIAS, LADO_PARROQUIAS);
+      this.numeros = { datos, marco };
+      this.cambiarImagen(this.u.uParroquias, this.u.uMarco, datos, marco);
+      this.sinDetalle();
+      this.pintarParroquias();
+    }
+    this.u.uParroquiaEncima.value = 0;
+    void this.animar(lista.length ? 620 : 380, (t) => (this.u.uDivision.value = desde + ((lista.length ? 1 : 0) - desde) * frena(t)));
+  }
+
+  /** Las elegidas: una, o la cabecera con sus urbanas. */
+  resaltar(ids: string[]): void {
+    this.zonas.forEach((z, i) => (this.u.uElegida.value[i] = ids.includes(z.id) ? 1 : 0));
+    const [desde, hasta] = [this.u.uHayElegida.value, this.zonas.some((z) => ids.includes(z.id)) ? 1 : 0];
+    void this.animar(320, (t) => (this.u.uHayElegida.value = desde + (hasta - desde) * frena(t)));
+  }
+
+  /** Se acerca a una parroquia lo bastante para distinguirla. */
+  irAParroquia(id: string, dura = 900): Promise<void> {
+    const zona = this.zonas.find((z) => z.id === id);
+    if (!zona) return Promise.resolve();
+    this.intacta = false;
+    const marco = limites(zona);
+    // De cerca, los bordes se calculan otra vez solo para lo que se mira
+    const cerca = this.holgado(marco, 0.7);
+    this.cambiarImagen(this.u.uDetalle, this.u.uMarcoDetalle, numerar(this.zonas, cerca, LADO_PARROQUIAS, LADO_PARROQUIAS), cerca);
+    this.repetir = () => this.volar(this.encuadre(marco, 1.75, 62), AJUSTE);
+    return this.volar(this.encuadre(marco, 1.75, 62), dura);
+  }
+
+  encimaDeParroquia(id: string | null): void {
+    const n = this.zonas.findIndex((z) => z.id === id) + 1;
+    if (this.u.uParroquiaEncima.value === n) return;
+    this.u.uParroquiaEncima.value = n;
+    this.pedir();
+  }
+
+  private holgado([o, s, e, n]: Marco, aire: number): Marco {
+    const [x, y] = [(e - o) * aire, (n - s) * aire];
+    return [o - x, s - y, e + x, n + y];
+  }
+
+  private cambiarImagen(imagen: { value: DataTexture }, donde: { value: Vector4 }, datos: Uint8Array, [o, s, e, n]: Marco): void {
+    const m = this.territorio.relieve;
+    imagen.value.dispose();
+    imagen.value = texturaNumeros(datos, LADO_PARROQUIAS, LADO_PARROQUIAS);
+    donde.value.set((o - m.oeste) / (m.este - m.oeste), (m.norte - n) / (m.norte - m.sur), (m.este - m.oeste) / (e - o), (m.norte - m.sur) / (n - s));
+  }
+
+  private sinDetalle(): void {
+    this.u.uMarcoDetalle.value.set(2, 2, 1, 1);
+  }
+
+  private pintarParroquias(): void {
+    this.zonas.forEach((z, i) => this.u.uTono.value[i].copy(this.token(z.color)));
+  }
+
+  private parroquiaEn([lng, lat]: Punto): string | null {
+    if (!this.numeros || this.u.uDivision.value < 0.5) return null;
+    const [o, s, e, n] = this.numeros.marco;
+    const [c, f] = [Math.floor(((lng - o) / (e - o)) * LADO_PARROQUIAS), Math.floor(((n - lat) / (n - s)) * LADO_PARROQUIAS)];
+    if (c < 0 || f < 0 || c >= LADO_PARROQUIAS || f >= LADO_PARROQUIAS) return null;
+    return this.zonas[this.numeros.datos[f * LADO_PARROQUIAS + c] - 1]?.id ?? null;
   }
 
   private enfocar(canton: number, dura: number): void {
@@ -499,9 +579,12 @@ export class Escena {
       const k = frena(t);
       // Si entretanto se pliega un panel, se llega al encuadre nuevo
       const final = this.vista;
+      const elegido = !!this.vuelo;
       this.hora(portada ? Math.min(1, t * 1.1) : 0.55 + 0.45 * k);
       this.u.uAlza.value = portada ? 1 : 0.25 + 0.75 * frena(Math.min(1, t * 1.4));
       this.u.uBarrido.value = portada ? 4.6 * Math.min(1, t * 1.25) ** 1.5 : 5;
+      // Si ya se tocó un cantón, manda ese vuelo
+      if (elegido) return;
       this.colocar({
         hacia: inicio.hacia.clone().lerp(final.hacia, k),
         distancia: inicio.distancia + (final.distancia - inicio.distancia) * k,
@@ -626,7 +709,7 @@ export class Escena {
   sitiosDe(id: string): Punto[] {
     let s = this.sitios.get(id);
     if (!s) {
-      const c = this.territorio.cantones.find((x) => x.id === id);
+      const c = [...this.territorio.cantones, ...this.zonas].find((x) => x.id === id);
       this.sitios.set(id, (s = c ? puntosDentro(c) : []));
     }
     return s;
@@ -639,7 +722,8 @@ export class Escena {
       v.set(x, y, z).project(this.camara);
       return [((v.x + 1) / 2) * this.tamano.ancho, ((1 - v.y) / 2) * this.tamano.alto];
     };
-    return this.barras.map(({ pie, alto }) => {
+    return this.barras.map(({ pie, alto: entero }) => {
+      const alto = entero * this.uColumnas.uEstira.value;
       const [x, y] = enPantalla(pie.x, pie.y, pie.z);
       const [cx, cy] = enPantalla(pie.x, pie.y + alto, pie.z);
       return { x: Math.min(x, cx) - 4, y: Math.min(y, cy), ancho: Math.abs(x - cx) + 8, alto: Math.abs(y - cy) };
@@ -647,7 +731,7 @@ export class Escena {
   }
 
   /** Lo que hay bajo un punto del lienzo. */
-  bajo(x: number, y: number): { lugar: Punto; metros: number; canton: CantonGeo | null } | null {
+  bajo(x: number, y: number): { lugar: Punto; metros: number; canton: CantonGeo | null; parroquia: string | null } | null {
     const desde = this.camara.position;
     const rayo = new Vector3((x / this.tamano.ancho) * 2 - 1, 1 - (y / this.tamano.alto) * 2, 0.5).unproject(this.camara).sub(desde).normalize();
     if (rayo.y >= -0.01) return null;
@@ -675,7 +759,7 @@ export class Escena {
     const metros = alturaEn(this.metros, m, lugar);
     if (metros === null) return null;
     const i = cantonEn(this.territorio.cantones, lugar);
-    return { lugar, metros, canton: i < 0 ? null : this.territorio.cantones[i] };
+    return { lugar, metros, canton: i < 0 ? null : this.territorio.cantones[i], parroquia: this.parroquiaEn(lugar) };
   }
 
   // ---- Dibujo ----
@@ -684,9 +768,11 @@ export class Escena {
     if (ancho < 2 || alto < 2) return;
     const primera = this.tamano.ancho === 1;
     const antes = this.margen;
+    const arriba = margen.arriba !== this.margenFinal.arriba;
     const cambia = (['izquierda', 'derecha', 'abajo'] as const).some((l) => margen[l] !== this.margenFinal[l]);
     this.tamano = { ancho, alto };
     this.margenFinal = margen;
+    if ((cambia || arriba) && !primera) void this.repetir?.();
     if (cambia && !primera && this.mandos && this.opciones.animar) {
       // Un panel se abre o se pliega: el mapa se corre a la vez, sin saltar
       this.encuadrar();
@@ -709,6 +795,8 @@ export class Escena {
     this.dibujar();
   }
 
+  private lejosBase = 22;
+
   /** El centro de la escena queda en el hueco que dejan los paneles. */
   private encuadrar(): void {
     const [{ ancho, alto }, m] = [this.tamano, this.margen];
@@ -716,7 +804,7 @@ export class Escena {
     this.camara.setViewOffset(ancho, alto, -(m.izquierda - m.derecha) / 2, m.abajo / 2, ancho, alto);
     this.camara.updateProjectionMatrix();
     // En una pantalla estrecha la cámara va más lejos: la bruma también
-    this.u.uLejos.value = Math.max(22, this.vistaGeneral().distancia * 1.34);
+    this.lejosBase = Math.max(22, this.vistaGeneral().distancia * 1.34);
   }
 
   private enReposo(): Nivel {
@@ -802,7 +890,12 @@ export class Escena {
 
   private dibujar(): void {
     if (this.destruida || !this.preparada) return;
-    this.uColumnas.uGrosor.value = Math.min(1.25, Math.max(0.28, this.camara.position.distanceTo(this.mandos?.target ?? this.vista.hacia) / 15));
+    const distancia = this.camara.position.distanceTo(this.mandos?.target ?? this.vista.hacia);
+    this.uColumnas.uGrosor.value = Math.min(1.25, Math.max(0.06, distancia / 15));
+    // En una pantalla estrecha un cantón ancho se mira de lejos: que no lo apague la bruma
+    this.u.uLejos.value = Math.max(this.lejosBase, distancia * 1.8);
+    // De cerca las columnas también bajan: si no, taparían la parroquia
+    this.uColumnas.uEstira.value = Math.min(1, distancia / 8);
     this.camara.updateMatrixWorld();
     this.pintor.render(this.escena, this.camara);
     this.opciones.alDibujar?.();
@@ -818,6 +911,8 @@ export class Escena {
     this.u.uAltura.value.dispose();
     this.u.uCantones.value.dispose();
     this.u.uLineas.value.dispose();
+    this.u.uParroquias.value.dispose();
+    this.u.uDetalle.value.dispose();
     this.escena.traverse((o) => {
       if (o instanceof Mesh) {
         o.geometry.dispose();

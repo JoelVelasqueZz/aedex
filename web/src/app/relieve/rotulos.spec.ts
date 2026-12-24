@@ -42,8 +42,24 @@ describe('reparto de los nombres de los cantones', () => {
     expect(centro(s.get('b')!)).toEqual([420, 200]);
   });
 
+  it('prefiere un sitio donde quepa entero en su zona a otro donde solo cabe el centro', () => {
+    const s = repartir([pedido('a')], vista({ dentro: (_, c) => c.y > 250 }), [600, 400], nadie);
+    expect(centro(s.get('a')!)).toEqual([200, 300]);
+  });
+
   it('conserva el sitio que tenía mientras le sirva', () => {
     const s = repartir([pedido('a')], vista(), [600, 400], new Map([['a', 'e1']]));
     expect(centro(s.get('a')!)).toEqual([200, 300]);
+  });
+
+  it('un nombre con llamada nunca se queda sin poner: va al lado, con su línea', () => {
+    const estrecho = vista({ puntosDe: (id) => [{ x: id === 'a' ? 200 : 214, y: 200 }], esSuyo: (id, x) => (id === 'a' ? x < 208 : x >= 208) });
+    expect(repartir([pedido('a'), pedido('b')], estrecho, [600, 400], nadie).size).toBe(1);
+    const s = repartir([pedido('a', { llamada: true }), pedido('b', { llamada: true })], estrecho, [600, 400], nadie);
+    expect(s.size).toBe(2);
+    const fuera = [...s.values()].filter((x) => x.hacia);
+    expect(fuera.length).toBeGreaterThan(0);
+    const [p, q] = [...s.values()].map((x) => x.caja);
+    expect(p.x + p.ancho <= q.x || q.x + q.ancho <= p.x || p.y + p.alto <= q.y || q.y + q.alto <= p.y).toBe(true);
   });
 });

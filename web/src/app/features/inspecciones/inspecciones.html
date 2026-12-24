@@ -26,6 +26,7 @@
       <button type="button" class="enlace" (click)="filtrar({ tipo: '', desde: '', hasta: '' })">Limpiar filtros</button>
     }
   </section>
+  <app-nota-parroquia texto="También en el CSV." />
   @if (rangoInvalido()) {
     <p class="aviso error" role="alert">«Desde» no puede ser posterior a «Hasta».</p>
   }

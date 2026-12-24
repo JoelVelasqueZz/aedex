@@ -42,6 +42,65 @@
           }
         </ul>
       </div>
+      @if (conParroquias()) {
+        <div #zonaParroquia class="parroquia" (keydown.escape)="cerrarParroquia()">
+          <button #botonParroquia type="button" class="plano boton-parroquia" [attr.aria-label]="'Parroquia: ' + nombreParroquia()" [title]="'Parroquia: ' + nombreParroquia()" [attr.aria-expanded]="menuParroquia()" aria-controls="lista-parroquia" (click)="alternarParroquia()">
+            <app-icono nombre="mapa" />
+            <span class="corto">{{ parroquias.elegida()?.nombre ?? 'Parroquia' }}</span>
+          </button>
+          <div id="lista-parroquia" class="desplegable lista-parroquia" [hidden]="!menuParroquia()">
+            @switch (parroquias.estado()) {
+              @case ('error') {
+                <p class="nota" role="alert">No se pudieron cargar las parroquias.</p>
+                <button type="button" (click)="parroquias.cargar()">Reintentar</button>
+              }
+              @case ('ok') {
+                <ul [attr.aria-label]="'Parroquias de ' + canton.actual().nombre">
+                  <li>
+                    <button type="button" [attr.aria-current]="!parroquias.elegida()" (click)="elegirParroquia('')">
+                      <span>Todo el cantón</span>
+                      @if (!parroquias.elegida()) {
+                        <app-icono nombre="elegido" />
+                      }
+                    </button>
+                  </li>
+                  @for (p of parroquias.delCanton(); track p.codigo) {
+                    <li>
+                      <button type="button" [attr.aria-current]="p.codigo === parroquias.elegida()?.codigo" (click)="elegirParroquia(p.codigo)">
+                        <span>{{ p.etiqueta }}</span>
+                        @if (p.codigo === parroquias.elegida()?.codigo) {
+                          <app-icono nombre="elegido" />
+                        }
+                      </button>
+                      @if (p.urbanas.length) {
+                        <ul class="urbanas" [attr.aria-label]="'Parroquias urbanas de ' + p.nombre">
+                          @for (u of p.urbanas; track u.codigo) {
+                            <li>
+                              <button type="button" [attr.aria-current]="u.codigo === parroquias.elegida()?.codigo" (click)="elegirParroquia(u.codigo)">
+                                <span>{{ u.etiqueta }}@if (u.nota) {<small class="nota">{{ u.nota }}</small>}</span>
+                                @if (u.codigo === parroquias.elegida()?.codigo) {
+                                  <app-icono nombre="elegido" />
+                                }
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </li>
+                  }
+                </ul>
+                <p class="nota">{{ textoCabecera }}</p>
+                @if (parroquias.fuentes(); as f) {
+                  <p class="nota">Límites oficiales: {{ f.oficiales.fuente }}.@if (f.urbanas; as u) { Urbanas: {{ u.fuente }} (licencia: {{ u.licencia }}).}</p>
+                }
+              }
+              @default {
+                <p class="nota" role="status">Cargando las parroquias…</p>
+              }
+            }
+          </div>
+        </div>
+      }
       <button type="button" class="plano boton-tema" [attr.aria-label]="avisoTema()" [title]="avisoTema()" (click)="rotarTema()">
         <app-icono [nombre]="temaActual().icono" />
         <span class="nombre-tema">{{ temaActual().nombre }}</span>

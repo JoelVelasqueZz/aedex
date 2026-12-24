@@ -6,6 +6,7 @@ import { Alerta, AlertasApi, Pagina, Trampa } from '../../core/alertas-api';
 import { fechaHora, hace } from '../../core/fechas';
 import { FlujoAlertas } from '../../core/flujo-alertas';
 import { SEVERIDADES, SeveridadAlerta } from '../../core/preferencias';
+import { Parroquias, filtroAlertas, zonasDe } from '../../core/parroquias';
 import { quitarSufijoSimulado } from '../../core/simulado';
 import { ChipSeveridad } from '../../ui/chip-severidad';
 import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
@@ -13,6 +14,7 @@ import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Icono } from '../../ui/icono';
+import { NotaParroquia } from '../../ui/nota-parroquia';
 import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { deLaSemana, porSeveridad, porZona, titular } from './agrupar';
@@ -37,7 +39,7 @@ const sinRepetir = (lista: Alerta[]) => [...new Map(lista.map((a) => [a.id, a]))
 
 @Component({
   selector: 'app-alertas',
-  imports: [ChipSeveridad, Esqueleto, EstadoError, EstadoVacio, EtiquetaSimulado, Icono, NgTemplateOutlet, Paginacion, PanelLateral],
+  imports: [ChipSeveridad, Esqueleto, EstadoError, EstadoVacio, EtiquetaSimulado, Icono, NgTemplateOutlet, NotaParroquia, Paginacion, PanelLateral],
   templateUrl: './alertas.html',
   host: { '(window:online)': 'enLinea.set(true)', '(window:offline)': 'enLinea.set(false)' },
   styleUrl: './alertas.scss',
@@ -47,6 +49,12 @@ export class Alertas {
   private readonly router = inject(Router);
   private readonly contador = inject(ContadorAlertas);
   protected readonly flujo = inject(FlujoAlertas);
+  private readonly parroquias = inject(Parroquias);
+  /** null: sin parroquia elegida, entra todo. */
+  private readonly suya = computed(() => {
+    const t = this.parroquias.trampas();
+    return t && filtroAlertas(t);
+  });
   protected readonly enLinea = signal(navigator.onLine);
   /** El rótulo del encabezado: sin red el flujo tarda hasta un minuto en notarlo. */
   protected readonly conexion = computed(() => {
@@ -95,7 +103,7 @@ export class Alertas {
   private readonly filtradas = computed(() => {
     const b = this.base();
     if (typeof b === 'string') return [];
-    return b.modo === 'local' ? b.items.filter((a) => cumple(a, this.filtros())) : b.items;
+    return b.modo === 'local' ? b.items.filter((a) => cumple(a, this.filtros()) && (this.suya()?.(a) ?? true)) : b.items;
   });
   protected readonly total = computed(() => {
     const b = this.base();
@@ -173,6 +181,17 @@ export class Alertas {
         this.contador.porAbrir.set(null);
       });
     });
+    let previas = this.parroquias.trampas();
+    let [elegida, fallo] = [this.parroquias.elegida()?.codigo, this.parroquias.trampasFallidas()];
+    effect(() => {
+      const [t, codigo, f] = [this.parroquias.trampas(), this.parroquias.elegida()?.codigo, this.parroquias.trampasFallidas()];
+      if (t === previas && codigo === elegida && f === fallo) return;
+      [previas, elegida, fallo] = [t, codigo, f];
+      untracked(() => {
+        this.pagina.set(1);
+        void this.cargar();
+      });
+    });
     void this.cargar();
     void this.api.zonas().then((z) => this.zonas.set(z.map((x) => ({ ...x, nombre: quitarSufijoSimulado(x.nombre) }))), () => {});
     void this.api.umbrales().then((u) => this.umbrales.set(u), () => {});
@@ -182,10 +201,20 @@ export class Alertas {
     return this.zonas().find((z) => z.id === id)?.nombre ?? id;
   }
 
+  protected reintentar(): void {
+    if (this.parroquias.trampasFallidas()) void this.parroquias.cargarTrampas();
+    else void this.cargar();
+  }
+
   /** `callado` recarga sin esqueleto, para no parpadear al recuperar la conexión. */
   protected async cargar(callado = false): Promise<void> {
     const pedido = ++this.pedido;
     if (!callado) this.base.set('cargando');
+    // Con una parroquia elegida hay que saber antes cuáles son sus ovitrampas
+    if (this.parroquias.elegida() && !this.parroquias.trampas()) {
+      if (this.parroquias.trampasFallidas()) this.base.set('error');
+      return;
+    }
     try {
       const base = await this.consultar(this.filtros(), this.pagina());
       if (pedido === this.pedido) this.base.set(base);
@@ -195,7 +224,11 @@ export class Alertas {
   }
 
   private async consultar(f: FiltrosAlertas, pagina: number): Promise<Base> {
-    const zona_id = f.zona || undefined;
+    const trampas = this.parroquias.trampas();
+    const zonas = trampas && zonasDe(trampas).filter((z) => !f.zona || z === f.zona);
+    // Sin ovitrampas no hay alertas; sin `zona_id` el servidor daría las de toda la provincia
+    if (zonas && !zonas.length) return { modo: 'local', items: [], total: 0 };
+    const zona_id = zonas?.join(',') || f.zona || undefined;
     const varias = f.severidades.length > 1 && f.severidades.length < SEVERIDADES.length;
     const severidad = f.severidades.length === 1 ? f.severidades[0] : undefined;
     if (this.orden() === 'importancia') {
@@ -203,7 +236,7 @@ export class Alertas {
       const partes = await Promise.all(cuales.map((s) => this.primeras({ severidad: s, zona_id }, TOPE_LOCAL)));
       return { modo: 'local', items: partes.flatMap((p) => p.items), total: partes.reduce((s, p) => s + p.total, 0) };
     }
-    if (f.regla || f.desde || f.hasta) {
+    if (f.regla || f.desde || f.hasta || trampas) {
       const r = await this.primeras({ severidad, zona_id }, TOPE_LOCAL);
       return { modo: 'local', items: r.items, total: r.total };
     }
@@ -234,7 +267,7 @@ export class Alertas {
 
   private llega(a: Alerta): void {
     const b = this.base();
-    if (typeof b === 'string' || !cumple(a, this.filtros()) || b.items.some((x) => x.id === a.id)) return;
+    if (typeof b === 'string' || !cumple(a, this.filtros()) || this.suya()?.(a) === false || b.items.some((x) => x.id === a.id)) return;
     this.nuevas.update((s) => new Set(s).add(a.id));
     const items = this.orden() === 'importancia' ? [a, ...b.items] : b.modo === 'local' ? [a, ...b.items].slice(0, TOPE_LOCAL) : this.pagina() === 1 ? [a, ...b.items].slice(0, TAMANO) : b.items;
     this.base.set({ ...b, items, total: b.total + 1 });

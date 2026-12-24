@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator';
 import { CANTONES, Canton, ESTADOS_REVISION, EstadoRevision, MOTIVOS, TIPOS_CRIADERO, TipoCriadero } from '../dominio';
+import { CODIGO_PARROQUIA } from '../parroquias/parroquias.service';
 
 class UbicacionDto {
   @IsNumber() @Min(-90) @Max(90)
@@ -60,6 +61,10 @@ export class FiltrosRevisionDto {
 
   @IsOptional() @IsIn(TIPOS_CRIADERO)
   tipo?: TipoCriadero;
+
+  /** Por la ubicación del reporte, con $geoWithin; sin los de ubicación aproximada. */
+  @IsOptional() @Matches(CODIGO_PARROQUIA)
+  parroquia?: string;
 
   /** Cursor: solo lo anterior a esta fecha (ISO 8601), para pasar a la página siguiente. */
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/)

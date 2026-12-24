@@ -86,9 +86,9 @@ describe('generador de demostración', () => {
     expect(demo('ALTO', AHORA, 7).lecturas.map((l) => l.huevos)).not.toEqual(demo().lecturas.map((l) => l.huevos));
   });
 
-  it('Balsas y Marcabelí no tienen lecturas; una zona de la costa queda sin ellas solo esta semana', () => {
+  it('Balsas y Marcabelí también tienen lecturas; una zona de la costa queda sin ellas solo esta semana', () => {
     const { lecturas } = demo();
-    expect(lecturas.filter((l) => ['Balsas', 'Marcabelí'].includes(cantonDe.get(l.trampa.zona_id)!))).toHaveLength(0);
+    expect(lecturas.filter((l) => ['Balsas', 'Marcabelí'].includes(cantonDe.get(l.trampa.zona_id)!))).toHaveLength(45);
     const zona = lecturas.filter((l) => l.trampa.zona_id === ZONA_SIN_LECTURA_ACTUAL);
     expect(zona.length).toBeGreaterThan(0);
     expect(zona.every((l) => l.timestamp < semanasDemo(AHORA)[11].desde)).toBe(true);
@@ -158,7 +158,7 @@ describe('geobase de demostración', () => {
 
   it('cada ovitrampa dice cuántas lecturas tiene, para no confundir «sin focos» con «sin lecturas»', () => {
     expect(datos.ovitrampas.reduce((s, o) => s + o.lecturas!, 0)).toBe(lecturas.length);
-    expect(datos.ovitrampas.filter((o) => o.canton === 'Balsas').every((o) => o.lecturas === 0)).toBe(true);
+    expect(datos.ovitrampas.filter((o) => o.canton === 'Balsas').every((o) => o.lecturas === 0)).toBe(false);
   });
 
   it('todo lleva cantón, lote y SIMULADO; las viviendas siguen siendo solo las de Machala', () => {

@@ -1,41 +1,42 @@
-/* Lo que dibuja Leaflet: barrios, símbolos, herramientas y controles */
+/* Lo que dibuja Leaflet: límites, símbolos, herramientas y controles */
 app-mapa {
-  .coro-0 { --coro: var(--coro-0); }
-  .coro-1 { --coro: var(--coro-1); }
-  .coro-2 { --coro: var(--coro-2); }
-  .coro-3 { --coro: var(--coro-3); }
-  .tono { width: 16px; height: 12px; flex: none; border: 1px solid var(--borde-control); background: color-mix(in srgb, var(--coro) 42%, var(--superficie)); }
-  .tono.coro-0 { background: transparent; }
+  .tono { width: 12px; height: 12px; flex: none; border: 1px solid var(--titulo); border-radius: 50%; }
   .columna { width: 6px; height: 16px; flex: none; border-radius: var(--radio-s) var(--radio-s) 0 0; background: var(--pin); }
-  path.barrio { stroke: var(--mapa-trazo); stroke-width: 1.5; fill: var(--coro, var(--coro-1)); fill-opacity: 0.42; transition: fill 420ms ease, fill-opacity 160ms ease; }
-  path.barrio.coro-0 { fill-opacity: 0; }
-  path.barrio:hover { fill-opacity: 0.58; }
-  path.barrio:focus-visible { stroke: var(--texto); stroke-width: 4; }
-
   /* La provincia en plano: el color de cada cantón y su relieve, sobre las calles */
   .territorio { overflow: visible; animation: aparecer-territorio 420ms ease both; }
   @keyframes aparecer-territorio { from { opacity: 0; } }
-  .territorio .canton { fill: var(--suave); stroke: var(--superficie); stroke-width: 0.35; stroke-linejoin: round; transition: fill 420ms ease; }
-  .territorio .parte-0 { fill: var(--tono-0); }
-  .territorio .parte-1 { fill: var(--tono-1); }
-  .territorio .parte-2 { fill: var(--tono-2); }
-  .territorio .parte-3 { fill: var(--tono-3); }
-  .territorio .parte-sin { fill: var(--hundido); }
+  .territorio .canton { fill: var(--suave); stroke: var(--rel-limite); stroke-width: 0.55; stroke-linejoin: round; transition: fill 420ms ease; }
+  .territorio [class*='zona-'] { fill: var(--zona); }
   .territorio .guia { stroke: var(--titulo); stroke-width: 0.5; }
   .territorio .encima { stroke: var(--titulo); stroke-width: 0.8; }
   .territorio .sombreado { mix-blend-mode: soft-light; }
   .territorio .trama { fill: none; }
   .territorio .sin-datos { fill: url(#trama-plana); }
   .territorio .raya { fill: var(--parte-sin); }
-  .provincia .leaflet-tile-pane { opacity: 0.55; }
-  .provincia .leaflet-barrios-pane { display: none; }
+  :is(.provincia, .dividido) .leaflet-tile-pane { opacity: 0.55; }
+  .dividido.leaflet-container { cursor: pointer; }
   .sobre-canton.leaflet-container { cursor: pointer; }
   /* Mientras Leaflet escala la imagen, los nombres esperan */
   > .lienzo:has(.leaflet-zoom-anim) ~ app-rotulos-cantones { opacity: 0; }
 
-  .nombre-barrio { display: none; padding: 0 var(--espacio-2); background: var(--placa); color: var(--texto); border: 0; border-radius: var(--radio-s); box-shadow: none; font: 600 var(--letra-detalle)/1.6 var(--fuente-texto); pointer-events: none; }
-  .nombre-barrio::before { display: none; }
-  .con-nombres .nombre-barrio { display: block; }
+  /* Siempre continuas: la oficial, gruesa; la urbana, fina. Crecen al acercar para no perderse entre las calles */
+  > .lienzo { --limite: var(--limite-dia); --limite-borde: var(--limite-dia-borde); --grosor: 3px; }
+  > .lienzo.calles-oscuras { --limite: var(--limite-noche); --limite-borde: var(--limite-noche-borde); }
+  > .lienzo.cerca { --grosor: 4.5px; }
+  path.parroquia { fill: none; stroke: var(--limite); stroke-width: var(--grosor); stroke-linejoin: round; transition: fill-opacity var(--transicion), stroke-opacity var(--transicion); }
+  path.parroquia.urbana { stroke-width: calc(var(--grosor) * 0.7); }
+  path.borde-parroquia { fill: none; stroke: var(--limite-borde); stroke-width: calc(var(--grosor) + 4px); stroke-opacity: 0.85; stroke-linejoin: round; }
+  path.parroquia.velo { fill: var(--zona); fill-opacity: 0.34; }
+  path.parroquia.rellena { fill: var(--zona); fill-opacity: 0.78; stroke: var(--rel-limite); stroke-width: 2; }
+  path.parroquia.actual { stroke-width: calc(var(--grosor) + 2px); }
+  path.borde-parroquia.actual { stroke: var(--acento-vivo); stroke-width: calc(var(--grosor) + 8px); stroke-opacity: 1; }
+  path.parroquia.velo.actual { fill-opacity: 0.4; }
+  path.parroquia.rellena.actual { fill-opacity: 0.95; stroke-width: 4; }
+  path.parroquia.velo.apagada { fill-opacity: 0.1; stroke-opacity: 0.6; }
+  path.borde-parroquia.apagada { stroke-opacity: 0.4; }
+  path.parroquia.rellena.apagada { fill-opacity: 0.4; }
+  .muestra-limite { width: 18px; height: 0; flex: none; border-top: 4px solid var(--titulo); }
+  .muestra-limite.urbana { border-top-width: 2px; }
 
   /* Un foco es una punta sobre el lugar con sus huevos dentro; la ovitrampa, el punto que queda debajo */
   .punto { box-sizing: border-box; }
@@ -64,7 +65,6 @@ app-mapa {
   .leaflet-marker-icon:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
 
   .muestra { width: 12px; height: 12px; flex: none; box-sizing: border-box; }
-  .muestra-barrios { background: var(--coro-1); border: 1px solid var(--mapa-trazo); }
   .muestra-focos { border-radius: 50% 50% 50% 0; background: var(--pin-alta); rotate: -45deg; }
   .muestra-ovitrampas { border: 2px solid var(--pin-aro); border-radius: 50%; background: var(--mapa-leida); box-shadow: 0 0 0 1px var(--mapa-contorno); }
   .muestra-viviendas { background: var(--mapa-vivienda); border: 1px solid var(--mapa-aro); border-radius: 50%; scale: 0.75; }
@@ -87,11 +87,23 @@ app-mapa {
   .leaflet-container { font: inherit; }
   /* El gris neutro del proveedor, llevado al azul de la noche del panel */
   .calles-oscuras .leaflet-tile-pane { filter: sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.92); }
+  /* OpenStreetMap solo existe en claro y con más color: se apaga para que manden las parroquias, y de noche se invierte */
+  .respaldo .leaflet-tile-pane { filter: saturate(0.45) contrast(1.25) brightness(0.93); }
+  .respaldo.calles-oscuras .leaflet-tile-pane { filter: grayscale(1) invert(1) contrast(0.72) sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.85); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
   .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
   .leaflet-popup-content { font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto); }
   .leaflet-popup-content .simulado { margin: var(--espacio-1) 0 0; }
-  .leaflet-control-attribution { line-height: 1.35; background: var(--superficie); color: var(--suave); font-size: var(--letra-detalle); }
+  /* Las fuentes, en un solo renglón al pie del mapa */
+  .leaflet-bottom.leaflet-right { left: 0; }
+  .leaflet-container .leaflet-control-attribution { max-width: 100%; box-sizing: border-box; padding: 0 var(--espacio-2); border-radius: var(--radio-s) 0 0 0; line-height: 1.5; background: var(--placa); color: var(--texto); font-size: var(--letra-menor); white-space: nowrap; }
+  .altura { position: absolute; z-index: 2; left: 372px; bottom: var(--espacio-1); margin: 0; padding: 0 var(--espacio-2); border-radius: var(--radio-s); background: var(--placa); color: var(--titulo); font-size: var(--letra-menor); white-space: nowrap; }
+
+  /* La leyenda corta y la pestaña de las semanas, en la misma fila */
+  .fila-muelle { display: flex; align-items: flex-end; gap: var(--espacio-3); }
+  .leyenda-corta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--espacio-3); min-height: 44px; margin: 0; padding: 0 var(--espacio-3); border: 1px solid var(--borde); border-radius: var(--radio-s); background: var(--vidrio); box-shadow: var(--sombra); font-size: var(--letra-menor); list-style: none; pointer-events: auto; }
+  &.con-muelle .leyenda-corta { margin-bottom: var(--espacio-2); }
+  .leyenda-corta li { display: flex; align-items: center; gap: var(--espacio-1); white-space: nowrap; }
   .leaflet-bar { border: 0; border-radius: var(--radio-s); box-shadow: var(--sombra); overflow: hidden; }
   .leaflet-bar a { background: var(--superficie); color: var(--texto); border-color: var(--borde); }
   .leaflet-container a { color: var(--acento-texto); }
@@ -101,5 +113,5 @@ app-mapa {
 }
 
 /* leaflet.css deja la atribución en blanco con más especificidad que las reglas de arriba */
-:root.oscuro app-mapa .leaflet-container .leaflet-control-attribution { background: var(--superficie); color: var(--suave); }
+:root.oscuro app-mapa .leaflet-container .leaflet-control-attribution { background: var(--placa); color: var(--texto); }
 :root.oscuro app-mapa .leaflet-container .leaflet-control-attribution a { color: var(--acento-texto); }

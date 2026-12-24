@@ -28,9 +28,9 @@ export const CANTONES: Canton[] = [
   canton('portovelo', 'Portovelo', -3.7154, -79.6177),
   canton('balsas', 'Balsas', -3.7612, -79.8232),
   canton('marcabeli', 'Marcabelí', -3.7855, -79.9117),
-  canton('atahualpa', 'Atahualpa', -3.592, -79.661, false),
-  canton('chilla', 'Chilla', -3.458, -79.591, false),
-  canton('las-lajas', 'Las Lajas', -3.8, -80.07, false),
+  canton('atahualpa', 'Atahualpa', -3.592, -79.661),
+  canton('chilla', 'Chilla', -3.458, -79.591),
+  canton('las-lajas', 'Las Lajas', -3.8, -80.07),
 ];
 
 /**

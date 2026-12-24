@@ -519,3 +519,17 @@ Falta por probar:
 - El pronóstico llega a la SE 3/2027; las SE 1 a 3 van marcadas «menos seguras». El criterio se relajó después de ver los resultados ([ficha](../servicios/ms7-ml/FICHA_MODELO.md)). Febrero no es fiable.
 - La activación nunca deja a El Oro sin datos y se puede volver atrás (`python -m app.activar`).
 - En el teléfono, la marca «menos segura» aparece al instalar un APK nuevo. Falta desplegar en la VM.
+
+## Parroquias y datos de los 14 cantones (23/12/2026, rama `feature/parroquias-datos-demo`, sin integrar)
+
+- **Parroquias:** 64 oficiales (CONALI) en MongoDB con índice `2dsphere`; 26 urbanas de la Prefectura de El Oro aparte (LOTAIP 2023), que se quitan con `PARROQUIAS_URBANAS=no`. Filtro y contornos en el panel (Resumen, Mapa, Ovitrampas, Inspecciones, Alertas) y en la app del técnico (Hoy, Mapa, Revisión). Evidencia: [parroquias.md](evidencias/parroquias.md).
+- **Datos simulados:** 185 ovitrampas en los 14 cantones, con altura, lluvia real, intervenciones e imperfecciones; fecha final con `-FechaFin`, `simular`, `verificar` y confirmación antes de borrar. Detalle en [DATOS-DEMO.md](DATOS-DEMO.md).
+- **Se conservan** los datos reales, lo hecho a mano, las 83 ovitrampas anteriores y sus QR. Una prueba de `ms7-ml` falla si el modelo pide algo que no sea la API de datos reales.
+- **Corregido:** en la app, los centros de Atahualpa, Chilla y Las Lajas caían fuera de su cantón. Las 14 zonas de respaldo del QR y los contornos del panel usan ya el límite oficial.
+- **Ensayado** en una copia de la base restaurada desde el respaldo.
+- **Corregido en el panel:** «hace N días» redondeaba las horas (7 días y medio salían como 8); ahora cuenta días de calendario de Ecuador.
+- **Mapa en tres pasos:** provincia, cantón dividido en parroquias en 3D y calles; tonos solo para separar vecinos, sin recuadros de barrio ni manchas de agua, y «sin focos» que ya cuenta las lecturas hechas a mano. Recorridos los 14 cantones en claro, oscuro y teléfono. Detalle en [MAPA.md](MAPA.md).
+- **Mapa más limpio (24/12/2026):** en las calles, cada parroquia con su color, límite continuo y nombre dentro; cifras solo al pasar el cursor o elegir; dentro de un cantón, una leyenda corta y las semanas plegadas; fuentes en una línea; sin encimes entre 900 y 1440 px.
+- **Datos nuevos sembrados** en la base local; `verificar`, 10 de 10.
+- **Pendiente:** desplegar (procedimiento en [DESPLIEGUE.md](DESPLIEGUE.md)); APK nuevo para ver el filtro en el teléfono.
+- **Prueba inestable, ya en `main`:** «reubicar mueve la geocerca…» (`ms3 test/instalacion.e2e-spec.ts`) falla a veces.

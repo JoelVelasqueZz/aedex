@@ -1,15 +1,17 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertasApi, Trampa } from '../../core/alertas-api';
 import { descargar } from '../../core/csv';
 import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
 import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
 import { Rotulo, rotular } from '../../core/nombres';
+import { Parroquias } from '../../core/parroquias';
 import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
+import { NotaParroquia } from '../../ui/nota-parroquia';
 import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { AGUA, CANALES, TIPOS, csvInspecciones, validacion } from './exportar';
@@ -19,6 +21,9 @@ const LOTE = 100;
 const TOPE_CSV = 5000;
 const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 
+/** «Bellamaría (Balsas)» → «bellamaria-balsas». */
+const enArchivo = (nombre: string) => nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 interface Foto {
   id: string;
   url: string | null;
@@ -27,7 +32,7 @@ interface Foto {
 
 @Component({
   selector: 'app-inspecciones',
-  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Paginacion, PanelLateral],
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, NotaParroquia, Paginacion, PanelLateral],
   templateUrl: './inspecciones.html',
   styleUrl: './inspecciones.scss',
 })
@@ -35,6 +40,7 @@ export class Inspecciones {
   private readonly api = inject(InspeccionesApi);
   private readonly catalogo = inject(AlertasApi);
   private readonly router = inject(Router);
+  private readonly parroquia = inject(Parroquias).elegida;
 
   protected readonly tipos = Object.entries(TIPOS);
   protected readonly nombreTipo = TIPOS;
@@ -64,7 +70,7 @@ export class Inspecciones {
   protected readonly hayFiltros = computed(() => Object.values(this.filtros()).some(Boolean));
   protected readonly resumen = computed(() => {
     const d = this.datos();
-    return `Más recientes primero${typeof d === 'string' || !d.total ? '' : `, ${numero.format(d.total)} ${this.hayFiltros() ? 'con estos filtros' : 'en total'}`}`;
+    return `Más recientes primero${typeof d === 'string' || !d.total ? '' : `, ${numero.format(d.total)} ${this.hayFiltros() || this.parroquia() ? 'con estos filtros' : 'en total'}`}`;
   });
   /** La lectura más alta de la página: con ella se comparan las demás. */
   protected readonly mayor = computed(() => {
@@ -73,6 +79,16 @@ export class Inspecciones {
   });
 
   constructor() {
+    let codigo = this.parroquia()?.codigo;
+    effect(() => {
+      const nuevo = this.parroquia()?.codigo;
+      if (nuevo === codigo) return;
+      codigo = nuevo;
+      untracked(() => {
+        this.cerrar();
+        this.filtrar({});
+      });
+    });
     void this.cargar();
     void this.catalogo.zonas().then((z) => this.zonas.set(z), () => {});
     void this.catalogo.trampas().then((t) => this.trampas.set(t), () => {});
@@ -90,7 +106,7 @@ export class Inspecciones {
 
   private consulta(): Omit<FiltrosInspeccion, 'tamano'> {
     const { tipo, desde, hasta } = this.filtros();
-    return { tipo, desde: desdeDia(desde), hasta: hastaDia(hasta) };
+    return { tipo, desde: desdeDia(desde), hasta: hastaDia(hasta), parroquia: this.parroquia()?.codigo };
   }
 
   protected async cargar(): Promise<void> {
@@ -157,6 +173,8 @@ export class Inspecciones {
     this.exportando.set(true);
     this.avisoCsv.set('');
     const consulta = this.consulta();
+    const lugar = this.parroquia();
+    const sufijo = lugar ? `-${enArchivo(lugar.etiqueta)}` : '';
     try {
       // Por id: si llega una inspección a media descarga, las páginas se corren
       const todas = new Map<string, Inspeccion>();
@@ -166,7 +184,7 @@ export class Inspecciones {
         total = r.total;
         for (const i of r.items) todas.set(i.id, i);
       }
-      descargar('SIMULADO-inspecciones.csv', csvInspecciones([...todas.values()], this.nombreZona));
+      descargar(`SIMULADO-inspecciones${sufijo}.csv`, csvInspecciones([...todas.values()], this.nombreZona));
       if (total > TOPE_CSV) this.avisoCsv.set(`Se exportaron las ${TOPE_CSV} más recientes de ${total}. Acota las fechas para el resto.`);
     } catch {
       this.avisoCsv.set('No se pudo exportar. Vuelve a intentarlo.');

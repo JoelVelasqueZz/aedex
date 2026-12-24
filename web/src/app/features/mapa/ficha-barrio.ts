@@ -2,7 +2,7 @@ import { Icono } from '../../ui/icono';
 import { Component, inject, input, output } from '@angular/core';
 import { Preferencias } from '../../core/preferencias';
 import { area } from '../../core/unidades';
-import { formatear } from './coropleta';
+import { formatear } from './simbologia';
 import { Densidad } from './tipos';
 
 /** Solo cifras agregadas del barrio: nada por vivienda. */

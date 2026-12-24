@@ -75,7 +75,7 @@ describe('copia de lectura de trampas (e2e)', () => {
 
     const { body } = await get('/api/trampas?zona_id=z-norte').expect(200);
     expect(body).toEqual([
-      { objeto_id: id, nombre: 'OV-prueba', tipo: 'VIVIENDA', estado: 'ACTIVO', zona_id: 'z-norte', ubicacion: expect.any(Object) },
+      { objeto_id: id, nombre: 'OV-prueba', tipo: 'VIVIENDA', estado: 'ACTIVO', zona_id: 'z-norte', ubicacion: expect.any(Object), parroquia_id: '070150' },
     ]);
     expect((await get('/api/trampas?zona_id=z-norte&tipo=OVITRAMPA').expect(200)).body).toEqual([]);
     expect((await get('/api/trampas/zonas').expect(200)).body).toEqual(['z-centro', 'z-norte']);

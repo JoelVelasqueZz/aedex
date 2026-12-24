@@ -92,6 +92,8 @@ export function accionesDe(estado: EstadoReporte): Accion[] {
 export interface Filtros {
   estado?: EstadoReporte | '';
   canton?: Canton | '';
+  /** Oficial o urbana (`u…`), siempre dentro del cantón elegido. */
+  parroquia?: string;
   tipo?: TipoCriadero | '';
   antes?: string | null;
 }
@@ -101,6 +103,7 @@ export function consulta(f: Filtros, limite = 30): string {
   const p = new URLSearchParams();
   if (f.estado) p.set('estado', f.estado);
   if (f.canton) p.set('canton', f.canton);
+  if (f.parroquia) p.set('parroquia', f.parroquia);
   if (f.tipo) p.set('tipo', f.tipo);
   if (f.antes) p.set('antes', f.antes);
   p.set('limite', String(limite));

@@ -3,8 +3,9 @@ import { exigirPermiso } from './permiso';
 
 const CANTONES_CON_DATOS = [
   'Machala', 'Huaquillas', 'Santa Rosa', 'Pasaje', 'El Guabo', 'Arenillas', 'Piñas', 'Portovelo', 'Zaruma',
+  'Balsas', 'Marcabelí', 'Atahualpa', 'Chilla', 'Las Lajas',
 ];
-const SIN_LECTURAS = ['Balsas', 'Marcabelí'];
+const SIN_LECTURAS: string[] = [];
 
 describe('catálogo de demostración', () => {
   const zonasDe = (canton: string) => CATALOGO.filter((z) => z.canton === canton);
@@ -12,11 +13,11 @@ describe('catálogo de demostración', () => {
 
   it('cubre los cantones acordados', () => {
     expect([...new Set(CATALOGO.map((z) => z.canton))].sort()).toEqual([...CANTONES_CON_DATOS, ...SIN_LECTURAS].sort());
-    expect(CATALOGO).toHaveLength(18);
-    expect(zonasDe('Machala')).toHaveLength(5);
-    for (const c of ['Huaquillas', 'Santa Rosa', 'Pasaje']) expect(zonasDe(c)).toHaveLength(2);
-    expect(puntos.length).toBeGreaterThanOrEqual(70);
-    expect(puntos.length).toBeLessThanOrEqual(95);
+    expect(CATALOGO).toHaveLength(37);
+    expect(zonasDe('Machala')).toHaveLength(9);
+    for (const [c, n] of [['Huaquillas', 5], ['Santa Rosa', 3], ['Pasaje', 2]] as const) expect(zonasDe(c)).toHaveLength(n);
+    expect(puntos.length).toBeGreaterThanOrEqual(185);
+    expect(puntos.length).toBeLessThanOrEqual(185);
   });
 
   it('todas las zonas se llaman «simulado» y usan ids propios', () => {

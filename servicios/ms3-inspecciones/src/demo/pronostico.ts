@@ -97,9 +97,10 @@ export function serieDe(respuesta: RespuestaPronostico, semanas: Semana[]) {
   return { serie, avisos };
 }
 
+/** 16 semanas es el tope de ml-service: con menos, una fecha de mediados de enero se queda sin su pronóstico. */
 export async function pedirPronostico(url: string, jwtSecret: string): Promise<RespuestaPronostico> {
   const token = new JwtService({ secret: jwtSecret }).sign({ sub: 'datos-demo', rol: 'SERVICIO' }, { expiresIn: '5m' });
-  const res = await fetch(`${url.replace(/\/+$/, '')}/api/ml/pronostico?provincia=EL_ORO&semanas=4`, {
+  const res = await fetch(`${url.replace(/\/+$/, '')}/api/ml/pronostico?provincia=EL_ORO&semanas=16`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(10_000),
   });

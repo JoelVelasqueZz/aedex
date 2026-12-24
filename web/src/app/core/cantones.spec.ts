@@ -5,9 +5,9 @@ describe('cantones', () => {
     expect(CANTONES[0]).toMatchObject({ id: 'el-oro', nombre: 'El Oro (provincia)', conDatos: true });
     expect(CANTONES.filter((c) => c.conDatos).map((c) => c.nombre)).toEqual([
       'El Oro (provincia)', 'Machala', 'Huaquillas', 'Santa Rosa', 'Arenillas', 'Pasaje', 'El Guabo', 'Piñas',
-      'Zaruma', 'Portovelo', 'Balsas', 'Marcabelí',
+      'Zaruma', 'Portovelo', 'Balsas', 'Marcabelí', 'Atahualpa', 'Chilla', 'Las Lajas',
     ]);
-    expect(CANTONES.filter((c) => !c.conDatos).map((c) => c.nombre)).toEqual(['Atahualpa', 'Chilla', 'Las Lajas']);
+    expect(CANTONES.filter((c) => !c.conDatos).map((c) => c.nombre)).toEqual([]);
   });
 
   it('todos caen dentro de la provincia y tienen id único', () => {

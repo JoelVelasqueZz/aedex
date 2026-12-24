@@ -17,6 +17,10 @@ export interface Trampa {
   estado: string;
   zona_id: string;
   ubicacion: Punto;
+  /** Código oficial de la parroquia donde cae. Falta si está fuera de El Oro. */
+  parroquia_id?: string;
+  /** Parroquia urbana, si se cargaron: detalla `parroquia_id`, no la sustituye. */
+  urbana_id?: string;
   /** Primer escaneo en el sitio. Falta en las que se registraron con coordenadas. */
   instalada_en?: Date;
   actualizado_en: Date;

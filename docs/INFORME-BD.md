@@ -237,6 +237,10 @@ La entrada se borra al llegar un evento. Si Redis falla, se responde desde Mongo
 ```javascript
 // inspection_db
 db.trampas.createIndex({ ubicacion: '2dsphere' })
+db.trampas.createIndex({ parroquia_id: 1, urbana_id: 1 })
+db.parroquias.createIndex({ geometria: '2dsphere' })
+db.parroquias_urbanas.createIndex({ geometria: '2dsphere' })
+db.parroquias_urbanas.createIndex({ parroquia_id: 1 })
 db.inspecciones.createIndex({ gps: '2dsphere' })
 db.inspecciones.createIndex({ objeto_id: 1, timestamp: -1 })
 db.inspecciones.createIndex({ tecnico_id: 1, timestamp: -1 })
@@ -257,6 +261,8 @@ db.viviendas.createIndex({ barrio_id: 1 })
 db.ovitrampas.createIndex({ ubicacion: '2dsphere' })
 db.focos.createIndex({ ubicacion: '2dsphere' })
 db.focos.createIndex({ barrio_id: 1 })
+db.intervenciones.createIndex({ fecha: -1 })
+db.intervenciones.createIndex({ barrio_id: 1, fecha: -1 })
 
 // notification_db (ms4-notificaciones/src/mongo.ts)
 // alertas: únicos parciales { inspeccion_id, regla } y { zona_id, semana, regla };
@@ -272,6 +278,17 @@ db.modelos.createIndex({ creado: -1 })
 En `vectortrack_datos` (`ms6-datos/internal/almacen/almacen.go`) hay validadores e índices únicos compuestos: `casos_semanales` por `{nivel, provincia, canton, anio, semana, fuente}`, `clima_semanal` por `{provincia, anio, semana, fuente}` y `enos_mensual` por `{anio, mes, fuente}`. La ingesta hace upsert por esa clave (`updateOne` con `upsert` en `bulkWrite`), así que repetirla no duplica.
 
 Consultas geográficas usadas (`ms3-inspecciones`): `$near` con `$maxDistance` para trampas cercanas, `$geoNear` para calcular la distancia de la geocerca y `$geoIntersects` para validar los barrios simulados.
+
+**Parroquias.** `parroquias` guarda los 64 límites oficiales de El Oro como `MultiPolygon`. Son datos propios de una base documental: cada documento lleva su geometría completa, y el índice `2dsphere` responde en qué polígono cae un punto.
+
+| Pregunta | Operador | Plan | Devueltos | Claves | Documentos |
+|---|---|---|---|---|---|
+| ¿En qué parroquia está esta ovitrampa? | `$geoIntersects` | `FETCH > IXSCAN(geometria_2dsphere)` | 1 | 9 | 1 |
+| La misma, sin índice | `$geoIntersects` | `COLLSCAN` | 1 | 0 | 64 |
+| Ovitrampas dentro de Machala (cabecera) | `$geoWithin` | `FETCH > IXSCAN(ubicacion_2dsphere)` | 47 | 51 | 47 |
+| Reportes ciudadanos dentro de Machala | `$geoWithin` | `FETCH > IXSCAN(ubicacion_2dsphere)` | 36 | 41 | 37 |
+
+El resultado de la primera consulta se guarda en `trampas.parroquia_id`, y así los filtros diarios usan un índice compuesto normal. Consultas y resultado: [evidencias/parroquias.md](evidencias/parroquias.md).
 
 Las fotos van en **GridFS** (buckets `fs` y `fotos_reportes`). El evento de inspección se publica con un **change stream** (`watch([{ $match: { operationType: 'insert' } }])`); un barrido sobre `sincronizado: false` recoge lo que quedó pendiente.
 
@@ -516,14 +533,15 @@ Con el stack levantado (`docker compose up -d --build`), los datos de demostraci
 powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
-Requisitos y detalle en [DATOS-DEMO.md](DATOS-DEMO.md). Guía de las capturas de Redis: [evidencias/redis-estructuras.md](evidencias/redis-estructuras.md). Las cifras de una captura nueva pueden diferir, porque las fechas son relativas a la semana actual.
+Requisitos y detalle en [DATOS-DEMO.md](DATOS-DEMO.md). Guía de las capturas de Redis: [evidencias/redis-estructuras.md](evidencias/redis-estructuras.md). Las cifras de una captura nueva pueden diferir según la fecha final; con `-FechaFin` se repite una fecha concreta.
 
 ## 6. Nota sobre el origen de los datos
 
 - **Simulados:** las inspecciones y los conteos de huevos de la demostración, con `lote: "datos-demo"`. En `conteos_huevos` llevan `origen: "SIMULADO"` y en `inspection_db`, `simulado: true`. No describen la situación real de ningún lugar.
 - **Simulados:** toda la base `vectortrack_geolab` (`source: "SIMULADO"`) y los reportes ciudadanos de la demostración.
 - **Reales:** los casos semanales de dengue (OpenDengue y MSP), con su fuente y licencia; ver [fase5/FUENTES.md](fase5/FUENTES.md). El clima y el índice de El Niño también provienen de fuentes públicas.
-- **Reales, pero no oficiales:** los límites cantonales de `tag_db`, tomados de OpenStreetMap (ODbL).
+- **Reales y oficiales:** los límites de cantón y parroquia, del Ministerio de Gobierno (CONALI, CC BY 4.0).
+- **Reales, sin licencia declarada:** las parroquias urbanas de la Prefectura de El Oro (`parroquias_urbanas`), usadas como información pública (LOTAIP 2023) y citando la fuente.
 - Puede haber registros de pruebas manuales anteriores **sin** la marca `lote`; el borrado de la demostración no los toca.
 
 ## 7. Correspondencia con el sílabo
@@ -594,7 +612,7 @@ Estas razones son decisiones de diseño, no mediciones comparativas. Para cubrir
 | Expresiones regulares (`$regex`) | No se usa | Ejemplo en 7.5 | No cubierto |
 | Agregación | `ms5 Conteos.pipeline`, `ms6 PipelineRanking`, `GET /api/inspecciones/mias/resumen` | `mongo_pipeline_ipo.png` | Cubierto |
 | Map-Reduce | No se usa (obsoleto) | Ejemplo en 7.4 | No cubierto en código |
-| Índices | Sección 3.1; `explain()` en [evidencias/explain-inspecciones.md](evidencias/explain-inspecciones.md) y [evidencias/geobase.md](evidencias/geobase.md) | Tablas antes y después | Cubierto |
+| Índices | Sección 3.1; `explain()` en [evidencias/explain-inspecciones.md](evidencias/explain-inspecciones.md) [evidencias/geobase.md](evidencias/geobase.md) y [evidencias/parroquias.md](evidencias/parroquias.md) | Tablas antes y después | Cubierto |
 | GridFS | Buckets `fs` y `fotos_reportes`; `GET /api/inspecciones/:id/fotos/:fotoId` | Captura propuesta | Cubierto (falta captura) |
 | Replicación | Replica set `rs0` de 3 nodos | Captura propuesta de `rs.status()` | Cubierto (falta captura) |
 | Sharding | No implementado | Propuesta en 7.6 | No cubierto |

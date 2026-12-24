@@ -1,25 +1,29 @@
 import { BARRIOS, generarDatos } from '../geolab/datos';
 import { areaKm2 } from '../geolab/geometria';
 import { Datos, SOURCE } from '../geolab/modelo';
-import { LecturaDemo, Manifiesto } from './generador';
+import { IntervencionDemo, LecturaDemo, Manifiesto } from './generador';
 
 /**
  * La geobase con las mismas zonas, ovitrampas y lecturas que la operación, para que el mapa y el
  * ranking cuenten lo mismo. Las viviendas siguen siendo las 300 de Machala: en los demás cantones
  * no se generan puntos que puedan pasar por casas.
  */
-export function geobaseDemo({ lote, zonas, trampas }: Manifiesto, lecturas: LecturaDemo[]): Datos {
+export function geobaseDemo({ lote, zonas, trampas }: Manifiesto, lecturas: LecturaDemo[], intervenciones: IntervencionDemo[] = []): Datos {
   const comun = (canton: string) => ({ source: SOURCE, canton, lote });
   const cantonDe = new Map(zonas.map((z) => [z.id, z.canton]));
   const nombreDeZona = new Map(trampas.map((t) => [t.objeto_id, t]));
   const punto = (lng: number, lat: number) => ({ type: 'Point' as const, coordinates: [lng, lat] as [number, number] });
 
+  /** Los barrios de Machala conservan sus ids de siempre. */
+  const idBarrio = (z: Manifiesto['zonas'][number]) => {
+    const conocido = BARRIOS.findIndex((b) => b.nombre === z.nombre);
+    return conocido >= 0 ? `barrio-${String(conocido + 1).padStart(2, '0')}` : `barrio-${z.id}`;
+  };
+
   return {
     barrios: zonas.map((z) => {
-      // Los barrios de Machala conservan sus ids de siempre
-      const conocido = BARRIOS.findIndex((b) => b.nombre === z.nombre);
       return {
-        _id: conocido >= 0 ? `barrio-${String(conocido + 1).padStart(2, '0')}` : `barrio-${z.id}`,
+        _id: idBarrio(z),
         nombre: z.nombre,
         geometria: z.geom,
         area_km2: Number(areaKm2(z.geom.coordinates[0]).toFixed(6)),
@@ -47,5 +51,9 @@ export function geobaseDemo({ lote, zonas, trampas }: Manifiesto, lecturas: Lect
           ...comun(cantonDe.get(trampa.zona_id)!),
         };
       }),
+    intervenciones: intervenciones.map((i) => ({
+      _id: i.id, barrio_id: idBarrio(zonas.find((z) => z.id === i.zona_id)!), zona_id: i.zona_id, tipo: i.tipo, fecha: i.fecha,
+      ...comun(i.canton),
+    })),
   };
 }

@@ -73,11 +73,7 @@
   --est-banda: rgb(15 94 152 / 0.2);
   --est-carril: #d8e1e8;
 
-  /* Mapa: escala de la coropleta y símbolos */
-  --coro-0: #e4ebf1;
-  --coro-1: #a5c0d8;
-  --coro-2: #5c8bb5;
-  --coro-3: #1f5583;
+  /* Mapa: símbolos */
   --mapa-trazo: #0c3e65;
   --mapa-aro: #ffffff;
   --mapa-contorno: rgb(6 20 34 / 0.6);
@@ -123,6 +119,26 @@
   --rel-sombra: #64809c;
   --rel-linea: #1c332c;
   --rel-borde: #fff6df;
+  /* Límites y tonos de cantones y parroquias: solo separan vecinos, por eso evitan azul, amarillo, naranja y rojo */
+  --rel-limite: #ffffff;
+  --zona-0: #63ab70;
+  --zona-1: #937acb;
+  --zona-2: #2f938a;
+  --zona-3: #c288c6;
+  --zona-4: #858f5c;
+  /* Con los cinco de arriba, los 12 que hacen falta para no repetir dentro de un cantón */
+  --zona-5: #9c3f86;
+  --zona-6: #9fd79a;
+  --zona-7: #2f6d3f;
+  --zona-8: #bfb0ee;
+  --zona-9: #4c4aa6;
+  --zona-10: #86635c;
+  --zona-11: #7ad0c4;
+  /* Límites de parroquia sobre las calles: van con el mapa base, que puede ser oscuro con el panel claro */
+  --limite-dia: #2a1b5e;
+  --limite-dia-borde: #ffffff;
+  --limite-noche: #fff3d6;
+  --limite-noche-borde: #04101a;
   --rel-vecino: #a3b3b9;
 
   /* Escala de 4 px: todo margen, relleno y separación sale de aquí */
@@ -213,10 +229,6 @@
   --est-carril: #243a4b;
   --trama: repeating-linear-gradient(135deg, #5b7081 0 2px, #1a2d3c 2px 7px);
 
-  --coro-0: #1b2c3a;
-  --coro-1: #2f5573;
-  --coro-2: #5b8db5;
-  --coro-3: #a9d0ee;
   --mapa-trazo: #a9d5f6;
   --mapa-radio-trazo: #a9d5f6;
   --mapa-ovitrampa: #0c3e65;
@@ -247,6 +259,19 @@
   --rel-sombra: #2b4a66;
   --rel-linea: #cfe3f0;
   --rel-borde: #e9b44c;
+  --rel-limite: #e8f1f5;
+  --zona-0: #4d8757;
+  --zona-1: #7e6ab0;
+  --zona-2: #2b8078;
+  --zona-3: #9d6da4;
+  --zona-4: #707a56;
+  --zona-5: #a04a90;
+  --zona-6: #93c48d;
+  --zona-7: #2f6b41;
+  --zona-8: #ab9ddb;
+  --zona-9: #5a58b8;
+  --zona-10: #8a6a62;
+  --zona-11: #6cbdb2;
   --rel-vecino: #223748;
 }
 

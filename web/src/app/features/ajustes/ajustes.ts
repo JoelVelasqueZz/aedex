@@ -21,7 +21,7 @@ const LICENCIAS = [
   'Geologica e Instrument Sans: SIL Open Font License 1.1',
   'three.js: MIT',
   'Relieve: Copernicus DEM GLO-90, © DLR y Airbus, proporcionado por la Unión Europea y la ESA',
-  'Límites cantonales: geoBoundaries e INEC (2019), CC BY 3.0 IGO',
+  'Límites cantonales: Ministerio de Gobierno (CONALI), Organización Territorial Parroquial, 03/02/2026, CC BY 4.0',
   'Datos del mapa: © OpenStreetMap (ODbL), © OpenMapTiles, teselas de Stadia Maps',
 ];
 

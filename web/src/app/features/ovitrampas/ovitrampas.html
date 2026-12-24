@@ -46,7 +46,8 @@
         <button type="button" class="enlace" (click)="limpiar()">Limpiar filtros</button>
       }
     </section>
-    @if (!enProvincia()) {
+    <app-nota-parroquia />
+    @if (!enProvincia() && !parroquias.elegida()) {
       <p class="suave">Solo {{ canton().nombre }}, el cantón elegido en la barra.{{ sinLugar() ? ' ' + sinLugar() + ' sin ubicación no se muestran: elige «El Oro (provincia)» para verlas.' : '' }}</p>
     }
     @if (errorPdf()) {

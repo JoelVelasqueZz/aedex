@@ -3,12 +3,14 @@ import { Canton } from '../../core/canton';
 import { PROVINCIA, delCanton } from '../../core/cantones';
 import { descargarArchivo } from '../../core/csv';
 import { dia } from '../../core/fechas';
+import { Parroquias } from '../../core/parroquias';
 import { quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Icono } from '../../ui/icono';
+import { NotaParroquia } from '../../ui/nota-parroquia';
 import { Paginacion } from '../../ui/paginacion';
 import { ESTADOS } from './estados';
 import { FichaOvitrampa } from './ficha-ovitrampa';
@@ -22,13 +24,14 @@ const orden = new Intl.Collator('es', { numeric: true });
 /** Alta por lotes de QR y seguimiento de las ovitrampas: sin instalar, instaladas y retiradas. */
 @Component({
   selector: 'app-ovitrampas',
-  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, FichaOvitrampa, GenerarLote, Icono, Paginacion],
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, FichaOvitrampa, GenerarLote, Icono, NotaParroquia, Paginacion],
   templateUrl: './ovitrampas.html',
   styleUrl: './ovitrampas.scss',
 })
 export class Ovitrampas {
   private readonly api = inject(OvitrampasApi);
   protected readonly canton = inject(Canton).actual;
+  protected readonly parroquias = inject(Parroquias);
 
   protected readonly estados = Object.entries(ESTADOS) as [Estado, (typeof ESTADOS)[Estado]][];
   protected readonly nombreEstado = ESTADOS;
@@ -54,6 +57,10 @@ export class Ovitrampas {
   /** Las del cantón de la barra. Las que no tienen lugar solo se ven en toda la provincia. */
   private readonly delLugar = computed(() => {
     if (this.enProvincia()) return this.todas();
+    if (this.parroquias.elegida()) {
+      const suyas = new Set(this.parroquias.trampas()?.map((t) => t.objeto_id));
+      return this.todas().filter((t) => suyas.has(t.id));
+    }
     return this.todas().filter((t) => {
       const zona = t.zona_id && this.zonas().get(t.zona_id);
       return !!zona && !!zona.parroquia && delCanton(this.canton(), zona.parroquia);

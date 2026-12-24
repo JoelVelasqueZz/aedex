@@ -4,8 +4,8 @@ import { conMovimiento } from '../core/movimiento';
 import { Tema } from '../core/tema';
 import { porSoftware } from './calidad';
 import { cargarAlturas, cargarTerritorio } from './datos-relieve';
-import type { Columna, Escena, TinteCanton } from './escena';
-import { EtiquetaRelieve, Margen, RotulosCantones } from './rotulos';
+import type { Columna, Escena, TinteCanton, ZonaParroquia } from './escena';
+import { EnPantalla, EtiquetaRelieve, Margen, RotulosCantones } from './rotulos';
 
 /** Aquí, y solo aquí, se descarga three. Las pruebas ponen otra cosa. */
 export const CARGAR_ESCENA = new InjectionToken('cargar la escena 3D', { providedIn: 'root', factory: () => () => import('./escena') });
@@ -14,8 +14,16 @@ export type { EtiquetaRelieve, Margen };
 
 export interface Lectura {
   canton: string | null;
+  /** Código, si el cantón se ve por parroquias. */
+  parroquia: string | null;
   metros: number;
 }
+
+/** Qué se encuadra al abrir: un cantón o, sin él, toda la provincia. */
+export interface Destino {
+  canton: string | null;
+}
+const LEJOS: Destino = { canton: null };
 
 export type EstadoRelieve = 'cargando' | 'listo' | 'sin-3d';
 
@@ -46,7 +54,7 @@ export function admite3D(): boolean {
       <ng-content />
     } @else {
       <canvas #lienzo aria-hidden="true" (pointermove)="mover($event)" (pointerleave)="salir()" (pointerdown)="bajar($event)" (pointerup)="soltar($event)"></canvas>
-      <app-rotulos-cantones [etiquetas]="etiquetas()" (elegir)="elegir.emit($event)" (senalar)="senalarCanton($event)" (cambio)="colocarEtiquetas()" />
+      <app-rotulos-cantones [etiquetas]="etiquetas()" (elegir)="tocarRotulo($event)" (senalar)="senalar($event)" (cambio)="colocarEtiquetas()" />
     }
   `,
   styles: `
@@ -66,10 +74,17 @@ export class Relieve {
   readonly etiquetas = input<EtiquetaRelieve[]>([]);
   readonly margen = input<Margen>({ izquierda: 0, derecha: 0, abajo: 0 });
   private readonly hueco = computed(this.margen, { equal: (a, b) => a.izquierda === b.izquierda && a.derecha === b.derecha && a.abajo === b.abajo && a.arriba === b.arriba });
+  /** Las parroquias en que se divide el cantón elegido; vacía, no se divide. */
+  readonly parroquias = input<ZonaParroquia[]>([]);
+  /** La parroquia elegida; si es una cabecera, también sus urbanas. */
+  readonly resaltadas = input<string[]>([]);
+  readonly destino = input<Destino>(LEJOS);
   /** Ovitrampa resaltada. */
   readonly senalada = input<string | null>(null);
   /** Cantón elegido, por su id. */
   readonly elegir = output<string>();
+  /** Parroquia tocada, por su código. */
+  readonly elegirParroquia = output<string>();
   /** Qué hay bajo el cursor. */
   readonly lectura = output<Lectura | null>();
 
@@ -109,6 +124,11 @@ export class Relieve {
       untracked(this.escena)?.columnas(c);
     });
     effect(() => this.escena()?.senalar(this.senalada()));
+    effect(() => this.escena()?.parroquias(this.parroquias()));
+    effect(() => {
+      const [e, , ids] = [this.escena(), this.parroquias(), this.resaltadas()];
+      e?.resaltar(ids);
+    });
     effect(() => {
       const [e, margen] = [this.escena(), this.hueco()];
       // Con otro hueco puede venir otro tamaño de letra: el del modo sala
@@ -135,7 +155,10 @@ export class Relieve {
       observador.observe(this.raiz);
       this.escena.set(e);
       this.estado.set('listo');
-      await e.amanecer();
+      const { canton } = untracked(this.destino);
+      // Si ya hay un cantón elegido se llega directo a él
+      if (canton) await e.irACanton(canton, 0);
+      else await e.amanecer();
     } catch {
       if (!this.destruido) this.estado.set('sin-3d');
     }
@@ -143,6 +166,10 @@ export class Relieve {
 
   irACanton(id: string): Promise<void> {
     return this.escena()?.irACanton(id) ?? Promise.resolve();
+  }
+
+  irAParroquia(codigo: string): Promise<void> {
+    return this.escena()?.irAParroquia(codigo) ?? Promise.resolve();
   }
 
   irAProvincia(): Promise<void> {
@@ -153,18 +180,49 @@ export class Relieve {
     return this.escena()?.avanzar() ?? Promise.resolve();
   }
 
-  protected senalarCanton(id: string | null): void {
-    this.escena()?.encima(id);
+  protected senalar(id: string | null): void {
+    if (this.parroquias().length) this.escena()?.encimaDeParroquia(id);
+    else this.escena()?.encima(id);
+  }
+
+  protected tocarRotulo(id: string): void {
+    if (this.parroquias().length) this.elegirParroquia.emit(id);
+    else this.elegir.emit(id);
   }
 
   protected colocarEtiquetas(): void {
     const e = untracked(this.escena);
     if (!e) return;
+    const m = untracked(this.margen);
+    const [w, h] = [this.raiz.clientWidth, this.raiz.clientHeight];
+    const enHueco = (p: EnPantalla) => p.x > m.izquierda + 30 && p.x < w - m.derecha - 30 && p.y > (m.arriba ?? 0) + 12 && p.y < h - m.abajo - 12;
+    // De cerca, una parroquia puede verse solo en parte: su nombre va en lo que se ve
+    let vistas: Map<string, EnPantalla[]> | undefined;
+    const trozo = (id: string) => {
+      if (!vistas) {
+        vistas = new Map();
+        const [columnas, filas] = [14, 9];
+        for (let i = 0; i < columnas * filas; i++) {
+          const p = { x: m.izquierda + 32 + ((i % columnas) / (columnas - 1)) * (w - m.izquierda - m.derecha - 64), y: (m.arriba ?? 0) + 14 + (Math.floor(i / columnas) / (filas - 1)) * (h - (m.arriba ?? 0) - m.abajo - 28) };
+          const suya = e.bajo(p.x, p.y)?.parroquia;
+          if (suya) vistas.set(suya, [...(vistas.get(suya) ?? []), p]);
+        }
+      }
+      return vistas.get(id) ?? [];
+    };
+    const divididas = untracked(this.parroquias).length > 0;
     untracked(this.rotulos)?.colocar({
-      puntosDe: (id) => e.sitiosDe(id).map((lugar) => e.proyectar(lugar)),
-      esSuyo: (id, x, y) => e.bajo(x, y)?.canton?.id === id,
+      puntosDe: (id) => {
+        const puntos = e.sitiosDe(id).map((lugar) => e.proyectar(lugar));
+        return !divididas || puntos.filter((p) => p && enHueco(p)).length > 2 ? puntos : [...puntos, ...trozo(id)];
+      },
+      esSuyo: (id, x, y) => {
+        const p = e.bajo(x, y);
+        return p?.parroquia === id || p?.canton?.id === id;
+      },
+      dentro: divididas ? (id, c) => [0, 1].every((k) => [0, 1].every((l) => e.bajo(c.x + k * c.ancho, c.y + l * c.alto)?.parroquia === id)) : undefined,
       marcas: e.cajasDeColumnas(),
-      margen: untracked(this.margen),
+      margen: m,
     });
   }
 
@@ -175,9 +233,11 @@ export class Relieve {
     if (this.modo() === 'portada') this.inclinar((ev.offsetX / width) * 2 - 1, (ev.offsetY / height) * 2 - 1);
     if (ev.buttons) return;
     const p = e.bajo(ev.offsetX, ev.offsetY);
-    e.encima(p?.canton?.id ?? null);
+    // Dentro del cantón dividido se señala la parroquia
+    e.encimaDeParroquia(p?.parroquia ?? null);
+    e.encima(p?.parroquia ? null : (p?.canton?.id ?? null));
     (ev.target as HTMLElement).style.cursor = p?.canton && this.modo() === 'mapa' ? 'pointer' : '';
-    this.lectura.emit(p && { canton: p.canton?.nombre ?? null, metros: p.metros });
+    this.lectura.emit(p && { canton: p.canton?.nombre ?? null, parroquia: p.parroquia, metros: p.metros });
   }
 
   /** También la usa la entrada cuando el cursor va sobre el formulario. */
@@ -187,6 +247,7 @@ export class Relieve {
 
   protected salir(): void {
     this.escena()?.encima(null);
+    this.escena()?.encimaDeParroquia(null);
     this.lectura.emit(null);
   }
 
@@ -198,7 +259,8 @@ export class Relieve {
     const a = this.apoyo;
     this.apoyo = null;
     if (!a || this.modo() !== 'mapa' || Math.hypot(ev.offsetX - a.x, ev.offsetY - a.y) > 6) return;
-    const canton = this.escena()?.bajo(ev.offsetX, ev.offsetY)?.canton;
-    if (canton) this.elegir.emit(canton.id);
+    const p = this.escena()?.bajo(ev.offsetX, ev.offsetY);
+    if (p?.parroquia) this.elegirParroquia.emit(p.parroquia);
+    else if (p?.canton) this.elegir.emit(p.canton.id);
   }
 }

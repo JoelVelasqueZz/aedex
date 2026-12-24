@@ -326,13 +326,14 @@ Pide correo y contraseña (entre 12 y 72 caracteres) sin mostrarla. No queda en 
 Entrar en `https://aedex.app` con esa cuenta y, en **Usuarios**, crear las demás, incluida la de un **técnico**. No usar `demo-inspeccion.ps1`: sus contraseñas están en el repositorio.
 
 ```bash
-bash scripts/datos-demo.sh sembrar     # pide la cuenta del técnico; necesita el paso 8
+bash scripts/datos-demo.sh sembrar     # enseña qué borraría, pide SI y la cuenta del técnico; necesita el paso 8
+bash scripts/datos-demo.sh verificar
 bash scripts/datos-demo.sh estado
 ```
 
-**Comprobación:** `estado` muestra 83 ovitrampas y unas 840 inspecciones, y el Resumen del panel tiene cifras. Los datos de demostración van marcados como **SIMULADOS**.
+**Comprobación:** `verificar` termina sin errores, `estado` muestra 185 ovitrampas y unas 1.920 inspecciones, y el Resumen del panel tiene cifras en los 14 cantones. Los datos de demostración van marcados como **SIMULADOS**.
 
-También existen `resembrar` (fechas de la semana actual) y `borrar` (solo el lote de demostración).
+También existen `resembrar [AAAA-MM-DD]` (los datos terminan ese día, hoy si no se indica; una fecha futura se rechaza) y `borrar` (solo el lote de demostración). Las dos enseñan lo que se va a borrar y no hacen nada sin un `SI`.
 
 ### 9.1 QR de las ovitrampas
 
@@ -584,6 +585,31 @@ Da hasta 3900 segundos. Al terminar, reactivar la cuenta.
 **Si dice `Redis no responde`:** el resto funciona, pero un desactivado conserva su acceso hasta 60 minutos. Mirar `docker compose ps redis` y que `docker compose exec auth-service printenv REDIS_HOST` diga `redis` (no imprimir `REDIS_PASSWORD`).
 
 **Vuelta atrás.** Caso A del [plan](#plan-para-volver-atrás), sin restaurar datos. Los desactivados siguen sin poder entrar y los roles se mantienen; los cortes caducan solos. Se pierde la pantalla para reactivar: a mano, `UPDATE usuario SET activo = true WHERE email = '…';` en `auth_db`.
+
+## Actualizar a las parroquias y los datos de los 14 cantones
+
+> Procedimiento **preparado, no ejecutado**. Hacerlo solo tras integrar la rama `feature/parroquias-datos-demo` y con un respaldo del mismo día.
+
+1. Unir `feature/parroquias-datos-demo` a `main`.
+2. En la VM, `df -h /`: deben quedar al menos 10 GB libres antes de construir.
+3. `cd ~/aedex && bash scripts/desplegar.sh`. Respalda, descarga, compila y levanta. Las colecciones nuevas, sus índices y la parroquia de cada ovitrampa se crean solos al arrancar.
+4. **Parroquias urbanas:** van incluidas, citando a la Prefectura de El Oro y la LOTAIP 2023 ([FUENTES.md](fase5/FUENTES.md#límites-cantonales-y-parroquiales)). Si hubiera que retirarlas, poner `PARROQUIAS_URBANAS=no` en `.env` y:
+   ```bash
+   docker compose up -d inspection-service       # quedan las 64 oficiales, con los mismos totales
+   ```
+5. Zonas de respaldo de la instalación por QR, con los límites oficiales. No cambia ninguna ovitrampa existente:
+   ```bash
+   docker compose exec tag-service node dist/cantones/cli.js
+   ```
+6. Datos de demostración. Enseña los conteos por base; escribir `SI` solo si coinciden con lo esperado:
+   ```bash
+   bash scripts/datos-demo.sh resembrar
+   bash scripts/datos-demo.sh verificar
+   ```
+
+**Comprobación:** en el panel, el selector de parroquia ofrece las 64 oficiales y, dentro de su cabecera, las 26 urbanas; el mapa cita por separado a CONALI y a la Prefectura de El Oro (LOTAIP 2023). Los QR impresos siguen abriendo su ovitrampa.
+
+**Vuelta atrás (no probada).** Caso A del [plan](#plan-para-volver-atrás). No hace falta deshacer nada en la base: la versión anterior ignora las colecciones y los campos nuevos. Para volver también a los datos de demostración anteriores, restaurar la copia que hizo el paso 3 (caso B), que pierde lo registrado después.
 
 ## Uso diario
 

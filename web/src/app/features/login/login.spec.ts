@@ -97,7 +97,7 @@ describe('Login', () => {
     await crear();
     expect(el('.marca').textContent).toContain('Vigilancia del dengue en El Oro');
     expect(el('.legal').textContent).toContain('Copernicus DEM');
-    expect(el('.legal').textContent).toContain('INEC');
+    expect(el('.legal').textContent).toContain('CONALI');
     // Es un relieve: no enseña barrios, focos ni ninguna otra cifra del sistema
     expect((vista.nativeElement as HTMLElement).textContent).not.toMatch(/\d+\s*(focos|ovitrampas|barrios)|(focos|ovitrampas|barrios)\s*\d+/);
     api.verify();

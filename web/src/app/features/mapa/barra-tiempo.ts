@@ -15,6 +15,9 @@ import { Eleccion, SemanaMapa } from './periodo';
           <button type="button" class="semana" [attr.aria-pressed]="s.desde === elegida()" [attr.aria-label]="s.dicho" [title]="s.dicho" (click)="elegir.emit(s.desde)">
             <span class="riel-barra"><span class="barra" [class.nada]="s.leidas === 0 && !s.focos" [style.height.%]="s.alto"></span></span>
             <span class="numero">{{ s.semana }}</span>
+            @if (intervenciones().has(s.desde)) {
+              <span class="accion" aria-hidden="true"></span>
+            }
           </button>
         </li>
       }
@@ -32,6 +35,8 @@ import { Eleccion, SemanaMapa } from './periodo';
     .semana { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-1); width: 100%; min-height: 60px; padding: var(--espacio-1) 0; border-radius: var(--radio-s); }
     .riel-barra { display: flex; align-items: flex-end; width: 100%; max-width: 26px; height: 44px; }
     .barra { width: 100%; min-height: 2px; background: var(--serie-tenue); transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1), background-color var(--transicion); }
+    .semana { position: relative; }
+    .accion { position: absolute; top: 0; left: 50%; width: 9px; height: 9px; translate: -50% 0; rotate: 45deg; border: 1px solid var(--superficie); background: var(--titulo); }
     .barra.nada { height: 100% !important; background: var(--trama); opacity: 0.6; }
     .numero { color: var(--suave); font-size: var(--letra-detalle); line-height: 1; font-variant-numeric: tabular-nums; }
     button[aria-pressed='true'] { background: var(--acento-fondo); color: var(--acento-texto); }
@@ -51,6 +56,8 @@ export class BarraTiempo {
   readonly semanas = input.required<SemanaMapa[]>();
   /** null: hay fechas puestas en Filtros. */
   readonly elegida = input.required<Eleccion | null>();
+  /** Semanas (por su inicio) con alguna intervención simulada, y cuál. */
+  readonly intervenciones = input<ReadonlyMap<number, string>>(new Map());
   readonly elegir = output<Eleccion>();
 
   protected readonly barras = computed(() => {
@@ -58,7 +65,7 @@ export class BarraTiempo {
     return this.semanas().map((s) => ({
       ...s,
       alto: (s.focos / max) * 100,
-      dicho: `Semana ${s.semana}: ${s.leidas === 0 && !s.focos ? 'sin lecturas' : `${s.focos} ${s.focos === 1 ? 'foco' : 'focos'}${s.leidas ? ` en ${s.leidas} leídas` : ''}`}`,
+      dicho: `Semana ${s.semana}: ${s.leidas === 0 && !s.focos ? 'sin lecturas' : `${s.focos} ${s.focos === 1 ? 'foco' : 'focos'}${s.leidas ? ` en ${s.leidas} leídas` : ''}`}${this.intervenciones().has(s.desde) ? `. Intervención simulada: ${this.intervenciones().get(s.desde)}` : ''}`,
     }));
   });
   /** También con las flechas del teclado, en modo sala. */

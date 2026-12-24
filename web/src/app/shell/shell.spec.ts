@@ -6,7 +6,7 @@ import { ContadorAlertas } from '../core/alertas';
 import { Canton } from '../core/canton';
 import { FlujoAlertas } from '../core/flujo-alertas';
 import { Preferencias } from '../core/preferencias';
-import { token } from '../testing/pruebas';
+import { sinDatosEn, token } from '../testing/pruebas';
 import { servidorSSE } from '../testing/pruebas-sse';
 import { AVISO_INACTIVIDAD_MS, INACTIVIDAD_MS, Sesion } from '../core/sesion';
 import { Sonido } from '../core/sonido';
@@ -192,6 +192,20 @@ describe('Barra superior', () => {
     expect(el().querySelectorAll('header select')).toHaveLength(0);
   });
 
+  it('el menú avisa de un cantón sin datos, y solo de ese', async () => {
+    const restaurar = sinDatosEn('atahualpa');
+    try {
+      await crear();
+      canton().click();
+      await asentar();
+      const avisados = todos('.lista-canton button').filter((b) => b.textContent!.includes('sin datos'));
+      expect(avisados).toHaveLength(1);
+      expect(avisados[0].textContent).toContain('Atahualpa');
+    } finally {
+      restaurar();
+    }
+  });
+
   it('el menú de cantón cambia el cantón compartido y empieza en el de Ajustes', async () => {
     localStorage.setItem('vt-panel-preferencias', JSON.stringify({ canton: 'pasaje' }));
     await crear();
@@ -204,7 +218,7 @@ describe('Barra superior', () => {
     expect(opciones).toHaveLength(15);
     expect($('.lista-canton [aria-current=true]').textContent).toContain('Pasaje');
     expect(opciones[12].textContent).toContain('Atahualpa');
-    expect(opciones[12].textContent).toContain('sin datos');
+    expect(opciones[12].textContent).not.toContain('sin datos');
     opciones[0].click();
     await asentar();
     expect(TestBed.inject(Canton).actual().id).toBe('el-oro');

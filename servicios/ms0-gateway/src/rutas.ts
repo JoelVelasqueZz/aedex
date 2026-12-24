@@ -35,6 +35,8 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/trampas/ultimas-lecturas', servicio: 'inspection', exacta: true, roles: CAMPO, escritura: [] },
   { prefijo: '/api/trampas', servicio: 'inspection' },
   { prefijo: '/api/geolab', servicio: 'inspection' },
+  // Personal: la ciudadanía sigue por cantón
+  { prefijo: '/api/parroquias', servicio: 'inspection', roles: CAMPO, escritura: [] },
   { prefijo: '/api/notificaciones', servicio: 'notification' },
   // La tarjeta es lo único de datos que ve un ciudadano; va antes que el prefijo general
   { prefijo: '/api/datos/situacion/ciudadano', servicio: 'datos', exacta: true },

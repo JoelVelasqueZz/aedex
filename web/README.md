@@ -41,7 +41,7 @@ cd web; npm test; npx ng build
 
 ## Resumen y Ajustes
 
-- **Resumen:** semana epidemiológica (domingo a sábado) de la última fecha con datos; focos, huevos y ovitrampas con focos salen de la geobase simulada, y las alertas críticas y altas, de notification-service.
+- **Resumen:** semana epidemiológica (domingo a sábado) de la última fecha con datos; focos, huevos y ovitrampas con focos salen de la geobase simulada, y las alertas críticas y altas, de notification-service. Las intervenciones de la demostración salen marcadas como simuladas.
 - **Gráficos del Resumen:** focos y huevos de las últimas 12 semanas, alertas por severidad (todo el historial) y los 8 barrios con más focos. SVG propio, sin librería; cada uno con descripción y «Ver como tabla».
 - **Ajustes** (menú de usuario): apariencia, mapa (estilo, cantón y capas al abrir, unidades), alertas (sonido y severidades del contador), perfil de solo lectura, exportar e importar las preferencias en JSON (sin sesión ni token) y privacidad. Se guardan en `localStorage` del navegador; el token nunca.
 
@@ -71,9 +71,10 @@ Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, pr
 
 ## Mapa
 
-Trabaja sobre la geobase simulada. El selector de cantón (arriba) abre en «El Oro (provincia)» y filtra mapa, indicadores, gráficos, ranking y cobertura; la participación es siempre provincial. Un cantón sin lecturas lo dice («Sin lecturas») y los que no tienen datos salen «sin datos», con los controles deshabilitados. Solo Machala tiene capa de viviendas. Los [datos de demostración](../docs/DATOS-DEMO.md) cubren varios cantones; la geobase sembrada por defecto, solo Machala.
+Trabaja sobre la geobase simulada. El selector de cantón (arriba) abre en «El Oro (provincia)» y filtra mapa, indicadores, gráficos, ranking y cobertura; la participación es siempre provincial. A su lado, el de **parroquia** filtra Resumen, Mapa, Ovitrampas, Inspecciones y Alertas; las urbanas son una subdivisión de su cabecera y no se suman dos veces. Un cantón sin lecturas lo dice y conserva los controles. Solo Machala tiene capa de viviendas. Los [datos de demostración](../docs/DATOS-DEMO.md) cubren los 14 cantones; la geobase sembrada por defecto, solo Machala.
 
 - **Colorear por:** focos por km², huevos totales u ovitrampas con focos. El periodo de los filtros le afecta; el filtro de huevos y el de barrio, no.
+- **Tres pasos:** provincia, cantón dividido en parroquias (en 3D) y calles, con «Ver calles» o un segundo toque. Detalle en [docs/MAPA.md](../docs/MAPA.md).
 - **Símbolos:** en las calles, los focos son marcadores con la cifra de huevos dentro, con tamaño y color según la gravedad, siempre encima; las ovitrampas sin huevos o sin lectura son puntos pequeños. En la provincia, columnas sobre el relieve. Los cortes los entrega `GET /api/notificaciones/umbrales`. Las viviendas vienen apagadas y se dibujan desde zoom 16.
 - **Filtros:** capas, barrio, rango de huevos y fechas; se aplican en el servidor.
 - **Herramientas:** ficha del barrio (solo agregados), radio de intervención de 200 m con exportación CSV y ovitrampas cercanas. Cada una tiene también un camino desde listas y botones, sin usar el mapa.
@@ -110,4 +111,4 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 - El filtro por tipo y fechas de Alertas no ve más allá de las 1.000 más recientes.
 - La API entrega 100 alertas por consulta: el Resumen no contaría las anteriores a las 100 más recientes de cada severidad.
 - El relieve de la entrada y del mapa es un recorte fijo (`public/relieve/`); se rehace con [scripts/relieve](../scripts/relieve/README.md).
-- En pantallas estrechas los nombres de barrio aparecen al acercar (zoom 13); antes solo se ven el color y la leyenda, o la ficha al tocar.
+- Los esteros dentro del límite oficial se ven como territorio en el relieve (motivo en [docs/MAPA.md](../docs/MAPA.md)).

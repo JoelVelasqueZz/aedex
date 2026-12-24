@@ -1,14 +1,17 @@
 <h1 class="solo-lectores">Mapa</h1>
 
-<div #lienzo class="lienzo" role="region" aria-label="Mapa de barrios, focos, ovitrampas y viviendas" [class.con-nombres]="zoom() >= 13" [class.calles-oscuras]="callesOscuras()" [class.lejos]="zoom() < 12" [class.provincia]="enPlano()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
+<div #lienzo class="lienzo" role="region" aria-label="Mapa de parroquias, focos, ovitrampas y viviendas" [class.calles-oscuras]="callesOscuras()" [class.respaldo]="fondoRespaldo()" [class.lejos]="zoom() < 12" [class.cerca]="zoom() >= 15" [class.provincia]="enPlano()" [class.dividido]="dividido()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
 @if (enPlano() && modo() === 'explorar') {
   <app-rotulos-cantones #rotulosPlanos [etiquetas]="etiquetasCanton()" (elegir)="elegirCanton($event)" (senalar)="bajoCursor.set($event)" (cambio)="rotularPlano()" />
 }
+@if (!capa3d() && canton().id !== 'el-oro' && (verParroquias() || dividido())) {
+  <app-rotulos-cantones #rotulosPlanos [etiquetas]="etiquetasParroquia()" (elegir)="tocarParroquia($event)" (cambio)="rotularPlano()" />
+}
 @if (montado3d() && puede3d()) {
-  <app-relieve modo="mapa" [class.fuera]="!capa3d()" [inert]="!capa3d()" [tintes]="tintes()" [columnas]="columnas()" [etiquetas]="etiquetasCanton()" [margen]="margenRelieve()" [senalada]="trampa()" (elegir)="elegirCanton($event)" (lectura)="lecturaRelieve.set($event)" />
+  <app-relieve modo="mapa" [class.fuera]="!capa3d()" [inert]="!capa3d()" [tintes]="tintes()" [columnas]="columnas()" [etiquetas]="zonas().length ? etiquetasParroquia() : etiquetasCanton()" [margen]="margenRelieve()" [senalada]="trampa()" [parroquias]="zonas()" [resaltadas]="resaltadas()" [destino]="{ canton: canton().id === 'el-oro' ? null : canton().id }" (elegir)="elegirCanton($event)" (elegirParroquia)="tocarParroquia($event)" (lectura)="lecturaRelieve.set($event)" />
 }
 
-<div class="arriba">
+<div class="arriba" #avisos>
   @if (activo() && simulado.visible() && geobase(); as g) {
     <p class="chip-simulado" [title]="g.aviso"><strong>SIMULADO</strong></p>
   }
@@ -20,8 +23,12 @@
     <p class="mensaje" role="status">Cargando los datos del mapa…</p>
   } @else if (geobase() && !geobase()!.features.length) {
     <p class="mensaje" role="status">Todavía no hay ovitrampas en el mapa.</p>
+  } @else if (parroquias.trampasFallidas()) {
+    <p class="mensaje" role="status">No se pudo saber qué ovitrampas hay en {{ nombreLugar() }}. <button type="button" (click)="parroquias.cargarTrampas()">Reintentar</button></p>
+  } @else if (sinOvitrampas()) {
+    <p class="mensaje" role="status">{{ nombreLugar() }}: sin ovitrampas. <button type="button" (click)="parroquias.elegir('')">Ver todo el cantón</button></p>
   } @else if (sinFocos()) {
-    <p class="mensaje" role="status">{{ canton().nombre }}: {{ sinFocos() }} en este periodo.</p>
+    <p class="mensaje" role="status">{{ nombreLugar() }}: {{ sinFocos() }} en este periodo.</p>
   } @else if (nadaCumple()) {
     <p class="mensaje" role="status">Nada cumple estos filtros. <button type="button" (click)="limpiar()">Limpiar filtros</button></p>
   }
@@ -46,7 +53,7 @@
 </div>
 
 <nav class="riel" aria-label="Paneles del mapa">
-  @for (r of riel; track r.id) {
+  @for (r of riel(); track r.id) {
     <button type="button" [id]="'riel-' + r.id" [attr.aria-label]="r.nombre" aria-controls="panel-mapa" [attr.aria-expanded]="abierto() === r.id || (r.id === 'capas' && abierto() === 'base')" (click)="alternarPanel(r.id)">
       <app-icono [nombre]="r.icono" />
       <span class="rotulo" aria-hidden="true">{{ r.nombre }}</span>
@@ -55,12 +62,18 @@
 </nav>
 <div class="vistas">
   <button type="button" class="alternar-paneles" aria-keyshortcuts="Alt+P" [title]="textoPaneles() + ' (Alt + P)'" (click)="alternarPaneles()"><app-icono nombre="paneles" /><span>{{ textoPaneles() }}</span></button>
-  @if (puede3d() && canton().id === 'el-oro') {
-    <button type="button" (click)="plano.set(!plano())"><app-icono [nombre]="en3d() ? 'plano' : 'relieve'" /><span>{{ en3d() ? 'Ver en plano' : 'Ver en 3D' }}</span></button>
-  } @else if (canton().id !== 'el-oro') {
-    <button type="button" (click)="elegirCanton('el-oro')"><app-icono nombre="atras" /><span>Toda la provincia</span></button>
+  @if (canton().id !== 'el-oro') {
+    <button type="button" title="Toda la provincia" (click)="elegirCanton('el-oro')"><app-icono nombre="atras" /><span>Toda la provincia</span></button>
+    @if (dividido()) {
+      <button type="button" class="principal cambio-vista" (click)="verCalles()"><app-icono nombre="mapa" /><span class="siempre">Ver calles</span></button>
+    } @else {
+      <button type="button" class="cambio-vista" (click)="verDivision()"><app-icono nombre="mapa" /><span class="siempre">Ver parroquias</span></button>
+    }
   }
-  <button type="button" (click)="alternarSala()"><app-icono [nombre]="sala() ? 'cerrar' : 'pantalla'" /><span>{{ sala() ? 'Salir de sala' : 'Modo sala' }}</span></button>
+  @if (puede3d() && (canton().id === 'el-oro' || dividido())) {
+    <button type="button" [title]="en3d() ? 'Ver en plano' : 'Ver en 3D'" (click)="plano.set(!plano())"><app-icono [nombre]="en3d() ? 'plano' : 'relieve'" /><span>{{ en3d() ? 'Ver en plano' : 'Ver en 3D' }}</span></button>
+  }
+  <button type="button" [title]="sala() ? 'Salir de sala' : 'Modo sala'" (click)="alternarSala()"><app-icono [nombre]="sala() ? 'cerrar' : 'pantalla'" /><span>{{ sala() ? 'Salir de sala' : 'Modo sala' }}</span></button>
 </div>
 
 <p class="solo-lectores" role="status">{{ avisoPaneles() }}</p>
@@ -78,6 +91,13 @@
         <button type="button" (click)="pasarPrioridad(-1)">Anterior</button>
         <button type="button" class="principal" (click)="pasarPrioridad(1)">Siguiente lugar</button>
       </div>
+    }
+  </div>
+  <div [hidden]="panel() !== 'parroquias'">
+    @if (canton().id !== 'el-oro') {
+      <app-por-parroquia [lugar]="canton().nombre" [filas]="filasParroquia()" [total]="totalCanton()" [hayUrbanas]="hayUrbanas()" [elegida]="parroquias.elegida()?.codigo ?? null" [fallo]="parroquias.estado() === 'error'" (elegir)="parroquias.elegir($event)" (reintentar)="parroquias.cargarContornos()">
+        <p class="suave ayuda">{{ textoPeriodo() }}.@if (dividido()) { Toca dos veces en el mapa para ver sus calles. }</p>
+      </app-por-parroquia>
     }
   </div>
   <div [hidden]="!conPestanas()">
@@ -112,8 +132,17 @@
           {{ c.nombre }}
         </label>
       }
+      @if (parroquias.contornos().length) {
+        <label class="opcion" for="capa-parroquias">
+          <input type="checkbox" id="capa-parroquias" [checked]="verParroquias()" (change)="verParroquias.set(!verParroquias())" />
+          <span class="muestra-limite" aria-hidden="true"></span>
+          Límites de parroquias
+        </label>
+      } @else if (parroquias.contornosFallidos()) {
+        <p class="suave ayuda">No se pudieron cargar los límites de las parroquias. <button type="button" (click)="parroquias.cargarContornos()">Reintentar</button></p>
+      }
       @if (capa3d() || enPlano()) {
-        <p class="suave ayuda">Los barrios y las viviendas se ven al entrar en un cantón.</p>
+        <p class="suave ayuda">Las viviendas se ven en las calles de un cantón.</p>
       }
       @if (sinViviendas()) {
         <p class="suave ayuda">{{ canton().nombre }} no tiene capa de viviendas.</p>
@@ -121,16 +150,6 @@
       @if (acercarParaViviendas()) {
         <p class="suave ayuda">Acerca el mapa para ver las viviendas.</p>
       }
-    </fieldset>
-    <fieldset [disabled]="!activo()" [hidden]="capa3d() || enPlano()">
-      <legend class="sobretitulo">Color de los barrios</legend>
-      <label for="metrica" class="solo-lectores">Colorear barrios por</label>
-      <select #metricaSel id="metrica" (change)="elegirMetrica(metricaSel.value)">
-        @for (m of metricas; track m.id) {
-          <option [value]="m.id" [selected]="m.id === metrica().id">{{ m.nombre }}</option>
-        }
-      </select>
-      <p class="suave ayuda">El color cuenta los focos del periodo elegido; no le afectan el filtro de huevos ni el de barrio.</p>
     </fieldset>
   </div>
 
@@ -240,13 +259,13 @@
   </div>
 
   <div class="contenido leyenda-completa" [hidden]="panel() !== 'leyenda'">
-    <p class="sobretitulo">{{ metrica().nombre }} ({{ metrica().unidad }})</p>
+    <p class="sobretitulo">Punto junto a cada nombre</p>
     <ul>
-      @for (c of escala(); track c.etiqueta; let i = $index) {
-        <li><span class="tono coro-{{ i }}" aria-hidden="true"></span>{{ c.etiqueta }}</li>
+      @for (p of leyendaPartes; track p.nivel) {
+        <li><span class="tono parte-{{ p.nivel }}" aria-hidden="true"></span>{{ p.texto }}</li>
       }
     </ul>
-    <p class="suave ayuda">Cada tramo incluye su límite superior.</p>
+    <p class="suave ayuda">Dice qué parte de las ovitrampas leídas tenía huevos. El color de fondo de cantones y parroquias solo los separa de sus vecinos: no es un dato.</p>
     @if (umbrales(); as u) {
       <p class="sobretitulo">Focos: huevos de la lectura más alta</p>
       <ul>
@@ -261,8 +280,21 @@
       <li><span class="muestra-lectura sin-lectura" aria-hidden="true"></span>Sin lectura</li>
       <li><span class="muestra-lectura desconocida" aria-hidden="true"><b>?</b></span>Sin lectura conocida</li>
     </ul>
+    @if (parroquias.contornos().length) {
+      <p class="sobretitulo">Límites</p>
+      <ul>
+        <li><span class="muestra-limite" aria-hidden="true"></span>Parroquia (oficial, CONALI)</li>
+        @if (hayUrbanas()) {
+          <li><span class="muestra-limite urbana" aria-hidden="true"></span>Parroquia urbana ({{ parroquias.fuentes()?.urbanas?.fuente }})</li>
+        }
+      </ul>
+      <p class="suave ayuda">{{ textoCabecera }}</p>
+    }
+    @if (intervencionesPorSemana().size) {
+      <p class="suave ayuda">El rombo sobre una semana marca una intervención simulada.</p>
+    }
     @if (puede3d()) {
-      <p class="suave ayuda">En el relieve, la altura de cada columna son los huevos. El color del cantón dice qué parte de sus ovitrampas leídas tenía huevos: sale solo de las ovitrampas, nunca de los casos ni del pronóstico. Las montañas se ven 2,6 veces más altas de lo que son.</p>
+      <p class="suave ayuda">En el relieve, la altura de cada columna son los huevos. El punto de color sale solo de las ovitrampas, nunca de los casos ni del pronóstico. Las montañas se ven 2,6 veces más altas de lo que son.</p>
     }
   </div>
 
@@ -281,6 +313,16 @@
       <dd>ovitrampas de AEDEX y sus inspecciones</dd>
       <dt>Relieve y cantones</dt>
       <dd>{{ atribucionRelieve }}</dd>
+      @if (parroquias.fuentes(); as f) {
+        <dt>Límites de parroquias</dt>
+        <dd>{{ f.oficiales.fuente }}, edición {{ f.oficiales.edicion }}, {{ f.oficiales.licencia }}. Contornos simplificados para dibujar.</dd>
+        @if (f.urbanas; as u) {
+          <dt>Parroquias urbanas</dt>
+          <dd>{{ u.fuente }}. Licencia: {{ u.licencia }}.
+            @for (n of notasUrbanas(); track n.codigo) { {{ n.etiqueta }}: {{ n.nota }} }
+          </dd>
+        }
+      }
       <dt>Periodo de los focos mostrados</dt>
       <dd>{{ periodo() }}</dd>
       <dt>Fecha de generación</dt>
@@ -303,17 +345,39 @@
 }
 
 <div class="caja-muelle">
-<button type="button" class="asa asa-muelle" aria-controls="muelle-mapa" aria-label="Semanas y leyenda" [attr.aria-expanded]="!muellePlegado()" [title]="muellePlegado() ? 'Mostrar semanas y leyenda' : 'Plegar'" (click)="muellePlegado.set(!muellePlegado())">
-  <span class="texto-asa">Semanas y leyenda</span>
+<div class="fila-muelle">
+@if (enCanton() && activo()) {
+  <!-- La única leyenda dentro de un cantón; la completa sigue en el panel «Leyenda» -->
+  <ul class="leyenda-corta" aria-label="Huevos en cada ovitrampa">
+    <li class="unidad" aria-hidden="true">Huevos</li>
+    @if (umbrales(); as u) {
+      <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-baja" aria-hidden="true"></span>1 a {{ u.media - 1 }}</li>
+      <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-media" aria-hidden="true"></span>{{ u.media }} a {{ u.alta - 1 }}</li>
+      <li><span class="{{ capa3d() ? 'columna' : 'muestra-pin' }} sev-alta" aria-hidden="true"></span>{{ u.alta }} o más</li>
+    } @else {
+      <li><span class="muestra-pin sev-media" aria-hidden="true"></span>Con huevos</li>
+    }
+    <li><span class="muestra-lectura sin-huevos" aria-hidden="true"></span>Ninguno</li>
+    <li><span class="muestra-lectura sin-lectura" aria-hidden="true"></span>Sin lectura</li>
+  </ul>
+}
+<button type="button" class="asa asa-muelle" aria-controls="muelle-mapa" [attr.aria-label]="textoSemanas()" [attr.aria-expanded]="!muellePlegado()" [title]="muellePlegado() ? 'Mostrar las semanas' : 'Plegar'" (click)="plegarMuelle(!muellePlegado())">
+  <span class="texto-asa">{{ textoSemanas() }}</span>
   <app-icono [nombre]="muellePlegado() ? 'arriba' : 'abajo'" />
 </button>
+</div>
 <div #seccionMuelle id="muelle-mapa" class="flotante plegable muelle" [hidden]="muellePlegado()"><div class="muelle-dentro">
 @if (activo() && todos().length) {
-  <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" (elegir)="elegirPeriodo($event)" />
+  <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" [intervenciones]="intervencionesPorSemana()" (elegir)="elegirPeriodo($event)" />
+  @if (intervencionesDelPeriodo().length) {
+    <p class="intervencion"><strong>{{ intervencionesDelPeriodo().length === 1 ? 'Intervención simulada' : 'Intervenciones simuladas' }}:</strong> {{ intervencionesDelPeriodo().join('; ') }}.</p>
+  }
 }
 <div class="leyenda-compacta">
   <span class="contador-capas" [class.solo-lectores]="abierto() === 'prioridades'" aria-live="polite">{{ activo() ? contador() : '' }}</span>
-  @if (activo() && (capa3d() || enPlano()) && umbrales(); as u) {
+  @if (enCanton()) {
+    <!-- La leyenda va arriba, fuera de lo que se pliega -->
+  } @else if (activo() && (capa3d() || enPlano()) && umbrales(); as u) {
     <div class="simbolos">
       <span class="unidad">{{ capa3d() ? 'Columnas, huevos' : 'Huevos' }}</span>
       <ul>
@@ -331,21 +395,12 @@
       </ul>
     </div>
   }
-  @if (activo() && (capa3d() || enPlano())) {
+  @if (activo() && !enCanton()) {
     <div class="leyenda">
       <span class="unidad">Ovitrampas leídas con huevos</span>
       <ul>
         @for (p of leyendaPartes; track p.nivel) {
           <li><span class="tono parte-{{ p.nivel }}" aria-hidden="true"></span>{{ p.texto }}</li>
-        }
-      </ul>
-    </div>
-  } @else if (activo()) {
-    <div class="leyenda">
-      <span class="unidad">{{ metrica().unidad }}</span>
-      <ul [attr.aria-label]="'Escala en ' + metrica().unidad">
-        @for (c of escala(); track c.etiqueta; let i = $index) {
-          <li><span class="tono coro-{{ i }}" aria-hidden="true"></span>{{ c.etiqueta }}</li>
         }
       </ul>
     </div>
@@ -358,11 +413,12 @@
   <app-pie-demo />
 }
 @if (capa3d()) {
+  @if (lecturaRelieve(); as l) {
+    <p class="altura">{{ nombreBajoCursor() }}, {{ n(l.metros) }} m de altura</p>
+  }
   <p class="credito">
-    @if (lecturaRelieve(); as l) {
-      <strong>{{ l.canton ?? 'Fuera de El Oro' }}, {{ n(l.metros) }} m de altura.</strong>
-    }
-    {{ atribucionRelieve }}
+    {{ creditoRelieve }}
+    @if (zonas().length && hayUrbanas()) { Urbanas: {{ parroquias.fuentes()?.urbanas?.fuente }} (LOTAIP 2023). }
   </p>
 } @else if (regla(); as r) {
   <div class="flotante regla" aria-hidden="true"><i [style.width.px]="r.pixeles"></i>{{ r.texto }}</div>

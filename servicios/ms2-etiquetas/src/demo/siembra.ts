@@ -30,6 +30,16 @@ export function idDeTrampa(zonaId: string, osm: string): string {
 const nombreDeTrampa = (zona: ZonaDemo, i: number) =>
   `SIM-${zona.id.slice(4).toUpperCase()}-${String(i + 1).padStart(2, '0')}`;
 
+/** El catálogo sin tocar la base ni firmar nada: sirve para simular, no para sembrar. */
+export const manifiestoDe = (catalogo: ZonaDemo[] = CATALOGO): Manifiesto => ({
+  lote: LOTE,
+  zonas: catalogo.map((z) => ({ id: z.id, canton: z.canton, nombre: z.nombre, geom: { type: 'Polygon', coordinates: [z.anillo] } })),
+  trampas: catalogo.flatMap((z) => z.puntos.map((p, i) => ({
+    objeto_id: idDeTrampa(z.id, p.osm), nombre: nombreDeTrampa(z, i), firma: '', zona_id: z.id,
+    lng: p.coordenadas[0], lat: p.coordenadas[1], actualizado_en: new Date(0).toISOString(),
+  }))),
+});
+
 export async function sembrarDemo(
   ds: DataSource,
   firma: FirmaService,

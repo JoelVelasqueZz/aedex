@@ -1,4 +1,4 @@
-// Datos de demostración (SIMULADOS) de tag-service. Uso: node dist/demo/cli.js sembrar|borrar|estado
+// Datos de demostración (SIMULADOS) de tag-service. Uso: node dist/demo/cli.js sembrar|borrar|estado|manifiesto
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { getDataSourceToken } from '@nestjs/typeorm';
@@ -7,11 +7,15 @@ import { AppModule } from '../app.module';
 import { FirmaService } from '../etiquetas/firma.service';
 import { EventosService } from '../eventos/eventos.service';
 import { exigirPermiso } from './permiso';
-import { borrarDemo, estadoDemo, sembrarDemo } from './siembra';
+import { borrarDemo, estadoDemo, manifiestoDe, sembrarDemo } from './siembra';
 
 async function main(accion: string): Promise<void> {
   exigirPermiso(process.env);
-  if (!['sembrar', 'borrar', 'estado'].includes(accion)) throw new Error('Acciones: sembrar, borrar, estado');
+  if (accion === 'manifiesto') {
+    process.stdout.write(`${JSON.stringify(manifiestoDe())}\n`);
+    return;
+  }
+  if (!['sembrar', 'borrar', 'estado'].includes(accion)) throw new Error('Acciones: sembrar, borrar, estado, manifiesto');
   // Solo errores (van a stderr): la salida estándar es el resultado que lee el script
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error'] });
   try {

@@ -5,14 +5,13 @@
 | Archivo que se descarga | Origen | Licencia |
 |---|---|---|
 | `dem_W081.tif`, `dem_W080.tif` | Copernicus DEM GLO-90, teselas `Copernicus_DSM_COG_30_S04_00_W081_00_DEM` y `…_W080_00_DEM` del depósito público `copernicus-dem-90m` en AWS | Gratuita, con la atribución que lleva `cantones.json` |
-| `cantones.geojson` | geoBoundaries, `gbOpen/ECU/ADM2` simplificado (INEC y OCHA, 2019) | CC BY 3.0 IGO |
 
 ```powershell
 sh scripts/relieve/recortar.sh C:/ruta/a/las/descargas
 ```
 
 - `alturas.bin`: 864 × 706 alturas en pasos de 0,5 m, como diferencia con el vecino de la izquierda, bytes bajos y altos por separado, comprimido con gzip.
-- `cantones.json`: medidas del recorte, atribución y los 14 cantones simplificados.
+- `cantones.json`: medidas del recorte, atribución y los 14 cantones simplificados. Los cantones los escribe `scripts/parroquias/cantones.py`; este script los conserva.
 
 ## Sombreado de la silueta
 

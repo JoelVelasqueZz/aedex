@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, afterNextRender, effect, input, output, viewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { Posicion } from '../core/geo';
+import { Contorno } from '../core/parroquias';
 import { disponer } from './disponer';
 import { grupoHtml, marcadorHtml } from './marcadores';
 import { EstadoTrampa } from './progreso';
@@ -31,17 +32,23 @@ const ZOOM_SEPARAR = 18;
 export class MapaTrampas implements OnDestroy {
   readonly marcas = input.required<Marca[]>();
   readonly posicion = input<Posicion | null>(null);
+  /** Límites de parroquias, solo para orientarse. */
+  readonly contornos = input<Contorno[]>([]);
+  readonly parroquia = input('');
   readonly elegir = output<string>();
 
   private readonly caja = viewChild.required<ElementRef<HTMLElement>>('caja');
   private mapa?: L.Map;
   private readonly capa = L.layerGroup();
+  private readonly limites = L.layerGroup();
+  private credito = '';
   private tamano?: ResizeObserver;
   private encuadrado = '';
 
   constructor() {
     afterNextRender(() => this.crear());
     effect(() => this.pintar(this.marcas(), this.posicion()));
+    effect(() => this.delimitar(this.contornos(), this.parroquia()));
   }
 
   ngOnDestroy(): void {
@@ -60,12 +67,29 @@ export class MapaTrampas implements OnDestroy {
       updateWhenIdle: true,
       attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(this.mapa);
+    this.limites.addTo(this.mapa);
     this.capa.addTo(this.mapa);
     // Ionic muestra la pestaña después de crearla: Leaflet necesita el tamaño real
     this.tamano = new ResizeObserver(() => this.mapa?.invalidateSize());
     this.tamano.observe(caja);
     this.mapa.on('zoomend', () => this.pintar(this.marcas(), this.posicion()));
     this.pintar(this.marcas(), this.posicion());
+    this.delimitar(this.contornos(), this.parroquia());
+  }
+
+  /** Oficial con línea continua, urbana a trazos: vienen de fuentes distintas. */
+  private delimitar(contornos: Contorno[], elegida: string): void {
+    if (!this.mapa) return;
+    this.limites.clearLayers();
+    if (this.credito) this.mapa.attributionControl.removeAttribution(this.credito);
+    const urbanas = contornos.some((c) => c.properties.capa === 'urbana');
+    this.credito = contornos.length ? `Parroquias: CONALI (CC BY 4.0), simplificadas${urbanas ? '. Urbanas: Prefectura de El Oro (LOTAIP 2023)' : ''}` : '';
+    if (this.credito) this.mapa.attributionControl.addAttribution(this.credito);
+    // La elegida, al final: su trazo queda por encima del de sus vecinas
+    for (const c of [...contornos].sort((a, b) => Number(a.id === elegida) - Number(b.id === elegida))) {
+      const className = `vt-limite vt-limite--${c.properties.capa}${c.id === elegida ? ' vt-limite--elegida' : ''}`;
+      L.geoJSON(c as never, { interactive: false, style: { className } } as L.GeoJSONOptions).addTo(this.limites);
+    }
   }
 
   private pintar(marcas: Marca[], aqui: Posicion | null): void {
