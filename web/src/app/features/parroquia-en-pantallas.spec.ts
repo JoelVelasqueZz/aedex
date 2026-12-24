@@ -268,6 +268,22 @@ describe('La parroquia de la barra en cada pantalla', () => {
     expect(todos('path.parroquia.apagada')).toHaveLength(2);
   });
 
+  it('Mapa: si las calles pasan a OpenStreetMap lo dice y conserva el tono oscuro', async () => {
+    localStorage.setItem('vt-panel-preferencias', JSON.stringify({ mapaBase: 'oscuro' }));
+    await crear(Mapa, '');
+    await atender(650);
+    boton('Ver calles')!.click();
+    await atender(650);
+    const lienzo = todos('.lienzo')[0];
+    expect(lienzo.className).toContain('calles-oscuras');
+    expect(lienzo.classList.contains('respaldo')).toBe(false);
+    todos('.leaflet-tile-pane img').slice(0, 4).forEach((i) => i.dispatchEvent(new Event('error')));
+    await atender();
+    expect(lienzo.classList.contains('respaldo')).toBe(true);
+    expect(lienzo.classList.contains('calles-oscuras')).toBe(true);
+    expect(todos('.mensaje').map((m) => m.textContent).join()).toContain('Las calles se muestran con OpenStreetMap');
+  });
+
   it('Mapa: dentro de un cantón hay una sola leyenda y las semanas empiezan plegadas, a un toque', async () => {
     await crear(Mapa, '');
     await atender(650);

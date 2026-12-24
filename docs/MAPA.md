@@ -53,7 +53,7 @@ Proveedor: **Stadia Maps**, estilos `alidade_smooth` (tema claro) y `alidade_smo
 
 El estilo (según el tema, claro u oscuro) se elige en la pestaña «Mapa base» o en Ajustes. Son imágenes ya dibujadas, así que no se pueden apagar capas sueltas (calles, edificios, agua).
 
-Si Stadia falla cuatro veces seguidas, el mapa pasa a OpenStreetMap estándar y lo avisa.
+**Respaldo.** Si Stadia rechaza una sola petición (401 por dominio sin autorizar, 429 por límite agotado, o un error suyo) o fallan cuatro seguidas sin respuesta, el mapa pasa solo a OpenStreetMap, lo avisa y cambia la atribución. Stadia rechaza con una imagen de error que el navegador da por buena, así que se mira el estado de la respuesta; para poder verlo, las teselas se piden con CORS (`crossOrigin`). Un proveedor principal distinto tiene que enviar `Access-Control-Allow-Origin`; si no, se usa el respaldo. OpenStreetMap solo tiene versión clara: en el panel se le baja el color y, con las calles oscuras, se invierte. Se vuelve a probar con Stadia al entrar de nuevo al mapa o al cambiar entre claro y oscuro.
 
 Fuentes: [preguntas frecuentes](https://stadiamaps.com/faqs/), [autenticación](https://docs.stadiamaps.com/authentication/), [precios](https://stadiamaps.com/pricing/), [atribución](https://docs.stadiamaps.com/attribution/). Se descartó CARTO porque desde el 25/09/2026 exige clave para sus teselas.
 

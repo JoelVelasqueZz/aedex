@@ -87,6 +87,9 @@ app-mapa {
   .leaflet-container { font: inherit; }
   /* El gris neutro del proveedor, llevado al azul de la noche del panel */
   .calles-oscuras .leaflet-tile-pane { filter: sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.92); }
+  /* OpenStreetMap solo existe en claro y con más color: se apaga para que manden las parroquias, y de noche se invierte */
+  .respaldo .leaflet-tile-pane { filter: saturate(0.45) contrast(1.25) brightness(0.93); }
+  .respaldo.calles-oscuras .leaflet-tile-pane { filter: grayscale(1) invert(1) contrast(0.72) sepia(1) hue-rotate(172deg) saturate(1.5) brightness(0.85); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--superficie); color: var(--texto); }
   .leaflet-popup-content-wrapper { border-radius: var(--radio-s); }
   .leaflet-popup-content { font: 400 var(--letra-cuerpo)/1.5 var(--fuente-texto); }

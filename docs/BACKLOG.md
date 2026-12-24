@@ -7,7 +7,7 @@
 
 - [x] El historial de una ovitrampa muestra el nombre y no «Usuario 4»: se pide a auth-service (`GET /api/auth/users/nombres`, solo id y nombre). Si falla, queda «Usuario N».
 - [ ] **Prioridad alta:** línea de tiempo semanal con histograma en el mapa.
-- [ ] **Antes de la defensa, en una rama aparte:** el mapa base no pasa a OpenStreetMap cuando Stadia rechaza las teselas. Visto el 22/12/2026 en `https://aedex.app/mapa` sin el dominio autorizado: se veían las imágenes «401 Invalid Authentication» y no salía el aviso de respaldo. Causa probable (sin comprobar): el 401 trae una imagen válida, así que Leaflet lanza `tileload` y no `tileerror`, que es lo único que cuenta `fondo()` (`web/src/app/features/mapa/dibujo.ts`). Empezar por una prueba que reproduzca ese caso (401 con imagen) y falle, y después corregirlo.
+- [x] El mapa base pasa a OpenStreetMap cuando Stadia rechaza las teselas. La causa no era la prevista: el panel ya miraba el estado de la respuesta, pero el navegador lo ocultaba (0) porque la imagen se pedía sin CORS. Detalle en [MAPA.md](MAPA.md#mapa-base).
 - [x] **Hito H6 (instalación por QR):** «Sin lecturas» del Resumen muestra solo zonas con ovitrampas activas, según la cobertura.
 - [ ] Paleta de comandos (Ctrl K).
 - [x] Cierre por inactividad: mover el ratón cuenta como actividad (como mucho una vez por segundo). Un panel proyectado sin que nadie toque el ratón se cierra igual a los 15 minutos.

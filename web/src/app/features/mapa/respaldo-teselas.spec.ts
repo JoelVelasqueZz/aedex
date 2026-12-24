@@ -65,4 +65,37 @@ describe('mapa base de respaldo', () => {
     avisar?.([{ name: 'http://127.0.0.1:8080/api/inspecciones', responseStatus: 401 }]);
     expect(imagenes()[0].src).toContain('stadiamaps.com');
   });
+
+  /** Como en el navegador: el estado de otro origen se ve solo si la imagen se pidió con CORS; si no, es 0. */
+  const responderComoElNavegador = (estado: number) => {
+    for (const img of imagenes()) {
+      avisar?.([{ name: img.src, responseStatus: img.crossOrigin === null ? 0 : estado }]);
+      img.dispatchEvent(new Event('load'));
+    }
+  };
+
+  for (const estado of [401, 429, 503]) {
+    it(`un ${estado} real con imagen de error pasa a OpenStreetMap`, () => {
+      responderComoElNavegador(estado);
+      expect(imagenes().length).toBeGreaterThan(0);
+      expect(imagenes().every((i) => i.src.includes('tile.openstreetmap.org'))).toBe(true);
+      expect(caidas).toBe(1);
+    });
+  }
+
+  it('con el respaldo puesto, la atribución es solo la de OpenStreetMap y no se vuelve a pedir nada a Stadia', () => {
+    const creditos = () => d.mapa.attributionControl.getContainer()!.textContent!;
+    expect(creditos()).toContain('Stadia Maps');
+    responderComoElNavegador(429);
+    expect(creditos()).toContain('OpenStreetMap');
+    expect(creditos()).not.toMatch(/Stadia|OpenMapTiles/);
+    d.mapa.setView([-3.3, -79.9], 13, { animate: false });
+    expect(imagenes().some((i) => i.src.includes('stadiamaps.com'))).toBe(false);
+  });
+
+  it('una respuesta buena no cambia de proveedor', () => {
+    responderComoElNavegador(200);
+    expect(imagenes()[0].src).toContain('stadiamaps.com');
+    expect(caidas).toBe(0);
+  });
 });

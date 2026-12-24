@@ -149,18 +149,20 @@ export class Dibujo {
 
   /**
    * Solo las teselas visibles, sin precarga. Si el proveedor falla, pasa al de respaldo. Con un 401
-   * manda igual una imagen («necesitas una cuenta») y Leaflet la da por buena: por eso se mira
-   * también el estado de la respuesta.
+   * o un 429 manda igual una imagen de error y Leaflet la da por buena: por eso se mira también el
+   * estado de la respuesta. El navegador solo lo deja ver (si no, da 0) cuando la imagen se pide con
+   * CORS: el proveedor principal tiene que permitirlo, como hace Stadia.
    */
   fondo(oscuro: boolean, alFallar: () => void): void {
     this.vigia?.disconnect();
-    const poner = ({ url, atribucion }: Proveedor) => {
+    const poner = ({ url, atribucion }: Proveedor, crossOrigin = false) => {
       this.base?.remove();
       return (this.base = L.tileLayer(url, {
         attribution: atribucion,
         maxZoom: this.teselas.maxZoom,
         updateWhenIdle: true,
         keepBuffer: 1,
+        crossOrigin,
       }).addTo(this.mapa));
     };
     let fallos = 0;
@@ -182,7 +184,7 @@ export class Dibujo {
       });
       this.vigia.observe({ type: 'resource' });
     }
-    poner(principal)
+    poner(principal, true)
       .on('tileload', () => (fallos = 0))
       .on('tileerror', () => {
         if (++fallos >= FALLOS_TOLERADOS) caer();

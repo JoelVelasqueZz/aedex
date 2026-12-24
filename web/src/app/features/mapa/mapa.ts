@@ -189,7 +189,7 @@ export class Mapa {
   protected readonly tituloPanel = computed(() => RIEL.find((r) => r.id === this.panel())?.nombre ?? 'Mapa base');
   protected readonly nombreModo = computed(() => MODOS.find((m) => m.id === this.modo())!.nombre);
   protected readonly fondoRespaldo = signal(false);
-  protected readonly callesOscuras = computed(() => (this.estilo() === 'tema' ? this.tema.oscuro() : this.estilo() === 'oscuro') && !this.fondoRespaldo());
+  protected readonly callesOscuras = computed(() => this.estilo() === 'tema' ? this.tema.oscuro() : this.estilo() === 'oscuro');
   protected readonly elegido = signal('');
   protected readonly radio = signal<RadioDeFoco | null>(null);
   protected readonly plan = signal<Intervencion | null>(null);

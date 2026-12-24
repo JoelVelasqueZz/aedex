@@ -1,6 +1,6 @@
 <h1 class="solo-lectores">Mapa</h1>
 
-<div #lienzo class="lienzo" role="region" aria-label="Mapa de parroquias, focos, ovitrampas y viviendas" [class.calles-oscuras]="callesOscuras()" [class.lejos]="zoom() < 12" [class.cerca]="zoom() >= 15" [class.provincia]="enPlano()" [class.dividido]="dividido()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
+<div #lienzo class="lienzo" role="region" aria-label="Mapa de parroquias, focos, ovitrampas y viviendas" [class.calles-oscuras]="callesOscuras()" [class.respaldo]="fondoRespaldo()" [class.lejos]="zoom() < 12" [class.cerca]="zoom() >= 15" [class.provincia]="enPlano()" [class.dividido]="dividido()" [class.sobre-canton]="!!bajoCursor()" [inert]="capa3d()"></div>
 @if (enPlano() && modo() === 'explorar') {
   <app-rotulos-cantones #rotulosPlanos [etiquetas]="etiquetasCanton()" (elegir)="elegirCanton($event)" (senalar)="bajoCursor.set($event)" (cambio)="rotularPlano()" />
 }
