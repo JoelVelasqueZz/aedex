@@ -61,7 +61,8 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
             <div><dt>Creado</dt><dd>{{ r.creado_en | date: 'dd/MM/yyyy, HH:mm' }}</dd></div>
             @if (r.actualizado_en) { <div><dt>Último cambio de estado</dt><dd>{{ r.actualizado_en | date: 'dd/MM/yyyy, HH:mm' }}</dd></div> }
             <div><dt>Cantón</dt><dd>{{ r.canton ?? 'Sin elegir' }}</dd></div>
-            <div><dt>Ubicación</dt><dd>Aproximada (unos 100 m)</dd></div>
+            <!-- Sin GPS es la última conocida o el centro del cantón: el error no son 100 m -->
+            <div><dt>Ubicación</dt><dd>{{ r.ubicacion_aproximada ? 'Aproximada, sin GPS' : 'Aproximada (unos 100 m)' }}</dd></div>
           </dl>
 
           @if (sePuedeCambiar(r)) {

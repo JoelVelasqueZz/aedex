@@ -161,6 +161,13 @@ describe('detalle de un reporte propio', () => {
     expect(limpio(raiz)).not.toMatch(/-3\.258|-79\.955/);
   });
 
+  it('sin GPS no promete los 100 m', async () => {
+    api.detalle.mockResolvedValueOnce({ ...base, ubicacion_aproximada: true });
+    const { raiz } = await abrir(DetalleReportePage);
+    const fila = [...raiz.querySelectorAll('dl > div')].find((d) => d.querySelector('dt')!.textContent === 'Ubicación')!;
+    expect(fila.querySelector('dd')!.textContent).toBe('Aproximada, sin GPS');
+  });
+
   it.each([['ANULADO', true], ['RECIBIDO', false]] as const)('%s: línea de estados en gris: %s', async (estado, gris) => {
     api.detalle.mockResolvedValueOnce({ ...base, estado });
     const { raiz } = await abrir(DetalleReportePage);
