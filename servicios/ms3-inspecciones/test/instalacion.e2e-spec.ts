@@ -96,7 +96,12 @@ describe('ovitrampas instaladas por escaneo (e2e)', () => {
     const primera = inspeccionar(id, antes);
     await primera.r.expect(201);
     const inspecciones = entorno.db.collection<Inspeccion>('inspecciones');
-    const original = await inspecciones.findOne({ _id: primera.id });
+    // El publicador la marca como sincronizada poco después de guardarla: se compara desde ahí
+    const original = await eventualmente(async () => {
+      const guardadaYa = await inspecciones.findOne({ _id: primera.id });
+      expect(guardadaYa).toMatchObject({ sincronizado: true });
+      return guardadaYa;
+    });
 
     await publicarTag(entorno.redis, id, {
       ubicacion: punto(despues), zona_id: 'z-norte', instalada_en: INSTALADA, timestamp: '2026-12-21T10:00:00.000Z',

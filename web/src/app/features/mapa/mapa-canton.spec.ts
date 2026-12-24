@@ -119,6 +119,8 @@ describe('Mapa por cantón', () => {
     expect(todos('.punto-focos')).toHaveLength(1);
     expect(sugerencias()).toEqual(['Pasaje Norte', 'P-01']);
     expect(mapa().getCenter().lat).toBeCloseTo(-3.328, 2);
+    // Las intervenciones se piden 600 ms después: en un equipo lento ya están pedidas al llegar aquí
+    api.match((r) => r.url.endsWith('/geolab/intervenciones')).forEach((p) => p.flush({ datos: [] }));
     api.verify();
   });
 

@@ -80,7 +80,8 @@ describe('Mapa en modo ligero', () => {
     expect(nombre('chilla')).toBe('Chilla: Sin datos');
     expect(el().querySelector('.leyenda')!.textContent).toContain('Ovitrampas leídas con huevos');
     expect(el().querySelector('app-prioridades .fila')).toBeTruthy();
-  });
+    // Es la primera del archivo y carga todo el mapa: con el equipo ocupado pasa de los 5 s habituales
+  }, 20_000);
 
   it('un toque sobre un cantón, o en su nombre, entra en él', async () => {
     await crear('ligero');
