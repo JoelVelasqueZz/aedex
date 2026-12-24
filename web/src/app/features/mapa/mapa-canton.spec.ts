@@ -16,6 +16,7 @@ const punto = (capa: 'focos' | 'ovitrampas', id: string, canton: string | undefi
   properties: { capa, source: 'SIMULADO', canton, huevos: 30, focos: 1, fecha: '2026-12-08T13:00:00Z' },
 });
 const leida = (lecturas: number, p: ReturnType<typeof punto>) => ({ ...p, properties: { ...p.properties, lecturas } });
+const delTrampa = (ovitrampa_id: string, p: ReturnType<typeof punto>) => ({ ...p, properties: { ...p.properties, ovitrampa_id } });
 const GEOBASE = {
   type: 'FeatureCollection', simulado: true, aviso: 'Datos simulados con fines académicos.',
   features: [
@@ -26,8 +27,8 @@ const GEOBASE = {
     punto('ovitrampas', 'P-01', 'Pasaje', -79.81, -3.328),
     leida(0, punto('ovitrampas', 'B-01', 'Balsas', -79.823, -3.761)),
     leida(4, punto('ovitrampas', 'Z-01', 'Zaruma', -79.61, -3.693)),
-    punto('focos', 'foco-m', undefined, -79.96, -3.26),
-    punto('focos', 'foco-p', 'Pasaje', -79.81, -3.328),
+    delTrampa('M-01', punto('focos', 'foco-m', undefined, -79.96, -3.26)),
+    delTrampa('P-01', punto('focos', 'foco-p', 'Pasaje', -79.81, -3.328)),
   ],
 };
 const fila = (barrio_id: string, nombre: string, canton?: string) => ({
@@ -106,19 +107,18 @@ describe('Mapa por cantón', () => {
 
   it('toda la provincia dibuja todos los cantones', async () => {
     await crear();
-    expect(todos('path.barrio')).toHaveLength(3);
+    expect(todos('path.barrio')).toHaveLength(0);
     expect(todos('.punto-focos')).toHaveLength(2);
     expect(sugerencias()).toContain('P-01');
   });
 
-  it('un cantón deja solo lo suyo, lo encuadra y conserva los nombres', async () => {
+  it('un cantón deja solo lo suyo y lo encuadra', async () => {
     await crear();
     await elegir('pasaje');
-    expect(todos('path.barrio')).toHaveLength(1);
+    expect(todos('path.barrio')).toHaveLength(0);
     expect(todos('.punto-focos')).toHaveLength(1);
     expect(sugerencias()).toEqual(['Pasaje Norte', 'P-01']);
     expect(mapa().getCenter().lat).toBeCloseTo(-3.328, 2);
-    expect(todos('.nombre-barrio').some((e) => e.textContent!.includes('Pasaje Norte'))).toBe(true);
     api.verify();
   });
 
@@ -147,7 +147,7 @@ describe('Mapa por cantón', () => {
     await crear();
     await elegir('balsas');
     expect(texto()).toContain('Balsas: sin lecturas');
-    expect(todos('path.barrio')).toHaveLength(1);
+    expect(todos('path.barrio')).toHaveLength(0);
   });
 
   it('con lecturas y ningún huevo dice «sin focos», no que falten lecturas', async () => {

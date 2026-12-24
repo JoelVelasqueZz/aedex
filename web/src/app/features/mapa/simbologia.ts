@@ -34,3 +34,6 @@ export function simbolo(capa: 'focos' | 'ovitrampas', huevos: number, u: Umbrale
   const tamano = capa === 'ovitrampas' ? OVITRAMPA : sev ? TAMANOS[sev] : SIN_SEVERIDAD;
   return { tamano, clase: sev ? `${base} sev-${sev.toLowerCase()}` : base, titulo };
 }
+
+const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2, useGrouping: false });
+export const formatear = (n: number) => numero.format(n);

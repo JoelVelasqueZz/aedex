@@ -116,6 +116,192 @@ export function puntosDentro(c: CantonGeo, cuantos = 7): Punto[] {
   return elegidos;
 }
 
+export type Marco = [oeste: number, sur: number, este: number, norte: number];
+
+/** Número de la forma (desde 1; 0, ninguna) en cada celda del marco, por filas desde el norte. La última va encima. */
+export function numerar(formas: { poligonos: Punto[][][] }[], [o, s, e, n]: Marco, w: number, h: number): Uint8Array {
+  const datos = new Uint8Array(w * h);
+  formas.forEach((forma, i) => {
+    for (const anillos of forma.poligonos) {
+      for (let f = 0; f < h; f++) {
+        const lat = n - ((f + 0.5) / h) * (n - s);
+        const cortes: number[] = [];
+        for (const a of anillos) {
+          for (let k = 0, j = a.length - 1; k < a.length; j = k++) {
+            if (a[k][1] > lat !== a[j][1] > lat) cortes.push(a[k][0] + ((lat - a[k][1]) / (a[j][1] - a[k][1])) * (a[j][0] - a[k][0]));
+          }
+        }
+        cortes.sort((x, y) => x - y);
+        for (let k = 0; k + 1 < cortes.length; k += 2) {
+          const [desde, hasta] = [cortes[k], cortes[k + 1]].map((x) => Math.min(w, Math.max(0, Math.round(((x - o) / (e - o)) * w))));
+          datos.fill(i + 1, f * w + desde, f * w + hasta);
+        }
+      }
+    }
+  });
+  return datos;
+}
+
+export const juntar = (cajas: Marco[]): Marco => [
+  Math.min(...cajas.map((c) => c[0])), Math.min(...cajas.map((c) => c[1])), Math.max(...cajas.map((c) => c[2])), Math.max(...cajas.map((c) => c[3])),
+];
+
+/** Cuántos tonos hay para distinguir zonas (`--zona-N` en tokens.css). */
+export const TONOS = 5;
+const CUADRICULA = 220;
+/** Los 12 de las parroquias, seguidos por parecido: del verde al oliva, y vuelta a empezar. */
+const RUEDA = [7, 0, 6, 11, 2, 9, 1, 8, 3, 5, 10, 4];
+const lejania = (a: number, b: number) => {
+  const d = Math.abs(RUEDA.indexOf(a) - RUEDA.indexOf(b));
+  return Math.min(d, RUEDA.length - d);
+};
+/** Quién linda con quién. Se mira en una cuadrícula: da igual que dos fuentes no compartan los mismos vértices. */
+function vecindad(formas: CantonGeo[]): { celdas: Uint8Array; vecinas: Set<number>[] } {
+  const n = CUADRICULA;
+  const celdas = numerar(formas, juntar(formas.map(limites)), n, n);
+  const vecinas = formas.map(() => new Set<number>());
+  const unir = (a: number, b: number) => {
+    if (!a || !b || a === b) return;
+    vecinas[a - 1].add(b - 1);
+    vecinas[b - 1].add(a - 1);
+  };
+  for (let f = 0; f < n; f++) {
+    for (let c = 0; c < n; c++) {
+      for (const paso of [1, 2]) {
+        if (c + paso < n) unir(celdas[f * n + c], celdas[f * n + c + paso]);
+        if (f + paso < n) unir(celdas[f * n + c], celdas[(f + paso) * n + c]);
+      }
+    }
+  }
+  return { celdas, vecinas };
+}
+
+/**
+ * Un tono distinto para cada parroquia de un cantón, y los más parecidos, lejos entre sí. Las `partidas`
+ * (cabeceras que se ven por sus urbanas) no se pintan: toman el de una de ellas.
+ */
+export function tonosUnicos(formas: CantonGeo[], partidas: ReadonlySet<string> = new Set()): Map<string, number> {
+  if (!formas.length) return new Map();
+  const suyas = formas.filter((f) => !partidas.has(f.id));
+  const { vecinas } = vecindad(suyas);
+  const n = RUEDA.length;
+  // Con más formas que tonos se repite: en El Oro no pasa (Santa Rosa tiene 12)
+  const tono = suyas.map((_, i) => i % n);
+  // Lo peor de una es su vecina más parecida; lo que va mal pesa mucho más que lo que ya va bien
+  const roce = (i: number) => [...vecinas[i]].reduce((t, v) => t + 1 / (lejania(tono[i], tono[v]) + 0.2) ** 2, 0);
+  const total = () => suyas.reduce((t, _, i) => t + roce(i), 0);
+  let mejor = total();
+  for (let mejora = true; mejora; ) {
+    mejora = false;
+    for (let i = 0; i < suyas.length; i++) {
+      for (let j = 0; j < n; j++) {
+        const otra = tono.indexOf(j);
+        const antes = tono[i];
+        if (j === antes) continue;
+        tono[i] = j;
+        if (otra >= 0) tono[otra] = antes;
+        const ahora = total();
+        if (ahora < mejor - 1e-9) [mejor, mejora] = [ahora, true];
+        else {
+          if (otra >= 0) tono[otra] = j;
+          tono[i] = antes;
+        }
+      }
+    }
+  }
+  const puestos = new Map(suyas.map((f, i) => [f.id, tono[i]]));
+  return new Map(formas.map((f) => [f.id, puestos.get(f.id) ?? tono[0] ?? 0]));
+}
+
+/**
+ * Un tono para cada forma, distinto del de sus vecinas.
+ */
+export function tonos(formas: CantonGeo[]): Map<string, number> {
+  if (!formas.length) return new Map();
+  const { celdas, vecinas } = vecindad(formas);
+  const puesto = new Map<number, number>();
+  const usados = new Array<number>(TONOS).fill(0);
+  const ocupados = (i: number) => new Set([...vecinas[i]].flatMap((v) => puesto.get(v) ?? []));
+  // Una cabecera tapada por sus urbanas no gasta tono: va al final
+  const celdasDe = new Array<number>(formas.length).fill(0);
+  for (const c of celdas) if (c) celdasDe[c - 1]++;
+  const tapada = (i: number) => celdasDe[i] < CUADRICULA / 4;
+  while (puesto.size < formas.length) {
+    const quedan = formas.map((_, k) => k).filter((k) => !puesto.has(k));
+    // Primero la que menos opciones tiene
+    const i = (quedan.some((k) => !tapada(k)) ? quedan.filter((k) => !tapada(k)) : quedan).reduce((a, b) => (ocupados(b).size - ocupados(a).size || vecinas[b].size - vecinas[a].size) > 0 ? b : a);
+    const no = ocupados(i);
+    const [tono] = usados.map((_, t) => t).sort((a, b) => Number(no.has(a)) - Number(no.has(b)) || usados[a] - usados[b] || a - b);
+    puesto.set(i, tono);
+    usados[tono]++;
+  }
+  return new Map(formas.map((f, i) => [f.id, puesto.get(i)!]));
+}
+
+/** Media de cada celda con las que tiene a `radio` pasos o menos, a lo ancho y a lo alto. */
+export function desenfocar(origen: Float32Array, ancho: number, alto: number, radio: number): Float32Array {
+  const [paso, salida] = [new Float32Array(origen.length), new Float32Array(origen.length)];
+  const n = 2 * radio + 1;
+  for (let f = 0; f < alto; f++) {
+    let suma = 0;
+    const en = (c: number) => origen[f * ancho + Math.min(ancho - 1, Math.max(0, c))];
+    for (let c = -radio; c <= radio; c++) suma += en(c);
+    for (let c = 0; c < ancho; c++) {
+      paso[f * ancho + c] = suma / n;
+      suma += en(c + radio + 1) - en(c - radio);
+    }
+  }
+  for (let c = 0; c < ancho; c++) {
+    let suma = 0;
+    const en = (f: number) => paso[Math.min(alto - 1, Math.max(0, f)) * ancho + c];
+    for (let f = -radio; f <= radio; f++) suma += en(f);
+    for (let f = 0; f < alto; f++) {
+      salida[f * ancho + c] = suma / n;
+      suma += en(f + radio + 1) - en(f - radio);
+    }
+  }
+  return salida;
+}
+
+/** Metros hasta los que una celda unida al mar es mar. */
+const NIVEL_MAR = 0.9;
+/** Los canales de menos de unos 900 m no se pintan: a esta escala son manchas. */
+const CANAL = 3;
+
+/** El grupo más grande de celdas seguidas que cumplen. */
+function mayorGrupo(cumple: (i: number) => boolean, ancho: number, alto: number): Float32Array {
+  const visto = new Uint8Array(ancho * alto);
+  let mayor: number[] = [];
+  for (let i = 0; i < visto.length; i++) {
+    if (visto[i] || !cumple(i)) continue;
+    const grupo = [i];
+    visto[i] = 1;
+    for (let k = 0; k < grupo.length; k++) {
+      const [q, c] = [grupo[k], grupo[k] % ancho];
+      for (const v of [c > 0 ? q - 1 : -1, c < ancho - 1 ? q + 1 : -1, q - ancho, q + ancho]) {
+        if (v < 0 || v >= visto.length || visto[v] || !cumple(v)) continue;
+        visto[v] = 1;
+        grupo.push(v);
+      }
+    }
+    if (grupo.length > mayor.length) mayor = grupo;
+  }
+  const salida = new Float32Array(visto.length);
+  for (const i of mayor) salida[i] = 1;
+  return salida;
+}
+
+/**
+ * El mar, de 0 a 1. La altura sola no basta: las camaroneras y los manglares también están a cero y
+ * salían como charcos. Es mar lo que está a cero y se une al golfo por un paso ancho.
+ */
+export function mascaraMar(metros: Float32Array, ancho: number, alto: number): Float32Array {
+  const suavizar = (m: Float32Array, radio: number) => desenfocar(desenfocar(m, ancho, alto, radio), ancho, alto, radio);
+  // Al suavizar, lo estrecho baja de la mitad y se corta; lo que queda suelto tras el corte, fuera
+  const unido = suavizar(mayorGrupo((i) => metros[i] <= NIVEL_MAR, ancho, alto), CANAL);
+  return suavizar(mayorGrupo((i) => unido[i] > 0.55, ancho, alto), 2);
+}
+
 /** Trazado SVG de un cantón, con el norte arriba, en unidades de 100 por grado. */
 export const trazado = (c: CantonGeo, m: MedidasRelieve): string =>
   c.poligonos

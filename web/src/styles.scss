@@ -107,3 +107,17 @@ main { view-transition-name: pantalla; }
 ::view-transition-new(pantalla) { animation: entrar-vista 380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes salir-vista { to { opacity: 0; } }
 @keyframes entrar-vista { from { opacity: 0; translate: 0 10px; } }
+
+/* El tono de un cantón o de una parroquia: se usa como --zona donde haga falta */
+.zona-0 { --zona: var(--zona-0); }
+.zona-1 { --zona: var(--zona-1); }
+.zona-2 { --zona: var(--zona-2); }
+.zona-3 { --zona: var(--zona-3); }
+.zona-4 { --zona: var(--zona-4); }
+.zona-5 { --zona: var(--zona-5); }
+.zona-6 { --zona: var(--zona-6); }
+.zona-7 { --zona: var(--zona-7); }
+.zona-8 { --zona: var(--zona-8); }
+.zona-9 { --zona: var(--zona-9); }
+.zona-10 { --zona: var(--zona-10); }
+.zona-11 { --zona: var(--zona-11); }

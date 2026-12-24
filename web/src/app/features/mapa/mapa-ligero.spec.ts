@@ -67,9 +67,13 @@ describe('Mapa en modo ligero', () => {
     expect(el().querySelector('app-relieve')).toBeNull();
     expect(cargar).not.toHaveBeenCalled();
     expect(todos('.territorio .canton').map((p) => p.dataset['id']).sort()).toEqual(['chilla', 'machala']);
-    expect(el().querySelector('.territorio [data-id=machala]')!.classList.contains('parte-3')).toBe(true);
+    expect(el().querySelector('.territorio [data-id=machala]')!.classList.contains('zona-0')).toBe(true);
+    // Los vecinos llevan tonos distintos; el dato va en el punto junto al nombre
+    expect(el().querySelector('.territorio .canton[data-id=chilla]')!.classList.contains('zona-1')).toBe(true);
+    const punto = (id: string) => el().querySelector<HTMLElement>(`app-rotulos-cantones [data-id=${id}] .nivel`)!.getAttribute('style');
+    expect(punto('machala')).toContain('--tono-3');
+    expect(punto('chilla')).toContain('--trama');
     // Sin lecturas lleva la trama de «sin datos», no el color de ninguna
-    expect(el().querySelector('.territorio .canton[data-id=chilla]')!.classList.contains('parte-sin')).toBe(true);
     expect(el().querySelector('.territorio .trama[data-id=chilla]')!.classList.contains('sin-datos')).toBe(true);
     const nombre = (id: string) => el().querySelector(`app-rotulos-cantones [data-id=${id}]`)!.getAttribute('aria-label');
     expect(nombre('machala')).toContain('Empieza aquí. Machala');

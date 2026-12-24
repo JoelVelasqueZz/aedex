@@ -62,6 +62,7 @@ describe('La parroquia de la barra en cada pantalla', () => {
   let api: HttpTestingController;
   let pedidas: string[];
   let sinUrbanas: boolean;
+  let sinFocos: boolean;
   const el = () => vista.nativeElement as HTMLElement;
   const todos = (s: string) => [...el().querySelectorAll<HTMLElement>(s)];
   const texto = () => el().textContent!.replace(/\s+/g, ' ');
@@ -87,7 +88,7 @@ describe('La parroquia de la barra en cada pantalla', () => {
         const items = q.get('severidad') === 'ALTA' || !q.get('severidad') ? ALERTAS.filter((a) => !zonas || zonas.includes(a.zona_id)) : [];
         return { items, total: items.length };
       }
-      case 'geolab/geojson': return q.get('capas') === 'focos' ? { ...GEOBASE, features: FOCOS } : GEOBASE;
+      case 'geolab/geojson': return q.get('capas') === 'focos' ? { ...GEOBASE, features: sinFocos ? [] : FOCOS } : sinFocos ? { ...GEOBASE, features: GEOBASE.features.filter((f) => !f.id.startsWith('f-')) } : GEOBASE;
       case 'geolab/barrios/densidad': return { datos: DENSIDAD };
       case 'geolab/intervenciones': return { datos: INTERVENCIONES };
       case 'inspecciones': return T.filter((t) => !q.get('parroquia') || t.p === q.get('parroquia') || t.u === q.get('parroquia')).map((t) => ({
@@ -129,7 +130,7 @@ describe('La parroquia de la barra en cada pantalla', () => {
   };
 
   beforeEach(() => {
-    sinUrbanas = false;
+    sinUrbanas = sinFocos = false;
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T15:00:00Z') });
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
@@ -214,6 +215,96 @@ describe('La parroquia de la barra en cada pantalla', () => {
     await elegir('070153');
     expect(todos('.punto')).toHaveLength(0);
     expect(texto()).toContain('Vacía: sin ovitrampas.');
+  });
+
+  const boton = (t: string) => todos('button').find((b) => b.textContent!.trim() === t);
+  const nombres = () => todos('app-rotulos-cantones .etiqueta strong').map((e) => e.textContent!.trim()).sort();
+
+  it('Mapa: el cantón se ve primero por parroquias; las calles, al pedirlas', async () => {
+    await crear(Mapa, '');
+    await atender(650);
+    // Todas rellenas y con nombre; la cabecera dividida lo deja a sus urbanas
+    expect(todos('path.parroquia.rellena')).toHaveLength(3);
+    expect(nombres()).toEqual(['El Retiro', 'Puerto Bolívar']);
+    expect(el().querySelector('app-por-parroquia')!.closest('[hidden]')).toBeNull();
+    boton('Ver calles')!.click();
+    await atender();
+    expect(todos('path.parroquia')).toHaveLength(3);
+    expect(todos('path.parroquia.rellena')).toHaveLength(0);
+    expect(nombres()).toEqual(['El Retiro', 'Puerto Bolívar']);
+    boton('Ver parroquias')!.click();
+    await atender();
+    expect(todos('path.parroquia.rellena')).toHaveLength(3);
+  });
+
+  it('Mapa: el primer toque resalta la parroquia y el segundo baja a sus calles', async () => {
+    await crear(Mapa, '');
+    await atender(650);
+    const toque = () => todos('app-rotulos-cantones [data-id=u1]')[0].click();
+    toque();
+    await atender();
+    expect(TestBed.inject(Parroquias).elegida()?.codigo).toBe('u1');
+    expect(todos('app-rotulos-cantones [data-id=u1]')[0].getAttribute('aria-pressed')).toBe('true');
+    expect(boton('Ver calles')).toBeTruthy();
+    toque();
+    await atender();
+    expect(boton('Ver calles')).toBeUndefined();
+    expect(todos('path.parroquia.actual')).toHaveLength(1);
+  });
+
+  it('Mapa: en las calles cada parroquia lleva el tono de la lista, y al elegir una las demás se atenúan', async () => {
+    await crear(Mapa, '');
+    await atender(650);
+    const tono = (e: Element) => /zona-\d+/.exec(e.getAttribute('class')!)?.[0];
+    const enLista = todos('app-por-parroquia td i, app-por-parroquia th i').map(tono);
+    boton('Ver calles')!.click();
+    await atender();
+    const enCalles = todos('path.parroquia.velo').map(tono);
+    expect(new Set(enCalles).size).toBe(enCalles.length);
+    expect(enLista.filter((t) => enCalles.includes(t))).toHaveLength(enCalles.length);
+    expect(todos('path.parroquia.apagada')).toHaveLength(0);
+    await elegir('070152');
+    expect(todos('path.parroquia.actual')).toHaveLength(1);
+    expect(todos('path.parroquia.apagada')).toHaveLength(2);
+  });
+
+  it('Mapa: dentro de un cantón hay una sola leyenda y las semanas empiezan plegadas, a un toque', async () => {
+    await crear(Mapa, '');
+    await atender(650);
+    expect(todos('.leyenda-corta')).toHaveLength(1);
+    expect(todos('.caja-muelle .leyenda')).toHaveLength(0);
+    const asa = todos('.asa-muelle')[0];
+    expect(asa.getAttribute('aria-expanded')).toBe('false');
+    asa.click();
+    await atender();
+    expect(asa.getAttribute('aria-expanded')).toBe('true');
+    TestBed.inject(Canton).elegir('el-oro');
+    await atender();
+    expect(todos('.leyenda-corta')).toHaveLength(0);
+    expect(todos('.caja-muelle .leyenda')).toHaveLength(1);
+    expect(todos('.asa-muelle')[0].getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('Mapa: al volver a la provincia no queda parroquia elegida, tampoco al entrar otra vez', async () => {
+    await crear(Mapa, 'u1');
+    await atender(650);
+    boton('Toda la provincia')!.click();
+    await atender();
+    expect(TestBed.inject(Parroquias).elegida()).toBeNull();
+    TestBed.inject(Canton).elegir('machala');
+    await atender();
+    expect(TestBed.inject(Parroquias).elegida()).toBeNull();
+    expect(todos('path.parroquia.actual')).toHaveLength(0);
+    expect(boton('Ver calles')).toBeTruthy();
+  });
+
+  it('Mapa: una ovitrampa con huevos sin foco simulado se marca, y no dice «sin focos»', async () => {
+    sinFocos = true;
+    await crear(Mapa, 'u1');
+    await atender(650);
+    expect(filas()[1]).toBe('Puerto Bolívar 2 2 1');
+    expect(texto()).not.toContain('sin focos en este periodo');
+    expect(todos('.punto-focos')).toHaveLength(1);
   });
 
   it('Mapa: distingue las dos fuentes y marca las intervenciones como simuladas', async () => {

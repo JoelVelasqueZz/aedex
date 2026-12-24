@@ -59,6 +59,9 @@ describe('Parroquias', () => {
     expect(p.delCanton().map((x) => x.nombre)).toEqual(['Pasaje']);
     TestBed.inject(Canton).elegir('el-oro');
     expect(p.delCanton()).toEqual([]);
+    // Tampoco reaparece al volver al mismo cantón
+    TestBed.inject(Canton).elegir('machala');
+    expect(p.elegida()).toBeNull();
   });
 
   it('sin la capa de urbanas siguen las oficiales', async () => {

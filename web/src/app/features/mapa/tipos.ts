@@ -1,8 +1,8 @@
 /** Formas de las respuestas de /api/geolab (datos SIMULADOS). */
 export type Capa = 'barrios' | 'viviendas' | 'ovitrampas' | 'focos';
 
+/** Las que se pueden mostrar u ocultar. Los barrios sirven para filtrar y buscar, pero no se dibujan. */
 export const CAPAS: { id: Capa; nombre: string }[] = [
-  { id: 'barrios', nombre: 'Barrios' },
   { id: 'focos', nombre: 'Focos' },
   { id: 'ovitrampas', nombre: 'Ovitrampas' },
   { id: 'viviendas', nombre: 'Viviendas' },

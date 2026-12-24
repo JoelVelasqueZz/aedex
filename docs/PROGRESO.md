@@ -528,5 +528,8 @@ Falta por probar:
 - **Corregido:** en la app, los centros de Atahualpa, Chilla y Las Lajas caían fuera de su cantón. Las 14 zonas de respaldo del QR y los contornos del panel usan ya el límite oficial.
 - **Ensayado** en una copia de la base restaurada desde el respaldo.
 - **Corregido en el panel:** «hace N días» redondeaba las horas (7 días y medio salían como 8); ahora cuenta días de calendario de Ecuador.
-- **Pendiente:** sembrar los datos nuevos en la base local y desplegar (procedimiento en [DESPLIEGUE.md](DESPLIEGUE.md)); APK nuevo para ver el filtro en el teléfono.
+- **Mapa en tres pasos:** provincia, cantón dividido en parroquias en 3D y calles; tonos solo para separar vecinos, sin recuadros de barrio ni manchas de agua, y «sin focos» que ya cuenta las lecturas hechas a mano. Recorridos los 14 cantones en claro, oscuro y teléfono. Detalle en [MAPA.md](MAPA.md).
+- **Mapa más limpio (24/12/2026):** en las calles, cada parroquia con su color, límite continuo y nombre dentro; cifras solo al pasar el cursor o elegir; dentro de un cantón, una leyenda corta y las semanas plegadas; fuentes en una línea; sin encimes entre 900 y 1440 px.
+- **Datos nuevos sembrados** en la base local; `verificar`, 10 de 10.
+- **Pendiente:** desplegar (procedimiento en [DESPLIEGUE.md](DESPLIEGUE.md)); APK nuevo para ver el filtro en el teléfono.
 - **Prueba inestable, ya en `main`:** «reubicar mueve la geocerca…» (`ms3 test/instalacion.e2e-spec.ts`) falla a veces.

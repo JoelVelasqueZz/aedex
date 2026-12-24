@@ -93,8 +93,6 @@ describe('Mapa', () => {
     await asentar();
   };
   const boton = (nombre: string) => todos('button').find((b) => b.textContent!.trim() === nombre)!;
-  // Sin los que Leaflet está desvaneciendo
-  const rotulos = () => todos('.nombre-barrio').filter((e) => e.style.opacity !== '0');
 
   it('«ver en el mapa» centra en el punto pedido y lo rotula', async () => {
     const queryParamMap = convertToParamMap({ lat: '-3.2581', lng: '-79.9554', etiqueta: 'Alerta de prueba' });
@@ -107,32 +105,12 @@ describe('Mapa', () => {
     expect(texto()).toContain('Alerta de prueba');
   });
 
-  it('colorea por densidad, con leyenda y unidades, y permite cambiar la métrica', async () => {
+  it('los barrios no se dibujan: ni recuadros, ni nombres, ni selector de color', async () => {
     await crear();
     expect(texto()).toContain('Datos simulados con fines académicos.');
-    expect($('.leyenda').textContent).toContain('focos/km²');
-    expect(todos('path[class*="coro-"]').length).toBe(2);
-    await cambiar('#metrica', 'huevos');
-    expect($('.leyenda').textContent).toContain('huevos');
-    expect($('.leyenda').textContent).toContain('0–25');
-    expect($('.leyenda').textContent!.match(/huevos/g)).toHaveLength(1);
-  });
-
-  it('los nombres de barrio siguen puestos, sin repetirse, al hacer zoom y al recolorear', async () => {
-    await crear();
-    const mapa = (vista.componentInstance as any).dibujo().mapa;
-    const acercar = async (niveles: number) => {
-      const antes = mapa.getZoom();
-      mapa.setZoom(antes + niveles, { animate: false });
-      await asentar();
-      expect(mapa.getZoom()).toBe(antes + niveles);
-    };
-    expect(rotulos()).toHaveLength(2);
-    await acercar(1);
-    expect(rotulos()).toHaveLength(2);
-    await cambiar('#metrica', 'huevos');
-    await acercar(-1);
-    expect(rotulos()).toHaveLength(2);
+    expect(todos('path.barrio, .nombre-barrio, #metrica, #capa-barrios')).toHaveLength(0);
+    // Siguen sirviendo para filtrar y buscar
+    expect(todos('#barrio option').length).toBeGreaterThan(2);
   });
 
   it('focos por encima de ovitrampas y ambos por encima de las viviendas', async () => {
@@ -140,7 +118,7 @@ describe('Mapa', () => {
     const z = (nombre: string) => Number($(`.leaflet-${nombre}-pane`).style.zIndex);
     expect(z('focos')).toBeGreaterThan(z('ovitrampas'));
     expect(z('ovitrampas')).toBeGreaterThan(z('viviendas'));
-    expect(z('viviendas')).toBeGreaterThan(z('barrios'));
+    expect(z('viviendas')).toBeGreaterThan(z('parroquias'));
     expect($('.punto-focos.sev-alta')).toBeTruthy();
     expect($('.punto-focos.sev-baja')).toBeTruthy();
     expect($('.punto-ovitrampas.vacia')).toBeTruthy();

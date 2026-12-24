@@ -28,7 +28,7 @@ describe('mapa base de respaldo', () => {
     const nada = () => undefined;
     d = new Dibujo(
       document.createElement('div'), [-3.26, -79.95], 14, CONFIG_POR_DEFECTO.tiles,
-      { barrio: nada, punto: nada, mapa: nada, mover: nada },
+      { punto: nada, mapa: nada, mover: nada },
       { zoom: nada, escala: nada, movida: nada },
     );
     d.fondo(false, () => caidas++);

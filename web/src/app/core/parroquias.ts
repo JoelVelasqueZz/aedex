@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Alerta, AlertasApi, Trampa } from './alertas-api';
 import { Canton } from './canton';
@@ -69,7 +69,7 @@ export function filtroAlertas(trampas: Trampa[]): (a: Pick<Alerta, 'objeto_id' |
 /** Para pedirlas al servidor: `zona_id` admite varias separadas por comas. */
 export const zonasDe = (trampas: Trampa[]) => [...new Set(trampas.map((t) => t.zona_id))].sort();
 
-/** Parroquia elegida en la barra. Solo vale dentro de su cantón: al cambiar de cantón deja de contar. */
+/** Parroquia elegida en la barra. Solo vale dentro de su cantón: al cambiar de cantón se olvida. */
 @Injectable({ providedIn: 'root' })
 export class Parroquias {
   private readonly http = inject(HttpClient);
@@ -80,7 +80,8 @@ export class Parroquias {
   private readonly todas = signal<Parroquia[]>([]);
   private readonly origen = signal<FuentesParroquias | null>(null);
   private readonly situacion = signal<'sin-pedir' | 'cargando' | 'ok' | 'error'>('sin-pedir');
-  private readonly codigo = signal('');
+  /** Se olvida al cambiar de cantón: al volver a él se ve entero. */
+  private readonly codigo = linkedSignal({ source: () => this.canton().id, computation: () => '' });
   private readonly registro = signal<Trampa[] | 'cargando' | 'error' | null>(null);
 
   private readonly formas = signal<Contorno[]>([]);

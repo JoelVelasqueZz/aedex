@@ -16,7 +16,7 @@ void main() {
 
 export const TERRENO_FRAGMENTO = /* glsl */ `
 precision highp float;
-uniform sampler2D uAltura;   // r: kilómetros, g: hundimiento respecto a su entorno
+uniform sampler2D uAltura;   // r: kilómetros, g: hundimiento respecto a su entorno, b: mar
 uniform sampler2D uCantones; // r: número de cantón / 255
 uniform sampler2D uLineas;   // r: límites cantonales, g: límite provincial
 uniform vec2 uPaso;          // un punto de la cuadrícula, en uv
@@ -33,7 +33,15 @@ uniform float uEncima;       // cantón bajo el cursor
 uniform float uGuia;         // cantón por donde empezar: lleva contorno
 uniform float uFoco;         // cantón elegido (los demás se apagan)
 uniform float uFuerzaFoco;
+uniform sampler2D uParroquias, uDetalle; // r: número de parroquia / 255, en todo el cantón y en la que se mira de cerca
+uniform vec4 uMarco, uMarcoDetalle;      // esquina de cada imagen y cuánto ampliarla, en uv
+uniform vec3 uTono[32];      // tono de cada parroquia
+uniform float uElegida[32];
+uniform float uDivision;     // 1: el cantón elegido se ve por parroquias
+uniform float uHayElegida;
+uniform float uParroquiaEncima;
 uniform float uBarrido;      // altura, en km, a la que va la curva que descubre el relieve
+uniform float uLimite;       // fuerza de los límites cantonales
 uniform float uBrillo;
 uniform float uCurvas;
 uniform float uPasosSombra;
@@ -50,6 +58,14 @@ float curva(float h, float cada, float grosor) {
   return 1.0 - smoothstep(grosor - 0.6, grosor + 0.6, d);
 }
 
+int parroquiaEn(vec2 p) {
+  vec2 q = (p - uMarcoDetalle.xy) * uMarcoDetalle.zw;
+  if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) return int(texture2D(uDetalle, q).r * 255.0 + 0.5);
+  q = (p - uMarco.xy) * uMarco.zw;
+  if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) return int(texture2D(uParroquias, q).r * 255.0 + 0.5);
+  return 0;
+}
+
 void main() {
   vec4 punto = texture2D(uAltura, vUv);
   float h = punto.r;
@@ -62,7 +78,10 @@ void main() {
 
   int canton = int(texture2D(uCantones, vUv).r * 255.0 + 0.5);
   float dentro = canton > 0 ? 1.0 : 0.0;
-  float mar = (1.0 - smoothstep(0.0002, 0.0016, h));
+  // Dentro del límite oficial no se pinta agua: los esteros salían como manchas entre las islas
+  float mar = smoothstep(0.35, 0.65, punto.b) * (1.0 - dentro);
+  int parroquia = uDivision > 0.001 ? parroquiaEn(vUv) : 0;
+  float dividida = parroquia > 0 ? uDivision : 0.0;
 
   // Tierra: de la costa a la cumbre
   vec3 tierra = mix(uCosta, uValle, smoothstep(0.01, 0.45, h));
@@ -81,7 +100,9 @@ void main() {
     mezcla += otro > 0 ? uTinte[otro - 1] : vec4(tinte.rgb, 0.0);
   }
   tinte = mezcla / 6.0;
-  float rayas = canton > 0 ? uTrama[canton - 1] : 0.0;
+  float elegida = parroquia > 0 ? uElegida[parroquia - 1] : 0.0;
+  if (parroquia > 0) tinte = mix(tinte, vec4(uTono[parroquia - 1], 0.74 + 0.12 * elegida), uDivision);
+  float rayas = canton > 0 ? uTrama[canton - 1] * (1.0 - dividida) : 0.0;
   // Sin datos el terreno se aplana un poco: se lee como apagado
   n = normalize(mix(n, vec3(0.0, 1.0, 0.0), rayas * 0.6));
   float raya = smoothstep(0.30, 0.36, abs(fract((vMundo.x + vMundo.z) * 3.2) - 0.5));
@@ -92,7 +113,7 @@ void main() {
   vec3 pintado = mix(tinte.rgb, mix(gris, min(gris * 1.7 + 0.06, vec3(1.0)), raya * 0.75), rayas);
   // Bajo un color de dato la tierra va en gris: el verde del valle no cambia el tono
   tierra = mix(tierra, vec3(dot(tierra, vec3(0.3, 0.59, 0.11))) * 1.08, step(0.01, tinte.a) * uTinteGeneral * 0.75);
-  tierra = mix(tierra, pintado, mix(cubre, 0.92 * uTinteGeneral, rayas) * (1.0 - mar * 0.75));
+  tierra = mix(tierra, pintado, mix(cubre, 0.92 * uTinteGeneral, rayas));
 
   // Sombra que echan las montañas
   float sombra = 1.0;
@@ -130,11 +151,15 @@ void main() {
   // Curvas de nivel: cada 100 m, marcadas cada 500
   float cerca = 1.0 - smoothstep(0.35, 1.0, distance(uCamara, vMundo) / uLejos);
   float lineas = max(curva(h, 0.1, 0.35) * 0.3 * cerca, curva(h, 0.5, 0.55) * 0.75);
+  // En lo llano a 0 m la curva rellenaría celdas enteras
+  lineas *= smoothstep(0.02, 0.05, h);
   color = mix(color, uLinea, lineas * uCurvas * (1.0 - mar) * mix(0.35, 1.0, dentro));
 
   // Cantones: límites, cursor y elegido
   vec4 trazos = texture2D(uLineas, vUv);
-  color = mix(color, uBorde, trazos.r * 0.5 * dentro);
+  // Muy de cerca la imagen de los límites se ve borrosa: ahí bastan los bordes de las parroquias
+  trazos *= 1.0 - uDivision * (1.0 - smoothstep(0.2, 0.6, fwidth(vUv.x) * 4.0 / uPaso.x));
+  color = mix(color, uBorde, trazos.r * uLimite);
   color = mix(color, uBorde, trazos.g * 0.95);
   float esEncima = abs(float(canton) - uEncima) < 0.5 && canton > 0 ? 1.0 : 0.0;
   color = mix(color, uBorde, esEncima * 0.2);
@@ -149,7 +174,24 @@ void main() {
     float suyo = abs(float(canton) - uGuia) < 0.5 ? 1.0 - iguales : iguales;
     color = mix(color, uBorde, clamp(suyo * 2.6, 0.0, 1.0));
   }
-  float esFoco = abs(float(canton) - uFoco) < 0.5 ? 1.0 : 0.0;
+  if (uDivision > 0.001) {
+    // Borde de grosor fijo en pantalla: se mira si alrededor hay otra parroquia
+    vec2 g = fwidth(vUv);
+    float otras = 0.0;
+    float deElegida = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.7854 + 0.2;
+      vec2 lado = vec2(cos(a), sin(a));
+      otras += parroquiaEn(vUv + g * 1.3 * lado) != parroquia ? 0.125 : 0.0;
+      int q = parroquiaEn(vUv + g * 2.6 * lado);
+      deElegida += abs((q > 0 ? uElegida[q - 1] : 0.0) - elegida) > 0.5 ? 0.125 : 0.0;
+    }
+    color = mix(color, mix(color, uNiebla, 0.5), dividida * uHayElegida * (1.0 - elegida));
+    if (parroquia > 0 && abs(float(parroquia) - uParroquiaEncima) < 0.5) color = mix(color, uBorde, 0.22 * uDivision);
+    color = mix(color, uBorde, clamp(otras * 2.4, 0.0, 0.95) * uDivision);
+    color = mix(color, uLinea, clamp(deElegida * 3.0, 0.0, 1.0) * uDivision * uHayElegida);
+  }
+  float esFoco = max(dividida, abs(float(canton) - uFoco) < 0.5 ? 1.0 : 0.0);
   color = mix(color, mix(color, uNiebla, 0.62), uFuerzaFoco * (1.0 - esFoco));
 
   // La curva que sube descubriendo el territorio
@@ -176,6 +218,7 @@ attribute float aTurno;
 attribute float aEncima;
 uniform float uTiempo;
 uniform float uGrosor;
+uniform float uEstira;
 varying vec3 vColor;
 varying vec3 vNormalMundo;
 varying float vAltura;
@@ -185,7 +228,7 @@ void main() {
   t = 1.0 - pow(1.0 - t, 3.0);
   float largo = mix(aDesde, aHasta, t);
   vec3 p = position;
-  p.y *= max(largo, 0.0005);
+  p.y *= max(largo * uEstira, 0.0005);
   p.xz *= (largo < 0.002 ? 0.0 : 1.0 + aEncima * 0.35) * uGrosor;
   vColor = aColor;
   vEncima = aEncima;

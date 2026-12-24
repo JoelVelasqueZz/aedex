@@ -4,6 +4,8 @@ export interface FilaParroquia {
   codigo: string;
   etiqueta: string;
   urbana: boolean;
+  /** El mismo tono que en el mapa; sin él, la suma de sus urbanas. */
+  tono?: number;
   ovitrampas: number;
   leidas: number;
   conHuevos: number;
@@ -13,7 +15,8 @@ export interface FilaParroquia {
 @Component({
   selector: 'app-por-parroquia',
   template: `
-    <h3>Por parroquia</h3>
+    <h2>Parroquias de {{ lugar() }}</h2>
+    <ng-content />
     @if (fallo()) {
       <p class="suave" role="alert">No se pudieron cargar las parroquias. <button type="button" class="enlace" (click)="reintentar.emit()">Reintentar</button></p>
     } @else if (!filas()) {
@@ -21,14 +24,14 @@ export interface FilaParroquia {
     } @else {
       <table>
         <thead>
-          <tr><th scope="col">Parroquia</th><th scope="col">Ovitrampas</th><th scope="col">Leídas</th><th scope="col">Con huevos</th></tr>
+          <tr><th scope="col">Parroquia</th><th scope="col">Ovi&shy;trampas</th><th scope="col">Leídas</th><th scope="col">Con huevos</th></tr>
         </thead>
         <tbody>
           @for (f of filas(); track f.codigo) {
             <tr [class.urbana]="f.urbana" [class.elegida]="f.codigo === elegida()">
               <th scope="row">
                 @if (f.codigo) {
-                  <button type="button" [attr.aria-pressed]="f.codigo === elegida()" (click)="elegir.emit(f.codigo === elegida() ? '' : f.codigo)">{{ f.etiqueta }}</button>
+                  <button type="button" [attr.aria-pressed]="f.codigo === elegida()" (click)="elegir.emit(f.codigo === elegida() ? '' : f.codigo)">@if (f.tono !== undefined) {<i class="zona-{{ f.tono }}" aria-hidden="true"></i>}{{ f.etiqueta }}</button>
                 } @else {
                   {{ f.etiqueta }}
                 }
@@ -46,13 +49,14 @@ export interface FilaParroquia {
         </tfoot>
       </table>
       @if (hayUrbanas()) {
-        <p class="suave">Las urbanas (con sangría) detallan su cabecera: no se suman aparte.</p>
+        <p class="suave">Las urbanas ya están sumadas en su cabecera.</p>
       }
     }
   `,
   styles: `
-    :host { display: block; margin-top: var(--espacio-5); }
-    h3 { margin: 0 0 var(--espacio-2); font-size: var(--letra-cuerpo); }
+    :host { display: block; }
+    h2 { margin: 0 0 var(--espacio-2); font-size: var(--letra-subtitulo); }
+    i { flex: none; width: 14px; height: 14px; border: 1px solid var(--borde-control); background: var(--zona); }
     table { width: 100%; border-collapse: collapse; font-size: var(--letra-detalle); font-variant-numeric: tabular-nums; }
     th, td { padding: var(--espacio-1); border-bottom: 1px solid var(--borde); text-align: right; font-weight: 400; }
     thead th { color: var(--suave); vertical-align: bottom; }
@@ -61,7 +65,7 @@ export interface FilaParroquia {
     .elegida { background: var(--acento-fondo); }
     .elegida button, tfoot :is(th, td) { font-weight: 700; }
     .sin { color: var(--suave); }
-    tbody button { min-height: 28px; padding: 0; border: 0; background: none; color: var(--acento-texto); font: inherit; text-align: left; }
+    tbody button { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: 32px; padding: 0; border: 0; background: none; color: var(--acento-texto); font: inherit; text-align: left; }
     p { margin: var(--espacio-2) 0 0; font-size: var(--letra-detalle); }
     .enlace { min-height: 0; padding: 0; border: 0; background: none; color: var(--acento-texto); text-decoration: underline; }
   `,
@@ -69,6 +73,7 @@ export interface FilaParroquia {
 export class PorParroquia {
   /** null: todavía no se sabe. */
   readonly filas = input.required<FilaParroquia[] | null>();
+  readonly lugar = input('');
   readonly total = input.required<{ ovitrampas: number; leidas: number; conHuevos: number }>();
   readonly hayUrbanas = input(false);
   readonly elegida = input<string | null>(null);
