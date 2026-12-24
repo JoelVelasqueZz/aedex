@@ -73,7 +73,7 @@
         <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
         <ui-fila titulo="Descargar mis datos" detalle="{{ esCiudadano() ? 'Un archivo con tu cuenta, tus preferencias y tus reportes' : 'Un archivo con tu cuenta y tus preferencias' }}" enlace (click)="descargarMisDatos()" />
         @if (esCiudadano()) {
-          <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para borrar solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
+          <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para anular solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
         }
       </div>
       @if (!esCiudadano()) {

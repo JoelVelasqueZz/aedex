@@ -1098,6 +1098,11 @@ button.ui-fila {
       color: var(--titulo);
     }
   }
+
+  // Anulado no es un avance: la barra entera queda en gris, como lo que no se recorrió
+  &.anulado li::before {
+    background: var(--neutro-fondo);
+  }
 }
 
 // ---- Teclado numérico grande (conteo de huevos) -----------------------------

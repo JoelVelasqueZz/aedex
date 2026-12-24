@@ -19,7 +19,7 @@ import { PieDemo } from '../../ui/pie-demo';
       <h2>La foto de tu reporte</h2>
       <p>La foto de tu reporte la ve el equipo técnico y de supervisión de AEDEX, para comprobar el criadero. No mostramos tu nombre ni tu correo junto a la foto.</p>
       <p>Si activas <strong>No publicar mi foto</strong>, la foto sigue siendo visible para el equipo técnico y de supervisión, porque la necesitan para revisar el reporte. Lo que cambia es que nunca se usará en ningún lugar público (por ejemplo, un informe o una página abierta).</p>
-      <p>Puedes borrar un reporte, y su foto, cuando quieras desde «Mis reportes».</p>
+      <p>Puedes anular un reporte mientras no se haya atendido: se borra su foto y deja de contar. Puedes borrar todos tus reportes, o tu cuenta, cuando quieras. El registro anulado se conserva, sin foto, hasta que borres todos tus reportes o tu cuenta.</p>
 
       <h2>Tu cuenta</h2>
       <p><a routerLink="/eliminar-cuenta">Cómo eliminar tu cuenta</a></p>

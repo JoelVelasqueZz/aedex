@@ -8,10 +8,12 @@ import { Collection, Db } from 'mongodb';
 import { Inspeccion, Reporte, Trampa } from '../dominio';
 import { STREAM_INSPECCIONES } from '../eventos/publicador';
 import { Foco, Ovitrampa } from '../geolab/modelo';
+import { AuditoriaService } from '../inspecciones/auditoria';
 import { BaseDatos } from '../mongo/base-datos';
 import { OFICIALES, Parroquia } from '../parroquias/carga';
 import { ParroquiasService } from '../parroquias/parroquias.service';
 import { aObjeto } from '../redis';
+import { RevisionService } from '../reportes/revision.service';
 import { semanaDe } from '../semana';
 import { LOTE } from './lote';
 
@@ -176,6 +178,20 @@ export async function verificarDemo(bd: BaseDatos, otros: OtrosServicios, real =
     if (!p) fueraDeCanton.push(r._id);
   }
   control('Reportes ciudadanos en el cantón que dicen', fueraDeCanton, `${reportes.length} reportes`);
+
+  // Lo anulado por su autor queda guardado, pero fuera de las cuentas de Revisión y sin foto (también lo hecho a mano)
+  const guardados = db.collection<Reporte>('reportes_ciudadanos');
+  const [cuentas, todos, anulados] = await Promise.all([
+    new RevisionService(bd, new AuditoriaService(bd), new ParroquiasService(bd)).resumen(real),
+    guardados.countDocuments(),
+    guardados.find({ 'revision.estado': 'ANULADO' }, { projection: { foto: 1 } }).toArray(),
+  ]);
+  const conArchivo = new Set((await db.collection('fotos_reportes.files').distinct('metadata.reporte_id')) as string[]);
+  const malAnulados = anulados.filter((r) => r.foto || conArchivo.has(r._id)).map((r) => `${r._id} conserva la foto`);
+  if (cuentas.total !== todos - anulados.length || cuentas.anulados !== anulados.length) {
+    malAnulados.push(`${cuentas.total} en el resumen de Revisión y ${todos - anulados.length} sin anular`);
+  }
+  control('Los reportes anulados no cuentan', malAnulados, `${anulados.length} anulados`);
 
   control('Los 14 cantones tienen lecturas simuladas', [...new Set(oficiales.map((p) => p.canton))].filter((c) => !lote.some((i) => cantonGeo.get(nombre.get(i.objeto_id)!) === c)), '14 cantones');
   control('Nada en el futuro', [...lote.filter((i) => i.timestamp > real || i.recibido_en > real), ...reportes.filter((r) => r.creado_en > real)].map((x) => x._id), 'todo antes de ahora');

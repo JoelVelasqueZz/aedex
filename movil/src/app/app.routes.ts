@@ -57,6 +57,14 @@ export const routes: Routes = [
       { path: 'patio', redirectTo: 'inicio/patio', pathMatch: 'full' },
       { path: 'reportar', loadComponent: () => import('./ciudadano/reportar.page').then((m) => m.ReportarPage) },
       { path: 'mis-reportes', loadComponent: () => import('./ciudadano/mis-reportes.page').then((m) => m.MisReportesPage) },
+      // Cuelgan de «Mis reportes»: esa pestaña sigue marcada
+      {
+        path: 'mis-reportes/pendiente/:id',
+        data: { enCola: true },
+        loadComponent: () => import('./ciudadano/editar-reporte.page').then((m) => m.EditarReportePage),
+      },
+      { path: 'mis-reportes/:id', loadComponent: () => import('./ciudadano/detalle-reporte.page').then((m) => m.DetalleReportePage) },
+      { path: 'mis-reportes/:id/editar', loadComponent: () => import('./ciudadano/editar-reporte.page').then((m) => m.EditarReportePage) },
       { path: 'ajustes', loadComponent: () => import('./cuenta/ajustes.page').then((m) => m.AjustesPage) },
       { path: '', redirectTo: 'inicio', pathMatch: 'full' },
     ],

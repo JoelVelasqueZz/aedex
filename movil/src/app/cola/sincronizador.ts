@@ -6,7 +6,7 @@ import { motivoError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { Sesion } from '../core/sesion';
 import { Trampas, nombreGuardado } from '../core/trampas';
-import { ApiInspecciones } from './api-inspecciones';
+import { ApiInspecciones, CambioNoGuardado } from './api-inspecciones';
 import { OBJETO_REPORTE } from '../ciudadano/reporte';
 import { ColaInspecciones, Pendiente, esInstalacion, esReporte, fotosDe } from './cola';
 
@@ -122,6 +122,25 @@ export class Sincronizador {
     await this.descartar(id);
   }
 
+  /**
+   * Cambia un reporte que aún no sale, con el mismo id. false si ya no está en la cola: entonces
+   * se cambia en el servidor. Espera al envío en curso y, mientras escribe, retiene el siguiente.
+   */
+  async editar(id: string, cambios: Pick<Pendiente, 'datos' | 'nombre' | 'ubicacionAproximada' | 'fotos'>): Promise<boolean> {
+    while (this.enCurso) await this.enCurso;
+    let estaba = false;
+    this.enCurso = (async () => {
+      const p = await this.cola.buscar(id);
+      if (!p || p.usuario !== this.sesion.usuario()?.id) return;
+      estaba = true;
+      await this.cola.guardar({ ...p, ...cambios, foto: undefined, estado: 'pendiente', motivo: undefined, editado: true });
+    })().finally(() => (this.enCurso = undefined));
+    await this.enCurso;
+    await this.contar();
+    if (estaba) void this.sincronizar();
+    return estaba;
+  }
+
   async descartar(id: string): Promise<void> {
     await this.cola.quitar(id);
     await this.contar();
@@ -201,6 +220,12 @@ export class Sincronizador {
       this.enviadas++;
       return true;
     } catch (e) {
+      if (e instanceof CambioNoGuardado) {
+        this.fallo.set('rechazo');
+        const motivo = `Tu reporte ya había llegado y el cambio no se guardó: ${motivoError(e.causa)}`;
+        await this.cola.guardar({ ...p, estado: 'rechazada', yaLlego: true, motivo, intentos: p.intentos + 1 });
+        return true;
+      }
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
       if (RECHAZOS.includes(status)) {

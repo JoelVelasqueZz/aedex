@@ -122,6 +122,12 @@ Pasados los 7 días el servidor las rechaza, pero siguen en el teléfono: se pue
 
 Una cuenta `CIUDADANO` (se crea en «Crear cuenta», desde la entrada) entra en `/ciudadano`: Inicio, Reportar, Mis reportes y Más; Prevención y Mi patio se abren desde Inicio. Reportar son tres pasos: qué tiene agua, dónde está, y revisar y enviar. Prevención abre con una línea sobre la situación del dengue en el país, sin cifras (`/api/datos/situacion/ciudadano`); sin conexión no se muestra. Los reportes usan la misma cola que las inspecciones y van a `/api/inspecciones/reportes`. La ubicación se redondea a 3 decimales (unos 100 m) antes de guardarse. El rol se comprueba en el servidor; las guardas de la app solo eligen la pantalla.
 
+**Gestionar los reportes propios.** «Mis reportes» abre el detalle de cada enviado (`mis-reportes/:id`). Mientras no esté atendido, descartado ni anulado se puede **Editar** (tipo, cantón, zona, quitar la foto) o **Anular**, que no borra: el registro queda como «Anulado», sin foto y sin contar. Borrar de verdad es solo «Borrar todos mis reportes enviados» o eliminar la cuenta.
+
+- **Enviado:** editar y anular exigen conexión (no se encolan: al volver la señal podría estar atendido). Se manda la `version` que se estaba viendo; un 409 dice si lo atendieron o si cambió desde otro teléfono.
+- **Sin enviar:** se edita en la cola con el mismo `id`, también sin conexión, o se descarta. Si justo estaba saliendo, se espera y el cambio va al servidor.
+- **Llegó sin respuesta y luego se editó:** el reenvío devuelve la copia vieja, así que la app manda el cambio aparte; si ya no se admite, queda en «Necesita tu atención».
+
 ## Registro del teléfono
 
 `capacitor.config.ts` lleva `loggingBehavior: 'none'` para que la ubicación que devuelve el GPS no quede en logcat. Para depurar un APK se puede poner `'debug'` sin subir el cambio (la prueba `capacitor.test.mjs` lo exige en `'none'`). Aplica tras `npx cap sync android`.

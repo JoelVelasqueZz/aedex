@@ -10,6 +10,8 @@ const TTL = 365 * 86_400;
 /** Las semanas que puede alcanzar el TTL. */
 const SEMANAS_GUARDADAS = 53;
 const VENTANA = 4;
+/** Los anulados por su autor no cuentan como participación. */
+const VIGENTE = { 'revision.estado': { $ne: 'ANULADO' as const } };
 
 const clave = (semana: Semana) => `activos:ciudadanos:${semana.id}`;
 const union = (semana: Semana) => `activos:ciudadanos:union:${semana.id}`;
@@ -93,13 +95,14 @@ export class ParticipacionService extends Derivado {
   private async origen(semana: Semana): Promise<'SIMULADO' | 'CAMPO' | 'MIXTO' | null> {
     const valores = await this.reportes.distinct('simulado', {
       creado_en: { $gte: restar(semana, VENTANA - 1).desde, $lt: semana.hasta },
+      ...VIGENTE,
     });
     if (!valores.length) return null;
     return valores.length > 1 ? 'MIXTO' : valores[0] ? 'SIMULADO' : 'CAMPO';
   }
 
   private usuarios({ desde, hasta }: Semana): Promise<string[]> {
-    return this.reportes.distinct('usuario_id', { creado_en: { $gte: desde, $lt: hasta } });
+    return this.reportes.distinct('usuario_id', { creado_en: { $gte: desde, $lt: hasta }, ...VIGENTE });
   }
 
   private async cargar(semana: Semana): Promise<void> {

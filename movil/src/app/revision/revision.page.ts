@@ -17,6 +17,7 @@ const SEGMENTOS: OpcionSegmento[] = [
   { valor: 'RECIBIDO', etiqueta: 'Recibidos' },
   { valor: 'EN_REVISION', etiqueta: 'En revisión' },
   { valor: 'POR_CORREGIR', etiqueta: 'Por corregir' },
+  { valor: 'ANULADO', etiqueta: 'Anulados' },
   { valor: '', etiqueta: 'Todos' },
 ];
 

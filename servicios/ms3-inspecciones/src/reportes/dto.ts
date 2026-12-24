@@ -1,7 +1,10 @@
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator';
-import { CANTONES, Canton, ESTADOS_REVISION, EstadoRevision, MOTIVOS, TIPOS_CRIADERO, TipoCriadero } from '../dominio';
+import {
+  CANTONES, Canton, ESTADOS_REPORTE, ESTADOS_REVISION, EstadoReporte, EstadoRevision, MOTIVOS, TIPOS_CRIADERO, TipoCriadero,
+} from '../dominio';
 import { CODIGO_PARROQUIA } from '../parroquias/parroquias.service';
+import { VERSION } from './contenido';
 
 class UbicacionDto {
   @IsNumber() @Min(-90) @Max(90)
@@ -32,6 +35,12 @@ export class ReemplazoReporteDto {
   ubicacion_aproximada?: boolean;
 }
 
+export class EdicionReporteDto extends ReemplazoReporteDto {
+  /** Opcional (las apps anteriores no la envían): la `version` que la persona estaba editando. */
+  @IsOptional() @Matches(VERSION)
+  version?: string;
+}
+
 export class NuevoReporteDto extends ReemplazoReporteDto {
   /** Lo genera la app: así un reenvío desde la cola no duplica el reporte. */
   @IsUUID()
@@ -49,12 +58,16 @@ export class CambioRevisionDto {
   /** Solo de la lista; no hay texto libre. Obligatorio salvo en RECIBIDO y EN_REVISION. */
   @IsOptional() @IsIn(MOTIVOS)
   motivo?: string;
+
+  /** Opcional (las apps anteriores no la envían): la `version` que quien revisa estaba viendo. */
+  @IsOptional() @Matches(VERSION)
+  version?: string;
 }
 
 /** Filtros de la bandeja de revisión. */
 export class FiltrosRevisionDto {
-  @IsOptional() @IsIn(ESTADOS_REVISION)
-  estado?: EstadoRevision;
+  @IsOptional() @IsIn(ESTADOS_REPORTE)
+  estado?: EstadoReporte;
 
   @IsOptional() @IsIn(CANTONES)
   canton?: Canton;

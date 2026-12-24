@@ -1,6 +1,6 @@
 import { Canton } from '../core/canton';
 import { Posicion } from '../core/geo';
-import { EstadoReporte, MotivoReporte, TIPOS_CRIADERO, TEXTO_ESTADO, TipoCriadero } from '../ciudadano/reporte';
+import { EstadoReporte, EstadoRevision, MotivoReporte, TIPOS_CRIADERO, TEXTO_ESTADO, TipoCriadero } from '../ciudadano/reporte';
 
 /** Un reporte tal como lo ve quien revisa: nunca trae a la persona que reportó. */
 export interface ReporteRevision {
@@ -17,6 +17,8 @@ export interface ReporteRevision {
   estado: EstadoReporte;
   motivo?: MotivoReporte;
   actualizado_en?: string;
+  /** Huella del contenido: se manda al cambiar el estado, para no cerrar algo que la persona cambió. */
+  version?: string;
 }
 
 export interface PaginaRevision {
@@ -27,7 +29,9 @@ export interface PaginaRevision {
 
 export interface ResumenRevision {
   total: number;
-  porEstado: Record<EstadoReporte, number>;
+  /** Los anuló quien los envió: no entran en ninguna de las otras cifras. */
+  anulados: number;
+  porEstado: Record<EstadoRevision, number>;
   porTipo: Partial<Record<TipoCriadero, number>>;
   porCanton: Record<string, number>;
   ultimos7Dias: number;
@@ -35,7 +39,8 @@ export interface ResumenRevision {
   porDia: { dia: string; n: number }[];
 }
 
-export const ESTADOS: EstadoReporte[] = ['RECIBIDO', 'EN_REVISION', 'POR_CORREGIR', 'ATENDIDO', 'DESCARTADO'];
+/** Los que se cuentan en las métricas; ANULADO va aparte. */
+export const ESTADOS: EstadoRevision[] = ['RECIBIDO', 'EN_REVISION', 'POR_CORREGIR', 'ATENDIDO', 'DESCARTADO'];
 
 /** Los mismos cambios que acepta inspection-service; el servidor es quien manda y responde 409 si no. */
 export const TRANSICIONES: Record<EstadoReporte, EstadoReporte[]> = {
@@ -44,6 +49,7 @@ export const TRANSICIONES: Record<EstadoReporte, EstadoReporte[]> = {
   POR_CORREGIR: ['ATENDIDO', 'DESCARTADO'],
   ATENDIDO: [],
   DESCARTADO: [],
+  ANULADO: [],
 };
 
 /** Motivos de la lista cerrada, por estado de destino. No hay texto libre. */
@@ -66,14 +72,14 @@ export const ETIQUETA_MOTIVO: Record<MotivoReporte, string> = {
 };
 
 export interface Accion {
-  estado: EstadoReporte;
+  estado: EstadoRevision;
   etiqueta: string;
   icono: string;
   /** Si tiene motivos, hay que elegir uno antes de enviar. */
   motivos: MotivoReporte[];
 }
 
-const ACCIONES: Record<EstadoReporte, Omit<Accion, 'motivos' | 'estado'>> = {
+const ACCIONES: Record<EstadoRevision, Omit<Accion, 'motivos' | 'estado'>> = {
   RECIBIDO: { etiqueta: 'Devolver a recibidos', icono: 'arrow-undo-outline' },
   EN_REVISION: { etiqueta: 'Tomar para revisión', icono: 'eye-outline' },
   POR_CORREGIR: { etiqueta: 'Pedir corrección', icono: 'create-outline' },
@@ -83,7 +89,7 @@ const ACCIONES: Record<EstadoReporte, Omit<Accion, 'motivos' | 'estado'>> = {
 
 /** Lo que se puede hacer con un reporte según su estado actual, en el orden en que se muestra. */
 export function accionesDe(estado: EstadoReporte): Accion[] {
-  const orden: EstadoReporte[] = ['EN_REVISION', 'ATENDIDO', 'POR_CORREGIR', 'DESCARTADO', 'RECIBIDO'];
+  const orden: EstadoRevision[] = ['EN_REVISION', 'ATENDIDO', 'POR_CORREGIR', 'DESCARTADO', 'RECIBIDO'];
   return orden
     .filter((e) => TRANSICIONES[estado].includes(e))
     .map((e) => ({ estado: e, ...ACCIONES[e], motivos: MOTIVOS_DE[e] ?? [] }));
@@ -137,7 +143,7 @@ const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
 /** Lee el resumen con desconfianza: lo que falte cuenta como 0. */
 export function interpretarResumen(crudo: unknown): ResumenRevision {
   const r = (crudo ?? {}) as Record<string, any>;
-  const porEstado = Object.fromEntries(ESTADOS.map((e) => [e, num(r['por_estado']?.[e])])) as Record<EstadoReporte, number>;
+  const porEstado = Object.fromEntries(ESTADOS.map((e) => [e, num(r['por_estado']?.[e])])) as Record<EstadoRevision, number>;
   const porTipo: Partial<Record<TipoCriadero, number>> = {};
   for (const t of TIPOS_CRIADERO) porTipo[t.valor] = num(r['por_tipo']?.[t.valor]);
   const porCanton: Record<string, number> = {};
@@ -147,6 +153,7 @@ export function interpretarResumen(crudo: unknown): ResumenRevision {
     .filter((d: { dia: string }) => /^\d{4}-\d{2}-\d{2}$/.test(d.dia));
   return {
     total: num(r['total']),
+    anulados: num(r['anulados']),
     porEstado,
     porTipo,
     porCanton,

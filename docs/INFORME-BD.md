@@ -398,22 +398,23 @@ Supervisión y administración revisan los reportes de criaderos que envía la c
 ```javascript
 // reportes_ciudadanos.revision (todos los campos del subdocumento, salvo motivo, son obligatorios; no admite otros)
 {
-  estado: 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR',
+  estado: 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR' | 'ANULADO',
   motivo: '…',                    // solo de la lista de abajo; no hay texto libre
-  revisor_id: '42',               // quien revisó; null si la persona corrigió su propio reporte
+  revisor_id: '42',               // quien revisó; null si la persona corrigió o anuló su propio reporte
   actualizado_en: ISODate('…'),
   historial: [ { estado, motivo?, revisor_id, en }, … ]   // maxItems: 20 en el validador; $slice: -20 al escribir
 }
 ```
 
-**Estados y transiciones.** `ATENDIDO` y `DESCARTADO` son finales.
+**Estados y transiciones.** `ATENDIDO`, `DESCARTADO` y `ANULADO` son finales. `ANULADO` solo lo pone quien envió el reporte.
 
 | Desde | Puede pasar a |
 |---|---|
 | `RECIBIDO` | `EN_REVISION`, `ATENDIDO`, `DESCARTADO`, `POR_CORREGIR` |
 | `EN_REVISION` | `RECIBIDO`, `ATENDIDO`, `DESCARTADO`, `POR_CORREGIR` |
 | `POR_CORREGIR` | `ATENDIDO`, `DESCARTADO`; la persona lo corrige con `PUT` y vuelve a `RECIBIDO` |
-| `ATENDIDO`, `DESCARTADO` | ninguno |
+| `ATENDIDO`, `DESCARTADO`, `ANULADO` | ninguno |
+| `RECIBIDO`, `EN_REVISION`, `POR_CORREGIR` | además, `ANULADO`, solo por quien lo envió (`POST /api/inspecciones/reportes/:id/anular`) |
 
 **Motivos** (lista cerrada, para que no se cuele un dato personal): `POR_CORREGIR` lleva `TIPO_NO_COINCIDE` o `UBICACION_DUDOSA`; `DESCARTADO`, `FOTO_NO_CLARA`, `NO_ES_CRIADERO`, `DUPLICADO` o `FUERA_DE_EL_ORO`; `ATENDIDO`, `VISITADO` o `RESUELTO_POR_EL_HOGAR`. `RECIBIDO` y `EN_REVISION` no llevan motivo. El servicio rechaza (400) un motivo que no sea de ese estado.
 
@@ -440,6 +441,23 @@ db.reportes_ciudadanos.findOneAndUpdate(
 - **El `PUT` de la ciudadanía** (sección 7.7) ahora responde **409** si el reporte ya está `ATENDIDO` o `DESCARTADO`. Si estaba `POR_CORREGIR`, lo devuelve a `RECIBIDO` y anota el cambio en el historial con `revisor_id: null`. Por eso «foto no clara» descarta en vez de pedir corrección: el `PUT` no cambia la foto.
 - **Auditoría de fotos y cambios:** no hay una colección nueva; se usa `auditoria`, con su TTL de 90 días. Ver una foto escribe `{ accion: 'reporte.foto_vista', usuario_id, detalle: { reporte_id } }` y cada cambio de estado, `{ accion: 'reporte.revisado', usuario_id, detalle: { reporte_id, de, a, motivo? } }`. El registro no guarda al autor del reporte, y un fallo al auditar se anota en el log sin tumbar la operación. Su validador no cambió (`creado_en` y `accion` obligatorios).
 - **Índice:** `{ 'revision.estado': 1, creado_en: -1 }`, para filtrar la bandeja por estado y listar lo más reciente primero.
+
+**Anular sin borrar (24/12/2026).** `ANULADO` es un valor más de los dos `enum` de `revision` (sin campos, índices ni `required` nuevos, así que no hay migración). La anulación es un solo `findOneAndUpdate` que filtra por dueño y estado no final, de modo que si supervisión cierra el reporte a la vez, gana uno de los dos:
+
+```js
+db.reportes_ciudadanos.findOneAndUpdate(
+  { _id: id, usuario_id: yo, 'revision.estado': { $nin: ['ATENDIDO', 'DESCARTADO', 'ANULADO'] } },
+  { $set: { 'revision.estado': 'ANULADO', 'revision.revisor_id': null, 'revision.actualizado_en': ahora },
+    $unset: { 'revision.motivo': '', foto: '' },
+    $push: { 'revision.historial': { $each: [ { estado: 'ANULADO', revisor_id: null, en: ahora } ], $slice: -20 } } }
+)
+```
+
+- Los archivos de la foto se borran de GridFS por `metadata.reporte_id`.
+- El resumen (`$facet`) los excluye con `{ 'revision.estado': { $ne: 'ANULADO' } }` y los cuenta aparte; el conteo de ciudadanos distintos (HyperLogLog y su equivalente en MongoDB) también los excluye.
+- **Edición concurrente:** la API calcula una `version` del contenido editable (no se guarda) y la escritura filtra por los mismos valores leídos, así que supervisión no cierra un reporte que cambió mientras lo miraba.
+- **Auditoría:** `reporte.editado` (nombres de los campos, sin valores), `reporte.foto_quitada` y `reporte.anulado` (estado anterior), sin identificador de la persona.
+- **Volver atrás:** el validador anterior no admite `ANULADO` y rechazaría cambios sobre un documento anulado; antes de desplegar se respalda la colección.
 
 **Cambio del validador y copia de seguridad.** `aplicarEsquema` ejecuta `collMod` con el `$jsonSchema` nuevo cada vez que arranca `inspection-service`. Los tres primeros campos se añadieron como opcionales, sin `required` nuevo, así que no hizo falta migrar. Antes de aplicarlo se exportó la colección completa (98 documentos) a `docker-data/respaldos/reportes_ciudadanos-20261220-171814.archive` (25 KB; la carpeta `docker-data/` está fuera de git), y se comprobó que la copia se restaura: 98 documentos en una base temporal, ya borrada. Hoy, con el servicio reconstruido, la colección tiene el validador nuevo, 98 documentos y ninguno con `revision` (aún no se ha revisado ninguno). Para volver atrás:
 

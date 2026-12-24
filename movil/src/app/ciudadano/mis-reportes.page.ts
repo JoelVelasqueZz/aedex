@@ -55,8 +55,10 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
                   <ng-container [ngTemplateOutlet]="guardado" [ngTemplateOutletContext]="{ $implicit: p }" />
                   <p class="ui-texto">{{ enPalabras(p.motivo ?? 'No se aceptó.') }}</p>
                   <div class="acciones">
-                    <button uiBoton variante="secundario" type="button" (click)="corregir(p)">Corregir</button>
-                    <button uiBoton variante="texto" type="button" (click)="sincronizador.reintentar(p.id)">Reintentar</button>
+                    @if (!p.yaLlego) {
+                      <button uiBoton variante="secundario" type="button" (click)="corregir(p)">Corregir</button>
+                      <button uiBoton variante="texto" type="button" (click)="sincronizador.reintentar(p.id)">Reintentar</button>
+                    }
                     <button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button>
                   </div>
                 </li>
@@ -76,7 +78,10 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
               @for (p of enEspera(); track p.id) {
                 <li class="reporte">
                   <ng-container [ngTemplateOutlet]="guardado" [ngTemplateOutletContext]="{ $implicit: p }" />
-                  <div class="acciones"><button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button></div>
+                  <div class="acciones">
+                    <button uiBoton variante="secundario" type="button" (click)="editarSinEnviar(p)">Editar</button>
+                    <button uiBoton variante="texto" type="button" (click)="descartar(p)">Descartar</button>
+                  </div>
                 </li>
               }
             </ul>
@@ -108,7 +113,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
                 <li class="reporte" [class.devuelto]="r.estado === 'POR_CORREGIR'">
                   <strong class="nombre">{{ nombre(r) }}</strong>
                   <p class="ui-texto ui-suave">{{ r.creado_en | date: 'dd/MM, HH:mm' }}, {{ r.tiene_foto ? 'con foto' : 'sin foto' }}{{ r.ubicacion_aproximada ? ', ubicación aproximada' : '' }}</p>
-                  <ol class="ui-pasos" [attr.aria-label]="'Estado del reporte: ' + textoEstado(r)">
+                  <ol class="ui-pasos" [class.anulado]="r.estado === 'ANULADO'" [attr.aria-label]="'Estado del reporte: ' + textoEstado(r)">
                     @for (p of pasos(r.estado); track p.texto) {
                       <li [class.hecho]="p.hecho" [class.actual]="p.actual" [attr.aria-current]="p.actual ? 'step' : null">{{ p.texto }}</li>
                     }
@@ -118,14 +123,12 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
                     @if (r.estado === 'POR_CORREGIR') {
                       <button uiBoton variante="secundario" type="button" (click)="corregirEnviado(r)">Corregir</button>
                     }
-                    <button uiBoton variante="texto" type="button" [attr.aria-label]="'Borrar el reporte de ' + nombre(r)" (click)="borrar(r)">Borrar</button>
+                    <button uiBoton variante="texto" type="button" [attr.aria-label]="'Ver detalle del reporte de ' + nombre(r)" (click)="ver(r)">Ver detalle</button>
                   </div>
                 </li>
               }
             </ul>
-            @if (enviados().length > 1) {
-              <button uiBoton variante="texto" type="button" class="todos" (click)="borrarTodos()">Borrar todos mis reportes enviados</button>
-            }
+            <button uiBoton variante="texto" type="button" class="todos" (click)="borrarTodos()">Borrar todos mis reportes enviados</button>
           </section>
         } @else if (errorCarga()) {
           <section>
@@ -166,7 +169,7 @@ export class MisReportesPage {
   readonly borrador = signal<BorradorGuardado | undefined>(undefined);
   readonly enviados = signal<Reporte[]>([]);
   protected readonly haySimulados = computed(() => this.enviados().some((r) => r.simulado));
-  /** De una acción (borrar, corregir). Lo que no se pudo cargar se queda en su sitio de la pantalla. */
+  /** De una acción (borrar todos, corregir). Lo que no se pudo cargar se queda en su sitio de la pantalla. */
   readonly error = signal('');
   protected readonly errorCarga = signal('');
   protected readonly cargado = signal(false);
@@ -224,6 +227,14 @@ export class MisReportesPage {
     void this.router.navigateByUrl('/ciudadano/reportar');
   }
 
+  ver(r: Reporte): void {
+    void this.router.navigateByUrl(`/ciudadano/mis-reportes/${r.id}`);
+  }
+
+  editarSinEnviar(p: Pendiente): void {
+    void this.router.navigateByUrl(`/ciudadano/mis-reportes/pendiente/${p.id}`);
+  }
+
   async corregir(p: Pendiente): Promise<void> {
     // Solo cabe un borrador: antes de pisarlo, se pregunta
     if (this.borrador() && !(await this.confirmar('Se reemplazará el borrador que tienes.', 'Reemplazar'))) return;
@@ -243,22 +254,12 @@ export class MisReportesPage {
     await this.cargar();
   }
 
-  async borrar(r: Reporte): Promise<void> {
-    const mensaje = `Se borrará del servidor el reporte de ${this.nombre(r)} y su foto. No se puede deshacer.`;
-    if (!(await this.confirmar(mensaje, 'Borrar'))) return;
-    await this.quitarDelServidor(() => this.api.borrar(r.id));
-  }
-
   async borrarTodos(): Promise<void> {
-    const mensaje = 'Se borrarán del servidor todos tus reportes enviados y sus fotos. No se puede deshacer.';
+    const mensaje = 'Se borrarán del servidor todos tus reportes enviados y sus fotos, también los ya atendidos o anulados. No se puede deshacer.';
     if (!(await this.confirmar(mensaje, 'Borrar todos'))) return;
-    await this.quitarDelServidor(() => this.api.borrarTodos());
-  }
-
-  private async quitarDelServidor(borrar: () => Promise<void>): Promise<void> {
     this.error.set('');
     try {
-      await borrar();
+      await this.api.borrarTodos();
       await this.cargar();
     } catch (e) {
       this.error.set(`No se pudo borrar. ${mensajeError(e)}`);

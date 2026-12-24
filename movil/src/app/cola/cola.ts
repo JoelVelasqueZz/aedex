@@ -46,6 +46,10 @@ export interface Pendiente {
   estado: 'pendiente' | 'rechazada';
   motivo?: string;
   intentos: number;
+  /** Solo reportes: se cambió aquí después de crearlo. Si ya había llegado, el cambio se manda aparte. */
+  editado?: boolean;
+  /** Solo reportes: llegó con lo anterior y el cambio ya no se admite. Reenviarlo no sirve. */
+  yaLlego?: boolean;
 }
 
 export const esReporte = (d: Pendiente['datos']): d is DatosReporte => 'tipo_criadero' in d;

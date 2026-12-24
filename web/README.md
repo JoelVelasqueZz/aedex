@@ -57,6 +57,10 @@ Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, pr
 - **Generar etiquetas QR:** de 1 a 100, con nota; descarga el PDF (12 por hoja). Se pide con el token en la cabecera, nunca en la URL.
 - **Ficha:** estado, zona, coordenadas, historial de instalación y reubicaciones, «Reimprimir QR», «Ver en el mapa» y «Retirar ovitrampa» (final, con confirmación). El panel no instala ni mueve: eso se hace en el sitio con la app.
 
+## Reportes
+
+Los criaderos que avisa la ciudadanía, **solo para consultar** (se revisan en la app): fecha, tipo, cantón, estado y motivo, sin autor, ubicación ni foto. Filtra por estado y por el cantón o parroquia de la barra, y «Ver más» trae la página siguiente. Los anulados se ven como «Anulado» y van aparte en los totales. Usa `GET /api/inspecciones/revision` y su `resumen`.
+
 ## Alertas
 
 - Lista paginada con filtros. Severidad y zona se filtran en el servidor; **tipo y fechas, en el navegador, sobre las 1.000 más recientes** (la pantalla lo avisa).

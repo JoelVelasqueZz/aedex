@@ -8,11 +8,11 @@ import { arrowUndoOutline, checkmarkCircleOutline, arrowBackOutline, closeCircle
 import { ComoLlegarBloque } from '../componentes/como-llegar';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { mensajeError } from '../core/mensajes';
-import { EstadoReporte, MotivoReporte, TEXTO_ESTADO } from '../ciudadano/reporte';
+import { EstadoReporte, EstadoRevision, MotivoReporte, TEXTO_ESTADO } from '../ciudadano/reporte';
 import { UiBanner, UiBoton, UiSkeleton } from '../ui';
 import { ApiRevision } from './api-revision';
 import { Bandeja } from './bandeja';
-import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } from './revision';
+import { Accion, ETIQUETA_MOTIVO, ReporteRevision, accionesDe, nombreTipoRevision, textoEspera } from './revision';
 
 /** Un reporte: foto, datos sin nombre de quien reportó y los cambios de estado posibles. */
 @Component({
@@ -70,7 +70,9 @@ import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } 
           @if (r.ubicacion_aproximada) {
             <ui-banner tono="alerta">La ubicación no vino del GPS: es la última que tenía el teléfono o el centro del cantón. Conviene confirmarla antes de enviar a alguien.</ui-banner>
           }
-          <app-como-llegar [destino]="r.ubicacion" [aproximada]="!!r.ubicacion_aproximada" [decimales]="3" rotulo="Ubicación aproximada (unos 100 m)" />
+          @if (r.estado !== 'ANULADO') {
+            <app-como-llegar [destino]="r.ubicacion" [aproximada]="!!r.ubicacion_aproximada" [decimales]="3" rotulo="Ubicación aproximada (unos 100 m)" />
+          }
 
           @if (acciones().length) {
             <div class="acciones">
@@ -83,6 +85,8 @@ import { Accion, ETIQUETA_MOTIVO, accionesDe, nombreTipoRevision, textoEspera } 
                 }
               </div>
             </div>
+          } @else if (r.estado === 'ANULADO') {
+            <ui-banner tono="info">La persona anuló este reporte: ya no cuenta y su foto se borró.</ui-banner>
           } @else {
             <ui-banner tono="info">Este reporte ya está cerrado y no cambia más.</ui-banner>
           }
@@ -163,29 +167,47 @@ export class DetalleRevisionPage implements OnDestroy {
     await hoja.present();
   }
 
-  private async enviar(estado: EstadoReporte, motivo?: MotivoReporte): Promise<void> {
+  private async enviar(estado: EstadoRevision, motivo?: MotivoReporte): Promise<void> {
     const actual = this.r();
     if (!actual || this.enviando()) return;
     this.enviando.set(true);
     this.aviso.set(null);
     try {
-      const nuevo = await this.api.cambiar(actual.id, { estado_esperado: actual.estado, estado, ...(motivo && { motivo }) });
-      this.bandeja.actualizar(nuevo);
-      this.bandeja.abierto.set(nuevo);
+      const nuevo = await this.api.cambiar(actual.id, {
+        estado_esperado: actual.estado, estado, ...(motivo && { motivo }), ...(actual.version && { version: actual.version }),
+      });
+      this.poner(nuevo);
       this.aviso.set({ tono: 'ok', texto: `Listo: ahora está «${TEXTO_ESTADO[nuevo.estado]}».` });
     } catch (e) {
-      const cuerpo = e instanceof HttpErrorResponse ? (e.error as { estado_actual?: EstadoReporte } | null) : null;
-      if (e instanceof HttpErrorResponse && e.status === 409 && cuerpo?.estado_actual) {
+      const cuerpo = e instanceof HttpErrorResponse ? (e.error as { estado_actual?: EstadoReporte; reporte?: ReporteRevision } | null) : null;
+      if (e instanceof HttpErrorResponse && e.status === 409 && cuerpo?.reporte) {
+        // Quien reportó lo cambió mientras se miraba: se revisa la versión nueva
+        this.poner(cuerpo.reporte);
+        this.aviso.set({ tono: 'alerta', texto: 'La persona cambió este reporte; revísalo de nuevo. No se guardó nada.' });
+      } else if (e instanceof HttpErrorResponse && e.status === 409 && cuerpo?.estado_actual === 'ANULADO') {
+        this.poner({ ...actual, estado: 'ANULADO', tiene_foto: false, motivo: undefined });
+        this.aviso.set({ tono: 'alerta', texto: 'La persona anuló este reporte. No se guardó nada.' });
+      } else if (e instanceof HttpErrorResponse && e.status === 409 && cuerpo?.estado_actual) {
         // Otra persona se adelantó: se muestra lo que ella dejó, sin pisarlo
-        const dejado = { ...actual, estado: cuerpo.estado_actual };
-        this.bandeja.actualizar(dejado);
-        this.bandeja.abierto.set(dejado);
+        this.poner({ ...actual, estado: cuerpo.estado_actual });
         this.aviso.set({ tono: 'alerta', texto: `Otra persona ya cambió este reporte: ahora está «${TEXTO_ESTADO[cuerpo.estado_actual]}». No se pisó nada.` });
       } else {
         this.aviso.set({ tono: 'error', texto: `No se pudo cambiar el estado. ${mensajeError(e)}` });
       }
     } finally {
       this.enviando.set(false);
+    }
+  }
+
+  /** Deja a la vista lo que hay ahora; la foto se vuelve a pedir si pudo cambiar. */
+  private poner(r: ReporteRevision): void {
+    const antes = this.r();
+    this.bandeja.actualizar(r);
+    this.bandeja.abierto.set(r);
+    if (this.foto() && (!r.tiene_foto || antes?.version !== r.version)) {
+      URL.revokeObjectURL(this.foto());
+      this.foto.set('');
+      if (r.tiene_foto) void this.cargarFoto();
     }
   }
 }

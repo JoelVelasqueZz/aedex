@@ -11,6 +11,7 @@ const TRAZOS = {
   mapa: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   ovitrampas: 'M4.5 9h15l-1.7 11.5H6.2zM5.5 9C6 5.5 8.5 3.5 12 3.5s6 2 6.5 5.5M7.5 14c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0',
   inspecciones: 'M9 4h6v3H9zM9 5H5v15h14V5h-4M9 13l2 2 4-4',
+  reportes: 'M5 21V4h12.5l-2.5 4 2.5 4H5',
   alertas: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21.5h4M12 5V3',
   capas: 'm12 3 9 5-9 5-9-5zM3 13l9 5 9-5',
   filtros: 'M3 5h18l-7 8v6l-4-2v-4z',

@@ -32,7 +32,10 @@ export interface DatosReporte {
   ubicacion_aproximada?: boolean;
 }
 
-export type EstadoReporte = 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR';
+/** Los que pone supervisión. */
+export type EstadoRevision = 'RECIBIDO' | 'EN_REVISION' | 'ATENDIDO' | 'DESCARTADO' | 'POR_CORREGIR';
+/** ANULADO solo lo pone quien lo envió: el registro queda, pero no cuenta. */
+export type EstadoReporte = EstadoRevision | 'ANULADO';
 export type MotivoReporte =
   | 'TIPO_NO_COINCIDE' | 'UBICACION_DUDOSA' | 'FOTO_NO_CLARA' | 'NO_ES_CRIADERO'
   | 'DUPLICADO' | 'FUERA_DE_EL_ORO' | 'VISITADO' | 'RESUELTO_POR_EL_HOGAR';
@@ -52,7 +55,13 @@ export interface Reporte {
   canton?: Canton;
   publicar_foto?: boolean;
   ubicacion_aproximada?: boolean;
+  /** Huella del contenido: se manda al editar para no pisar un cambio hecho entretanto. */
+  version?: string;
 }
+
+/** Mientras no esté atendido, descartado o anulado. El servidor lo exige igual. */
+export const sePuedeCambiar = ({ estado }: Pick<Reporte, 'estado'>): boolean =>
+  estado !== 'ATENDIDO' && estado !== 'DESCARTADO' && estado !== 'ANULADO';
 
 const redondear = (grados: number) => Math.round(grados * 1000) / 1000;
 
@@ -90,6 +99,8 @@ export interface PasoEstado {
  */
 export function pasosDeEstado(estado: EstadoReporte | undefined): PasoEstado[] {
   const e = estado ?? 'RECIBIDO';
+  // Anulado corta el camino: no llegó (ni llegará) a revisarse hasta el final
+  if (e === 'ANULADO') return [{ texto: 'Recibido', hecho: true, actual: false }, { texto: 'Anulado', hecho: true, actual: true }];
   const cierre = e === 'DESCARTADO' ? 'Descartado' : e === 'POR_CORREGIR' ? 'Por corregir' : 'Atendido';
   const nivel = { RECIBIDO: 0, EN_REVISION: 1, POR_CORREGIR: 2, ATENDIDO: 2, DESCARTADO: 2 }[e];
   return ['Recibido', 'En revisión', cierre].map((texto, i) => ({ texto, hecho: i <= nivel, actual: i === nivel }));
@@ -101,6 +112,14 @@ export const TEXTO_ESTADO: Record<EstadoReporte, string> = {
   ATENDIDO: 'Atendido',
   DESCARTADO: 'Descartado',
   POR_CORREGIR: 'Por corregir',
+  ANULADO: 'Anulado',
+};
+
+/** Cómo se dice que un reporte ya no admite cambios. */
+export const TEXTO_CERRADO: Partial<Record<EstadoReporte, string>> = {
+  ATENDIDO: 'Ya fue atendido',
+  DESCARTADO: 'Ya fue descartado',
+  ANULADO: 'Ya está anulado',
 };
 
 /** Lo que dice cada motivo. Siempre en tono de ayuda, sin culpar a quien reportó. */

@@ -10,7 +10,7 @@ Texto propuesto para la pantalla de privacidad y para el paso de la foto al repo
 >
 > Si activas **No publicar mi foto**, la foto sigue siendo visible para el equipo técnico y de supervisión, porque la necesitan para revisar el reporte. Lo que cambia es que nunca se usará en ningún lugar público (por ejemplo, un informe o una página abierta).
 >
-> Puedes borrar un reporte, y su foto, cuando quieras desde «Mis reportes».
+> Puedes anular un reporte mientras no se haya atendido: se borra su foto y deja de contar. Puedes borrar todos tus reportes, o tu cuenta, cuando quieras. El registro anulado se conserva, sin foto, hasta que borres todos tus reportes o tu cuenta.
 
 Cómo está en el servidor:
 
