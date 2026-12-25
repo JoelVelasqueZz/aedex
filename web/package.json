@@ -7,7 +7,7 @@
     "ng": "ng",
     "start": "ng serve --host 127.0.0.1 --port 4200",
     "build": "ng build",
-    "test": "node --test test/diseno.test.mjs test/proxy.test.mjs test/relieve.test.mjs test/tema-inicial.test.mjs && ng test --no-watch"
+    "test": "node --test test/diseno.test.mjs test/proxy.test.mjs test/relieve.test.mjs test/tema-inicial.test.mjs test/privacidad.test.mjs && ng test --no-watch"
   },
   "dependencies": {
     "@angular/common": "22.3.2",

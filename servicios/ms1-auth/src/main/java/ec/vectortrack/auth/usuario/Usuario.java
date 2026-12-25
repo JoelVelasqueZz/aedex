@@ -26,6 +26,10 @@ public class Usuario {
     @Column(name = "password_hash")
     private String passwordHash;
 
+    /** Identificador de Google (`sub`) si la cuenta está unida a una; nunca el correo. */
+    @Column(name = "google_sub")
+    private String googleSub;
+
     @Enumerated(EnumType.STRING)
     private Rol rol;
 
@@ -47,6 +51,13 @@ public class Usuario {
         this.rol = rol;
     }
 
+    /** Alta con Google: siempre ciudadanía y sin contraseña. */
+    public static Usuario deGoogle(String nombre, String email, String googleSub) {
+        Usuario u = new Usuario(nombre, email, null, Rol.CIUDADANO);
+        u.googleSub = googleSub;
+        return u;
+    }
+
     public void renombrar(String nuevoNombre) { this.nombre = nuevoNombre; }
     public void cambiarPasswordHash(String nuevoHash) { this.passwordHash = nuevoHash; }
 
@@ -57,6 +68,7 @@ public class Usuario {
     public String getNombre() { return nombre; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public String getGoogleSub() { return googleSub; }
     public Rol getRol() { return rol; }
     public boolean isActivo() { return activo; }
     public Instant getCreadoEn() { return creadoEn; }

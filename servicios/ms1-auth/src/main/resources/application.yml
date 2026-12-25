@@ -8,6 +8,10 @@ spring:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${AUTH_DB_NAME:auth_db}
     username: ${AUTH_DB_USER:auth_user}
     password: ${AUTH_DB_PASSWORD:}
+    hikari:
+      data-source-properties:
+        # Sin esto, una clave duplicada deja el correo de la persona en el log
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
@@ -32,6 +36,8 @@ management:
       enabled: false # una caída de Redis no debe marcar el servicio como enfermo
 
 app:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:} # vacío: el inicio con Google queda apagado
   jwt:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}

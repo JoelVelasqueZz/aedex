@@ -23,7 +23,10 @@ public class AuthController {
     private final AuthService auth;
     private final AdministracionService administracion;
 
-    public AuthController(AuthService auth, AdministracionService administracion) {
+    private final GoogleService google;
+
+    public AuthController(AuthService auth, AdministracionService administracion, GoogleService google) {
+        this.google = google;
         this.auth = auth;
         this.administracion = administracion;
     }
@@ -38,6 +41,17 @@ public class AuthController {
     @PostMapping("/login")
     public Dtos.Token login(@Valid @RequestBody Dtos.Login l) {
         return auth.login(l.email(), l.password());
+    }
+
+    /** Público: si no hay credenciales de Google responde `{activo: false}` y no se muestra el botón. */
+    @PostMapping("/google/inicio")
+    public Dtos.InicioGoogle inicioGoogle() {
+        return google.inicio();
+    }
+
+    @PostMapping("/google")
+    public Dtos.Token entrarConGoogle(@Valid @RequestBody Dtos.EntrarGoogle e) {
+        return google.entrar(e.googleToken(), e.crear(), e.password());
     }
 
     @GetMapping("/me")
@@ -59,14 +73,26 @@ public class AuthController {
     @PostMapping("/me/verificar")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void verificar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Dtos.Confirmacion c) {
-        auth.verificar(Long.valueOf(jwt.getSubject()), c.password());
+        Long id = Long.valueOf(jwt.getSubject());
+        if (c.conGoogle()) {
+            // Sin gastar el nonce: la misma confirmación sirve después para borrar la cuenta
+            google.confirmar(auth.activo(id), c.googleToken(), false);
+        } else {
+            auth.verificar(id, c.password());
+        }
     }
 
-    /** Solo CIUDADANO, con su contraseña. Repetirlo tras un fallo a medias responde 204. */
+    /** Solo CIUDADANO, con su contraseña o su cuenta de Google. Repetirlo tras un fallo a medias responde 204. */
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void borrarCuenta(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Dtos.Confirmacion c) {
-        auth.borrarCuenta(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("rol"), c.password());
+        auth.borrarCuenta(Long.valueOf(jwt.getSubject()), jwt.getClaimAsString("rol"), u -> {
+            if (c.conGoogle()) {
+                google.confirmar(u, c.googleToken(), true);
+            } else {
+                auth.confirmar(u, c.password());
+            }
+        });
     }
 
     /** Solo ADMIN (ver SecurityConfig), y que lo siga siendo en la base. */

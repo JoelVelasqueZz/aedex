@@ -70,7 +70,9 @@
       <h2>Mi cuenta y mis datos</h2>
       <div class="ui-lista">
         <ui-fila titulo="Cambiar nombre" enlace (click)="cambiarNombre()" />
-        <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
+        @if (!sinPassword()) {
+          <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
+        }
         <ui-fila titulo="Descargar mis datos" detalle="{{ esCiudadano() ? 'Un archivo con tu cuenta, tus preferencias y tus reportes' : 'Un archivo con tu cuenta y tus preferencias' }}" enlace (click)="descargarMisDatos()" />
         @if (esCiudadano()) {
           <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para anular solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
@@ -89,7 +91,7 @@
           <ui-fila titulo="Reportar un problema o escribirnos" [detalle]="contacto()" enlace (click)="escribir()" />
         }
         <ui-fila titulo="Fuentes de los datos" enlace (click)="fuentes.set(true)" />
-        <ui-fila titulo="Aviso de privacidad (provisional)" enlace (click)="ir('/privacidad')" />
+        <ui-fila titulo="Aviso de privacidad" enlace (click)="ir('/privacidad')" />
       </div>
     </section>
 
@@ -184,6 +186,10 @@
 
   <ion-modal class="vt-hoja" [isOpen]="clave()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="clave.set(false)">
     <ng-template><app-cambiar-clave (cancelar)="clave.set(false)" (cambiada)="claveCambiada()" /></ng-template>
+  </ion-modal>
+
+  <ion-modal class="vt-hoja" [isOpen]="borrarConGoogle()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="borrarConGoogle.set(false)">
+    <ng-template><app-eliminar-con-google (cancelar)="borrarConGoogle.set(false)" (elegida)="eliminarConGoogle($event)" /></ng-template>
   </ion-modal>
 
   <ion-modal class="vt-hoja" [isOpen]="fuentes()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="fuentes.set(false)">

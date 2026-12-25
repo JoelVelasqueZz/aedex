@@ -90,9 +90,19 @@ export class Sesion {
 
   /** `false` si las credenciales valen pero el rol no puede usar el panel. */
   async entrar(email: string, password: string): Promise<boolean> {
-    const r = await firstValueFrom(
-      this.http.post<{ accessToken: string }>(this.config.api('/api/auth/login'), { email, password }),
-    );
+    return this.aceptar('/api/auth/login', { email, password });
+  }
+
+  /**
+   * Con el token de Google, que comprueba el servidor. El panel nunca crea cuentas (`crear: false`).
+   * `password` solo la primera vez, para unir Google a una cuenta que ya existe.
+   */
+  entrarConGoogle(googleToken: string, password?: string): Promise<boolean> {
+    return this.aceptar('/api/auth/google', { googleToken, crear: false, ...(password && { password }) });
+  }
+
+  private async aceptar(ruta: string, cuerpo: object): Promise<boolean> {
+    const r = await firstValueFrom(this.http.post<{ accessToken: string }>(this.config.api(ruta), cuerpo));
     const permitido = ROLES_PANEL.includes(decodificarToken(r.accessToken)?.rol ?? '');
     this.usar(permitido ? r.accessToken : null);
     return permitido;

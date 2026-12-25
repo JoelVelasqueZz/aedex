@@ -498,7 +498,7 @@ Las primeras responden `400` y las últimas `429`.
 
 **Teléfono:** con datos móviles, abrir `https://aedex.app`, entrar y ver el Resumen.
 
-**Privacidad:** `https://aedex.app/privacidad` responde sin sesión y dice «Versión provisional». Solo explica la foto de un reporte ([BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md)): **no** cubre la cuenta, la dirección IP, el alojamiento en Azure ni los respaldos. Decidir si basta antes de compartir la dirección fuera del equipo.
+**Privacidad:** `https://aedex.app/privacidad` responde sin sesión y muestra «Vigente desde el» y el correo de contacto. De dónde sale cada afirmación: [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## 12. La app del teléfono
 
@@ -610,6 +610,64 @@ Da hasta 3900 segundos. Al terminar, reactivar la cuenta.
 **Comprobación:** en el panel, el selector de parroquia ofrece las 64 oficiales y, dentro de su cabecera, las 26 urbanas; el mapa cita por separado a CONALI y a la Prefectura de El Oro (LOTAIP 2023). Los QR impresos siguen abriendo su ovitrampa.
 
 **Vuelta atrás (no probada).** Caso A del [plan](#plan-para-volver-atrás). No hace falta deshacer nada en la base: la versión anterior ignora las colecciones y los campos nuevos. Para volver también a los datos de demostración anteriores, restaurar la copia que hizo el paso 3 (caso B), que pierde lo registrado después.
+
+## Actualizar a la privacidad definitiva y Google
+
+> Procedimiento **preparado, no ejecutado**. Hacerlo tras integrar `feature/privacidad-google`.
+
+**El servidor va antes que la app.** El APK anterior sigue funcionando con el servidor nuevo.
+
+1. En `~/aedex/.env`: `CONTACTO_APP=velajoel2005@gmail.com` y `GOOGLE_CLIENT_ID=` con el ID del cliente **web** (o vacío, para desplegar sin Google). Subir la copia nueva a 1Password ([paso 6](#6-crear-el-env-y-guardarlo)).
+2. `bash scripts/desplegar.sh`. Respalda, compila y levanta; la migración de `auth_db` se aplica sola al arrancar.
+3. Compilar e instalar el APK ([paso 12](#12-la-app-del-teléfono)).
+4. En Google Cloud, completar **Branding** y publicar (abajo).
+
+### Entrar con Google
+
+Gratis y sin tarjeta. No se usa ningún secreto: si Google muestra un «client secret», no copiarlo.
+
+1. `https://console.cloud.google.com` → **New project** → `AEDEX`.
+2. **Google Auth Platform → Get started**: nombre `AEDEX`, correo de soporte y contacto `velajoel2005@gmail.com`, audiencia **External**.
+3. **Data Access**: solo `openid`, `.../auth/userinfo.email` y `.../auth/userinfo.profile`.
+4. **Clients → Create client → Web application**, `AEDEX web`. *Authorized JavaScript origins* (sin barra final; *redirect URIs* vacío):
+
+   ```
+   http://localhost
+   http://localhost:4200
+   http://localhost:8088
+   http://localhost:8100
+   http://127.0.0.1:4200
+   http://127.0.0.1:8088
+   https://aedex.app
+   ```
+
+   Su **Client ID** es el valor de `GOOGLE_CLIENT_ID`.
+5. **Clients → Create client → Android**, `AEDEX Android`: paquete `ec.vectortrack.campo` y la huella SHA-1 de la llave que firma el APK. Su ID no se copia a ningún sitio. La huella:
+
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android
+   ```
+6. Con `https://aedex.app/privacidad` ya publicada: **Branding** → Home page `https://aedex.app`, Privacy policy `https://aedex.app/privacidad`, Authorized domain `aedex.app`, sin logotipo. Después **Audience → Publish app**.
+
+Los cambios de Google pueden tardar desde minutos hasta unas horas. Google borra los clientes que pasan 6 meses sin uso y avisa 30 días antes.
+
+**Aplicar un cambio de la variable** (no basta `restart`):
+
+```bash
+docker compose up -d auth-service
+```
+
+**Comprobación:**
+
+```bash
+curl -s -X POST https://aedex.app/api/auth/google/inicio | grep -o '"activo":[a-z]*'
+```
+
+Sale `"activo":true` con la variable puesta y `"activo":false` sin ella. Después, entrar de verdad en el panel y en la app ([PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#entrar-con-google)).
+
+**Apagar solo Google:** dejar `GOOGLE_CLIENT_ID=` vacío y aplicar. El botón desaparece. Quien no tiene contraseña no puede entrar mientras tanto; sus datos siguen ahí.
+
+**Vuelta atrás a la versión anterior (no probada).** Caso A del [plan](#plan-para-volver-atrás). La versión anterior ignora la columna nueva, y las cuentas sin contraseña no podrían entrar ni eliminarse. Es preferible apagar solo Google.
 
 ## Uso diario
 

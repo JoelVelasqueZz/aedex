@@ -89,18 +89,19 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 
 ## Páginas públicas y errores
 
-- **Privacidad, Eliminar cuenta y Sin acceso** se abren sin sesión y comparten la clase `lectura-publica` (`src/styles.scss`): marca arriba, una columna de lectura y el pie. El texto legal es provisional.
+- **Privacidad, Eliminar cuenta y Sin acceso** se abren sin sesión y comparten la clase `lectura-publica` (`src/styles.scss`): marca arriba, una columna de lectura y el pie. El aviso (`features/privacidad/privacidad.textos.ts`) es idéntico al de la app: `test/privacidad.test.mjs` falla si se diferencian. Su base está en [docs/PRIVACIDAD.md](../docs/PRIVACIDAD.md).
 - **Avisos y errores:** la clase `.aviso` (superficie neutra, icono fino y filo rojo solo si hay un problema) y `ui/estado-error.ts`, con un solo «Reintentar». Es el mismo lenguaje que el de la app.
 
 ## Sesión y roles
 
 - Entran SUPERVISOR y ADMIN; TECNICO y CIUDADANO ven «Sin acceso» y su token se descarta. El backend aplica las mismas reglas (403).
 - **Sesión:** el token y la hora de la última actividad quedan en `sessionStorage` (`aedex-sesion`), nunca en `localStorage`. Recargar conserva la sesión y la pantalla; cerrar la pestaña la termina. Avisa 2 minutos antes de vencer el token (60 min).
+- **Google:** el botón sale solo si auth-service tiene `GOOGLE_CLIENT_ID`; hasta entonces no se descarga nada de Google. El panel nunca crea cuentas: la primera vez pide la contraseña de AEDEX para unirlas. En desarrollo, el origen debe estar autorizado en Google Cloud.
 - **Inactividad:** se cierra a los 15 minutos, con aviso en el último. Recargar no cuenta como actividad ni alarga la cuenta; mover el ratón sí (como mucho un registro por segundo; el puntero quieto no cuenta). «Cerrar sesión» cierra también las pestañas duplicadas.
 - **Corte de sesión:** si administración desactiva a alguien o le cambia el rol, su siguiente petición recibe un 401 con `codigo: "CUENTA_CAMBIADA"` y el login dice «Tu cuenta cambió. Entra de nuevo». Un 401 tardío del token anterior no cierra la sesión nueva.
 - **Usuarios** (solo ADMIN): lista con búsqueda por nombre o correo y filtros de cuentas, rol y estado; crear, activar, desactivar y cambiar el rol. Desactivar y cambiar el rol piden confirmación. La fila propia no tiene acciones y la ciudadanía no cambia de rol; auth-service impone las mismas reglas. Si Redis no responde, avisa de que la sesión abierta puede seguir hasta 60 minutos y deja reintentar.
 - **Nombres en el historial:** la ficha de una ovitrampa pide solo id y nombre (`/api/auth/users/nombres`), nunca correos. Si no llegan, muestra «Usuario N».
-- **Riesgo:** un script inyectado (XSS) podría leer el token de `sessionStorage`. Lo frenan la CSP de `nginx.conf.template` (`script-src 'self'` y `connect-src 'self'`) y no usar `innerHTML` ni `bypassSecurityTrust*`: no añadirlos. La CSP no cubre una dependencia de npm comprometida ni `ng serve`, que no la lleva.
+- **Riesgo:** un script inyectado (XSS) podría leer el token de `sessionStorage`. Lo frenan la CSP de `nginx.conf.template` (`script-src` y `connect-src` solo admiten `'self'` y las direcciones de inicio de sesión de `accounts.google.com/gsi/`) y no usar `innerHTML` ni `bypassSecurityTrust*`: no añadirlos. La CSP no cubre una dependencia de npm comprometida ni `ng serve`, que no la lleva.
 
 ## Configuración
 

@@ -20,6 +20,7 @@ const nada = () => 0;
 let respuestaAlerta: { role: string; data?: { values: Record<string, string> } } = { role: 'cancel' };
 const cuenta = { renombrar: vi.fn(), cambiarPassword: vi.fn(), eliminarTodo: vi.fn(), cargarNombre: vi.fn() };
 const nombre = signal('');
+const sinPassword = signal(false);
 const irA = vi.fn(async () => true);
 
 function montar(rol: string) {
@@ -30,7 +31,7 @@ function montar(rol: string) {
       provideHttpClient(),
       provideHttpClientTesting(),
       { provide: Router, useValue: { navigateByUrl: irA } },
-      { provide: ApiCuenta, useValue: { ...cuenta, nombre } },
+      { provide: ApiCuenta, useValue: { ...cuenta, nombre, sinPassword } },
       { provide: AlertController, useValue: { create: async () => ({ present: async () => undefined, onDidDismiss: async () => respuestaAlerta }) } },
       { provide: Sincronizador, useValue: { pendientes: () => 2, rechazadas: nada, ultimoEnvio: nada, enviando: nada, propias: async () => [], sincronizar: async () => undefined } },
     ],

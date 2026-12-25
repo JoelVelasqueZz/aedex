@@ -121,6 +121,8 @@ services:
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-60}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Vacío: el botón «Continuar con Google» no aparece
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       # Corte de sesiones (auth:corte:{id})
       REDIS_HOST: redis
       REDIS_PORT: 6379

@@ -10,7 +10,8 @@ server {
     add_header X-Frame-Options DENY always;
     # OpenStreetMap exige recibir el origen en Referer
     add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: ${TILES_ORIGIN}; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # accounts.google.com/gsi: el botón «Continuar con Google» (solo se descarga si está activo)
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: ${TILES_ORIGIN}; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
     location = /config.json {
         default_type application/json;

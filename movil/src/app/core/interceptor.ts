@@ -5,11 +5,13 @@ import { catchError, throwError } from 'rxjs';
 import { esApiPropia, urlApi } from './api';
 import { Sesion } from './sesion';
 
+/** Dan la sesión: van sin token, y un 401 suyo no es que la sesión haya terminado. */
+const ACCESOS = ['/api/auth/login', '/api/auth/google', '/api/auth/google/inicio'];
+
 export const sesionInterceptor: HttpInterceptorFn = (req, next) => {
   const sesion = inject(Sesion);
   const router = inject(Router);
-  const login = `${urlApi()}/api/auth/login`;
-  if (!esApiPropia(req.url) || req.url === login) return next(req);
+  if (!esApiPropia(req.url) || ACCESOS.some((a) => req.url === `${urlApi()}${a}`)) return next(req);
 
   const { token } = sesion;
   const conToken = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;

@@ -14,9 +14,12 @@ const texto = (rol?: string, nativo = false) => {
 };
 
 describe('privacidad en la app', () => {
-  it.each([['CIUDADANO'], [undefined]])('a %s le explica la foto del reporte y se declara provisional', (rol) => {
+  it.each([['CIUDADANO'], [undefined]])('a %s le explica la foto del reporte, desde cuándo vale el aviso y a quién escribir', (rol) => {
     const t = texto(rol);
-    expect(t).toContain('Versión provisional');
+    expect(t).toContain('Vigente desde el');
+    expect(t).not.toMatch(/provisional|borrador para/i);
+    expect(t).toContain('escribe a velajoel2005@gmail.com');
+    expect(t).toContain('Si entras con Google');
     expect(t).toContain('La foto de tu reporte');
     expect(t).toContain('nunca se usará en ningún lugar público');
     expect(t).not.toMatch(/LOPDP|cumpl|artículo/i);

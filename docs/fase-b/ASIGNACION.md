@@ -20,7 +20,7 @@ Hoy «Atendido / Visitado por el equipo» es solo una etiqueta que escribe super
 | B3 | El estado **CERRADO** existe solo en la versión completa. En la reducida el cierre es una marca interna (`revision.verificada_en`). |
 | B4 | Ruta nueva en ms1: `GET /api/auth/users?rol=TECNICO`, para SUPERVISOR y ADMIN, que devuelve **solo `id` y `nombre`**. |
 | B5 | «Lejos» = **más de 150 m** con GPS y **más de 1 km** con ubicación aproximada. |
-| B6 | Bastan los **90 días** del TTL de `auditoria` para el registro de accesos. Queda dicho en [BORRADOR-PRIVACIDAD.md](../BORRADOR-PRIVACIDAD.md). |
+| B6 | Bastan los **90 días** del TTL de `auditoria` para el registro de accesos. Queda dicho en [PRIVACIDAD.md](../PRIVACIDAD.md). |
 | B7 | El técnico elige un **resultado de lista cerrada** («Criadero eliminado», «Tratado», «No encontrado», «Sin acceso») y puede añadir una **nota opcional corta**. |
 
 Consecuencia de B1 con B5: el punto del reporte ya está redondeado a 3 decimales, así que puede estar a unos 80 m del lugar real. Los 150 m dejan margen para ese error y para la imprecisión del GPS; por eso el aviso de «lejos» **nunca bloquea**.
@@ -143,12 +143,12 @@ Todo va a `auditoria` (TTL de 90 días), sin texto libre y sin coordenadas:
 ## 10. LOPDP
 
 - **El técnico solo ve la ubicación (~100 m) de los reportes asignados a él**, y cada acceso queda registrado. El filtro va en la consulta de MongoDB, no en la app. Un técnico que pide un reporte ajeno recibe 404.
-- **La foto de la persona solo se ve si `publicar_foto` no es `false`.** Cambia lo que hoy dice [BORRADOR-PRIVACIDAD.md](../BORRADOR-PRIVACIDAD.md), donde el «equipo técnico» ve la foto aunque la persona haya marcado «No publicar mi foto»; ese texto hay que corregirlo cuando se implemente.
+- **La foto de la persona solo se ve si `publicar_foto` no es `false`.** Cambia lo que hoy dice [PRIVACIDAD.md](../PRIVACIDAD.md), donde el «equipo técnico» ve la foto aunque la persona haya marcado «No publicar mi foto»; ese texto hay que corregirlo cuando se implemente.
 - **El GPS del técnico** al marcar es un dato personal del trabajador: sirve solo para comprobar la visita. Supervisión ve la distancia y `lejos`, no el punto; el punto queda en la base.
 - **La nota** es texto libre y alguien podría escribir datos de vecinos: límite de 280 caracteres, aviso «No escribas nombres ni datos de personas» y solo la ve supervisión. El resultado es una lista cerrada.
 - **Conservación (B6):** el registro de accesos dura 90 días, lo que ya dura `auditoria`. No hace falta otra colección.
 - La ciudadanía no ve quién fue ni el resultado de la visita.
-- Hay que añadir a [BORRADOR-PRIVACIDAD.md](../BORRADOR-PRIVACIDAD.md) la asignación y lo que ve el técnico (la parte de conservación ya está escrita).
+- Hay que añadir a [PRIVACIDAD.md](../PRIVACIDAD.md) la asignación y lo que ve el técnico (la parte de conservación ya está escrita).
 
 ## 11. Riesgos
 
@@ -211,7 +211,7 @@ Lo mínimo que cumple el flujo de la sección 1 sin tocar la ciudadanía más qu
 | App: asignar y verificar (supervisión), tareas y marcar visitado (técnico), cola sin conexión | 1 día |
 | **Total** | **~3 días** |
 
-Quedan por hacer aparte, cuando se implemente: el recorrido en el teléfono con dos cuentas y la actualización de `BORRADOR-PRIVACIDAD.md`, `INFORME-BD.md` y los README.
+Quedan por hacer aparte, cuando se implemente: el recorrido en el teléfono con dos cuentas y la actualización de `PRIVACIDAD.md`, `INFORME-BD.md` y los README.
 
 ## 15. Decisión pendiente
 
