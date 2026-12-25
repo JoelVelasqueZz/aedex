@@ -13,6 +13,11 @@
   --suave: #354959;
   --neutro-fondo: #e6edf1;
 
+  /* Botón de Google en Android: los colores del oficial («outline» en claro, «filled_black» en oscuro) */
+  --google-fondo: #ffffff;
+  --google-texto: #3c4043;
+  --google-borde: #dadce0;
+
   --acento: #0c4a78;
   --sobre-acento: #ffffff;
   --acento-texto: #0b4570;
@@ -154,6 +159,10 @@
   --suave: #b3c4d1;
   --neutro-fondo: #1d3242;
 
+  --google-fondo: #202124;
+  --google-texto: #ffffff;
+  --google-borde: var(--borde-control);
+
   --acento: #8cc4ef;
   --sobre-acento: #05192a;
   --acento-texto: #9accf2;
@@ -209,6 +218,7 @@
   --titulo: #000000;
   --suave: #1c2833;
   --neutro-fondo: #e8e8e8;
+  --google-borde: var(--borde-control);
 
   --acento: #083a60;
   --acento-texto: #062f4e;

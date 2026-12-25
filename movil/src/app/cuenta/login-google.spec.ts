@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { IDBFactory } from 'fake-indexeddb';
+import { Ajustes } from '../core/ajustes';
 import { CARGAR_GOOGLE, GOOGLE_NATIVO } from '../core/google';
 import { sesionInterceptor } from '../core/interceptor';
 import { Sesion } from '../core/sesion';
@@ -66,6 +67,35 @@ describe('entrar con Google en la app', () => {
     expect(cargar).not.toHaveBeenCalled();
     expect(texto()).not.toContain('Google');
     expect(texto()).toContain('Entrar');
+  });
+
+  it('el botón va en píldora, con el ancho del hueco (400 como máximo), y se redibuja al cambiar de tema o de ancho sin volver a conectar', async () => {
+    let avisar = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { avisar = f; } observe() {} disconnect() {} });
+    try {
+      const ultimo = () => gis.renderButton.mock.calls.at(-1)![1];
+      const ajustes = TestBed.inject(Ajustes);
+      await ajustes.poner('apariencia', 'claro');
+      const m = await montar();
+      const hueco = m.html.querySelector('app-boton-google')!;
+      const medir = async (px: number, ancho: number) => {
+        Object.defineProperty(hueco, 'clientWidth', { value: px, configurable: true });
+        avisar();
+        await vi.waitFor(() => expect(ultimo().width).toBe(ancho));
+      };
+      await medir(327, 327);
+      expect(ultimo()).toMatchObject({ shape: 'pill', logo_alignment: 'center', theme: 'outline' });
+      expect(hueco.querySelector('.oscuro')).toBeNull();
+      await medir(700, 400);
+      await medir(292, 292);
+      await ajustes.poner('apariencia', 'oscuro');
+      await m.vista.whenStable();
+      expect(ultimo()).toMatchObject({ shape: 'pill', theme: 'filled_black', width: 290 }); // más 1 px de borde por lado
+      expect(hueco.querySelector('.oscuro')).not.toBeNull();
+      expect(gis.initialize).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('una cuenta conocida entra sin más', async () => {

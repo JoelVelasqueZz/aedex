@@ -9,6 +9,8 @@ import { UiBoton } from '../ui';
 
 /** El nonce del servidor dura 30 minutos: se pide otro antes de que venza. */
 const RENOVAR_MS = 25 * 60_000;
+/** Límites de Google para el ancho de su botón, en px. */
+const ANCHO = { min: 200, max: 400 };
 
 /**
  * «Continuar con Google». En Android abre el selector del teléfono; en el navegador es el botón oficial de
@@ -22,11 +24,15 @@ const RENOVAR_MS = 25 * 60_000;
     :host { display: grid; justify-items: center; gap: var(--espacio-4); }
     :host([hidden]) { display: none; }
     p { margin: 0; font-size: var(--letra-detalle); color: var(--suave); }
-    button { width: 100%; }
-    img { width: 20px; height: 20px; margin-inline-end: var(--espacio-2); }
-    /* Sin esto, el marco de Google se ve con fondo blanco en el tema oscuro */
-    div { width: 100%; display: grid; justify-items: center; color-scheme: light; }
+    /* En Android el botón es nuestro: mismo aspecto que el de Google, con el alto táctil de la app */
+    button { --radio-l: calc(var(--tactil) / 2); width: 100%; max-width: 400px; border: 1px solid var(--google-borde); border-radius: var(--radio-l); background: var(--google-fondo); color: var(--google-texto); }
+    img { width: 20px; height: 20px; }
+    /* color-scheme claro: si no, el navegador pinta de blanco el fondo del marco de Google en el tema oscuro.
+       El ancho lo pone el botón de Google, y el borde lo rodea sin taparlo. */
+    div { display: grid; width: fit-content; color-scheme: light; }
     div:empty { display: none; }
+    /* Píldora: la mitad del alto del botón de Google (40 px) más el borde */
+    .oscuro { --radio-l: 21px; border: 1px solid var(--borde-control); border-radius: var(--radio-l); }
   `,
   template: `
     @if (listo()) {
@@ -35,14 +41,19 @@ const RENOVAR_MS = 25 * 60_000;
         <button uiBoton variante="secundario" type="button" [disabled]="abriendo()" (click)="abrir()"><img src="assets/google.svg" alt="" />Continuar con Google</button>
       }
     }
-    <div #sitio></div>
+    <div #sitio [class.oscuro]="tema.actual().oscuro"></div>
   `,
 })
 export class BotonGoogle {
   private readonly http = inject(HttpClient);
   private readonly cargar = inject(CARGAR_GOOGLE);
   protected readonly nativo = inject(GOOGLE_NATIVO);
-  private readonly tema = inject(Tema);
+  protected readonly tema = inject(Tema);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** El del hueco, para igualar al botón «Entrar». 0 hasta que se mide o si está oculto. */
+  private readonly ancho = signal(0);
+  private espera?: ReturnType<typeof setTimeout>;
+  private conectado: InicioGoogle | null = null;
   private readonly sitio = viewChild.required<ElementRef<HTMLElement>>('sitio');
   private readonly inicio = signal<InicioGoogle | null>(null);
   private temporizador?: ReturnType<typeof setTimeout>;
@@ -60,11 +71,22 @@ export class BotonGoogle {
     inject(DestroyRef).onDestroy(() => {
       this.destruido = true;
       clearTimeout(this.temporizador);
+      clearTimeout(this.espera);
     });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ojo = new ResizeObserver(() => {
+        clearTimeout(this.espera);
+        // La primera medida, al momento; las siguientes, cuando el tamaño deja de cambiar
+        this.espera = setTimeout(() => this.medir(), this.ancho() ? 150 : 0);
+      });
+      ojo.observe(this.host);
+      inject(DestroyRef).onDestroy(() => ojo.disconnect());
+    }
     effect(() => {
       const i = this.inicio();
       const { oscuro } = this.tema.actual();
-      if (i && !this.nativo.disponible) void this.dibujar(i, oscuro);
+      const ancho = this.ancho() || ANCHO.max;
+      if (i && !this.nativo.disponible) void this.dibujar(i, oscuro, ancho);
     });
   }
 
@@ -102,28 +124,39 @@ export class BotonGoogle {
     }
   }
 
-  private async dibujar({ clientId, nonce }: InicioGoogle, oscuro: boolean): Promise<void> {
+  private medir(): void {
+    const hueco = Math.floor(this.host.clientWidth);
+    if (hueco) this.ancho.set(Math.min(ANCHO.max, Math.max(ANCHO.min, hueco)));
+  }
+
+  private async dibujar(inicio: InicioGoogle, oscuro: boolean, ancho: number): Promise<void> {
     const google = await this.cargar().catch(() => null);
     if (!google || this.destruido) return;
     const sitio = this.sitio().nativeElement;
-    google.initialize({
-      client_id: clientId!,
-      nonce: nonce!,
-      ux_mode: 'popup',
-      auto_select: false,
-      callback: ({ credential }) => {
-        if (credential && !this.destruido) this.elegida.emit(credential);
-      },
-    });
+    // Cambiar de tema o de ancho solo redibuja: la conexión con Google es la misma
+    if (this.conectado !== inicio) {
+      this.conectado = inicio;
+      google.initialize({
+        client_id: inicio.clientId!,
+        nonce: inicio.nonce!,
+        ux_mode: 'popup',
+        auto_select: false,
+        callback: ({ credential }) => {
+          if (credential && !this.destruido) this.elegida.emit(credential);
+        },
+      });
+    }
     sitio.replaceChildren();
     google.renderButton(sitio, {
       type: 'standard',
       theme: oscuro ? 'filled_black' : 'outline',
       size: 'large',
       text: 'continue_with',
-      shape: 'rectangular',
+      shape: 'pill',
+      logo_alignment: 'center',
       locale: 'es-419',
-      width: Math.min(400, Math.max(200, (sitio.parentElement?.clientWidth ?? 0) || 320)),
+      // El borde del tema oscuro va por fuera y cuenta en el ancho
+      width: ancho - (oscuro ? 2 : 0),
     });
     this.listo.set(true);
   }

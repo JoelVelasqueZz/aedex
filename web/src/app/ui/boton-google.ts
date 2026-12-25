@@ -7,6 +7,8 @@ import { Tema } from '../core/tema';
 
 /** El nonce del servidor dura 30 minutos: se pide otro antes de que venza. */
 const RENOVAR_MS = 25 * 60_000;
+/** Límites de Google para el ancho de su botón, en px. */
+const ANCHO = { min: 200, max: 400 };
 
 /**
  * El botón oficial de Google. Pregunta al servidor si está activo; si no lo está, o si Google no
@@ -18,21 +20,30 @@ const RENOVAR_MS = 25 * 60_000;
     @if (listo()) {
       <p class="suave">o</p>
     }
-    <div #sitio></div>
+    <div #sitio [class.oscuro]="tema.oscuro()"></div>
   `,
   styles: `
     :host { display: block; }
     :host([hidden]) { display: none; }
     p { margin: var(--espacio-3) 0; text-align: center; }
-    /* Sin esto, el marco de Google se ve con fondo blanco en el tema oscuro */
-    div { color-scheme: light; }
+    /* color-scheme claro: si no, el navegador pinta de blanco el fondo del marco de Google en el tema oscuro.
+       El ancho lo pone el botón de Google, y el borde lo rodea sin taparlo. */
+    div { display: grid; margin: 0 auto; width: fit-content; color-scheme: light; }
+    div:empty { display: none; }
+    /* Píldora: la mitad del alto del botón de Google (40 px) más el borde */
+    .oscuro { --radio-l: 21px; border: 1px solid var(--borde-control); border-radius: var(--radio-l); }
   `,
 })
 export class BotonGoogle {
   private readonly http = inject(HttpClient);
   private readonly config = inject(Config);
   private readonly cargar = inject(CARGAR_GOOGLE);
-  private readonly tema = inject(Tema);
+  protected readonly tema = inject(Tema);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** El del hueco, para igualar al botón «Entrar». 0 hasta que se mide o si está oculto. */
+  private readonly ancho = signal(0);
+  private espera?: ReturnType<typeof setTimeout>;
+  private conectado: InicioGoogle | null = null;
   private readonly sitio = viewChild.required<ElementRef<HTMLElement>>('sitio');
   private readonly inicio = signal<InicioGoogle | null>(null);
   private temporizador?: ReturnType<typeof setTimeout>;
@@ -46,11 +57,22 @@ export class BotonGoogle {
     inject(DestroyRef).onDestroy(() => {
       this.destruido = true;
       clearTimeout(this.temporizador);
+      clearTimeout(this.espera);
     });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ojo = new ResizeObserver(() => {
+        clearTimeout(this.espera);
+        // La primera medida, al momento; las siguientes, cuando el tamaño deja de cambiar
+        this.espera = setTimeout(() => this.medir(), this.ancho() ? 150 : 0);
+      });
+      ojo.observe(this.host);
+      inject(DestroyRef).onDestroy(() => ojo.disconnect());
+    }
     effect(() => {
       const i = this.inicio();
       const oscuro = this.tema.oscuro();
-      if (i?.activo) void this.dibujar(i, oscuro);
+      const ancho = this.ancho() || ANCHO.max;
+      if (i?.activo) void this.dibujar(i, oscuro, ancho);
     });
     void this.renovar();
   }
@@ -64,28 +86,39 @@ export class BotonGoogle {
     this.temporizador = setTimeout(() => void this.renovar(), RENOVAR_MS);
   }
 
-  private async dibujar({ clientId, nonce }: InicioGoogle, oscuro: boolean): Promise<void> {
+  private medir(): void {
+    const hueco = Math.floor(this.host.clientWidth);
+    if (hueco) this.ancho.set(Math.min(ANCHO.max, Math.max(ANCHO.min, hueco)));
+  }
+
+  private async dibujar(inicio: InicioGoogle, oscuro: boolean, ancho: number): Promise<void> {
     const google = await this.cargar().catch(() => null);
     if (!google || this.destruido) return;
     const sitio = this.sitio().nativeElement;
-    google.initialize({
-      client_id: clientId!,
-      nonce: nonce!,
-      ux_mode: 'popup',
-      auto_select: false,
-      callback: ({ credential }) => {
-        if (credential && !this.destruido) this.elegida.emit(credential);
-      },
-    });
+    // Cambiar de tema o de ancho solo redibuja: la conexión con Google es la misma
+    if (this.conectado !== inicio) {
+      this.conectado = inicio;
+      google.initialize({
+        client_id: inicio.clientId!,
+        nonce: inicio.nonce!,
+        ux_mode: 'popup',
+        auto_select: false,
+        callback: ({ credential }) => {
+          if (credential && !this.destruido) this.elegida.emit(credential);
+        },
+      });
+    }
     sitio.replaceChildren();
     google.renderButton(sitio, {
       type: 'standard',
       theme: oscuro ? 'filled_black' : 'outline',
       size: 'large',
       text: 'continue_with',
-      shape: 'rectangular',
+      shape: 'pill',
+      logo_alignment: 'center',
       locale: 'es-419',
-      width: Math.min(400, Math.max(200, sitio.clientWidth)),
+      // El borde del tema oscuro va por fuera y cuenta en el ancho
+      width: ancho - (oscuro ? 2 : 0),
     });
     this.listo.set(true);
   }

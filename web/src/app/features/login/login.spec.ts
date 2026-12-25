@@ -203,6 +203,34 @@ describe('Login', () => {
       expect(destino).toHaveBeenCalledWith('/');
     });
 
+    it('el botón va en píldora, con el ancho del hueco (400 como máximo), y se redibuja al cambiar de tema o de ancho sin volver a conectar', async () => {
+      let avisar = () => {};
+      vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { avisar = f; } observe() {} disconnect() {} });
+      try {
+        const ultimo = () => gis.renderButton.mock.calls.at(-1)![1];
+        const medir = async (px: number, ancho: number) => {
+          Object.defineProperty(boton(), 'clientWidth', { value: px, configurable: true });
+          avisar();
+          await vi.waitFor(() => expect(ultimo().width).toBe(ancho));
+        };
+        await crear(undefined, ACTIVO);
+        TestBed.inject(Tema).elegir('claro');
+        await medir(334, 334);
+        expect(ultimo()).toMatchObject({ shape: 'pill', logo_alignment: 'center', theme: 'outline' });
+        expect(boton().querySelector('.oscuro')).toBeNull();
+        await medir(618, 400);
+        await medir(278, 278);
+        TestBed.inject(Tema).elegir('oscuro');
+        await vista.whenStable();
+        expect(ultimo()).toMatchObject({ shape: 'pill', theme: 'filled_black', width: 276 }); // más 1 px de borde por lado
+        expect(boton().querySelector('.oscuro')).not.toBeNull();
+        expect(gis.initialize).toHaveBeenCalledTimes(1);
+      } finally {
+        TestBed.inject(Tema).elegir('sistema');
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('entra con lo que diga el servidor, sin pedir nunca que se cree una cuenta', async () => {
       await crear('/mapa', ACTIVO);
       expect(gis.initialize.mock.calls[0][0]).toMatchObject({ client_id: 'cliente', nonce: 'n1' });
