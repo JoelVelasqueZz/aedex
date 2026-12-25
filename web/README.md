@@ -96,7 +96,7 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 
 ## Sesión y roles
 
-- Entran SUPERVISOR y ADMIN; TECNICO y CIUDADANO ven «Sin acceso» y su token se descarta. El backend aplica las mismas reglas (403).
+- Entran SUPERVISOR y ADMIN; TECNICO y CIUDADANO ven «Sin acceso» y su token se descarta; a una cuenta de ciudadanía le explica que se usa en la app, con un botón a la vista pública (el rol solo se recuerda en memoria). El backend aplica las mismas reglas (403).
 - **Sesión:** el token y la hora de la última actividad quedan en `sessionStorage` (`aedex-sesion`), nunca en `localStorage`. Recargar conserva la sesión y la pantalla; cerrar la pestaña la termina. Avisa 2 minutos antes de vencer el token (60 min).
 - **Google:** el botón sale solo si auth-service tiene `GOOGLE_CLIENT_ID`; hasta entonces no se descarga nada de Google. El panel nunca crea cuentas: la primera vez pide la contraseña de AEDEX para unirlas. En desarrollo, el origen debe estar autorizado en Google Cloud.
 - **Inactividad:** se cierra a los 15 minutos, con aviso en el último. Recargar no cuenta como actividad ni alarga la cuenta; mover el ratón sí (como mucho un registro por segundo; el puntero quieto no cuenta). «Cerrar sesión» cierra también las pestañas duplicadas.

@@ -66,6 +66,7 @@ export class Sesion {
   private readonly aviso = signal(false);
   private readonly inactiva = signal(false);
   private readonly porque = signal('');
+  private readonly sinPanel = signal<string | null>(null);
   private temporizadores: ReturnType<typeof setTimeout>[] = [];
   private temporizadoresInactividad: ReturnType<typeof setTimeout>[] = [];
   /** Hora de la última actividad real. */
@@ -82,6 +83,8 @@ export class Sesion {
   readonly porInactividad = this.inactiva.asReadonly();
   /** Por qué se cerró la sesión, para decirlo en el login. */
   readonly motivo = this.porque.asReadonly();
+  /** Rol de la última cuenta válida que no puede usar el panel. Solo en memoria: su token ya se descartó. */
+  readonly rechazado = this.sinPanel.asReadonly();
   token: string | null = null;
 
   constructor() {
@@ -103,8 +106,10 @@ export class Sesion {
 
   private async aceptar(ruta: string, cuerpo: object): Promise<boolean> {
     const r = await firstValueFrom(this.http.post<{ accessToken: string }>(this.config.api(ruta), cuerpo));
-    const permitido = ROLES_PANEL.includes(decodificarToken(r.accessToken)?.rol ?? '');
+    const rol = decodificarToken(r.accessToken)?.rol ?? '';
+    const permitido = ROLES_PANEL.includes(rol);
     this.usar(permitido ? r.accessToken : null);
+    if (!permitido) this.sinPanel.set(rol);
     return permitido;
   }
 
@@ -156,6 +161,7 @@ export class Sesion {
     this.actividad = usuario ? actividad : 0;
     this.actual.set(usuario);
     this.porque.set('');
+    this.sinPanel.set(null);
     if (!usuario) return;
     this.escuchar(usuario.id);
     this.programarInactividad();
