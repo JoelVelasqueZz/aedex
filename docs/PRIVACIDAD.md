@@ -19,6 +19,7 @@ El aviso público está en `https://aedex.app/privacidad` (sin sesión) y en la 
 | Instalaciones, mientras exista la ovitrampa | `movimiento_objeto` (ms2) |
 | Quién vio una foto o cambió algo, 90 días | `auditoria`, índice TTL de `creado_en` |
 | Reportes por cuenta e IP, 2 días | Redis `reportes:u:*` y `reportes:ip:*` |
+| La portada sin sesión solo muestra agregados | `/api/publico/*`: niveles (nunca cifras) y mínimo de 5 ovitrampas por parroquia (`ms3 …/publico/niveles.ts`); casos de toda la provincia (ms6). El mapa es un SVG propio, sin proveedor de mapas que vea la IP |
 | Peticiones por IP, 1 minuto | Redis `ratelimit:*` (gateway) |
 | IP al abrir la web, hasta que el registro rota | Registro de accesos de nginx (`panel-web`): anota `X-Forwarded-For`. En producción, 3 archivos de 10 MB. Caddy y el gateway no registran la IP |
 | Copias: 14 días y hasta 7 más; las 7 últimas en el servidor | [DESPLIEGUE.md](DESPLIEGUE.md), paso 10. El respaldo es manual, así que las del servidor no tienen fecha fija |

@@ -9,6 +9,8 @@ export interface Ruta {
   escritura?: readonly string[];
   /** Solo la ruta exacta, sin subrutas. */
   exacta?: boolean;
+  /** Se lee (GET y HEAD) sin token. Solo para agregados que puede ver cualquiera. */
+  publica?: true;
 }
 
 const ANALISIS = ['SUPERVISOR', 'ADMIN'] as const;
@@ -47,6 +49,10 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/ml', servicio: 'ml', roles: ANALISIS, escritura: ['ADMIN'] },
   { prefijo: '/api/epi/canton/semana', servicio: 'epi', exacta: true, roles: TODOS, escritura: [] },
   { prefijo: '/api/epi', servicio: 'epi', roles: ANALISIS, escritura: ['ADMIN'] },
+  // La portada sin sesión: lo único que se reenvía sin token
+  { prefijo: '/api/publico/mapa', servicio: 'inspection', exacta: true, publica: true, escritura: [] },
+  { prefijo: '/api/publico/contornos', servicio: 'inspection', exacta: true, publica: true, escritura: [] },
+  { prefijo: '/api/publico/tendencia', servicio: 'datos', exacta: true, publica: true, escritura: [] },
 ];
 
 /** Conexión permanente: sin tiempo de espera. */

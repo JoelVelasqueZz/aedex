@@ -550,3 +550,11 @@ Falta por probar:
 - **Privacidad:** aviso definitivo, el mismo en los dos, con plazos y contacto. Base en [PRIVACIDAD.md](PRIVACIDAD.md).
 - **No está hecho:** crear una contraseña en una cuenta de Google, separar Google de una cuenta, comprobar el correo de un registro normal y quitar la IP de los archivos de Redis.
 - **Falta probar con una cuenta de Google real** (navegador y teléfono): necesita los clientes OAuth. Lista en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#entrar-con-google).
+
+## Vista pública de la web (25/12/2026, rama `feature/vista-publica`, sin integrar)
+
+- Sin sesión, `/` muestra el dengue en El Oro: mapa por cantón (vista inicial) o parroquia con ovitrampas **simuladas**, casos semanales **reales** de la provincia, consejos y enlace a Privacidad. Con sesión nada cambia.
+- **Rutas nuevas**, solo GET y sin token: `/api/publico/mapa` y `/api/publico/contornos` (ms3) y `/api/publico/tendencia` (ms6). Límite propio de 120 por minuto e IP (`RATE_LIMIT_PUBLICO_POR_MIN`) y caché en Redis `cache:publico:*`.
+- **Privacidad:** solo niveles, nunca cifras; una parroquia se muestra desde 5 ovitrampas leídas y el cantón suma todas.
+- Sin cambios en esquemas, validadores, índices ni en la app.
+- **Pendiente, junto con el despliegue: descarga de la app Android.** Hoy no hay ninguna descarga pública. Falta compilar el APK de producción, subir la versión, decidir dónde se sirve y añadir el botón a la vista.

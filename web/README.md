@@ -4,7 +4,9 @@ Angular 22 (standalone, zoneless) con Leaflet. Para supervisión y administraci�
 
 Hecho: entrada, navegación por rol, Ovitrampas, Resumen semanal con gráficos, mapa de análisis de la geobase **simulada**, Alertas en vivo, Inspecciones, Pronóstico, Ajustes y Usuarios (solo ADMIN).
 
-Página pública sin sesión: `/eliminar-cuenta` (explica cómo borrar la cuenta desde la app; no pide ni recibe datos).
+Sin sesión, `/` es la **vista pública** (`features/publico/`): mapa por cantón o parroquia, casos por semana, consejos y qué dato es real y cuál simulado. Con sesión, `/` es el Resumen. El mapa es un SVG propio, sin Leaflet ni teselas, para que la IP de quien visita no llegue a un proveedor de mapas. Su periodo son 4 semanas cerradas y el del Resumen, una: el color de un cantón puede no coincidir.
+
+También sin sesión: `/privacidad` y `/eliminar-cuenta` (explica cómo borrar la cuenta desde la app; no pide ni recibe datos).
 
 Criterios visuales (colores, escala de letra y espacios, composición): [docs/DISENO.md](../docs/DISENO.md).
 

@@ -17,6 +17,8 @@ export interface Config {
   limitePorMin: number;
   /** Límite más estricto de login y registro. */
   limiteLoginPorMin: number;
+  /** Límite de lo que se ve sin sesión; holgado para un aula que sale por una sola IP. */
+  limitePublicoPorMin: number;
   maxBodyBytes: number;
   timeoutMs: number;
   /** Proxys de confianza delante del gateway: la IP del cliente sale de X-Forwarded-For. */
@@ -76,6 +78,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: (env.CORS_ORIGINS || ORIGENES).split(',').map((o) => o.trim()).filter(Boolean),
     limitePorMin: numero('RATE_LIMIT_POR_MIN', 300),
     limiteLoginPorMin: numero('RATE_LIMIT_LOGIN_POR_MIN', 10),
+    limitePublicoPorMin: numero('RATE_LIMIT_PUBLICO_POR_MIN', 120),
     maxBodyBytes: numero('GATEWAY_MAX_BODY_BYTES', 6 * 1024 * 1024),
     timeoutMs: numero('GATEWAY_TIMEOUT_MS', 15_000),
     saltosProxy,

@@ -106,7 +106,8 @@ func correr(args []string) error {
 	}
 
 	a := &api.API{Almacen: alm, Ingesta: ing, Fuentes: fuentes, Provincias: provincias,
-		Secreto: []byte(env.JWTSecret), Ahora: time.Now}
+		Secreto: []byte(env.JWTSecret), Ahora: time.Now,
+		Cache: api.CacheRedis{Cliente: rdb}}
 	srv := &http.Server{Addr: ":" + env.Puerto, Handler: a.Rutas(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	go func() {

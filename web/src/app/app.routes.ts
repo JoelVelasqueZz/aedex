@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { conSesion, soloAdmin } from './core/guards';
+import { conSesion, sinSesion, soloAdmin } from './core/guards';
 import { Ajustes } from './features/ajustes/ajustes';
 import { EliminarCuenta } from './features/eliminar-cuenta/eliminar-cuenta';
 import { Login } from './features/login/login';
@@ -14,6 +14,7 @@ export const rutas: Routes = [
   { path: 'eliminar-cuenta', component: EliminarCuenta, title: 'Eliminar tu cuenta · AEDEX' },
   { path: 'privacidad', component: Privacidad, title: 'Privacidad · AEDEX' },
   { path: 'sin-acceso', component: SinAcceso, title: 'Sin acceso · AEDEX' },
+  { path: '', pathMatch: 'full', canMatch: [sinSesion], loadComponent: () => import('./features/publico/publico').then((m) => m.Publico), title: 'El dengue en El Oro · AEDEX' },
   {
     path: '',
     component: Shell,

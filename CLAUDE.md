@@ -104,6 +104,7 @@ Reglas que atraviesan todos los servicios:
 
 `web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
 
+- Sin sesión, `/` es la vista pública (`features/publico`, datos de `/api/publico/*`: solo niveles, mínimo de 5 ovitrampas por parroquia); con sesión, `/` es el Resumen.
 - Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Pronóstico (línea de tiempo y situación actual), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.
 - El token vive en `sessionStorage` (nunca en `localStorage`) junto con la hora de la última actividad: recargar conserva la sesión, pero no alarga los 15 minutos de inactividad. Las alertas en vivo son SSE leídas con `fetch` (`EventSource` no admite `Authorization`); el token nunca va en la URL.

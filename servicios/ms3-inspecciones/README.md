@@ -104,6 +104,17 @@ Con los [datos de demostración](../../docs/DATOS-DEMO.md) la geobase pasa a cub
 
 Trampas, inspecciones y revisión de reportes admiten `parroquia=` (código oficial o urbano). Fuentes: [FUENTES.md](../../docs/fase5/FUENTES.md); evidencia: [parroquias.md](../../docs/evidencias/parroquias.md).
 
+## Vista pública
+
+Sin sesión, solo lectura y sin parámetros (`src/publico/`):
+
+| Método y ruta | Qué devuelve | Caché en Redis |
+|---|---|---|
+| `GET /api/publico/mapa` | Nivel de huevos por cantón y parroquia en las 4 últimas semanas cerradas. **Datos simulados.** | `cache:publico:mapa:{semana}`, 10 min |
+| `GET /api/publico/contornos` | Límites de las 64 parroquias oficiales, a 4 decimales | `cache:publico:contornos`, 1 h |
+
+Nunca salen cifras, puntos, reportes ni personas. Una parroquia con menos de 5 ovitrampas leídas dice lo mismo que una sin datos; el cantón suma todas. Si Redis falla, responde desde MongoDB.
+
 ## Eventos
 
 - Consume `eventos:tags` (grupo `inspection-service`, desde el inicio del stream) y mantiene `trampas`. Confirma con `XACK` después de guardar; lo que falla se reclama con `XAUTOCLAIM` y a la quinta entrega va a `eventos:tags:dlq`.

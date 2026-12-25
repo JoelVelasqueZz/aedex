@@ -18,6 +18,7 @@ con `DATOS_MODO_OFFLINE=true` se ingiere solo desde ahí.
 | Ruta | Rol |
 |---|---|
 | `GET /salud` | ninguno |
+| `GET /api/publico/tendencia`: 26 últimas semanas de El Oro, sin parámetros; caché `cache:publico:tendencia` (10 min) | ninguno |
 | `GET /api/datos/situacion/ciudadano` | cualquiera |
 | `GET /api/datos/provincias`, `series?provincia=EL_ORO&desde=2025-01&hasta=2026-48`, `ranking?semanas=4`, `enos`, `situacion`, `fuentes`, `ingestas` | SUPERVISOR, ADMIN, SERVICIO (interno) |
 | `POST /api/datos/ingestas` `{"fuente":"noaa_oni"}` (vacío = todas); responde 202 | ADMIN |

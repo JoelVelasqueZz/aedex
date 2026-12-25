@@ -294,7 +294,10 @@ Redis guarda dos clases de cosas: **mensajería y contadores**, que solo existen
 | `activos:ciudadanos:{semana}` | HyperLogLog | 365 días | inspection-service: ciudadanos distintos que reportaron, como HMAC-SHA256 del `usuario_id`. |
 | `activos:ciudadanos:union:{semana}` | HyperLogLog | 60 s | Destino temporal de `PFMERGE` para el total de 4 semanas. |
 | `cache:indicadores:{zona}:{semana}` | String JSON | `EPI_CACHE_TTL_S` (300 s) | epi-service: indicadores del panel. Se borra al llegar un evento. |
-| `ratelimit:general:{ip}`, `ratelimit:login:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
+| `cache:publico:mapa:{semana}` | String JSON | 10 minutos | inspection-service: niveles por cantón y parroquia de la portada sin sesión. `{semana}` es la última cerrada. |
+| `cache:publico:contornos` | String JSON | 1 hora | inspection-service: límites de las 64 parroquias para dibujarlas. |
+| `cache:publico:tendencia` | String JSON | 10 minutos | datos-service: casos semanales de El Oro. |
+| `ratelimit:general:{ip}`, `ratelimit:login:{ip}`, `ratelimit:publico:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
 | `auth:corte:{usuarioId}` | String (ms desde 1970, Lua) | vida del token + 5 min (65 min) | auth-service: al desactivar a alguien o cambiarle el rol. api-gateway la lee en cada petición y responde 401 a los tokens emitidos hasta ese momento. |
 | `auth:google:nonce:{nonce}` | String | 30 minutos, un solo uso | auth-service: valor que Google devuelve dentro del token, para que uno robado no se pueda reutilizar. No lleva ningún dato de la persona. |
 | `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador (Lua) | hasta acabar el día | inspection-service: reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |

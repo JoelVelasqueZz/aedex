@@ -9,7 +9,7 @@ import { CIERRE, CONTACTO, INTRODUCCION, SECCIONES, VIGENCIA } from './privacida
   selector: 'app-privacidad',
   imports: [Logo, PieDemo, RouterLink],
   template: `
-    <a class="marca" routerLink="/login" aria-label="AEDEX, ir a la entrada"><app-logo />AEDEX</a>
+    <a class="marca" routerLink="/" aria-label="AEDEX, ir al inicio"><app-logo />AEDEX</a>
     <main>
       <h1>Privacidad en AEDEX</h1>
       <p class="suave">Vigente desde el {{ vigencia }}</p>

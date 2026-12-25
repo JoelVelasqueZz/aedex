@@ -12,7 +12,7 @@ import { CONEXIONES_GOOGLE, CONTACTO } from '../privacidad/privacidad.textos';
   selector: 'app-eliminar-cuenta',
   imports: [Logo, PieDemo, RouterLink],
   template: `
-    <a class="marca" routerLink="/login" aria-label="AEDEX, ir a la entrada"><app-logo />AEDEX</a>
+    <a class="marca" routerLink="/" aria-label="AEDEX, ir al inicio"><app-logo />AEDEX</a>
     <main>
       <h1>Eliminar tu cuenta de AEDEX</h1>
       <p>Puedes borrar tu cuenta y tus reportes cuando quieras. Se hace dentro de la app, con tu contraseña o con Google, para que nadie más pueda hacerlo por ti.</p>
