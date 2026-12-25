@@ -12,7 +12,9 @@ import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Anota en Redis `auth:corte:{id}`: el gateway rechaza los tokens de esa persona emitidos hasta ese
@@ -47,6 +49,16 @@ public class CorteSesiones {
         } catch (DataAccessException e) {
             log.warn("Redis no responde: la sesión del usuario {} no se pudo cortar", id);
             return false;
+        }
+    }
+
+    /** El corte anotado, o 0. Lanza 503 sin Redis: quien pregunta no puede dar por bueno lo que no sabe. */
+    public long corte(long id) {
+        try {
+            String v = redis.opsForValue().get("auth:corte:" + id);
+            return v == null ? 0 : Long.parseLong(v);
+        } catch (DataAccessException e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No disponible ahora. Inténtalo más tarde");
         }
     }
 

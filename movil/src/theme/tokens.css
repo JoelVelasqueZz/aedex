@@ -89,6 +89,10 @@
   --mapa-yo: #1d4ed8;
 
   /* Dos radios: controles (10) y superficies grandes (18) */
+  /* Código QR: oscuro sobre claro en los dos temas, para que las cámaras lo lean */
+  --qr-tinta: #000000;
+  --qr-papel: #ffffff;
+
   --radio-s: 10px;
   --radio-l: 18px;
   /* Con esto se desvanecen por abajo las curvas de nivel de la entrada */

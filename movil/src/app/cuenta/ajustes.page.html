@@ -73,6 +73,9 @@
         @if (!sinPassword()) {
           <ui-fila titulo="Cambiar contraseña" enlace (click)="clave.set(true)" />
         }
+        @if (esSupervision()) {
+          <ui-fila titulo="Verificación en dos pasos" detalle="Un código de tu app autenticadora al entrar" enlace (click)="dosPasos.set(true)" />
+        }
         <ui-fila titulo="Descargar mis datos" detalle="{{ esCiudadano() ? 'Un archivo con tu cuenta, tus preferencias y tus reportes' : 'Un archivo con tu cuenta y tus preferencias' }}" enlace (click)="descargarMisDatos()" />
         @if (esCiudadano()) {
           <ui-fila titulo="Eliminar mi cuenta" detalle="Borra tu cuenta y todos tus reportes. Para anular solo un reporte, usa «Mis reportes»." enlace (click)="eliminarCuenta()" />
@@ -186,6 +189,10 @@
 
   <ion-modal class="vt-hoja" [isOpen]="clave()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="clave.set(false)">
     <ng-template><app-cambiar-clave (cancelar)="clave.set(false)" (cambiada)="claveCambiada()" /></ng-template>
+  </ion-modal>
+
+  <ion-modal class="vt-hoja" [isOpen]="dosPasos()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" [canDismiss]="!codigosALaVista()" (didDismiss)="dosPasos.set(false)">
+    <ng-template><app-dos-pasos (cerrar)="dosPasos.set(false)" (codigosALaVista)="codigosALaVista.set($event)" (sesionCerrada)="sesionCerrada()" /></ng-template>
   </ion-modal>
 
   <ion-modal class="vt-hoja" [isOpen]="borrarConGoogle()" [breakpoints]="[0, 1]" [initialBreakpoint]="1" (didDismiss)="borrarConGoogle.set(false)">

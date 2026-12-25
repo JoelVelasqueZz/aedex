@@ -113,6 +113,10 @@ El botón aparece solo si auth-service tiene `GOOGLE_CLIENT_ID` (`POST /api/auth
 - Una cuenta sin contraseña no ve «Cambiar contraseña» y confirma «Eliminar mi cuenta» con Google.
 - El aviso de privacidad (`cuenta/privacidad.textos.ts`) es copia idéntica del panel: cambiar los dos.
 
+## Verificación en dos pasos
+
+Solo supervisión y administración. Se gestiona en **Más → Mi cuenta y mis datos**. Al entrar, con contraseña o Google, pide el código o, si el rol la exige, la activa allí mismo; hasta terminar no hay sesión ni token guardado. El QR se dibuja en el teléfono y, si la app autenticadora está en el mismo, se copia la clave. Técnicos y ciudadanía no ven nada de esto: la cola y el envío no cambian. Pruebas en el teléfono: [PRUEBA-MOVIL.md](../docs/PRUEBA-MOVIL.md#verificación-en-dos-pasos).
+
 ## Cuenta desactivada o con otro rol
 
 La cola se guarda por usuario en IndexedDB; ni cerrar sesión, ni un 401, ni la desactivación la tocan.

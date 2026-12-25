@@ -36,6 +36,9 @@ management:
       enabled: false # una caída de Redis no debe marcar el servicio como enfermo
 
 app:
+  segundo-factor:
+    clave: ${SEGUNDO_FACTOR_CLAVE:} # vacía: no se puede activar; quien ya lo tenga no entra
+    obligatorio: ${SEGUNDO_FACTOR_OBLIGATORIO:} # vacío: voluntario. P. ej. SUPERVISOR,ADMIN
   google:
     client-id: ${GOOGLE_CLIENT_ID:} # vacío: el inicio con Google queda apagado
   jwt:

@@ -8,6 +8,7 @@ import { EstadoVacio } from '../../ui/estado-vacio';
 import { Icono } from '../../ui/icono';
 import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
+import { SegundoFactorApi, mensajeSegundoFactor } from '../segundo-factor/api';
 import { AltaUsuario } from './alta-usuario';
 import { ROLES_PERSONAL, nombreRol } from './roles';
 import { Cambio, FiltrosUsuarios, Usuario, UsuariosApi } from './usuarios-api';
@@ -24,6 +25,7 @@ const ESPERA_BUSQUEDA_MS = 300;
 })
 export class Usuarios {
   private readonly api = inject(UsuariosApi);
+  private readonly dosPasos = inject(SegundoFactorApi);
   private readonly sesion = inject(Sesion);
   private readonly caja = viewChild<ElementRef<HTMLElement>>('caja');
 
@@ -35,7 +37,11 @@ export class Usuarios {
   protected readonly datos = signal<{ items: Usuario[]; total: number } | 'cargando' | 'error'>('cargando');
   protected readonly creando = signal(false);
   /** Lo que espera confirmación en su fila. */
-  protected readonly pendiente = signal<{ usuario: Usuario; tipo: 'desactivar' | 'rol' } | null>(null);
+  protected readonly pendiente = signal<{ usuario: Usuario; tipo: 'desactivar' | 'rol' | 'dospasos' } | null>(null);
+  /** La verificación en dos pasos de la fila abierta, según el servidor. */
+  protected readonly factor = signal<'cargando' | 'activa' | 'inactiva' | 'error'>('cargando');
+  /** Restablecida, pero su sesión abierta no se pudo cortar. */
+  protected readonly sinCortarFactor = signal<Usuario | null>(null);
   /** Cambio guardado cuya sesión no se pudo cortar. */
   protected readonly sinCortar = signal<{ usuario: Usuario; cambio: Cambio } | null>(null);
   protected readonly ocupado = signal(false);
@@ -90,6 +96,39 @@ export class Usuarios {
   protected ir(pagina: number): void {
     this.pagina.set(pagina);
     void this.cargar();
+  }
+
+  /** Solo las cuentas que pueden tenerla. */
+  protected admiteDosPasos = (u: Usuario) => u.rol === 'SUPERVISOR' || u.rol === 'ADMIN';
+
+  protected async verDosPasos(usuario: Usuario): Promise<void> {
+    this.hecho.set('');
+    this.error.set('');
+    this.factor.set('cargando');
+    this.pendiente.set({ usuario, tipo: 'dospasos' });
+    try {
+      const { activo } = await this.dosPasos.deUsuario(usuario.id);
+      if (this.pendiente()?.usuario.id === usuario.id) this.factor.set(activo ? 'activa' : 'inactiva');
+    } catch (e) {
+      this.factor.set('error');
+      this.error.set(mensajeSegundoFactor(e));
+    }
+  }
+
+  protected async restablecer(usuario: Usuario): Promise<void> {
+    this.hecho.set('');
+    this.error.set('');
+    this.ocupado.set(true);
+    try {
+      const r = await this.dosPasos.restablecer(usuario.id);
+      this.pendiente.set(null);
+      this.sinCortarFactor.set(r.sesion_cortada ? null : usuario);
+      this.hecho.set(`La verificación en dos pasos de ${usuario.nombre} está restablecida.`);
+    } catch (e) {
+      this.error.set(mensajeSegundoFactor(e));
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   protected pedir(usuario: Usuario, tipo: 'desactivar' | 'rol'): void {

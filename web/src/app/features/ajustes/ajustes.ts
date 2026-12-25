@@ -9,6 +9,7 @@ import { APARIENCIAS, Apariencia, Tema } from '../../core/tema';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Icono } from '../../ui/icono';
 import { CAPAS, Capa } from '../mapa/tipos';
+import { CuentaSegundoFactor } from '../segundo-factor/cuenta';
 import { ROLES_PERSONAL } from '../usuarios/roles';
 
 /** La comprueba test/tema-inicial.test.mjs contra package.json. */
@@ -51,7 +52,7 @@ interface Grupo {
 
 @Component({
   selector: 'app-ajustes',
-  imports: [EncabezadoPagina, Icono, NgTemplateOutlet],
+  imports: [CuentaSegundoFactor, EncabezadoPagina, Icono, NgTemplateOutlet],
   template: `
     <ng-template #segmentos let-g>
       <div class="linea" role="radiogroup" [attr.aria-labelledby]="'t-' + g.id">
@@ -147,6 +148,11 @@ interface Grupo {
         </div>
       </section>
 
+      <!-- Sigue a «Perfil», que es solo de lectura, sin ser parte de ella ni otra sección -->
+      <div class="continuacion">
+        <div class="grupo"><app-cuenta-segundo-factor /></div>
+      </div>
+
       <section aria-labelledby="s-preferencias">
         <header><h2 id="s-preferencias">Mis preferencias</h2><p>Llévalas a otro navegador.</p></header>
         <div class="grupo">
@@ -189,6 +195,8 @@ interface Grupo {
     .contenido { display: flex; flex-direction: column; gap: var(--espacio-6); max-width: 1200px; margin: 0 auto; }
     section { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: var(--espacio-3) var(--espacio-6); scroll-margin-top: calc(var(--barra-alto) + var(--espacio-4)); }
     header { align-self: start; position: sticky; top: calc(var(--barra-alto) + var(--espacio-5)); padding-top: var(--espacio-3); }
+    .continuacion { display: grid; grid-template-columns: 232px minmax(0, 1fr); column-gap: var(--espacio-6); margin-top: calc(-1 * var(--espacio-4)); }
+    .continuacion .grupo { grid-column: 2; }
     h2, p, ul { margin: 0; }
     header p { margin-top: var(--espacio-1); color: var(--suave); }
 
@@ -239,7 +247,8 @@ interface Grupo {
       .boton:hover { border-color: var(--acento-texto); }
     }
     @media (max-width: 62.5em) {
-      section { grid-template-columns: minmax(0, 1fr); }
+      section, .continuacion { grid-template-columns: minmax(0, 1fr); }
+      .continuacion .grupo { grid-column: 1; }
       header { position: static; padding: 0; }
     }
     @media (max-width: 40em) {

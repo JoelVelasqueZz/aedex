@@ -123,6 +123,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Vacío: el botón «Continuar con Google» no aparece
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      # Verificación en dos pasos de supervisión y administración. Sin clave no se ofrece
+      SEGUNDO_FACTOR_CLAVE: ${SEGUNDO_FACTOR_CLAVE:-}
+      # Roles que no entran sin ella (SUPERVISOR,ADMIN). Vacío: voluntaria
+      SEGUNDO_FACTOR_OBLIGATORIO: ${SEGUNDO_FACTOR_OBLIGATORIO:-}
       # Corte de sesiones (auth:corte:{id})
       REDIS_HOST: redis
       REDIS_PORT: 6379

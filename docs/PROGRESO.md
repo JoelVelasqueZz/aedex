@@ -558,3 +558,14 @@ Falta por probar:
 - **Privacidad:** solo niveles, nunca cifras; una parroquia se muestra desde 5 ovitrampas leídas y el cantón suma todas.
 - Sin cambios en esquemas, validadores, índices ni en la app.
 - **Pendiente, junto con el despliegue: descarga de la app Android.** Hoy no hay ninguna descarga pública. Falta compilar el APK de producción, subir la versión, decidir dónde se sirve y añadir el botón a la vista.
+
+## Verificación en dos pasos (25/12/2026, rama `feature/2fa`, sin integrar)
+
+- TOTP para `SUPERVISOR` y `ADMIN`, con contraseña y con Google, en panel y app. Voluntaria; `SEGUNDO_FACTOR_OBLIGATORIO` la exige por rol y se activa al entrar. Técnicos, ciudadanía y cuentas de demostración no cambian.
+- **Esquema:** `V3__segundo_factor.sql` en `auth_db`, tres tablas nuevas; `usuario` no cambia. MongoDB no cambia.
+- **Gateway:** tres rutas sin token (llevan un ticket), con el límite de ingreso.
+- **Al desplegar:** generar `SEGUNDO_FACTOR_CLAVE`, repartir el APK nuevo y tener un segundo ADMIN ([DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-verificación-en-dos-pasos)).
+- **Pruebas a mano:** se harán en producción, incluidas las de la verificación en dos pasos (decidido el 25/12/2026).
+- **Sin probar:** teléfono físico, Google real y escaneo con Google y Microsoft Authenticator ([PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#verificación-en-dos-pasos)).
+- **Límites:** no hay «recordar este dispositivo»; activarla no cierra sesiones abiertas; quien sepa la contraseña puede provocar esperas de 15 minutos y, con 15 errores, de 24 horas (las quita otro ADMIN al restablecer); el TOTP no protege de una página falsa que pida el código en el momento; los 90 días del registro se purgan al anotar otro evento.
+- **Ideas anotadas, sin hacer:** recordar dispositivo, botón que abra la app autenticadora, pedir código al cambiar la contraseña, ver el registro en el panel.

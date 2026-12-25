@@ -31,6 +31,7 @@ import { armarExportacion, nombreExportacion, textoBytes } from '../core/mis-dat
 import { Preferencias } from '../core/preferencias';
 import { ApiCuenta, Confirmacion, errorCuenta } from '../core/cuenta';
 import { CambiarClave } from './cambiar-clave';
+import { DosPasos } from './dos-pasos';
 import { EliminarConGoogle } from './eliminar-con-google';
 import { Lecturas, sinLectura } from '../core/lecturas';
 import { Patio } from '../ciudadano/patio';
@@ -49,7 +50,7 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, CambiarClave, EliminarConGoogle, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
+  imports: [Aviso, CambiarClave, DosPasos, EliminarConGoogle, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -81,6 +82,9 @@ export class AjustesPage {
   readonly sinPermisoAviso = signal(false);
   /** La hoja para cambiar la contraseña. */
   readonly clave = signal(false);
+  /** La hoja de la verificación en dos pasos, y si ahora mismo enseña los códigos. */
+  readonly dosPasos = signal(false);
+  readonly codigosALaVista = signal(false);
   /** La hoja para confirmar con Google el borrado de una cuenta sin contraseña. */
   readonly borrarConGoogle = signal(false);
   readonly espacio = signal('');
@@ -246,6 +250,11 @@ export class AjustesPage {
     } catch (e) {
       this.aviso.set({ tipo: 'error', texto: errorCuenta(e) });
     }
+  }
+
+  async sesionCerrada(): Promise<void> {
+    this.dosPasos.set(false);
+    await this.router.navigateByUrl('/login', { replaceUrl: true });
   }
 
   claveCambiada(): void {

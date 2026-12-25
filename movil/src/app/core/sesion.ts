@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { urlApi } from './api';
 import { almacenSeguro } from './almacen-seguro';
 import { GOOGLE_NATIVO } from './google';
+import type { Prueba } from './segundo-factor';
 
 export const ROLES_CAMPO = ['TECNICO', 'SUPERVISOR', 'ADMIN'];
 export const ROL_CIUDADANO = 'CIUDADANO';
@@ -76,13 +77,23 @@ export class Sesion {
     await this.aceptar('/api/auth/google', { googleToken, crear: false, ...extra });
   }
 
+  /** Segundo paso del ingreso: el ticket que dio el primero, más un código. */
+  async verificar(pendiente: string, prueba: Prueba): Promise<void> {
+    await this.aceptar('/api/auth/segundo-factor', { pendiente, ...prueba });
+  }
+
   private async aceptar(ruta: string, cuerpo: object): Promise<void> {
     const r = await firstValueFrom(this.http.post<{ accessToken: string }>(`${urlApi()}${ruta}`, cuerpo));
+    await this.iniciar(r.accessToken);
+  }
+
+  /** Empieza la sesión con un token recién dado por el servidor. */
+  async iniciar(token: string): Promise<void> {
     // Si el almacén seguro falla, la sesión dura mientras la app esté abierta
-    await almacenSeguro.guardar(CLAVE, r.accessToken).catch(() => undefined);
+    await almacenSeguro.guardar(CLAVE, token).catch(() => undefined);
     this.expirada.set(false);
     this.cambiada.set(false);
-    this.usar(r.accessToken);
+    this.usar(token);
   }
 
   /** Alta pública. El rol no se envía: el servidor pone CIUDADANO. */

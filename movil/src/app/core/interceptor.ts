@@ -6,7 +6,15 @@ import { esApiPropia, urlApi } from './api';
 import { Sesion } from './sesion';
 
 /** Dan la sesión: van sin token, y un 401 suyo no es que la sesión haya terminado. */
-const ACCESOS = ['/api/auth/login', '/api/auth/google', '/api/auth/google/inicio'];
+const ACCESOS = [
+  '/api/auth/login',
+  '/api/auth/google',
+  '/api/auth/google/inicio',
+  // Segundo paso del ingreso: llevan su ticket, no un token
+  '/api/auth/segundo-factor',
+  '/api/auth/segundo-factor/alta',
+  '/api/auth/segundo-factor/alta/confirmar',
+];
 
 export const sesionInterceptor: HttpInterceptorFn = (req, next) => {
   const sesion = inject(Sesion);

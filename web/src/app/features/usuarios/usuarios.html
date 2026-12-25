@@ -40,6 +40,12 @@
       <button type="button" [disabled]="ocupado()" (click)="aplicar(p.usuario, p.cambio)">Reintentar el corte</button>
     </div>
   }
+  @if (sinCortarFactor(); as u) {
+    <div class="aviso medio" role="alert">
+      <span>La verificación de {{ u.nombre }} está restablecida, pero su sesión abierta no se pudo cerrar: puede seguir dentro hasta 60 minutos.</span>
+      <button type="button" [disabled]="ocupado()" (click)="restablecer(u)">Reintentar el corte</button>
+    </div>
+  }
   @if (error()) {
     <p class="aviso error" role="alert">{{ error() }}</p>
   }
@@ -77,6 +83,9 @@
                         @if (u.rol !== 'CIUDADANO') {
                           <button type="button" class="enlace" [disabled]="ocupado()" (click)="pedir(u, 'rol')">Cambiar rol</button>
                         }
+                        @if (admiteDosPasos(u)) {
+                          <button type="button" class="enlace" [disabled]="ocupado()" (click)="verDosPasos(u)">Dos pasos</button>
+                        }
                         @if (u.activo) {
                           <button type="button" class="enlace suave" [disabled]="ocupado()" (click)="pedir(u, 'desactivar')">Desactivar</button>
                         } @else {
@@ -90,8 +99,18 @@
                   @if (p.usuario.id === u.id) {
                     <tr class="confirmar">
                       <td colspan="5">
-                        <div #caja role="group" tabindex="-1" [attr.aria-label]="(p.tipo === 'rol' ? 'Cambiar el rol de ' : 'Desactivar a ') + u.nombre" (keydown.escape)="pendiente.set(null)">
-                          @if (p.tipo === 'desactivar') {
+                        <div #caja role="group" tabindex="-1" [attr.aria-label]="(p.tipo === 'rol' ? 'Cambiar el rol de ' : p.tipo === 'dospasos' ? 'Verificación en dos pasos de ' : 'Desactivar a ') + u.nombre" (keydown.escape)="pendiente.set(null)">
+                          @if (p.tipo === 'dospasos') {
+                            @if (factor() === 'activa') {
+                              <p>{{ u.nombre }} tiene la verificación en dos pasos. Restablecerla borra su configuración y sus códigos, y cierra sus sesiones.</p>
+                              <p>Hazlo solo si comprobaste que quien lo pide es esa persona.</p>
+                              <button type="button" class="principal" [disabled]="ocupado()" (click)="restablecer(u)">Sí, restablecer</button>
+                            } @else if (factor() === 'inactiva') {
+                              <p>{{ u.nombre }} no la tiene activada.</p>
+                            } @else if (factor() === 'cargando') {
+                              <p role="status">Consultando…</p>
+                            }
+                          } @else if (p.tipo === 'desactivar') {
                             <p>{{ u.nombre }} saldrá de su sesión y no podrá entrar hasta que reactives la cuenta.</p>
                             @if (u.rol !== 'CIUDADANO') {
                               <p>Si tiene registros sin enviar en su teléfono, no podrá enviarlos hasta que lo reactives. Pídele que sincronice antes: pasados 7 días de la captura el servidor no los acepta.</p>
@@ -110,7 +129,7 @@
                             }
                             <button type="button" class="principal" [disabled]="ocupado()" (click)="aplicar(u, { rol: $any(nuevo.value) })">Cambiar el rol</button>
                           }
-                          <button type="button" [disabled]="ocupado()" (click)="pendiente.set(null)">Cancelar</button>
+                          <button type="button" [disabled]="ocupado()" (click)="pendiente.set(null)">{{ p.tipo === 'dospasos' && factor() !== 'activa' ? 'Cerrar' : 'Cancelar' }}</button>
                         </div>
                       </td>
                     </tr>

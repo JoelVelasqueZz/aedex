@@ -41,7 +41,7 @@ Lo que Ajustes, Alertas e Inspecciones no pueden hacer solo con el panel:
 
 - [ ] Cambiar contraseña.
 - [ ] Sesiones activas, con opción de revocar.
-- [ ] 2FA.
+- [x] 2FA (TOTP para supervisión y administración).
 - [ ] Registro de actividad propio y, para ADMIN, el de todos.
 - [ ] Exportar y eliminar mis datos.
 - [ ] `GET /api/notificaciones`: filtros `regla`, `desde`, `hasta` y varias severidades a la vez (hoy tipo y fechas se filtran en el navegador sobre las 1.000 más recientes).
@@ -70,7 +70,7 @@ Un token de acceso de 10 a 15 minutos y uno de refresco opaco, de un solo uso, q
 ## Extras (sin implementar, por orden de prioridad)
 
 1. Refresh token rotativo (ver arriba)
-2. 2FA (TOTP y aprobación con número)
+2. 2FA: ~~TOTP~~ hecho (rama `feature/2fa`); falta la aprobación con número
 3. ~~Login con Google~~ Hecho (rama `feature/privacidad-google`)
 4. Módulo ciudadano
 5. Cambiar contraseña

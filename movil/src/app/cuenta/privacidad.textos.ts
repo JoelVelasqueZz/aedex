@@ -90,6 +90,16 @@ export const SECCIONES: Seccion[] = [
         para: 'Para saber dónde está y quién la colocó. Lo ve supervisión. No seguimos tu ubicación en otro momento.',
         cuanto: 'Mientras exista la ovitrampa.',
       },
+      {
+        que: 'Si activas la verificación en dos pasos (supervisión y administración): la clave compartida con tu app autenticadora, cifrada, y tus códigos de recuperación, guardados de forma que no se pueden leer',
+        para: 'Para pedirte un código al entrar. Los intentos fallidos se cuentan hasta 24 horas.',
+        cuanto: 'Hasta que la desactives, te la restablezcan o se elimine tu cuenta.',
+      },
+      {
+        que: 'Cuándo se activó, desactivó o restableció esa verificación, los códigos errados y el uso de un código de recuperación, con tu cuenta y quién lo hizo. Sin tu dirección IP',
+        para: 'Para poder revisar un mal uso.',
+        cuanto: '90 días; lo más antiguo se borra cuando se anota algo nuevo.',
+      },
     ],
   },
   {

@@ -66,6 +66,21 @@ Generar antes un lote en el panel (Ovitrampas → Generar etiquetas QR) e imprim
 - [ ] Métricas: sin revisar >48 h, últimos 14 días con el punto final redondo, solo los estados y tipos que tienen algo, cantones, e índice de ovitrampas con «Simulado».
 - [ ] **Cómo llegar** en el detalle de un reporte (el botón va antes de los cambios de estado, con las coordenadas de unos 100 m debajo): con un reporte con GPS abre la ruta directo; con uno de «Ubicación aproximada» sale primero «Esta ubicación es aproximada, confírmala antes de ir» con Cancelar y Continuar; sin conexión (`adb reverse --remove-all`) sale el aviso y se puede abrir igual.
 
+## Verificación en dos pasos
+
+Requiere `SEGUNDO_FACTOR_CLAVE` en `.env` ([DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-verificación-en-dos-pasos)), Google o Microsoft Authenticator y la **hora automática** en el teléfono y la PC. Usar un supervisor de prueba, no la cuenta `ADMIN_EMAIL`: `demo-inspeccion.ps1` entra solo con contraseña.
+
+- [ ] Más → Verificación en dos pasos: con una contraseña errada lo dice; con la correcta salen el QR y la clave.
+- [ ] Activar **copiando la clave** en la app autenticadora del mismo teléfono (pegarla como «clave de configuración», basada en tiempo). Volver a AEDEX: la hoja sigue ahí.
+- [ ] Activar en otra cuenta **escaneando el QR** desde otro teléfono o desde la pantalla de la PC.
+- [ ] Los 10 códigos: copiar, descargar (menú de compartir) y no poder cerrar la hoja hasta «Ya los guardé».
+- [ ] Cerrar sesión y entrar con contraseña: pide el código, teclado numérico, se puede pegar.
+- [ ] Entrar con **Google**: también pide el código.
+- [ ] Un código errado; cinco seguidos: dice cuántos minutos esperar. Con 15 errados en un día, dice «Espera 24 h» (dejarlo para una cuenta de prueba).
+- [ ] «Usar un código de recuperación»; el mismo no sirve otra vez.
+- [ ] Con `SEGUNDO_FACTOR_OBLIGATORIO=SUPERVISOR` y una cuenta sin activarla: se activa durante el ingreso, con contraseña y con Google.
+- [ ] Una cuenta de técnico entra como siempre y su cola se envía igual.
+
 ## Probar sin conexión (USB y túnel)
 
 El teléfono llega al gateway por `adb reverse tcp:8080 tcp:8080` (USB), y **el modo avión no corta ese túnel**. Para simular de verdad que no hay conexión:

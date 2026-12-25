@@ -35,7 +35,7 @@ La ruta no se reescribe.
 
 ## Qué hace con cada petición
 
-- **JWT:** salvo `POST /api/auth/login`, `/api/auth/register`, `/api/auth/google` y `/api/auth/google/inicio`, y las rutas marcadas `publica` cuando son GET o HEAD, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
+- **JWT:** salvo `POST /api/auth/login`, `/api/auth/register`, `/api/auth/google`, `/api/auth/google/inicio`, `/api/auth/segundo-factor`, `/api/auth/segundo-factor/alta` y `/api/auth/segundo-factor/alta/confirmar` (llevan un ticket y cuentan para el límite de ingreso), y las rutas marcadas `publica` cuando son GET o HEAD, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
 - **Corte de sesiones** (401 con `codigo: "CUENTA_CAMBIADA"`): lee `auth:corte:{id}` en Redis y rechaza los tokens emitidos hasta ese milisegundo. Lo anota auth-service al desactivar a alguien o cambiarle el rol.
 - **CORS:** solo los orígenes de `CORS_ORIGINS`. Expone `X-Total-Count` y `X-Correlation-Id`.
 - **Cabeceras de seguridad:** Helmet.
