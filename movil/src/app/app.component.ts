@@ -1,4 +1,6 @@
-import { Component, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular';
 import { Sincronizador } from './cola/sincronizador';
 import { Bloqueo } from './componentes/bloqueo';
@@ -7,15 +9,26 @@ import { PieDemo } from './componentes/pie-demo';
 import { Avisos } from './core/avisos';
 import { ConfigMovilServicio } from './core/config-movil';
 import { Red } from './core/red';
+import { VersionWeb, conFormulario } from './core/version-web';
+import { UiBanner } from './ui';
 import { Volver } from './core/volver';
+import { filter, map } from 'rxjs';
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
   styleUrl: 'app.component.scss',
-  imports: [Bloqueo, ConfirmacionEnvio, IonApp, IonRouterOutlet, PieDemo],
+  imports: [Bloqueo, ConfirmacionEnvio, IonApp, IonRouterOutlet, PieDemo, UiBanner],
 })
 export class AppComponent {
+  readonly web = inject(VersionWeb);
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map((e) => e.urlAfterRedirects)),
+    { initialValue: this.router.url },
+  );
+  readonly ofrecerVersion = computed(() => this.web.hayNueva() && !conFormulario(this.url()));
+
   constructor() {
     const cola = inject(Sincronizador);
     const avisos = inject(Avisos);

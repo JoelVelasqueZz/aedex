@@ -3,7 +3,14 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, locationOutline } from 'ionicons/icons';
 import { Permisos } from '../core/permisos';
+import { esIOS } from '../core/plataforma-web';
 import { UiBoton } from '../ui';
+
+/** En el navegador no se pueden abrir los ajustes desde la app: se dice dónde están. */
+export const comoPermitir = (ios = esIOS()): string =>
+  ios
+    ? 'En el iPhone, abre Ajustes. Cámara: Apps, Safari, Cámara. Ubicación: Privacidad y seguridad, Localización, Sitios web de Safari, con «Ubicación precisa» activada. Después vuelve a abrir AEDEX.'
+    : 'Los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).';
 
 const TEXTOS = {
   camara: {
@@ -49,7 +56,7 @@ const TEXTOS = {
     @if (permisos.nativo) {
       <button uiBoton principal class="principal" type="button" [variante]="enFormulario() ? 'secundario' : 'primario'" (click)="abrir()">Abrir ajustes del teléfono</button>
     } @else {
-      <p class="ui-texto">Permítela en los ajustes del sitio (el candado junto a la dirección) y vuelve a intentar.</p>
+      <p class="ui-texto">{{ comoPermitir }}</p>
     }
     <button uiBoton variante="texto" type="button" class="no" (click)="ahoraNo.emit()">{{ enFormulario() ? 'Reintentar' : 'Ahora no' }}</button>
   `,
@@ -57,6 +64,7 @@ const TEXTOS = {
 })
 export class PermisoDenegado {
   readonly permisos = inject(Permisos);
+  protected readonly comoPermitir = comoPermitir();
   readonly permiso = input.required<keyof typeof TEXTOS>();
   /** Dentro de un formulario: la acción principal es la de la pantalla, y al volver de los ajustes se reintenta. */
   readonly enFormulario = input(false, { transform: booleanAttribute });

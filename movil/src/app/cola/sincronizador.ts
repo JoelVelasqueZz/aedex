@@ -17,6 +17,13 @@ const ESPERA_MAXIMA = 5 * 60_000;
 /** Tras el límite diario de reportes: insistir antes no sirve. */
 const ESPERA_LIMITE = 60 * 60_000;
 
+/**
+ * Una sola pestaña envía o edita a la vez (en el navegador puede haber varias sobre la misma cola).
+ * Sin `navigator.locks` se sigue como antes: el servidor no duplica un reenvío.
+ */
+const enExclusiva = <T>(hacer: () => Promise<T>): Promise<T> =>
+  navigator.locks ? (navigator.locks.request('aedex-cola', hacer) as Promise<T>) : hacer();
+
 /** Si en la cola hay instalaciones: los avisos dicen entonces «registros» y no «inspecciones». */
 @Injectable({ providedIn: 'root' })
 export class ContenidoCola {
@@ -75,7 +82,7 @@ export class Sincronizador {
       this.otraVez = true; // por si se agregó algo mientras se enviaba
       return this.enCurso;
     }
-    this.enCurso = this.vaciar(!!opciones.forzar).finally(() => (this.enCurso = undefined));
+    this.enCurso = enExclusiva(() => this.vaciar(!!opciones.forzar)).finally(() => (this.enCurso = undefined));
     return this.enCurso;
   }
 
@@ -88,8 +95,7 @@ export class Sincronizador {
   }
 
   async reintentar(id: string): Promise<void> {
-    const p = await this.cola.buscar(id);
-    if (p) await this.cola.guardar({ ...p, estado: 'pendiente', motivo: undefined });
+    await this.cola.actualizar(id, { estado: 'pendiente', motivo: undefined });
     await this.enReposo();
     await this.sincronizar({ forzar: true });
   }
@@ -129,12 +135,11 @@ export class Sincronizador {
   async editar(id: string, cambios: Pick<Pendiente, 'datos' | 'nombre' | 'ubicacionAproximada' | 'fotos'>): Promise<boolean> {
     while (this.enCurso) await this.enCurso;
     let estaba = false;
-    this.enCurso = (async () => {
+    this.enCurso = enExclusiva(async () => {
       const p = await this.cola.buscar(id);
       if (!p || p.usuario !== this.sesion.usuario()?.id) return;
-      estaba = true;
-      await this.cola.guardar({ ...p, ...cambios, foto: undefined, estado: 'pendiente', motivo: undefined, editado: true });
-    })().finally(() => (this.enCurso = undefined));
+      estaba = await this.cola.actualizar(id, { ...cambios, foto: undefined, estado: 'pendiente', motivo: undefined, editado: true });
+    }).finally(() => (this.enCurso = undefined));
     await this.enCurso;
     await this.contar();
     if (estaba) void this.sincronizar();
@@ -181,7 +186,10 @@ export class Sincronizador {
             continue;
           }
           const { token } = this.sesion;
-          if (await this.enviar(p)) continue;
+          // La lista es de antes: se envía lo que hay ahora, si sigue ahí
+          const actual = await this.cola.buscar(p.id);
+          if (actual?.estado !== 'pendiente') continue;
+          if (await this.enviar(actual)) continue;
           // Si se entró de nuevo mientras salía con el token anterior, se empieza otra vez con el actual
           if (this.fallo() || !this.sesion.token || this.sesion.token === token) return;
           this.otraVez = true;
@@ -223,17 +231,17 @@ export class Sincronizador {
       if (e instanceof CambioNoGuardado) {
         this.fallo.set('rechazo');
         const motivo = `Tu reporte ya había llegado y el cambio no se guardó: ${motivoError(e.causa)}`;
-        await this.cola.guardar({ ...p, estado: 'rechazada', yaLlego: true, motivo, intentos: p.intentos + 1 });
+        await this.cola.actualizar(p.id, { estado: 'rechazada', yaLlego: true, motivo, intentos: p.intentos + 1 });
         return true;
       }
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
       if (RECHAZOS.includes(status)) {
         this.fallo.set('rechazo');
-        await this.cola.guardar({ ...p, estado: 'rechazada', motivo: motivoError(e), intentos: p.intentos + 1 });
+        await this.cola.actualizar(p.id, { estado: 'rechazada', motivo: motivoError(e), intentos: p.intentos + 1 });
         return true;
       }
-      await this.cola.guardar({ ...p, intentos: p.intentos + 1 });
+      await this.cola.actualizar(p.id, { intentos: p.intentos + 1 });
       // El gateway también contesta 429 (demasiadas peticiones por minuto): ese no es el cupo del día
       const cupo = status === 429 && /límite/i.test((e as HttpErrorResponse).error?.message ?? '');
       if (cupo && esReporte(p.datos)) {

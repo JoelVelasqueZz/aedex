@@ -1,6 +1,9 @@
 <ion-app>
   <app-confirmacion-envio />
   <ion-router-outlet></ion-router-outlet>
+  @if (ofrecerVersion()) {
+    <ui-banner class="version-nueva" titulo="Hay una versión nueva" accion="Actualizar" (accionar)="web.aplicar()">Lo que no hayas enviado se conserva.</ui-banner>
+  }
   <app-pie-demo />
   <app-bloqueo />
 </ion-app>

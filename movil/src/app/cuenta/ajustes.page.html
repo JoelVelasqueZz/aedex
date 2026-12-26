@@ -56,8 +56,8 @@
           <ui-interruptor titulo="No publicar mis fotos" detalle="Se marca por defecto en cada reporte nuevo. Puedes cambiarlo en cada uno." [marcado]="preferencias.noPublicarFoto()" (marcadoChange)="preferencias.poner('noPublicarFoto', $event)" />
           <ui-fila titulo="Mi cantón" [valor]="canton.elegido() ?? 'Sin elegir'" enlace (click)="elegirCanton()" />
         }
-        @if (esTecnico()) {
-          <ui-interruptor titulo="Avisarme de ovitrampas sin lectura" [detalle]="avisoLectura.disponible ? 'A las 8:00, si hay alguna con más de ' + preferencias.diasSinLectura() + ' días. Se calcula al abrir Hoy.' : 'Solo en Android'" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
+        @if (esTecnico() && avisoLectura.disponible) {
+          <ui-interruptor titulo="Avisarme de ovitrampas sin lectura" [detalle]="'A las 8:00, si hay alguna con más de ' + preferencias.diasSinLectura() + ' días. Se calcula al abrir Hoy.'" [marcado]="preferencias.avisoSinLectura()" (marcadoChange)="alternarAvisoSinLectura($event)" />
         }
       </div>
       @if (esCiudadano() && recordatorio.disponible) { <app-recordatorio-semanal /> }
@@ -88,6 +88,7 @@
 
     <section>
       <h2>Ayuda</h2>
+      <app-ayuda-instalar [conPendientes]="sincronizador.pendientes() > 0" />
       <div class="ui-lista">
         <ui-fila titulo="Cómo usar AEDEX" enlace (click)="ir('/bienvenida')" />
         @if (contacto()) {
@@ -112,23 +113,21 @@
               @if (ajustes.reducirMovimiento() !== null) {
                 <button uiBoton variante="texto" type="button" class="al-ras" (click)="ajustes.poner('reducirMovimiento', null)">Usar lo que diga el teléfono</button>
               }
-              <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
+              @if (vibra) {
+                <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />
+              }
             </div>
           </section>
 
           <section>
             <h2>Envío</h2>
-            <div class="opcion">
-              <h3>Conexión para enviar</h3>
-              <ui-segmentos etiqueta="Conexión para enviar" [opciones]="envios" [valor]="ajustes.envio()" (valorChange)="ajustes.poner('envio', $any($event))" />
-              <p class="ui-texto ui-suave">
-                @if (nativo) {
-                  Con «Solo Wi-Fi», lo que guardes espera hasta que te conectes a una. «Enviar ahora», en {{ lugarDeEnvio() }}, usa también los datos móviles.
-                } @else {
-                  En el navegador no se distingue la Wi-Fi de los datos móviles: se envía con cualquier conexión.
-                }
-              </p>
-            </div>
+            @if (nativo) {
+              <div class="opcion">
+                <h3>Conexión para enviar</h3>
+                <ui-segmentos etiqueta="Conexión para enviar" [opciones]="envios" [valor]="ajustes.envio()" (valorChange)="ajustes.poner('envio', $any($event))" />
+                <p class="ui-texto ui-suave">Con «Solo Wi-Fi», lo que guardes espera hasta que te conectes a una. «Enviar ahora», en {{ lugarDeEnvio() }}, usa también los datos móviles.</p>
+              </div>
+            }
             <div class="opcion">
               <h3>Calidad de las fotos</h3>
               <ui-segmentos etiqueta="Calidad de las fotos" [opciones]="calidades" [valor]="preferencias.calidadFoto()" (valorChange)="preferencias.poner('calidadFoto', $any($event))" />
@@ -146,7 +145,7 @@
               @if (permisos.nativo) { <ui-fila titulo="Abrir ajustes del teléfono" enlace (click)="abrirSistema()" /> }
             </div>
             @if (!permisos.nativo) {
-              <p class="ui-texto ui-suave">En el navegador, los permisos se cambian en los ajustes del sitio (el candado junto a la dirección).</p>
+              <p class="ui-texto ui-suave">{{ comoPermitir }}</p>
             }
           </section>
 

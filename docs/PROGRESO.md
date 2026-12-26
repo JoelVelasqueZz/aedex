@@ -569,3 +569,12 @@ Falta por probar:
 - **Sin probar:** teléfono físico, Google real y escaneo con Google y Microsoft Authenticator ([PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#verificación-en-dos-pasos)).
 - **Límites:** no hay «recordar este dispositivo»; activarla no cierra sesiones abiertas; quien sepa la contraseña puede provocar esperas de 15 minutos y, con 15 errores, de 24 horas (las quita otro ADMIN al restablecer); el TOTP no protege de una página falsa que pida el código en el momento; los 90 días del registro se purgan al anotar otro evento.
 - **Ideas anotadas, sin hacer:** recordar dispositivo, botón que abra la app autenticadora, pedir código al cambiar la contraseña, ver el registro en el panel.
+
+## La app en el navegador (25/12/2026, rama `feature/app-web`, sin integrar)
+
+- La app de campo se publica como app web instalable (`app.aedex.app`, servicio `app-web`), con el mismo servidor, cuentas y datos. La vista pública del panel la enlaza.
+- Abre sin señal (service worker, solo en la compilación web). La cola admite varias pestañas sin duplicar ni revivir envíos y reabre IndexedDB si iOS la cierra. No cambian el esquema local, el servidor ni el gateway.
+- Google en la app instalada del iPhone, por redirección; se puede apagar con `REDIRECCION_PERMITIDA`.
+- **Sin probar en un iPhone real:** añadir a inicio, zonas seguras, teclado, cámara y permisos, Google, borrado de datos por iOS y cortes en segundo plano.
+- **Al desplegar:** registro DNS `app`, `DOMINIO_APP` en el `.env` y la URI de redirección en Google ([DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-app-en-el-navegador-appaedexapp)).
+- **Ideas anotadas, sin hacer:** que el QR leído con la cámara del iPhone abra la ovitrampa en la app; enlace a la app en «Sin acceso» del panel; contraseña para cuentas creadas solo con Google; notificaciones web.

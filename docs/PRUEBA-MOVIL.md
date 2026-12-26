@@ -106,3 +106,18 @@ Con el modo avión el GPS tampoco responde: tras unos 12 s el paso de ubicación
 Cámara nativa, Keystore del token (`capacitor-secure-storage-plugin`), notificaciones locales, vibración, menú de compartir, «Solo Wi-Fi», botón atrás del hardware y barra de estado.
 
 Cualquier falla: anotar pantalla, hora y el texto exacto del aviso (los avisos ya no muestran códigos).
+
+## App en el navegador (iPhone)
+
+En `https://app.aedex.app`, con un iPhone. Nada de esto se ha probado todavía en un iPhone real.
+
+1. Abrir el enlace en Safari, **Compartir → Añadir a pantalla de inicio**.
+2. Abrirla desde el icono: pantalla completa, sin la barra de Safari, y nada tapado arriba ni abajo.
+3. Entrar con correo. Salir y probar **Continuar con Google**: debe volver dentro de la app. Si vuelve en Safari, anotarlo.
+4. Hacer un reporte: foto (debe ofrecer cámara y galería), ubicación (aceptar el permiso, con «Ubicación precisa») y escribir con el teclado abierto.
+5. Modo avión. Cerrar la app, abrirla y guardar otro reporte. Quitar el modo avión: debe aparecer **una sola vez** en «Mis reportes».
+6. Con una cuenta de técnico: escanear un QR desde la app (no con la cámara del iPhone) y guardar una inspección junto a la ovitrampa.
+7. Cambiar el iPhone a modo oscuro y revisar la barra de estado.
+8. Con supervisión: entrar con la verificación en dos pasos.
+
+Anotar modelo, versión de iOS, pantalla y el texto exacto de cualquier aviso.

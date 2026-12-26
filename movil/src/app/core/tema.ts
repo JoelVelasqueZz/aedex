@@ -85,7 +85,12 @@ export class Tema {
    * ignora y se ve la barra de la app por detrás.
    */
   private pintarBarraDeEstado(oscuro: boolean): void {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform()) {
+      // El color que usa el navegador alrededor de la app, también añadida a la pantalla de inicio
+      const fondo = getComputedStyle(this.documento.documentElement).getPropertyValue('--superficie').trim();
+      if (fondo) this.documento.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo);
+      return;
+    }
     const ignorar = () => undefined;
     void StatusBar.setStyle({ style: oscuro ? Style.Dark : Style.Light }).catch(ignorar);
     if (Capacitor.getPlatform() !== 'android') return;

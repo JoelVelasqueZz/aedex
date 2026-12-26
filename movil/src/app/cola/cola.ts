@@ -91,6 +91,7 @@ const MAXIMO_ENVIADAS = 50;
 @Injectable({ providedIn: 'root' })
 export class ColaInspecciones {
   private conexion?: Promise<IDBPDatabase>;
+  private persistencia = false;
 
   private bd(): Promise<IDBPDatabase> {
     return (this.conexion ??= openDB('vectortrack', 2, {
@@ -100,68 +101,100 @@ export class ColaInspecciones {
           if (!db.objectStoreNames.contains(nombre)) db.createObjectStore(nombre, { keyPath: keyPath as string | string[] });
         }
       },
+      terminated: () => (this.conexion = undefined),
     }));
+  }
+
+  /**
+   * iOS corta IndexedDB cuando la app pasa a segundo plano y la conexión guardada deja de servir:
+   * se abre otra y se repite una vez. Repetir es seguro: se escribe o borra por clave.
+   */
+  private async con<T>(hacer: (db: IDBPDatabase) => Promise<T>): Promise<T> {
+    try {
+      return await hacer(await this.bd());
+    } catch (e) {
+      if (!['InvalidStateError', 'UnknownError'].includes((e as DOMException)?.name)) throw e;
+      this.conexion = undefined;
+      return hacer(await this.bd());
+    }
   }
 
   async agregar(p: Omit<Pendiente, 'estado' | 'intentos'>): Promise<void> {
     await this.guardar({ ...p, estado: 'pendiente', intentos: 0 });
+    // Pide que el navegador no borre los datos para hacer sitio. Puede negarse: no es una garantía
+    if (!this.persistencia) {
+      this.persistencia = true;
+      void navigator.storage?.persist?.().catch(() => undefined);
+    }
   }
 
   async guardar(p: Pendiente): Promise<void> {
-    await (await this.bd()).put(ALMACEN, p);
+    await this.con((db) => db.put(ALMACEN, p));
+  }
+
+  /**
+   * Cambia un registro solo si sigue en la cola, leyendo y escribiendo en una misma transacción:
+   * lo que otra pestaña ya envió o descartó no vuelve a aparecer.
+   */
+  async actualizar(id: string, cambios: Partial<Pendiente>): Promise<boolean> {
+    return this.con(async (db) => {
+      const tx = db.transaction(ALMACEN, 'readwrite');
+      const p: Pendiente | undefined = await tx.store.get(id);
+      if (p) await tx.store.put({ ...p, ...cambios });
+      await tx.done;
+      return !!p;
+    });
   }
 
   async buscar(id: string): Promise<Pendiente | undefined> {
-    return (await this.bd()).get(ALMACEN, id);
+    return this.con((db) => db.get(ALMACEN, id));
   }
 
   async listar(): Promise<Pendiente[]> {
-    const todas: Pendiente[] = await (await this.bd()).getAll(ALMACEN);
+    const todas: Pendiente[] = await this.con((db) => db.getAll(ALMACEN));
     return todas.sort((a, b) => a.creado - b.creado);
   }
 
   async quitar(id: string): Promise<void> {
-    await (await this.bd()).delete(ALMACEN, id);
+    await this.con((db) => db.delete(ALMACEN, id));
   }
 
   async guardarBorrador(b: BorradorGuardado): Promise<void> {
-    await (await this.bd()).put(BORRADORES, b);
+    await this.con((db) => db.put(BORRADORES, b));
   }
 
   async buscarBorrador(usuario: string, objetoId: string): Promise<BorradorGuardado | undefined> {
-    return (await this.bd()).get(BORRADORES, [usuario, objetoId]);
+    return this.con((db) => db.get(BORRADORES, [usuario, objetoId]));
   }
 
   async borradores(usuario: string): Promise<BorradorGuardado[]> {
-    const todos: BorradorGuardado[] = await (await this.bd()).getAll(BORRADORES);
+    const todos: BorradorGuardado[] = await this.con((db) => db.getAll(BORRADORES));
     return todos.filter((b) => b.usuario === usuario).sort((a, b) => b.actualizado - a.actualizado);
   }
 
   async quitarBorrador(usuario: string, objetoId: string): Promise<void> {
-    await (await this.bd()).delete(BORRADORES, [usuario, objetoId]);
+    await this.con((db) => db.delete(BORRADORES, [usuario, objetoId]));
   }
 
   async registrarEnviada(e: Enviada): Promise<void> {
-    const bd = await this.bd();
-    await bd.put(ENVIADAS, e);
-    const todas: Enviada[] = await bd.getAll(ENVIADAS);
+    await this.con((db) => db.put(ENVIADAS, e));
+    const todas: Enviada[] = await this.con((db) => db.getAll(ENVIADAS));
     const sobran = todas.sort((a, b) => b.enviado - a.enviado).slice(MAXIMO_ENVIADAS);
-    await Promise.all(sobran.map((s) => bd.delete(ENVIADAS, s.id)));
+    await Promise.all(sobran.map((s) => this.con((db) => db.delete(ENVIADAS, s.id))));
   }
 
   async enviadas(usuario: string): Promise<Enviada[]> {
-    const todas: Enviada[] = await (await this.bd()).getAll(ENVIADAS);
+    const todas: Enviada[] = await this.con((db) => db.getAll(ENVIADAS));
     return todas.filter((e) => e.usuario === usuario).sort((a, b) => b.enviado - a.enviado);
   }
 
   /** Quita solo las constancias de una persona (al borrar su cuenta). */
   async quitarEnviadas(usuario: string): Promise<void> {
-    const bd = await this.bd();
-    const todas: Enviada[] = await bd.getAll(ENVIADAS);
-    await Promise.all(todas.filter((e) => e.usuario === usuario).map((e) => bd.delete(ENVIADAS, e.id)));
+    const todas: Enviada[] = await this.con((db) => db.getAll(ENVIADAS));
+    await Promise.all(todas.filter((e) => e.usuario === usuario).map((e) => this.con((db) => db.delete(ENVIADAS, e.id))));
   }
 
   async borrarEnviadas(): Promise<void> {
-    await (await this.bd()).clear(ENVIADAS);
+    await this.con((db) => db.clear(ENVIADAS));
   }
 }

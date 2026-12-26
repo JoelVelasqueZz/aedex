@@ -732,6 +732,37 @@ docker compose up -d auth-service
 
 Con el código nuevo, el último paso vuelve a migrar. Para quedarse sin la migración, pasa antes a la rama anterior y arranca con `docker compose up -d --build auth-service`.
 
+## Actualizar a la app en el navegador (app.aedex.app)
+
+> Procedimiento **preparado, no ejecutado**. Hacerlo tras integrar `feature/app-web` en `main` (después de `feature/2fa`).
+
+La app de campo se publica también en `https://app.aedex.app`, para quien no puede instalar el APK (iPhone). Usa el mismo servidor, cuentas y datos. El panel sigue en `https://aedex.app`.
+
+**1. DNS.** En Name.com → **aedex.app → Manage DNS Records**, añadir: **Type** `A`, **Host** `app`, **Answer** la misma IP que el registro sin *Host*, **TTL** `300`. Sin `AAAA`. Antes de desplegar, comprobar que responde:
+
+```powershell
+nslookup app.aedex.app 1.1.1.1
+```
+
+**2. `.env` de la VM.** Añadir la línea (sin ella, el panel sigue igual y la app no se publica) y subir la copia nueva a 1Password ([paso 6](#6-crear-el-env-y-guardarlo)):
+
+```bash
+grep -q '^DOMINIO_APP=' .env || printf '\nDOMINIO_APP=app.aedex.app\n' >> .env
+```
+
+**3. Google Cloud**, cliente web `AEDEX web` (si hay `GOOGLE_CLIENT_ID`):
+
+- *Authorized JavaScript origins*: añadir `https://app.aedex.app` (y `http://localhost:8089` para probar en la PC).
+- *Authorized redirect URIs*: añadir `https://app.aedex.app/google` (y `http://localhost:8089/google`). La usa solo la app añadida a la pantalla de inicio del iPhone.
+
+**4. Desplegar** como en «Uso diario». El script comprueba las dos direcciones; el certificado de la nueva puede tardar un minuto. En la vista pública aparece «Abrir la app».
+
+**5. Probar** en un iPhone con la lista de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#app-en-el-navegador-iphone).
+
+**Si Google falla en la app instalada del iPhone:** poner `REDIRECCION_PERMITIDA = false` en `movil/src/app/core/google-redireccion.ts` y volver a desplegar; en su lugar sale la explicación. El correo y Safari siguen funcionando.
+
+**Quitar la app web:** borrar la línea `DOMINIO_APP` del `.env` y `bash scripts/desplegar.sh`. Quien la tenga instalada conserva la copia guardada en su teléfono, pero ya no podrá entrar ni enviar.
+
 ## Uso diario
 
 **Actualizar** (tras unir cambios a `main`):

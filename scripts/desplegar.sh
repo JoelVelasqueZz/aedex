@@ -60,6 +60,15 @@ principal() {
   api /api/config -f >/dev/null || morir "la API no responde por HTTPS (¿DNS, certificado? docker compose logs caddy)"
   api / -f >/dev/null || morir "el panel no responde por HTTPS"
   echo "Desplegado: https://$(valor DOMINIO)"
+  local app; app="$(valor DOMINIO_APP)"
+  if [ -n "$app" ]; then
+    for _ in $(seq 30); do
+      DOMINIO_API="$app" api /ngsw.json -f >/dev/null 2>&1 && break
+      sleep 5
+    done
+    DOMINIO_API="$app" api /ngsw.json -f >/dev/null || morir "la app no responde en https://$app (¿registro DNS? docker compose logs caddy)"
+    echo "App en el navegador: https://$app"
+  fi
   echo "Cobro: para no pagar, apaga la VM desde el portal de Azure (Stop), no con shutdown."
   if [ "$primera" = si ]; then echo "ml-service queda DETENIDO: carga los datos y arráncalo (docs/DESPLIEGUE.md)."; fi
 }

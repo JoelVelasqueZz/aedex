@@ -7,7 +7,8 @@
     "start": "ng serve",
     "build": "ng build",
     "build:usb": "ng build --configuration production,usb",
-    "test": "ng test --no-watch && node --test proxy.conf.test.mjs diseno.test.mjs diseno-semaforo.test.mjs zona-segura.test.mjs orientacion.test.mjs capacitor.test.mjs textos.test.mjs entornos.test.mjs"
+    "build:web": "ng build --configuration production,web",
+    "test": "ng test --no-watch && node --test proxy.conf.test.mjs diseno.test.mjs diseno-semaforo.test.mjs zona-segura.test.mjs orientacion.test.mjs capacitor.test.mjs textos.test.mjs entornos.test.mjs pwa.test.mjs"
   },
   "private": true,
   "dependencies": {
@@ -17,6 +18,7 @@
     "@angular/forms": "22.3.2",
     "@angular/platform-browser": "22.3.2",
     "@angular/router": "22.3.2",
+    "@angular/service-worker": "22.3.2",
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^9.2.0",
     "@capacitor/app": "9.0.2",

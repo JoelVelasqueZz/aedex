@@ -75,6 +75,20 @@
                 { "replace": "src/app/rutas-dev.ts", "with": "src/app/rutas-dev.prod.ts" }
               ]
             },
+            "web": {
+              "outputPath": { "base": "dist/web", "browser": "" },
+              "assets": [
+                { "glob": "**/*", "input": "src/assets", "output": "assets" },
+                { "glob": "**/*", "input": "pwa", "output": "" }
+              ],
+              "fileReplacements": [
+                { "replace": "src/environments/environment.ts", "with": "src/environments/environment.prod.ts" },
+                { "replace": "src/app/rutas-dev.ts", "with": "src/app/rutas-dev.prod.ts" },
+                { "replace": "src/app/pwa.ts", "with": "src/app/pwa.web.ts" }
+              ],
+              "serviceWorker": "ngsw-config.json",
+              "optimization": { "scripts": true, "fonts": true, "styles": { "minify": true, "inlineCritical": false } }
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

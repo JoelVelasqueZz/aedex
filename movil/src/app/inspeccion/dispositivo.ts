@@ -1,4 +1,5 @@
 import { Camera } from '@capacitor/camera';
+import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { Gps } from './formulario';
 import { calidadActual } from './calidad-foto';
@@ -39,7 +40,10 @@ async function comprimir(original: Blob): Promise<Blob> {
 }
 
 export async function tomarFoto(): Promise<Blob> {
-  const { webPath } = await Camera.takePhoto({ quality: Math.round(calidadActual().calidad * 100), targetWidth: calidadActual().lado, targetHeight: calidadActual().lado, correctOrientation: true });
+  const { webPath } = await Camera.takePhoto({ quality: Math.round(calidadActual().calidad * 100), targetWidth: calidadActual().lado, targetHeight: calidadActual().lado, correctOrientation: true,
+    // En el navegador, la cámara o la galería del sistema: la de dentro de la página sale en inglés y va peor
+    ...(!Capacitor.isNativePlatform() && { webUseInput: true }),
+  });
   const foto = await comprimir(await (await fetch(webPath!)).blob());
   if (foto.size > MAXIMO_FOTO) throw new Error('La foto pesa más de 5 MB; elija una más pequeña');
   return new Blob([foto], { type: await tipoReal(foto) });
