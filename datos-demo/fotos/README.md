@@ -6,18 +6,17 @@ Aquí se colocan las fotos que usará `scripts/datos-demo.ps1` (generadas con Ge
 
 | Archivo | Para qué |
 |---|---|
-| `inspeccion-ovitrampa-01.jpg` | Foto de una inspección de ovitrampa |
-| `inspeccion-criadero-01.jpg` | Segunda foto de las inspecciones con muchos huevos |
-| `reporte-llanta-01.jpg` | Reporte ciudadano de tipo llanta |
-| `reporte-tanque-01.jpg`, `reporte-recipiente-01.jpg` | Tanque y recipiente |
-| `reporte-maceta-o-florero-01.jpg`, `reporte-botella-o-lata-01.jpg` | Maceta o florero, botella o lata |
-| `reporte-canaleta-01.jpg`, `reporte-otro-01.jpg` | Canaleta y otro |
+| `llanta-1.jpeg` a `llanta-3.jpeg` | Reporte ciudadano de tipo llanta |
+| `tanque-1` a `-3`, `recipiente-1` a `-3` | Tanque y recipiente |
+| `maceta-1` a `-3`, `botella-1` a `-3` | Maceta o florero, botella o lata |
+| `canaleta-1` a `-3` | Canaleta |
+| `ovitrampa-1` a `ovitrampa-4` | Visitas a ovitrampas; 1 y 2 con huevos a la vista, 3 y 4 sin ellos |
 
-Se pueden añadir varias con `-02`, `-03`, …: se reparten por turnos. Si de un tipo no hay ninguna, se usa su marcador (`marcador-*.jpg`, gris y rotulado «IMAGEN DE MUESTRA · SIMULADO»).
+Hacen falta las 22: si falta una, `resembrar` se detiene sin borrar nada y dice cuál. Los reportes de tipo «Otro» van sin foto. Los `marcador-*.jpg` solo los usa la siembra de producción, que no lleva cuentas.
 
 ## Formato
 
-- JPEG, PNG o WebP, de 5 MB como máximo. Recomendado: 1600 × 1200.
+- JPEG, PNG o WebP, de 20 MB como máximo. Se guarda una copia reducida a 1600 píxeles; el original no se toca.
 - HEIC (iPhone por defecto) no sirve: expórtala como JPEG.
 
 ## Privacidad
