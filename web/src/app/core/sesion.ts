@@ -3,6 +3,7 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Config } from './config';
+import type { Prueba } from '../features/segundo-factor/api';
 
 export const ROLES_PANEL = ['SUPERVISOR', 'ADMIN'];
 /** Con cuánta antelación se avisa de que la sesión vence. */
@@ -102,6 +103,11 @@ export class Sesion {
    */
   entrarConGoogle(googleToken: string, password?: string): Promise<boolean> {
     return this.aceptar('/api/auth/google', { googleToken, crear: false, ...(password && { password }) });
+  }
+
+  /** Segundo paso del ingreso: el ticket que dio el primero, más un código. */
+  verificar(pendiente: string, prueba: Prueba): Promise<boolean> {
+    return this.aceptar('/api/auth/segundo-factor', { pendiente, ...prueba });
   }
 
   private async aceptar(ruta: string, cuerpo: object): Promise<boolean> {

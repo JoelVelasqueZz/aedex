@@ -89,7 +89,7 @@ public class AdministracionService {
      * La hora de ahora, con la fila bloqueada, y espera a que pase ese milisegundo: quien estaba entrando ya
      * tiene su token (hora menor o igual) y quien espera la fila lo recibirá con una hora mayor.
      */
-    private static long momentoDeCorte() {
+    public static long momentoDeCorte() {
         long corte = System.currentTimeMillis();
         while (System.currentTimeMillis() <= corte) {
             LockSupport.parkNanos(200_000);

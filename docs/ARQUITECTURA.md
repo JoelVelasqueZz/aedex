@@ -46,7 +46,7 @@ Varios lenguajes a propósito: cada uno se usa donde encaja mejor.
 
 | Servicio | Lenguaje y framework | Responsabilidad | Datos |
 |---|---|---|---|
-| auth-service | **Java** + Spring Boot, Spring Security | Login (correo y contraseña, o Google), JWT y roles (técnico, supervisor, admin, ciudadano). Tokens de refresco: no implementados (Fase 4c). | PostgreSQL |
+| auth-service | **Java** + Spring Boot, Spring Security | Login (correo y contraseña, o Google), verificación en dos pasos de supervisión y administración, JWT y roles (técnico, supervisor, admin, ciudadano). Tokens de refresco: no implementados (Fase 4c). | PostgreSQL |
 | tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered y zona.updated. | PostgreSQL + PostGIS |
 | inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
 | datos-service | **Go** (`net/http`) | Ingesta de fuentes públicas: casos semanales de dengue por provincia, clima e índice de El Niño. | MongoDB (`vectortrack_datos`) |
@@ -97,6 +97,9 @@ Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo
 
 ```text
 usuario(id, nombre, rol, zona_id, activo, google_sub)
+segundo_factor(usuario_id, secreto cifrado, ultimo_paso, activado_en)   -- solo si está activo
+segundo_factor_codigo(usuario_id, hash, usado_en)     -- códigos de recuperación
+segundo_factor_registro(usuario_id, actor_id, evento, en)   -- 90 días
 zona(id, nombre, parroquia, geom)                    -- polígono PostGIS
 objeto_campo(id UUID, tipo, nombre, zona_id,         -- OVITRAMPA | PUNTO_CRITICO | VIVIENDA
              ubicacion geom, estado,                 -- estado: SIN_INSTALAR | ACTIVO | INACTIVO | RETIRADO
@@ -300,6 +303,10 @@ Redis guarda dos clases de cosas: **mensajería y contadores**, que solo existen
 | `ratelimit:general:{ip}`, `ratelimit:login:{ip}`, `ratelimit:publico:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
 | `auth:corte:{usuarioId}` | String (ms desde 1970, Lua) | vida del token + 5 min (65 min) | auth-service: al desactivar a alguien o cambiarle el rol. api-gateway la lee en cada petición y responde 401 a los tokens emitidos hasta ese momento. |
 | `auth:google:nonce:{nonce}` | String | 30 minutos, un solo uso | auth-service: valor que Google devuelve dentro del token, para que uno robado no se pueda reutilizar. No lleva ningún dato de la persona. |
+| `auth:2fa:pendiente:{sha256}` | String JSON | 5 minutos, un solo uso | auth-service: ingreso a medias (contraseña o Google ya comprobados). La clave es la huella del ticket; el valor, el id, el paso que falta y, si toca, el `google_sub` por unir. |
+| `auth:2fa:alta:{usuarioId}` | String (cifrado) | 10 minutos | auth-service: secreto TOTP sin confirmar. |
+| `auth:2fa:fallos:{usuarioId}` | Contador (Lua) | 15 minutos | auth-service: intentos de código seguidos; desde el quinto se espera. |
+| `auth:2fa:diario:{usuarioId}` | Contador (Lua) | 24 horas | auth-service: códigos errados del día; con 15, la cuenta espera 24 horas. |
 | `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador (Lua) | hasta acabar el día | inspection-service: reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
 
 `{semana}` es la semana epidemiológica (`AAAA-SS`: de domingo a sábado, hora de Ecuador; la semana 1 es la que contiene el 4 de enero). **No es la semana ISO.** La misma regla está en epi-service (`SemanaEpi`), inspection-service (`semana.ts`) y el panel (`core/semana.ts`). Dos cálculos usan otra semana: «Mis números» de la app (desde el lunes) y la alerta de zona reincidente de notification-service (`semanaIso`).
@@ -312,6 +319,19 @@ El JWT dura 60 minutos y cada servicio lo valida sin consultar nada. Para que de
 - **Es 401 y no 403**, con `codigo: "CUENTA_CAMBIADA"`: con un 401 la app móvil pausa su cola; con un 403 la daría por rechazada.
 - **Redis caído:** el gateway deja pasar y lo registra una vez. Si falla al anotar, el cambio se guarda igual y la respuesta lleva `sesion_cortada: false`; repetir la petición repite el corte.
 - **Límites:** una conexión SSE ya abierta sigue hasta que se reconecta; los puertos directos 8081-8087 (solo en desarrollo) no pasan por el gateway.
+
+### Verificación en dos pasos
+
+Solo `SUPERVISOR` y `ADMIN`. TOTP (SHA-1, 6 dígitos, 30 s, se admite un intervalo antes o después), voluntaria salvo que `SEGUNDO_FACTOR_OBLIGATORIO` nombre el rol.
+
+- **Todos los tokens salen de `EmisorTokens.emitir`**, así que ni la contraseña ni Google se saltan el segundo paso. `login` y `google` responden **409** (`SEGUNDO_FACTOR`, o `ALTA_SEGUNDO_FACTOR` si hay que activarlo) con un ticket que **no es un JWT**: no abre ninguna otra ruta. Es 409 para que las apps anteriores muestren el texto del servidor.
+- **Un código no sirve dos veces:** se guarda el último intervalo aceptado y se avanza con un solo `UPDATE`.
+- **Cinco intentos fallidos:** 15 minutos de espera (429 con `esperaSegundos`), también para códigos de recuperación, desactivar y regenerar.
+- **Tope de 15 errados en 24 horas:** la cuenta espera 24 horas. Acertar no lo reinicia y lo que no se llega a comprobar no cuenta; lo quitan el restablecimiento y el paso de las horas. Con la contraseña en mano quedan unas 45 probabilidades en un millón al día.
+- **Guardado:** secreto de 160 bits con AES-256-GCM ligado al id del usuario; 10 códigos de recuperación de un solo uso como HMAC-SHA256. Las dos claves salen de `SEGUNDO_FACTOR_CLAVE`.
+- **Restablecer** (otro ADMIN, nunca el propio) borra el segundo factor y corta las sesiones. Si no queda ningún ADMIN que pueda entrar: `scripts/restablecer-2fa`.
+- **Sin Redis o sin la clave**, las cuentas con segundo factor no entran (503); las demás, como siempre.
+- **Registro** en `segundo_factor_registro`: activar, desactivar, regenerar, restablecer, fallo, bloqueo y uso de un código de recuperación, con ids y hora; 90 días.
 
 ### Streams y Pub/Sub
 
@@ -350,14 +370,14 @@ La cobertura de una semana pasada se compara con las ovitrampas activas **de hoy
 
 | Idea anterior | Estado |
 |---|---|
-| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service solo usa Redis para el corte de sesiones y los `nonce` de Google. |
+| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service solo usa Redis para el corte de sesiones, los `nonce` de Google y lo pasajero de la verificación en dos pasos. |
 | Búsqueda geográfica con claves geo (`geo:trampas`) | No se usa: la resuelve MongoDB con índices `2dsphere`. |
 | Bitmap de cumplimiento (`cumplimiento:{fecha}`) | No implementado. |
 | Lista de ruta del técnico (`ruta:{tecnicoId}:{fecha}`) | No implementado: «Hoy» muestra todas las ovitrampas activas. |
 
 ### Privacidad: IP e id de usuario en el disco
 
-Las claves `ratelimit:*:{ip}`, `reportes:ip:{ip}:{fecha}`, `reportes:u:{usuarioId}:{fecha}` y `auth:corte:{usuarioId}` vencen en memoria, pero Redis persiste con AOF (`appendfsync everysec`) y RDB: la IP y el id de usuario **siguen en los archivos del disco después del TTL**, hasta que el AOF se reescribe y la instantánea se reemplaza. Propuesta, **sin implementar**: usar en la clave un HMAC de la IP (y del id) con una clave del servidor, rotada cada cierto tiempo. El límite funcionaría igual y el disco no tendría la IP. Las claves derivadas de esta sección no llevan IP ni id de usuario.
+Las claves `ratelimit:*:{ip}`, `reportes:ip:{ip}:{fecha}`, `reportes:u:{usuarioId}:{fecha}`, `auth:corte:{usuarioId}` y `auth:2fa:*` vencen en memoria, pero Redis persiste con AOF (`appendfsync everysec`) y RDB: la IP y el id de usuario **siguen en los archivos del disco después del TTL**, hasta que el AOF se reescribe y la instantánea se reemplaza. Propuesta, **sin implementar**: usar en la clave un HMAC de la IP (y del id) con una clave del servidor, rotada cada cierto tiempo. El límite funcionaría igual y el disco no tendría la IP. Las claves derivadas de esta sección no llevan IP ni id de usuario.
 
 ### Comandos de referencia
 

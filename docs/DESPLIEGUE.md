@@ -669,6 +669,69 @@ Sale `"activo":true` con la variable puesta y `"activo":false` sin ella. Despué
 
 **Vuelta atrás a la versión anterior (no probada).** Caso A del [plan](#plan-para-volver-atrás). La versión anterior ignora la columna nueva, y las cuentas sin contraseña no podrían entrar ni eliminarse. Es preferible apagar solo Google.
 
+## Actualizar a la verificación en dos pasos
+
+Supervisión y administración pueden pedir además un código de una app autenticadora. La migración `V3__segundo_factor.sql` de `auth_db` solo añade tres tablas.
+
+**1. Respaldar** (`scripts/respaldo.sh` en la VM; `scripts/respaldo-local.ps1` en la PC).
+
+**2. La clave.** Una VM nueva ya la recibe de `generar-env.sh`. En un `.env` que ya existe, sin mostrarla:
+
+En la VM:
+
+```bash
+grep -q '^SEGUNDO_FACTOR_CLAVE=.' .env || { sed -i '/^SEGUNDO_FACTOR_CLAVE=/d' .env; printf '\nSEGUNDO_FACTOR_CLAVE=%s\n' "$(openssl rand -hex 32)" >> .env; }
+```
+
+En la PC (PowerShell, desde la raíz del proyecto):
+
+```powershell
+& {
+  $ruta = (Resolve-Path '.\.env' -ErrorAction Stop).Path
+  $latin1 = [Text.Encoding]::GetEncoding(28591)
+  $texto = $latin1.GetString([IO.File]::ReadAllBytes($ruta))
+  if ($texto -match '(?m)^SEGUNDO_FACTOR_CLAVE=[^\r\n]*\S') { return 'Ya tenía valor: no se cambió nada.' }
+  $texto = [regex]::Replace($texto, '(?m)^SEGUNDO_FACTOR_CLAVE=[^\r\n]*\r?\n?', '')
+  if ($texto.Length -gt 0 -and -not $texto.EndsWith("`n")) { $texto += "`r`n" }
+  $bytes = New-Object byte[] 32
+  $azar = [Security.Cryptography.RandomNumberGenerator]::Create()
+  $azar.GetBytes($bytes); $azar.Dispose()
+  $clave = [BitConverter]::ToString($bytes).Replace('-', '').ToLower()
+  $texto += "SEGUNDO_FACTOR_CLAVE=$clave`r`n"
+  [IO.File]::WriteAllBytes($ruta, $latin1.GetBytes($texto))
+  'Listo: clave guardada en .env (no se muestra).'
+}
+```
+
+Guárdala en el gestor de contraseñas: **no va en los respaldos**, y si se pierde o cambia, ninguna verificación vuelve a validar (se restablecen una a una con `scripts/restablecer-2fa`). Sin la variable, la función no se ofrece.
+
+**3. Actualizar** como en «Uso diario» y repartir el APK nuevo a supervisión. Un APK anterior no puede entrar con una cuenta que la active: muestra «Actualiza la app».
+
+**Obligatoria por rol (opcional):** `SEGUNDO_FACTOR_OBLIGATORIO=SUPERVISOR,ADMIN` y `docker compose up -d`. Quien no la tenga la activa al entrar.
+
+**Antes de activarla, ten un segundo ADMIN**: solo otro ADMIN puede restablecerla desde el panel. Si nadie puede entrar:
+
+```bash
+bash scripts/restablecer-2fa.sh
+```
+
+En la PC: `powershell -ExecutionPolicy Bypass -File scripts/restablecer-2fa.ps1`. Pide el correo, muestra id y rol, exige escribir `SI`, lo anota y cierra las sesiones de esa cuenta.
+
+**Volver atrás:** la versión anterior arranca con las tablas nuevas presentes, pero **deja de pedir el código a todos**.
+
+**Restaurar `auth_db` en la PC** (se pierde lo escrito después del respaldo; `CARPETA` es la del respaldo en `respaldos/`):
+
+```powershell
+docker compose stop auth-service
+docker exec postgres sh -c 'dropdb -U "$POSTGRES_USER" --force auth_db'
+docker compose run --rm postgres-init
+docker cp respaldos/CARPETA/auth_db.dump postgres:/tmp/auth_db.dump
+docker exec postgres sh -c 'pg_restore -U "$POSTGRES_USER" --exit-on-error -d auth_db /tmp/auth_db.dump'
+docker compose up -d auth-service
+```
+
+Con el código nuevo, el último paso vuelve a migrar. Para quedarse sin la migración, pasa antes a la rama anterior y arranca con `docker compose up -d --build auth-service`.
+
 ## Uso diario
 
 **Actualizar** (tras unir cambios a `main`):

@@ -41,6 +41,11 @@ docker rm -f "$nombre" >/dev/null 2>&1 || true
 wait "$proceso" 2>/dev/null || true
 if [ "$creado" = no ]; then aviso "No se creó: probablemente ya existe una cuenta con ese correo."; fi
 
-entrar >/dev/null || morir "no se puede entrar con esa cuenta"
+# Con verificación en dos pasos, una contraseña correcta se contesta pidiendo el código o el alta
+respuesta="$(iniciar_sesion)" || morir "no se puede entrar con esa cuenta"
+case "$respuesta" in
+  *'"accessToken"'* | *'SEGUNDO_FACTOR"'*) ;;
+  *) morir "no se puede entrar con esa cuenta" ;;
+esac
 unset CLAVE
 echo "Listo: la cuenta entra por https://$(valor DOMINIO)"

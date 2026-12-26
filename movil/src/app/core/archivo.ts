@@ -18,3 +18,9 @@ export async function entregarTexto(nombre: string, contenido: string, tipo = 'a
   URL.revokeObjectURL(enlace.href);
   return 'descargado';
 }
+
+/** Quita la copia que Android necesitó para compartir un archivo. En el navegador no hay ninguna. */
+export async function borrarTemporal(nombre: string): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await Filesystem.deleteFile({ path: nombre, directory: Directory.Cache }).catch(() => undefined);
+}

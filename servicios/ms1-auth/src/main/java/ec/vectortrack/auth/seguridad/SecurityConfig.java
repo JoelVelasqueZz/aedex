@@ -39,7 +39,12 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
-                                "/api/auth/google/inicio", "/api/auth/google").permitAll()
+                                "/api/auth/google/inicio", "/api/auth/google",
+                                // Solo aceptan el ticket del ingreso a medias, no una sesión
+                                "/api/auth/segundo-factor", "/api/auth/segundo-factor/alta",
+                                "/api/auth/segundo-factor/alta/confirmar").permitAll()
+                        .requestMatchers("/api/auth/me/segundo-factor", "/api/auth/me/segundo-factor/**")
+                                .hasAnyRole("SUPERVISOR", "ADMIN")
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/users/nombres").hasAnyRole("SUPERVISOR", "ADMIN")
                         .requestMatchers("/api/auth/users", "/api/auth/users/**").hasRole("ADMIN")

@@ -6,6 +6,7 @@ import ec.vectortrack.auth.usuario.UsuarioRepository;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -27,9 +28,19 @@ public class GoogleService {
     private final UsuarioRepository usuarios;
     private final EmisorTokens tokens;
     private final AuthService auth;
+    private final PasoExtra paso;
 
-    public GoogleService(VerificadorGoogle verificador, NoncesGoogle nonces, UsuarioRepository usuarios,
+    /** Sin segundo factor: solo para las pruebas unitarias de este paquete. */
+    GoogleService(VerificadorGoogle verificador, NoncesGoogle nonces, UsuarioRepository usuarios,
             EmisorTokens tokens, AuthService auth) {
+        this(verificador, nonces, usuarios, tokens, auth, (u, google) -> {
+        });
+    }
+
+    @Autowired
+    public GoogleService(VerificadorGoogle verificador, NoncesGoogle nonces, UsuarioRepository usuarios,
+            EmisorTokens tokens, AuthService auth, PasoExtra paso) {
+        this.paso = paso;
         this.verificador = verificador;
         this.nonces = nonces;
         this.usuarios = usuarios;
@@ -112,6 +123,8 @@ public class GoogleService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tu cuenta está desactivada");
         }
         nonces.gastar(quien.nonce());
+        // Con segundo factor, la cuenta de Google se une cuando el código sea correcto, no antes
+        paso.exigir(u, quien.sub());
         if (usuarios.unirGoogle(u.getId(), quien.sub()) == 0) {
             throw otraCuenta();
         }

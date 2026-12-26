@@ -8,10 +8,12 @@ import { BotonGoogle } from '../componentes/boton-google';
 import { DatosLocales } from '../core/datos-locales';
 import { correoDe } from '../core/google';
 import { mensajeError } from '../core/mensajes';
+import { Reto, retoDe } from '../core/segundo-factor';
 import { Sesion } from '../core/sesion';
 import { UiBanner, UiBoton, UiCampo } from '../ui';
 import { UiCurvas } from '../ui/curvas';
 import { UiLogo } from '../ui/logo';
+import { PasoIngreso } from './paso-ingreso';
 
 /** Al abrir la app la marca se dibuja una sola vez, no cada vez que se vuelve a la entrada. */
 @Injectable({ providedIn: 'root' })
@@ -36,7 +38,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
 
 @Component({
   selector: 'app-login',
-  imports: [Aviso, BotonGoogle, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
+  imports: [Aviso, BotonGoogle, FormsModule, PasoIngreso, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
   styles: `
     h1, p { margin: 0; }
     .entrada { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
@@ -71,7 +73,9 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
         } @else if (sesion.expirada()) {
           <ui-banner tono="alerta" [titulo]="sesion.cambiada() ? 'Tu cuenta cambió' : 'Tu sesión terminó'">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
         }
-        @if (google(); as g) {
+        @if (reto(); as r) {
+          <app-paso-ingreso [reto]="r" (entrado)="abrirApp()" (salir)="volverAlInicio($event)" />
+        } @else if (google(); as g) {
           <form (ngSubmit)="completarGoogle()">
             @if (g.paso === 'crear') {
               <h2>Crear tu cuenta</h2>
@@ -92,7 +96,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
             <button uiBoton variante="texto" type="button" routerLink="/registro">Crear cuenta</button>
           </form>
         }
-        <app-boton-google [hidden]="!!google()" (elegida)="conGoogle($event)" (fallo)="error.set($event)" />
+        <app-boton-google [hidden]="!!google() || !!reto()" (elegida)="conGoogle($event)" (fallo)="error.set($event)" />
         <p class="pie"><a routerLink="/privacidad">Aviso de privacidad</a></p>
       </div>
     </ion-content>
@@ -118,6 +122,8 @@ export class LoginPage {
   private readonly boton = viewChild.required(BotonGoogle);
   readonly google = signal<PasoGoogle | null>(null);
   claveGoogle = '';
+  /** La cuenta pide un segundo paso: el primero ya se superó, pero todavía no hay sesión. */
+  readonly reto = signal<Reto | null>(null);
 
   /** Aquí y no al construir: la pantalla queda en memoria y al volver hace falta un nonce vigente. */
   ionViewWillEnter(): void {
@@ -144,6 +150,31 @@ export class LoginPage {
     this.error.set('');
   }
 
+  /** La sesión ya está abierta. */
+  async abrirApp(): Promise<void> {
+    this.reto.set(null);
+    this.dentro.set(true);
+    await this.router.navigateByUrl('/', { replaceUrl: true });
+  }
+
+  volverAlInicio(motivo: string): void {
+    this.reto.set(null);
+    this.error.set(motivo);
+    // Si se había entrado con Google, su token ya se gastó
+    void this.boton().preparar();
+  }
+
+  /** `false` si el error no pide un segundo paso. */
+  private pasarAlSegundo(e: unknown): boolean {
+    const reto = retoDe(e);
+    if (!reto) return false;
+    this.cancelarGoogle();
+    // La contraseña no se queda en memoria detrás del segundo paso
+    this.password = '';
+    this.reto.set(reto);
+    return true;
+  }
+
   private async intentarConGoogle(token: string, extra: { crear?: boolean; password?: string } = {}): Promise<void> {
     if (this.enviando()) return;
     this.error.set('');
@@ -158,7 +189,7 @@ export class LoginPage {
       this.dentro.set(true);
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (e) {
-      await this.explicarGoogle(e, token);
+      if (!this.pasarAlSegundo(e)) await this.explicarGoogle(e, token);
     } finally {
       this.enviando.set(false);
     }
@@ -196,6 +227,7 @@ export class LoginPage {
       this.dentro.set(true);
       await this.router.navigateByUrl('/', { replaceUrl: true });
     } catch (e) {
+      if (this.pasarAlSegundo(e)) return;
       const estado = e instanceof HttpErrorResponse ? e.status : 0;
       // Solo pasa con la contraseña correcta. La cola no se toca: se envía al reactivar la cuenta
       if (estado === 403) return this.desactivada.set((await this.datos.resumen()).sinEnviar);

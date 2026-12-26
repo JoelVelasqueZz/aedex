@@ -23,7 +23,15 @@ type Intermediario = (req: Peticion, res: Response, next: NextFunction) => void;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Dan una sesión: van sin token y cuentan en el límite estricto. */
-const ACCESOS = ['/api/auth/login', '/api/auth/register', '/api/auth/google'];
+const ACCESOS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/google',
+  // Segundo paso del ingreso: llevan su propio ticket, que no es un token
+  '/api/auth/segundo-factor',
+  '/api/auth/segundo-factor/alta',
+  '/api/auth/segundo-factor/alta/confirmar',
+];
 /** El inicio de Google solo entrega el identificador público y un nonce; lo pide cada pantalla de entrada. */
 const SIN_TOKEN = [...ACCESOS, '/api/auth/google/inicio'];
 /** La contesta el propio gateway; con las variantes que Express también acepta. */

@@ -8,7 +8,7 @@
 .inactiva .quien::before { background: var(--hundido); color: var(--suave); }
 .estado { white-space: nowrap; }
 .hacer { text-align: right; }
-.acciones { display: flex; justify-content: flex-end; }
+.acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; }
 .acciones .suave { font-weight: 500; }
 .acciones button { min-height: 36px; padding: var(--espacio-1) var(--espacio-2); white-space: nowrap; }
 .tu { padding-right: var(--espacio-2); }

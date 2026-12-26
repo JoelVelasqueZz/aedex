@@ -13,6 +13,8 @@ import { BotonGoogle } from '../../ui/boton-google';
 import { Icono } from '../../ui/icono';
 import { Logo } from '../../ui/logo';
 import { PieDemo } from '../../ui/pie-demo';
+import { Reto, retoDe } from '../segundo-factor/api';
+import { PasoIngreso } from '../segundo-factor/paso-ingreso';
 
 const metros = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
 
@@ -32,7 +34,7 @@ function mensajeGoogle(estado: number, codigo?: string): string {
 
 @Component({
   selector: 'app-login',
-  imports: [AvisoGraficos, BotonGoogle, Icono, Logo, NgTemplateOutlet, PieDemo, Relieve, RouterLink],
+  imports: [AvisoGraficos, BotonGoogle, Icono, Logo, NgTemplateOutlet, PasoIngreso, PieDemo, Relieve, RouterLink],
   template: `
     @if (graficos.ligero()) {
       <div class="fondo"><ng-container [ngTemplateOutlet]="fija" /></div>
@@ -46,7 +48,10 @@ function mensajeGoogle(estado: number, codigo?: string): string {
         <h1>Vigilancia del dengue en El Oro</h1>
       </header>
 
-      <form (submit)="entrar($event, email.value, clave.value)" novalidate aria-labelledby="titulo-entrar">
+      @if (reto(); as r) {
+        <app-paso-ingreso class="tarjeta" [reto]="r" (entrado)="seguir($event)" (salir)="volverAlInicio($event)" />
+      }
+      <form class="tarjeta" [hidden]="!!reto()" (submit)="entrar($event, email.value, clave.value)" novalidate aria-labelledby="titulo-entrar">
         @if (porUnir()) {
           <h2 id="titulo-entrar">Confirma tu contraseña</h2>
           <p class="suave para" role="status">Ese correo ya tiene una cuenta. Escribe su contraseña de AEDEX para unirla con Google. Solo se pide una vez.</p>
@@ -117,7 +122,8 @@ function mensajeGoogle(estado: number, codigo?: string): string {
     .nombre { display: flex; align-items: center; gap: var(--espacio-3); margin: 0 0 var(--espacio-4); color: var(--titulo); font: 600 var(--letra-seccion)/1 var(--fuente-titulo); letter-spacing: 0.02em; }
     app-logo { width: 40px; height: 40px; }
     h1 { max-width: 13ch; margin: 0; font-size: var(--letra-portada); font-weight: 500; line-height: 1.04; letter-spacing: -0.035em; }
-    form { align-self: end; justify-self: start; display: flex; flex-direction: column; width: min(384px, 100%); margin: var(--espacio-6) 0 var(--espacio-5); padding: var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio-l); background: var(--vidrio); box-shadow: var(--sombra-alta); --control: var(--espacio-7); }
+    .tarjeta { align-self: end; justify-self: start; display: flex; flex-direction: column; width: min(384px, 100%); margin: var(--espacio-6) 0 var(--espacio-5); padding: var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio-l); background: var(--vidrio); box-shadow: var(--sombra-alta); --control: var(--espacio-7); }
+    .tarjeta[hidden] { display: none; }
     h2 { margin: 0; }
     .para { margin: var(--espacio-1) 0 0; }
     label { margin: var(--espacio-4) 0 var(--espacio-2); }
@@ -133,13 +139,13 @@ function mensajeGoogle(estado: number, codigo?: string): string {
     .legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-1) var(--espacio-4); margin-left: auto; color: var(--suave); }
     app-pie-demo { padding: 0; }
 
-    .marca, form { animation: llegar var(--entrada) both; }
-    form { animation-delay: 90ms; }
+    .marca, .tarjeta { animation: llegar var(--entrada) both; }
+    .tarjeta { animation-delay: 90ms; }
     @keyframes llegar { from { opacity: 0; translate: 0 18px; } }
 
     @media (max-width: 45em) {
       main { padding: var(--espacio-5) var(--espacio-4) var(--espacio-4); }
-      form { width: 100%; }
+      .tarjeta { width: 100%; }
       footer { margin: 0 calc(-1 * var(--espacio-4)) calc(-1 * var(--espacio-4)); padding: var(--espacio-3) var(--espacio-4); }
       app-aviso-graficos { position: static; margin: 0 0 var(--espacio-4); }
       .lectura { display: none; }
@@ -147,7 +153,7 @@ function mensajeGoogle(estado: number, codigo?: string): string {
     }
     @media (max-height: 760px) and (min-width: 45.0625em) {
       main { padding-top: var(--espacio-5); }
-      form { margin-top: var(--espacio-4); }
+      .tarjeta { margin-top: var(--espacio-4); }
       h1 { max-width: none; font-size: var(--letra-cifra-s); }
       .nombre { margin-bottom: var(--espacio-2); }
     }
@@ -174,6 +180,8 @@ export class Login {
   protected readonly enviando = signal(false);
   /** Token de Google de un correo que ya tiene cuenta: falta su contraseña para unirlos. */
   protected readonly porUnir = signal('');
+  /** La cuenta pide un segundo paso: el primero ya se superó, pero todavía no hay sesión. */
+  protected readonly reto = signal<Reto | null>(null);
 
   protected alternar3D(): void {
     this.lectura.set(null);
@@ -190,6 +198,25 @@ export class Login {
     await this.intentarConGoogle(googleToken);
   }
 
+  protected async seguir(permitido: boolean): Promise<void> {
+    await this.router.navigateByUrl(permitido ? destinoSeguro(this.volver()) : '/sin-acceso');
+  }
+
+  protected volverAlInicio(motivo: string): void {
+    this.reto.set(null);
+    this.error.set(motivo);
+    // Si se había entrado con Google, su token ya se gastó
+    void this.google().renovar();
+  }
+
+  private pasarAlSegundo(reto: Reto): void {
+    this.porUnir.set('');
+    this.error.set('');
+    // La contraseña no se queda escrita detrás del segundo paso
+    this.clave().nativeElement.value = '';
+    this.reto.set(reto);
+  }
+
   protected cancelarUnion(): void {
     this.porUnir.set('');
     this.error.set('');
@@ -204,6 +231,8 @@ export class Login {
       await this.router.navigateByUrl(permitido ? destinoSeguro(this.volver()) : '/sin-acceso');
     } catch (e) {
       const { status, error } = e as HttpErrorResponse;
+      const reto = retoDe(e);
+      if (reto) return this.pasarAlSegundo(reto);
       if (error?.codigo === 'CORREO_CON_CUENTA') return this.pedirContrasena(googleToken);
       // El token venció o ya se usó: hay que elegir la cuenta otra vez
       if (status === 401) {
@@ -236,6 +265,8 @@ export class Login {
       const permitido = await this.sesion.entrar(email.trim(), password);
       await this.router.navigateByUrl(permitido ? destinoSeguro(this.volver()) : '/sin-acceso');
     } catch (e) {
+      const reto = retoDe(e);
+      if (reto) return this.pasarAlSegundo(reto);
       const estado = (e as HttpErrorResponse).status;
       this.error.set(
         estado === 401 || estado === 400

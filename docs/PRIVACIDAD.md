@@ -18,6 +18,9 @@ El aviso público está en `https://aedex.app/privacidad` (sin sesión) y en la 
 | Inspecciones, sin plazo | `inspecciones` (ms3) |
 | Instalaciones, mientras exista la ovitrampa | `movimiento_objeto` (ms2) |
 | Quién vio una foto o cambió algo, 90 días | `auditoria`, índice TTL de `creado_en` |
+| Verificación en dos pasos: clave cifrada y códigos que no se pueden leer | `segundo_factor` (AES-256-GCM) y `segundo_factor_codigo` (HMAC-SHA256); se borran en cascada con la cuenta |
+| Registro de la verificación, 90 días, sin IP | `segundo_factor_registro`: usuario, quién lo hizo, evento y hora. Lo vencido se borra al anotar uno nuevo (`AlmacenSegundoFactor.anotar`) |
+| Intentos fallidos de código, hasta 24 horas | Redis `auth:2fa:*` (auth-service) |
 | Reportes por cuenta e IP, 2 días | Redis `reportes:u:*` y `reportes:ip:*` |
 | La portada sin sesión solo muestra agregados | `/api/publico/*`: niveles (nunca cifras) y mínimo de 5 ovitrampas por parroquia (`ms3 …/publico/niveles.ts`); casos de toda la provincia (ms6). El mapa es un SVG propio, sin proveedor de mapas que vea la IP |
 | Peticiones por IP, 1 minuto | Redis `ratelimit:*` (gateway) |

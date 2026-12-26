@@ -44,12 +44,29 @@ pedir_cuenta() {
   if [ -z "$CORREO" ] || [ -z "$CLAVE" ]; then morir "faltan el correo o la contraseña"; fi
 }
 
-# Imprime el token; la contraseña viaja por la entrada estándar, no como argumento
+# Respuesta del primer paso; la contraseña viaja por la entrada estándar, no como argumento
+iniciar_sesion() {
+  printf '{"email":"%s","password":"%s"}' "$(json_texto "$CORREO")" "$(json_texto "$CLAVE")" |
+    api /api/auth/login -H 'content-type: application/json' --data-binary @-
+}
+
+campo_json() { sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p"; }
+
+# Imprime el token. Si la cuenta tiene verificación en dos pasos, pide el código
 entrar() {
-  local respuesta token
-  respuesta="$(printf '{"email":"%s","password":"%s"}' "$(json_texto "$CORREO")" "$(json_texto "$CLAVE")" |
-    api /api/auth/login -H 'content-type: application/json' --data-binary @-)" || return 1
-  token="$(printf '%s' "$respuesta" | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')"
+  local respuesta token pendiente codigo
+  respuesta="$(iniciar_sesion)" || return 1
+  if [[ "$respuesta" == *'"ALTA_SEGUNDO_FACTOR"'* ]]; then
+    aviso "Tu rol exige la verificación en dos pasos: actívala entrando en el panel y repite."
+    return 1
+  fi
+  if [[ "$respuesta" == *'"SEGUNDO_FACTOR"'* ]]; then
+    pendiente="$(printf '%s' "$respuesta" | campo_json pendiente)"
+    printf 'Código de tu app autenticadora: ' >&2; read -r codigo
+    respuesta="$(printf '{"pendiente":"%s","codigo":"%s"}' "$(json_texto "$pendiente")" "${codigo//[!0-9]/}" |
+      api /api/auth/segundo-factor -H 'content-type: application/json' --data-binary @-)" || return 1
+  fi
+  token="$(printf '%s' "$respuesta" | campo_json accessToken)"
   [ -n "$token" ] || return 1
   printf '%s' "$token"
 }
