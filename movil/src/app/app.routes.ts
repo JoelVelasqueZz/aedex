@@ -1,9 +1,10 @@
 import { Routes } from '@angular/router';
-import { bienvenidaGuard, ciudadanoGuard, inicioCampoGuard, rolGuard, sesionGuard, sinSesionGuard, supervisionGuard } from './core/guards';
+import { bienvenidaGuard, ciudadanoGuard, inicioCampoGuard, porInstalarGuard, rolGuard, sesionGuard, sinSesionGuard, supervisionGuard } from './core/guards';
 import { rutasDev } from './rutas-dev';
 
 export const routes: Routes = [
   { path: 'registro', canActivate: [sinSesionGuard], loadComponent: () => import('./cuenta/registro.page').then((m) => m.RegistroPage) },
+  { path: 'instalar', canActivate: [porInstalarGuard], loadComponent: () => import('./instalar/instalar.page').then((m) => m.InstalarPage) },
   { path: 'bienvenida', loadComponent: () => import('./bienvenida/bienvenida.page').then((m) => m.BienvenidaPage) },
   { path: 'avisos', canActivate: [sesionGuard], loadComponent: () => import('./cuenta/avisos.page').then((m) => m.AvisosPage) },
   { path: 'login', canActivate: [sinSesionGuard, bienvenidaGuard], loadComponent: () => import('./cuenta/login.page').then((m) => m.LoginPage) },

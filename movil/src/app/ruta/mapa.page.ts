@@ -33,7 +33,7 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
     p { margin: 0; }
     .contenido p { padding-bottom: var(--espacio-2); }
     .pantalla { display: flex; flex-direction: column; height: 100%; }
-    .filtro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--espacio-3); padding-inline: var(--espacio-5); }
+    .filtro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-5); }
     .contenido .limites { padding: var(--espacio-4) 0 0; }
     .zona-mapa { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 50%; }
     .zona-mapa app-rotulo-demo { padding: var(--espacio-2) var(--espacio-5); }

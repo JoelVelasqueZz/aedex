@@ -43,6 +43,12 @@ export function diasDeLaSemana(fecha: string): string {
   return a.mes === b.mes ? `${a.dia} al ${b.dia} de ${b.mes}` : `${a.dia} de ${a.mes} al ${b.dia} de ${b.mes}`;
 }
 
+/** De la primera semana a la última, en palabras: «18 de octubre al 14 de noviembre». */
+export function diasEntre(primera: string, ultima: string): string {
+  const [a, b] = [partes(local(primera)), partes(new Date(local(ultima).getTime() + 6 * DIA))];
+  return `${a.dia}${a.mes === b.mes ? '' : ` de ${a.mes}`} al ${b.dia} de ${b.mes}`;
+}
+
 /** Domingo de la semana en curso, en hora de Ecuador. */
 export const domingoDeHoy = (hoy: Date) => semanaEpi(hoy).inicio.toISOString().slice(0, 10);
 

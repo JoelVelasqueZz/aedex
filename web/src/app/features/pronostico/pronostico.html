@@ -19,17 +19,44 @@
           <p class="lead">Llegaba hasta la semana {{ v.foco.semana }}. <strong>{{ v.semanasSin === 1 ? 'Para esta semana no hay estimación.' : 'Van ' + v.semanasSin + ' semanas sin estimación, contando esta.' }}</strong></p>
           <p class="suave">Hace falta cargar los casos nuevos del Ministerio y volver a calcular. Mientras tanto, decide con las ovitrampas del mapa.</p>
         } @else {
-          <p class="lead">Cerca de <strong>{{ n(v.foco.casos) }} casos</strong> {{ v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana' }}, {{ v.foco.dias }}. Pueden ser desde {{ n(v.foco.inferior) }} hasta {{ n(v.foco.superior) }}.</p>
+          <dl class="comparacion">
+            @if (d.p.referenciaTendencia; as r) {
+              <div>
+                <dt>Últimas confirmadas</dt>
+                <dd class="cifra">{{ n(r.casosPromedio) }} casos</dd>
+                <dd>por semana, en promedio{{ diasReferencia() }}</dd>
+              </div>
+            }
+            <div class="estimada">
+              <dt>{{ v.foco.momento === 'actual' ? 'Esta semana' : 'La próxima semana' }}</dt>
+              <dd class="cifra">@if (d.p.tendencia && d.p.referenciaTendencia) {<app-icono [nombre]="d.p.tendencia === 'SUBE' ? 'sube' : d.p.tendencia === 'BAJA' ? 'baja' : 'igual'" />}{{ n(v.foco.casos) }} casos</dd>
+              <dd>estimados, {{ v.foco.dias }}</dd>
+            </div>
+            @if (diasEstimadas(); as dias) {
+              <div class="estimada">
+                <dt>Promedio de {{ cuantas() }} semanas</dt>
+                <dd class="cifra">{{ n(promedioPrevisto()) }} casos</dd>
+                <dd>estimados por semana, en promedio, del {{ dias }}</dd>
+              </div>
+            }
+          </dl>
+          @if (porque(); as t) {
+            <p>{{ t }}</p>
+          }
           @if (menosSegura(v.foco)) {
             <p class="menos-segura"><strong>Menos segura:</strong> está a {{ v.foco.horizonte }} semanas del último dato confirmado. Guíate por el margen, no por la cifra.</p>
           }
-          <p class="riesgo"><app-chip-riesgo [nivel]="v.foco.nivelRiesgo" />&ngsp;<span class="suave">frente a las demás provincias</span></p>
-          @if (porque(); as t) {
-            <p class="suave">{{ t }}</p>
-          }
+          <p class="riesgo"><app-chip-riesgo [nivel]="v.foco.nivelRiesgo" />&ngsp;<span class="suave">previsto, frente a las demás provincias</span></p>
           @if (v.quedan <= 2) {
             <p class="suave">{{ v.quedan === 1 ? 'Es la última semana del pronóstico' : 'Quedan dos semanas de pronóstico, contando esta' }}: después del {{ v.hasta }} hará falta uno nuevo.</p>
           }
+          <details class="ver-mas">
+            <summary>Ver más</summary>
+            <p>Es una estimación y puede variar. Para {{ v.foco.momento === 'actual' ? 'esta semana' : 'la próxima semana' }} se calculan cerca de {{ n(v.foco.casos) }} casos. Pueden ser desde {{ n(v.foco.inferior) }} hasta {{ n(v.foco.superior) }}.</p>
+            @if (d.p.tendencia && d.p.referenciaTendencia; as r) {
+              <p>{{ nombreTendencia[d.p.tendencia] }}: de {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }}, comparando promedios.</p>
+            }
+          </details>
         }
       } @else {
         <p class="estado vencido"><strong>Sin pronóstico</strong></p>
@@ -62,43 +89,10 @@
       <app-tabla-semanas enTabla [datos]="d.linea" [pasadas]="pasadas()" [fecha]="hoy" />
     </app-tarjeta-grafico>
 
-    @if (v) {
-      <dl class="cinta">
-        <div>
-          <dt>{{ v.vencido ? 'Hacia dónde iba' : 'Hacia dónde va' }}</dt>
-          @if (d.p.tendencia && d.p.referenciaTendencia; as r) {
-            <dd class="cifra"><app-icono [nombre]="d.p.tendencia === 'SUBE' ? 'sube' : d.p.tendencia === 'BAJA' ? 'baja' : 'igual'" />{{ v.vencido ? iba[d.p.tendencia] : nombreTendencia[d.p.tendencia] }}</dd>
-            <dd>De {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }} casos por semana, entre las últimas 4 confirmadas y {{ cuantasEstimadas() }}.</dd>
-          } @else {
-            <dd>No se pudo comparar con las semanas anteriores.</dd>
-          }
-        </div>
-        <div>
-          <dt>{{ v.vencido ? 'Cuántas veces acertaba el margen' : 'Cuántas veces acierta el margen' }}</dt>
-          @if (cobertura(); as c) {
-            <dd class="cifra">{{ c }} de cada 10</dd>
-            <dd>semanas de prueba cayeron dentro.@if (v.vencido) { En la semana {{ v.foco.semana }}, iba de {{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }} casos.} @else { Es amplio: úsalo para prepararte, no como cifra exacta.}</dd>
-          } @else {
-            <dd class="cifra">{{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }}</dd>
-            <dd>casos es el margen de la semana {{ v.foco.semana }}.</dd>
-          }
-        </div>
-        <div>
-          <dt>Cuánto suele equivocarse</dt>
-          @if (desvio(); as e) {
-            <dd class="cifra">{{ n(e.modelo.mae) }} casos</dd>
-            <dd>por semana, de más o de menos, cuando se estima con {{ v.foco.horizonte }} semanas de adelanto. Sale de {{ e.n }} pruebas con semanas ya conocidas.</dd>
-          } @else {
-            <dd>Todavía no hay pruebas para {{ d.p.nombre }}.</dd>
-          }
-        </div>
-      </dl>
-      <app-dos-medidas [lugar]="d.p.nombre" [vigencia]="v" [cortes]="d.p.cortesRiesgo" [semaforo]="d.p.semaforo" />
-    }
   }
 
   <section class="detalle">
-    <h2>Más detalle</h2>
+    <h2>Más detalles</h2>
     @if (ordenadas().length) {
       <app-tarjeta-grafico [titulo]="tituloProvincias()" fuente="casos publicados y este cálculo" [plegable]="true" [imagen]="false" [resumen]="lugarEntreProvincias()" [estado]="semanal() === 'cargando' ? 'cargando' : 'ok'" (abiertaChange)="$event && cargarSemanal()">
         <p class="suave">{{ notaProvincias() }} Una provincia que no supera lo habitual queda como máximo en medio, aunque tenga más casos por habitante. Elige una provincia para ver su gráfico.</p>
@@ -139,6 +133,43 @@
       }
     </app-tarjeta-grafico>
     @if (d !== 'cargando' && d !== 'error') {
+      @if (v) {
+        <app-tarjeta-grafico [titulo]="v.vencido ? 'Qué tan segura era la estimación' : 'Qué tan segura es la estimación'" fuente="pruebas con semanas ya conocidas, desde 2025" [plegable]="true" [imagen]="false" [resumen]="resumenSeguridad()">
+          <dl class="cinta">
+            <div>
+              <dt>{{ v.vencido ? 'Hacia dónde iba' : 'Hacia dónde va' }}</dt>
+              @if (d.p.tendencia && d.p.referenciaTendencia; as r) {
+                <dd class="cifra"><app-icono [nombre]="d.p.tendencia === 'SUBE' ? 'sube' : d.p.tendencia === 'BAJA' ? 'baja' : 'igual'" />{{ v.vencido ? iba[d.p.tendencia] : nombreTendencia[d.p.tendencia] }}</dd>
+                <dd>De {{ n(r.casosPromedio) }} a {{ n(promedioPrevisto()) }} casos por semana, entre las últimas 4 confirmadas y {{ cuantasEstimadas() }}.</dd>
+              } @else {
+                <dd>No se pudo comparar con las semanas anteriores.</dd>
+              }
+            </div>
+            <div>
+              <dt>{{ v.vencido ? 'Cuántas veces acertaba el margen' : 'Cuántas veces acierta el margen' }}</dt>
+              @if (cobertura(); as c) {
+                <dd class="cifra">{{ c }} de cada 10</dd>
+                <dd>semanas de prueba cayeron dentro.@if (v.vencido) { En la semana {{ v.foco.semana }}, iba de {{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }} casos.} @else { Es amplio: úsalo para prepararte, no como cifra exacta.}</dd>
+              } @else {
+                <dd class="cifra">{{ n(v.foco.inferior) }} a {{ n(v.foco.superior) }}</dd>
+                <dd>casos es el margen de la semana {{ v.foco.semana }}.</dd>
+              }
+            </div>
+            <div>
+              <dt>Cuánto suele equivocarse</dt>
+              @if (desvio(); as e) {
+                <dd class="cifra">{{ n(e.modelo.mae) }} casos</dd>
+                <dd>por semana, de más o de menos, cuando se estima con {{ v.foco.horizonte }} semanas de adelanto. Sale de {{ e.n }} pruebas con semanas ya conocidas.</dd>
+              } @else {
+                <dd>Todavía no hay pruebas para {{ d.p.nombre }}.</dd>
+              }
+            </div>
+          </dl>
+        </app-tarjeta-grafico>
+        <app-tarjeta-grafico titulo="Dos formas de mirar el riesgo" fuente="Ministerio de Salud Pública y este cálculo" [plegable]="true" [imagen]="false" resumen="Por qué la app y este panel dicen cosas distintas">
+          <app-dos-medidas [lugar]="d.p.nombre" [vigencia]="v" [cortes]="d.p.cortesRiesgo" [semaforo]="d.p.semaforo" />
+        </app-tarjeta-grafico>
+      }
       <app-tarjeta-grafico titulo="Lluvia y El Niño" fuente="Open-Meteo y NOAA" [plegable]="true" [imagen]="false" [resumen]="resumenClima()">
         <app-clima-contexto [lluvia]="d.linea.lluvia" [oni]="d.linea.oni" [nota]="notaNino()" />
       </app-tarjeta-grafico>

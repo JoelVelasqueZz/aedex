@@ -1,13 +1,13 @@
-import { booleanAttribute, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { UiTanque, alturaDeNivel } from './tanque';
 
 export type NivelSemaforo = 'verde' | 'amarillo' | 'naranja' | 'rojo' | 'sin-datos';
 
 export interface InfoNivel {
-  /** Texto del nivel: es lo que se lee primero. */
+  /** Cómo se llama el nivel, aquí y en el panel web. */
   texto: string;
-  /** Cómo se llama en la escala que va junto al tanque. */
-  corto: string;
+  /** Qué significa, en una frase: es lo que se lee primero. */
+  frase: string;
   /** Una frase sobre el patio; nunca consejo médico. */
   guia: string;
   /** Fracción del depósito llena (0 a 1). */
@@ -16,16 +16,16 @@ export interface InfoNivel {
 
 /** Los cuatro niveles de la semana más «sin datos». El color nunca va solo: lleva texto y nivel de agua. */
 export const NIVELES: Record<NivelSemaforo, InfoNivel> = {
-  verde: { texto: 'Dentro de lo habitual', corto: 'Habitual', guia: 'Mantén tu revisión semanal del patio.', llenado: 0.26 },
-  amarillo: { texto: 'Por encima de lo habitual', corto: 'Por encima', guia: 'Esta semana, revisa el patio dos veces.', llenado: 0.48 },
-  naranja: { texto: 'Alerta', corto: 'Alerta', guia: 'Vacía o tapa cada recipiente con agua del patio.', llenado: 0.7 },
-  rojo: { texto: 'Muy por encima de lo habitual', corto: 'Muy por encima', guia: 'Hoy, vacía, tapa o voltea los recipientes con agua.', llenado: 0.9 },
-  'sin-datos': { texto: 'Sin datos recientes', corto: '', guia: 'Aún no hay una estimación para esta semana.', llenado: 0 },
+  verde: { texto: 'Normal', frase: 'Los casos de dengue son los de siempre', guia: 'Mantén tu revisión semanal del patio.', llenado: 0.26 },
+  amarillo: { texto: 'Algo alto', frase: 'Hay más casos de dengue de lo normal', guia: 'Esta semana, revisa el patio dos veces.', llenado: 0.48 },
+  naranja: { texto: 'Alto', frase: 'Hay bastantes más casos de dengue de lo normal', guia: 'Vacía o tapa cada recipiente con agua del patio.', llenado: 0.7 },
+  rojo: { texto: 'Muy alto', frase: 'Hay muchos más casos de dengue de lo normal', guia: 'Hoy, vacía, tapa o voltea los recipientes con agua.', llenado: 0.9 },
+  'sin-datos': { texto: 'Sin datos recientes', frase: 'Sin datos recientes', guia: 'Aún no hay una estimación para esta semana.', llenado: 0 },
 };
 
 const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) => ({
   nivel,
-  texto: NIVELES[nivel].corto,
+  texto: NIVELES[nivel].texto,
   sitio: alturaDeNivel(NIVELES[nivel].llenado) * 100,
 }));
 
@@ -37,10 +37,7 @@ const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) =
   selector: 'ui-semaforo',
   imports: [UiTanque],
   template: `
-    @if (contexto()) {
-      <span class="ui-semaforo__contexto">{{ contexto() }}</span>
-    }
-    <strong class="ui-semaforo__nivel">{{ info().texto }}</strong>
+    <strong class="ui-semaforo__nivel">{{ info().frase }}</strong>
     <div class="ui-semaforo__escena">
       <ui-tanque [nivel]="info().llenado" [tapado]="sinDatos()" />
       @if (!sinDatos()) {
@@ -51,10 +48,9 @@ const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) =
         </ol>
       }
     </div>
+    <!-- El dato y la estimación que explican el nivel, antes de qué hacer -->
+    <ng-content />
     <p class="ui-semaforo__texto">{{ guia() || info().guia }}</p>
-    @if (preliminar() || estimacion()) {
-      <span class="ui-semaforo__pie">{{ preliminar() ? 'Datos preliminares: pueden cambiar cuando se confirmen.' : '' }} {{ estimacion() ? 'Estimación' : '' }}</span>
-    }
   `,
   host: {
     '[class]': 'clases()',
@@ -64,12 +60,8 @@ const ESCALA = (['rojo', 'naranja', 'amarillo', 'verde'] as const).map((nivel) =
 })
 export class UiSemaforo {
   readonly nivel = input.required<NivelSemaforo>();
-  /** Línea corta sobre el nivel, p. ej. «El Oro, semana 48». */
-  readonly contexto = input('');
   /** Sustituye la frase de cada nivel. */
   readonly guia = input('');
-  readonly preliminar = input(false, { transform: booleanAttribute });
-  readonly estimacion = input(false, { transform: booleanAttribute });
 
   protected readonly info = computed(() => NIVELES[this.nivel()]);
   protected readonly sinDatos = computed(() => this.nivel() === 'sin-datos');

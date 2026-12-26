@@ -26,7 +26,8 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
     dt { font-size: var(--letra-detalle); color: var(--suave); }
     dd { font-family: var(--fuente-titulo); font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); line-height: 1; color: var(--titulo); }
     .ui-filas { margin: 0; }
-    .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
+    .ui-linea > .detalle { grid-column: 1 / -1; }
+    .ui-linea .dato { grid-row: 1; font-weight: var(--peso-texto); color: var(--suave); }
   `,
   template: `
     <ion-header class="ion-no-border">

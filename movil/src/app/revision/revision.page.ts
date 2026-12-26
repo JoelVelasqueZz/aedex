@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionSheetController, IonContent, IonIcon, IonRefresher, IonRefresherContent } from '@ionic/angular';
@@ -24,19 +24,20 @@ const SEGMENTOS: OpcionSegmento[] = [
 /** Bandeja de reportes ciudadanos para supervisión y administración. */
 @Component({
   selector: 'app-revision',
-  imports: [DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonRefresher, IonRefresherContent, UiBanner, UiBoton, UiSegmentos, UiSkeleton, UiVacio],
+  imports: [DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonRefresher, IonRefresherContent, NgTemplateOutlet, UiBanner, UiBoton, UiSegmentos, UiSkeleton, UiVacio],
   styles: `
     h2, p { margin: 0; }
-    .filtros { display: grid; gap: var(--espacio-1); }
-    .mas-filtros { display: flex; flex-wrap: wrap; column-gap: var(--espacio-5); }
-    .mas-filtros button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0; border: 0;
-      background: none; color: var(--suave); font: inherit; font-size: var(--letra-detalle); }
-    .mas-filtros .puesto { color: var(--titulo); font-weight: var(--peso-etiqueta); }
+    .filtros { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-4); }
+    .mas-filtros { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    .mas-filtros button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s);
+      background: var(--neutro-fondo); color: var(--titulo); font: inherit; font-size: var(--letra-detalle); }
+    .mas-filtros .puesto { background: var(--acento-fondo); color: var(--acento-texto); font-weight: var(--peso-etiqueta); }
     .grupo { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); color: var(--suave); }
     .grupo.urge { color: var(--peligro-texto); }
     .grupo ion-icon { font-size: var(--icono); }
     .ui-linea .dato { font-weight: var(--peso-texto); color: var(--suave); }
-    .filtros ui-segmentos { margin-inline: calc(-1 * var(--espacio-2)); }
+    .filtros ui-segmentos { min-width: 0; margin-inline: calc(-1 * var(--espacio-5)); }
+    section > button { margin-top: var(--espacio-4); }
     .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `
@@ -85,17 +86,21 @@ const SEGMENTOS: OpcionSegmento[] = [
                   </li>
                 }
               </ul>
+              @if (g.urge && masAntiguos()) { <ng-container [ngTemplateOutlet]="mas" [ngTemplateOutletContext]="{ texto: 'Ver más antiguos' }" /> }
             </section>
           } @empty {
             @if (!bandeja.error()) {
               <ui-vacio ilustracion="sin-resultados" titulo="Nada por revisar aquí" texto="No hay reportes con estos filtros. Prueba con otro estado o cantón." />
             }
           }
+          @if (!masAntiguos()) { <ng-container [ngTemplateOutlet]="mas" [ngTemplateOutletContext]="{ texto: 'Ver más' }" /> }
+          <ng-template #mas let-texto="texto">
           @if (bandeja.siguiente()) {
             <button uiBoton variante="secundario" type="button" [disabled]="bandeja.cargandoMas()" (click)="bandeja.cargarMas()">
-              {{ bandeja.cargandoMas() ? 'Cargando…' : 'Ver más' }}
+              {{ bandeja.cargandoMas() ? 'Cargando…' : texto }}
             </button>
           }
+          </ng-template>
         }
       </div>
     </ion-content>
@@ -116,9 +121,11 @@ export class RevisionPage {
     const resto = items.filter((r) => !atrasado(r, ahora));
     return [
       { titulo: 'Más de 48 h sin revisar', urge: true, items: urgen },
-      { titulo: urgen.length ? 'Los demás' : '', urge: false, items: resto },
+      { titulo: !urgen.length ? '' : this.bandeja.filtros().estado === 'RECIBIDO' ? 'Menos de 48 h' : 'Los demás', urge: false, items: resto },
     ].filter((g) => g.items.length);
   });
+  /** Llegan del más nuevo al más antiguo: entre los recibidos, lo que falta por traer va con los atrasados. */
+  readonly masAntiguos = computed(() => this.bandeja.filtros().estado === 'RECIBIDO' && !!this.grupos()[0]?.urge);
   readonly simulados = computed(() => this.bandeja.items().some((r) => r.simulado));
   readonly nombre = (r: ReporteRevision) => nombreTipoRevision(r.tipo_criadero);
   readonly estado = (r: ReporteRevision) => textoEstado(r.estado);

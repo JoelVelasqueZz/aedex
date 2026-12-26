@@ -42,7 +42,7 @@ import { UiBoton, UiCampo } from '../ui';
           {{ enviando() ? 'Comprobando…' : reto().tipo === 'ALTA_SEGUNDO_FACTOR' ? 'Activar' : 'Verificar' }}
         </button>
         @if (reto().tipo === 'SEGUNDO_FACTOR') {
-          <button uiBoton variante="texto" type="button" [disabled]="enviando()" (click)="alternar()">{{ recuperacion() ? 'Usar el código de la app' : 'Usar un código de recuperación' }}</button>
+          <button uiBoton variante="secundario" type="button" [disabled]="enviando()" (click)="alternar()">{{ recuperacion() ? 'Usar el código de la app' : 'Usar un código de recuperación' }}</button>
         }
         <button uiBoton variante="texto" type="button" [disabled]="enviando()" (click)="salir.emit('')">Cancelar</button>
       </form>

@@ -35,9 +35,10 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
     .nombre { font-size: var(--letra-cuerpo); font-weight: var(--peso-etiqueta); color: var(--titulo); }
     .ui-pasos { margin: var(--espacio-2) 0 var(--espacio-1); }
     .devuelto .ui-pasos .actual { color: var(--peligro-texto); }
-    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); }
-    .acciones [variante=texto], .todos { padding-inline: 0; }
-    .todos { justify-self: start; margin-top: var(--espacio-3); text-align: start; }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+    .acciones [variante=texto]:first-child { margin-inline-start: calc(-1 * var(--espacio-3)); }
+    /* Menos visible que «Ver detalle»: antes de borrar, pregunta */
+    .todos { justify-self: center; margin-top: var(--espacio-4); color: var(--suave); font-weight: var(--peso-texto); }
     .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `
@@ -123,7 +124,7 @@ import { OBJETO_REPORTE, Reporte, TEXTO_ESTADO, TEXTO_MOTIVO, aproximar, nombreT
                     @if (r.estado === 'POR_CORREGIR') {
                       <button uiBoton variante="secundario" type="button" (click)="corregirEnviado(r)">Corregir</button>
                     }
-                    <button uiBoton variante="texto" type="button" [attr.aria-label]="'Ver detalle del reporte de ' + nombre(r)" (click)="ver(r)">Ver detalle</button>
+                    <button uiBoton variante="secundario" type="button" [attr.aria-label]="'Ver detalle del reporte de ' + nombre(r)" (click)="ver(r)">Ver detalle</button>
                   </div>
                 </li>
               }

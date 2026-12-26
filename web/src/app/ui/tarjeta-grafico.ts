@@ -88,7 +88,6 @@ let siguiente = 0;
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-4); min-width: 0; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
     h2.sobretitulo { color: var(--titulo); font-family: var(--fuente-titulo); font-size: var(--letra-subtitulo); }
-    .alternar { border-color: transparent; background: transparent; color: var(--acento-texto); }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--espacio-2); }
     .cuerpo { display: flex; flex: 1; flex-direction: column; gap: var(--espacio-4); min-width: 0; }
     .herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }

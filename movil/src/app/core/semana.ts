@@ -29,6 +29,14 @@ export function diasEntreSemanas(desde: [anio: number, semana: number], hasta: [
   return [domingo(desde), domingo(hasta) + 6 * DIA].map((d) => corta.format(d).replace('.', '')).join(' al ');
 }
 
+const larga = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** De un día a otro, para leerlo en una frase: «6 al 12 de diciembre» o «20 de diciembre al 16 de enero». */
+export function diasEnPalabras(desde: number, hasta: number): string {
+  const [a, b] = [desde, hasta].map((d) => larga.format(d));
+  return `${a.split(' de ')[1] === b.split(' de ')[1] ? a.split(' de ')[0] : a} al ${b}`;
+}
+
 /** De qué domingo a qué sábado va una semana epidemiológica: «29 nov al 5 dic». */
 export function diasDeSemana(anio: number, semana: number): string {
   const domingo = miercoles(anio, 0, 4) + ((semana - 1) * 7 - 3) * DIA;

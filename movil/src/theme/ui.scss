@@ -173,16 +173,16 @@
   color: var(--titulo);
 }
 
+// Para lo que se repite en cada fila de una lista y para «Cancelar»: sin caja, pero con la misma zona para tocar
 .ui-boton--texto {
   justify-self: start;
   padding: 0 var(--espacio-3);
   background: transparent;
-  color: var(--titulo);
-  font-size: var(--letra-detalle);
-  text-decoration: underline;
-  text-decoration-color: var(--borde-control);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
+  color: var(--acento-texto);
+
+  &:active {
+    background: var(--neutro-fondo);
+  }
 }
 
 .ui-boton--peligro {
@@ -429,14 +429,16 @@ button.ui-fila {
   border-bottom: 1px solid var(--borde);
   border-radius: 0;
   background: none;
-  // Con letra muy grande se deslizan de lado: una pestaña suelta en otra fila parecería rota
+  // Se deslizan de lado: la que queda cortada avisa de que hay más
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
 
   .ui-segmentos__opcion {
-    padding: var(--espacio-2) var(--espacio-1);
+    flex: none;
+    padding: var(--espacio-2) var(--espacio-4);
     border-radius: 0;
+    font-size: var(--letra-cuerpo);
 
     &[aria-checked='true'] {
       background: none;
@@ -733,16 +735,7 @@ button.ui-fila {
   }
 }
 
-.ui-semaforo__contexto,
-.ui-semaforo__pie {
-  font-size: var(--letra-detalle);
-  line-height: 1.4;
-  color: var(--suave);
-  text-wrap: balance;
-}
-
 .ui-semaforo__nivel {
-  margin-top: var(--espacio-1);
   font-family: var(--fuente-titulo);
   font-size: var(--letra-titulo);
   font-weight: var(--peso-titulo);
@@ -805,10 +798,6 @@ button.ui-fila {
   margin: 0;
   font-size: var(--letra-cuerpo);
   line-height: 1.45;
-}
-
-.ui-semaforo__pie {
-  margin-top: var(--espacio-1);
 }
 
 // Con letra muy grande los rótulos se pisarían: quedan las marcas y el nivel de hoy

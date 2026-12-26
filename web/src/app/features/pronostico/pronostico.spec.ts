@@ -38,6 +38,9 @@ describe('Pronóstico', () => {
     return vista.nativeElement as HTMLElement;
   };
 
+  const comparacion = (el: HTMLElement) =>
+    [...el.querySelectorAll('.comparacion > div')].map((x) => [...x.children].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()).join(' | '));
+
   afterEach(() => vi.useRealTimers());
 
   it('muestra riesgo, tendencia, la nota de la última semana confirmada y el marcador preliminar', async () => {
@@ -54,11 +57,25 @@ describe('Pronóstico', () => {
     const el = await abrir(respuesta());
     expect(el.querySelector('h1')!.textContent).toBe('Se espera que el dengue suba en El Oro');
     const dicho = el.querySelector('.dicho')!.textContent!.replace(/\s+/g, ' ');
-    expect(dicho).toContain('Cerca de 50 casos esta semana, 6 al 12 de diciembre. Pueden ser desde 20 hasta 90.');
+    expect(comparacion(el)).toEqual(['Últimas confirmadas | 41 casos | por semana, en promedio', 'Esta semana | 50 casos | estimados, 6 al 12 de diciembre']);
+    expect(dicho).toContain('Pueden ser desde 20 hasta 90.');
     expect(dicho).toContain('Vigente hasta el 12 de diciembre');
-    expect(dicho).toContain('Los 88 de la semana 48 aún no están confirmados');
+    expect(dicho).toContain('Los 88 casos del 29 de noviembre al 5 de diciembre no se usan para comparar porque el Ministerio aún no los confirma y pueden cambiar.');
     expect(el.querySelector('app-linea-tiempo .sin')).toBeNull();
     expect(el.querySelectorAll('app-linea-tiempo .marco circle.previsto:not(.previa)').length).toBe(1);
+  });
+
+  it('compara el promedio confirmado con lo estimado, cada cifra con sus fechas', async () => {
+    const semanas = [semana('2026-10-18', 42), semana('2026-10-25', 43), semana('2026-11-01', 44), semana('2026-11-08', 45)];
+    const el = await abrir(respuesta({
+      referenciaTendencia: { semanas, casosPromedio: 51.75 },
+      pronostico: [{ ...previsto('2026-12-06', 49, 5), casos: 77 }, { ...previsto('2026-12-13', 50, 6), casos: 93 }],
+    }));
+    expect(comparacion(el)).toEqual([
+      'Últimas confirmadas | 52 casos | por semana, en promedio, del 18 de octubre al 14 de noviembre',
+      'Esta semana | 77 casos | estimados, 6 al 12 de diciembre',
+      'Promedio de 2 semanas | 85 casos | estimados por semana, en promedio, del 6 al 19 de diciembre',
+    ]);
   });
 
   it('vencido: lo dice en el título, no lo da por actual y deja el hueco a la vista', async () => {
@@ -74,7 +91,7 @@ describe('Pronóstico', () => {
   it('explica por qué la app ciudadana y el panel no dicen lo mismo', async () => {
     const el = await abrir(respuesta({ semaforo: { nivel: 'ROJO', semana: 48, casos: 88, referencia: { p25: 4.8, p75: 19.2, p90: 24.7 } } }));
     const texto = el.querySelector('app-dos-medidas')!.textContent!;
-    expect(texto).toContain('Muy por encima de lo habitual');
+    expect(texto).toContain('Muy alto: hay muchos más casos de dengue de lo normal');
     expect(texto).toContain('lo normal era de 5 a 19');
     expect(texto).toContain('Riesgo: Alto');
   });

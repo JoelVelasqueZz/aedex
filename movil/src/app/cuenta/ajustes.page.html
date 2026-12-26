@@ -111,7 +111,7 @@
             <div class="ui-lista">
               <ui-interruptor titulo="Reducir animaciones" [detalle]="notaMovimiento()" [marcado]="tema.actual().sinMovimiento" (marcadoChange)="ajustes.poner('reducirMovimiento', $event)" />
               @if (ajustes.reducirMovimiento() !== null) {
-                <button uiBoton variante="texto" type="button" class="al-ras" (click)="ajustes.poner('reducirMovimiento', null)">Usar lo que diga el teléfono</button>
+                <button uiBoton variante="secundario" type="button" (click)="ajustes.poner('reducirMovimiento', null)">Usar lo que diga el teléfono</button>
               }
               @if (vibra) {
                 <ui-interruptor titulo="Vibración" [detalle]="vibracionDetalle()" [marcado]="ajustes.vibracion()" (marcadoChange)="ajustes.poner('vibracion', $event)" />

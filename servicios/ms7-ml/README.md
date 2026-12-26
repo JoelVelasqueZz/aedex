@@ -13,6 +13,7 @@ para reentrenar y publica `forecast.updated` en `eventos:pronosticos`.
 | `GET /api/ml/pronostico?provincia=EL_ORO&semanas=4` (1 a 16; 4 si no se indica) | SUPERVISOR, ADMIN, SERVICIO |
 | `GET /api/ml/riesgo` | SUPERVISOR, ADMIN, SERVICIO |
 | `GET /api/ml/semaforo?provincia=EL_ORO` | cualquier rol con sesión (el gateway abre solo esta ruta exacta, de solo lectura) |
+| `GET /api/publico/semaforo`: solo `nivel` y `fechaInicio` de El Oro, con el mismo cálculo; `SIN_DATOS` si el dato tiene más de 6 semanas | ninguno |
 | `GET /api/ml/modelo` | SUPERVISOR, ADMIN, SERVICIO |
 | `POST /api/ml/entrenar` (202; 409 si ya entrena) | ADMIN |
 

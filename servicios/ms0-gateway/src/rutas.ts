@@ -53,6 +53,7 @@ export const RUTAS: Ruta[] = [
   { prefijo: '/api/publico/mapa', servicio: 'inspection', exacta: true, publica: true, escritura: [] },
   { prefijo: '/api/publico/contornos', servicio: 'inspection', exacta: true, publica: true, escritura: [] },
   { prefijo: '/api/publico/tendencia', servicio: 'datos', exacta: true, publica: true, escritura: [] },
+  { prefijo: '/api/publico/semaforo', servicio: 'ml', exacta: true, publica: true, escritura: [] },
 ];
 
 /** Conexión permanente: sin tiempo de espera. */

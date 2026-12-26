@@ -10,7 +10,6 @@ h3 { font-size: var(--letra-detalle); font-weight: var(--peso-etiqueta); }
 .nombre + .quien { color: var(--suave); }
 .opcion { display: grid; gap: var(--espacio-2); margin-block: var(--espacio-2); }
 section > .ui-suave { margin-top: var(--espacio-1); }
-.al-ras { padding-inline: 0; }
 
 .licencias {
   margin: 0 0 var(--espacio-4);

@@ -78,6 +78,8 @@ docker compose up -d --build app-web
 - Cambia en el navegador: no hay «Solo Wi-Fi», aviso de ovitrampas sin lectura ni (en iPhone) vibración; la foto se toma con el selector del sistema (cámara o galería), y en iPhone «Descargar mis datos» abre la hoja de compartir.
 - Google en la app añadida a la pantalla de inicio del iPhone va por redirección (`core/google-redireccion.ts`). **No está probado en un iPhone real.**
 
+`/instalar` es pública y enseña los pasos para dejarla en la pantalla de inicio. Es a donde llega un iPhone o iPad desde el botón «Instalar la app» de `aedex.app`.
+
 ## Instalar y reubicar ovitrampas
 
 Al leer un QR, la app decide: trampa conocida, abre la inspección; sin instalar, abre **Instalar** (técnico); sin conexión y desconocida, pregunta si se acaba de colocar.

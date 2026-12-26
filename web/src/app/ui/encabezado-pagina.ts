@@ -28,6 +28,7 @@ import { EtiquetaSimulado } from './etiqueta-simulado';
     .debajo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); min-height: 28px; }
     .bajada { margin: 0; color: var(--suave); }
     .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    @media (max-width: 47.5em) { :host { align-items: flex-start; } }
   `,
 })
 export class EncabezadoPagina {

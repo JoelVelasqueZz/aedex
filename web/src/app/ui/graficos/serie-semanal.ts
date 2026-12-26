@@ -74,6 +74,8 @@ import { Cifra } from '../cifra';
     .paso { position: absolute; top: 0; bottom: 0; translate: -50% 0; }
     .paso::before { content: ''; position: absolute; inset: calc(var(--espacio-2) * -1) 0 0; border-radius: var(--radio-s) var(--radio-s) 0 0; background: var(--acento-fondo); opacity: 0; transition: opacity 120ms ease; }
     .paso.activo::before { opacity: 0.55; }
+    /* La cifra más alta se lee entera aunque la semana de al lado esté resaltada */
+    .paso:has(.mayor) { z-index: 1; }
     .barra { position: absolute; left: 18%; right: 18%; bottom: 0; min-height: 1px; border-radius: var(--radio-s) var(--radio-s) 0 0; background: var(--serie-tenue); transform-origin: bottom; transition: background-color var(--transicion), height 480ms cubic-bezier(0.16, 1, 0.3, 1); animation: crecer 640ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--turno) * 32ms); }
     @keyframes crecer { from { transform: scaleY(0); } }
     .activo .barra { background: var(--serie-1); }
@@ -85,7 +87,7 @@ import { Cifra } from '../cifra';
     .eje { display: flex; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-detalle); }
     .eje span { flex: 1; min-width: 0; text-align: center; }
     .eje .activo { color: var(--titulo); font-weight: 700; }
-    @media (max-width: 35em) { .eje span:nth-child(even):not(.activo) { visibility: hidden; } }
+    @media (max-width: 35em) { .eje :is(span:nth-child(even):not(.activo), span:has(+ .activo), .activo + span) { visibility: hidden; } }
   `,
 })
 export class SerieSemanal {
@@ -108,7 +110,8 @@ export class SerieSemanal {
   protected readonly vista = computed(() => {
     const lista = this.datos();
     const max = Math.max(1, ...lista.map((d) => d.valor));
-    const mayor = lista.findIndex((d) => d.valor === max);
+    // Con dos iguales, la más nueva: si es la señalada, su cifra ya está arriba y no se repite
+    const mayor = lista.map((d) => d.valor).lastIndexOf(max);
     const puntos = lista.map((d, i) => ({ ...d, x: ((i + 0.5) / lista.length) * 100, alto: (d.valor / max) * 88, esMayor: i === mayor }));
     const i = Math.min(this.activa() ?? lista.length - 1, lista.length - 1);
     const vertices = puntos.map((p) => `${p.x.toFixed(2)}% ${(100 - p.alto).toFixed(2)}%`);

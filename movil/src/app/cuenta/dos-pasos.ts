@@ -57,7 +57,7 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
             } @else {
               <ui-campo etiqueta="Código de 6 dígitos" modo="numeric" autocompletar="one-time-code" [(valor)]="codigo" />
             }
-            <button uiBoton variante="texto" type="button" (click)="recuperacion.set(!recuperacion())">{{ recuperacion() ? 'Usar el código de la app' : 'Usar un código de recuperación' }}</button>
+            <button uiBoton variante="secundario" type="button" (click)="recuperacion.set(!recuperacion())">{{ recuperacion() ? 'Usar el código de la app' : 'Usar un código de recuperación' }}</button>
           }
           @case ('regenerar') {
             <p class="ui-texto">Los códigos de recuperación que tienes dejarán de servir.</p>

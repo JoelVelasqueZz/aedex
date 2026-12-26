@@ -17,7 +17,10 @@
 .nada { color: var(--suave); }
 @media (max-width: 47.5em) {
   #lote { grid-column: 1 / -1; }
-  .fija { text-align: right; }
+  .fija, .estado { text-align: right; }
+  .hoja .codigo, .hoja .estado { align-self: center; }
+  /* Sin la cabecera de la tabla, la fecha dice de qué es */
+  .puesta::before { content: 'Instalada el '; }
   .vacia { display: none; }
   .totales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: var(--espacio-1); }
   .totales button { justify-content: space-between; padding-inline: var(--espacio-2); }

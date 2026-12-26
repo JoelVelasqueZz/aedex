@@ -12,10 +12,10 @@ export interface NivelCiudadano {
 }
 
 const HABITUAL: Record<string, string> = {
-  VERDE: 'Dentro de lo habitual',
-  AMARILLO: 'Por encima de lo habitual',
-  NARANJA: 'Alerta',
-  ROJO: 'Muy por encima de lo habitual',
+  VERDE: 'Normal: los casos de dengue son los de siempre',
+  AMARILLO: 'Algo alto: hay más casos de dengue de lo normal',
+  NARANJA: 'Alto: hay bastantes más casos de dengue de lo normal',
+  ROJO: 'Muy alto: hay muchos más casos de dengue de lo normal',
 };
 const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 
@@ -24,12 +24,11 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
   selector: 'app-dos-medidas',
   imports: [ChipRiesgo],
   template: `
-    <h2>Dos formas de mirar el riesgo</h2>
-    <p class="entrada">La app ciudadana y este panel responden preguntas distintas. No se contradicen: las dos respuestas valen.</p>
+    <p class="entrada">La app ciudadana y este panel responden preguntas distintas. Las dos respuestas valen.</p>
     <div class="dos">
       @if (ciudadano(); as c) {
         <section>
-          <h3>¿Hay más casos que otros años?</h3>
+          <h3>Nivel de la app: ¿hay más casos que otros años?</h3>
           <p class="respuesta">{{ c.texto }}</p>
           <div class="regla" role="img" [attr.aria-label]="c.lectura">
             <span class="pista"><i class="normal" [style.left.%]="c.desde" [style.width.%]="c.ancho"></i></span>
@@ -40,7 +39,7 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         </section>
       }
       <section>
-        <h3>{{ vigencia().vencido ? '¿Se esperaba más que en otras provincias?' : '¿Se espera más que en otras provincias?' }}</h3>
+        <h3>{{ vigencia().vencido ? 'Riesgo previsto: ¿se esperaba más que en otras provincias?' : 'Riesgo previsto: ¿se espera más que en otras provincias?' }}</h3>
         <p class="respuesta"><app-chip-riesgo [nivel]="vigencia().foco.nivelRiesgo" /></p>
         @if (panel(); as p) {
           <div class="regla niveles" role="img" [attr.aria-label]="p.lectura">
@@ -48,14 +47,14 @@ const uno = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
             <b [style.left.%]="p.marca" [class.derecha]="p.marca > 50">{{ p.tasa }}</b>
           </div>
         }
-        <p class="suave">{{ vigencia().vencido ? 'Era el último riesgo calculado: ya no vale para hoy.' : 'Es el riesgo de este panel.' }} Mira los casos estimados para la semana {{ vigencia().foco.semana }} por cada 100 000 habitantes y los compara con todas las provincias. {{ panel()?.nota }} {{ otras() }}</p>
+        <p class="suave">{{ vigencia().vencido ? 'Era el último riesgo previsto: ya no vale para hoy.' : 'Es el de este panel.' }} Mira los casos estimados para la semana {{ vigencia().foco.semana }} por cada 100 000 habitantes y los compara con todas las provincias. {{ panel()?.nota }} {{ otras() }}</p>
       </section>
     </div>
   `,
   styles: `
     :host { display: block; }
-    h2, h3, p { margin: 0; }
-    .entrada { margin: var(--espacio-1) 0 var(--espacio-5); color: var(--suave); }
+    h3, p { margin: 0; }
+    .entrada { margin: 0 0 var(--espacio-5); color: var(--suave); }
     .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--espacio-5) var(--espacio-7); }
     section { display: grid; grid-template-rows: auto auto auto 1fr; gap: var(--espacio-2); min-width: 0; }
     h3 { color: var(--suave); font-family: var(--fuente-texto); font-size: var(--letra-cuerpo); letter-spacing: 0; }

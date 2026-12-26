@@ -15,7 +15,7 @@ export interface OpcionSegmento {
   template: `
     <div class="ui-segmentos" [class.ui-segmentos--lineas]="lineas()" role="radiogroup" [attr.aria-label]="etiqueta()">
       @for (o of opciones(); track o.valor) {
-        <button type="button" role="radio" class="ui-segmentos__opcion" [attr.aria-checked]="valor() === o.valor" (click)="elegir(o.valor)">
+        <button type="button" role="radio" class="ui-segmentos__opcion" [attr.aria-checked]="valor() === o.valor" (click)="elegir(o.valor, $event)">
           @if (o.icono) {
             <ion-icon [name]="o.icono" aria-hidden="true" />
           }
@@ -32,7 +32,9 @@ export class UiSegmentos {
   readonly lineas = input(false, { transform: booleanAttribute });
   readonly valor = model('');
 
-  protected elegir(v: string): void {
+  protected elegir(v: string, e: Event): void {
+    // En la fila que se desliza, la elegida queda entera a la vista
+    if (this.lineas()) (e.currentTarget as HTMLElement).scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
     if (v === this.valor()) return;
     this.valor.set(v);
     void vibrarToque();

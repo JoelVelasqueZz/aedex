@@ -96,7 +96,7 @@ describe('portada pública', () => {
       expect(texto()).toContain('Del 18 de octubre al 14 de noviembre de 2026, los casos iban en aumento: 280, frente a 200 en las 4 semanas anteriores. Es lo último confirmado.');
       expect(texto()).toContain('Dato real');
       expect(texto()).toContain('Dato simulado');
-      expect(texto()).toContain('Las semanas 46 y 47 son preliminares');
+      expect(texto()).toContain('Desde el 15 de noviembre, los datos pueden cambiar.');
       expect(texto()).toContain('hasta el 28 de noviembre de 2026');
       expect(texto()).toContain('Ante síntomas, acude a un centro de salud');
       expect(el().querySelector('a.principal')!.getAttribute('href')).toBe('/login');

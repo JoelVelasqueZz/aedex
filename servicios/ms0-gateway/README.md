@@ -27,6 +27,7 @@ La ruta no se reescribe.
 | `/api/trampas/ultimas-lecturas` (ruta exacta) | inspection-service (TECNICO, SUPERVISOR o ADMIN; solo lectura) |
 | `GET /api/publico/mapa`, `GET /api/publico/contornos` (rutas exactas) | inspection-service (**sin token**, solo lectura) |
 | `GET /api/publico/tendencia` (ruta exacta) | datos-service (**sin token**, solo lectura) |
+| `GET /api/publico/semaforo` (ruta exacta) | ml-service (**sin token**, solo lectura) |
 | `/health` | el propio gateway (sin token) |
 | `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
 | `GET /api/config/movil` | el propio gateway (sin token): configuración de la app móvil, `{versionMinima, versionRecomendada, mantenimiento:{activo,mensaje,hasta}, elNino, contacto}` |

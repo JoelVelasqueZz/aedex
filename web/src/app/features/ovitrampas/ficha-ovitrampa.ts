@@ -25,7 +25,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         <dd>{{ situacion() }}</dd>
         @if (t.estado !== 'SIN_INSTALAR') {
           <dt>Registro</dt>
-          <dd>{{ t.instalado_en ? 'Instalada el ' + fechaHora(t.instalado_en) : t.ubicacion ? 'Registrada con coordenadas' : 'Nunca se instaló' }}</dd>
+          <dd>{{ t.instalado_en ? 'Instalada el ' + fechaHora(t.instalado_en) : !t.ubicacion ? 'Nunca se instaló' : t.creado_en ? 'Registrada el ' + fechaHora(t.creado_en) : 'Registrada con coordenadas' }}</dd>
         }
         @if (t.ubicacion; as u) {
           <dt>Zona</dt>
@@ -70,7 +70,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
             <button type="button" (click)="verEnMapa(t.ubicacion)">Ver en el mapa</button>
           }
           @if (!confirmando()) {
-            <button type="button" class="enlace suave" (click)="confirmando.set(true)">Retirar ovitrampa</button>
+            <button type="button" (click)="confirmando.set(true)">Retirar ovitrampa</button>
           }
         </div>
         @if (confirmando()) {

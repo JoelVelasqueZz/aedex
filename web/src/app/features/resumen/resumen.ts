@@ -85,6 +85,9 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
         @if (canton().conDatos && todoFalla()) {
           <app-estado-error mensaje="No hay conexión con los datos. Revisa tu conexión y vuelve a intentar." (reintentar)="reintentarTodo()" />
         } @else if (canton().conDatos) {
+          @if (numeroSemana()) {
+            <p class="que-es">Un foco es una ovitrampa con huevos.@if (deMas(); as d) {&ngsp;<span class="de-mas">{{ d.antes }} <strong>{{ d.total }}</strong>: se {{ d.cuantas === 1 ? 'suma 1 ovitrampa registrada' : 'suman ' + d.cuantas + ' ovitrampas registradas' }} por el equipo en {{ d.donde }}.</span>}</p>
+          }
           @if (frase().donde; as d) {
             <p class="donde">{{ d.texto }}</p>
             <p class="acciones">
@@ -97,7 +100,7 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
       </div>
       @if (!todoFalla()) {
         <figure>
-        <app-silueta [partes]="partes()" [elegido]="canton().id" [destacado]="frase().donde?.nombre ?? null" (elegir)="selector.elegir($event)" />
+        <app-silueta [partes]="partes()" [notas]="notas()" [elegido]="canton().id" [destacado]="frase().donde?.nombre ?? null" (elegir)="selector.elegir($event)" />
         <figcaption>
           <span>Ovitrampas leídas que tenían huevos{{ numeroSemana() ? ', semana ' + numeroSemana() : '' }}</span>
           <ul>
@@ -105,9 +108,6 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
               <li><i [class]="'p-' + p.nivel"></i>{{ p.texto }}</li>
             }
           </ul>
-          @if (deMas(); as d) {
-            <p class="de-mas">Aquí se cuentan todas las ovitrampas leídas; los focos, solo las del mapa. Por eso en {{ d.donde }} hay {{ d.cuantas }} más con huevos que focos.</p>
-          }
         </figcaption>
       </figure>
       }
@@ -115,12 +115,6 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     @if (canton().conDatos) {
       @if (!todoFalla()) {
       <div class="graficos">
-        @let s = serie();
-        <app-tarjeta-grafico class="principal" titulo="Focos y huevos por semana" fuente="ovitrampas del mapa, últimas 12 semanas" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
-          <app-serie-semanal nombre="Focos" [datos]="s.focos" [eje]="false" [reposo]="s.promedio === null ? 'Pasa por una semana para ver su cifra' : 'Promedio de semanas anteriores: ' + decimal(s.promedio)" [promedio]="s.promedio" [parcial]="enCurso()" [(activa)]="semanaVista" />
-          <app-serie-semanal nombre="Huevos" forma="area" [datos]="s.huevos" reposo="Señala una semana para ver sus cifras" [parcial]="enCurso()" [(activa)]="semanaVista" />
-          <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
-        </app-tarjeta-grafico>
         <div class="cinta">
           @for (t of tarjetas(); track t.titulo) {
             <app-tarjeta-indicador
@@ -142,7 +136,13 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
         @if (posteriores(); as n) {
           <p class="informativo" role="status"><app-icono nombre="info" />Aquí se cuentan solo las de la semana {{ numeroSemana() }}. Hay {{ n }} {{ n === 1 ? 'alerta urgente posterior' : 'alertas urgentes posteriores' }}; el contador de la barra cuenta las de los últimos 7 días.</p>
         }
-        <h2 class="rotulo">Más detalle</h2>
+        @let s = serie();
+        <app-tarjeta-grafico class="principal" titulo="Focos y huevos por semana" fuente="ovitrampas del mapa, últimas 12 semanas" [estado]="s.estado" [descripcion]="s.descripcion" [nota]="s.nota" [tabla]="s.tabla" (reintentar)="cargarFocos()">
+          <app-serie-semanal nombre="Focos" [datos]="s.focos" [eje]="false" [reposo]="s.promedio === null ? 'Pasa por una semana para ver su cifra' : 'Promedio de semanas anteriores: ' + decimal(s.promedio)" [promedio]="s.promedio" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-serie-semanal nombre="Huevos" forma="area" [datos]="s.huevos" reposo="Elige una semana para ver sus cifras" [parcial]="enCurso()" [(activa)]="semanaVista" />
+          <app-estado-vacio vacio [titulo]="tituloVacio()" [texto]="textoVacio()" />
+        </app-tarjeta-grafico>
+        <h2 class="rotulo">Ver más</h2>
         @let v = porSeveridad();
         <app-tarjeta-grafico titulo="Alertas por severidad" fuente="alertas del sistema, todo el historial" [plegable]="true" [resumen]="v.resumen" [estado]="v.estado" [descripcion]="v.descripcion" [tabla]="v.tabla" (reintentar)="cargarSeveridades()">
           <app-barras [filas]="v.barras" />
@@ -155,14 +155,14 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
         </app-tarjeta-grafico>
       </div>
       }
-      @if (!todoFalla()) {
-        <app-lista-intervenciones />
-      }
       @if (parroquia()) {
         <p class="suave nota">Las tarjetas siguientes van por zona y cuentan todo el cantón {{ canton().nombre }}, no solo la parroquia.</p>
       }
       <app-operacion-semanal [hidden]="todoFalla()" />
-      <p class="suave nota" [hidden]="todoFalla()">Un foco es una ovitrampa del mapa leída con huevos. Cifras de esas ovitrampas, sus inspecciones y las alertas por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
+      @if (!todoFalla()) {
+        <app-lista-intervenciones />
+      }
+      <p class="suave nota" [hidden]="todoFalla()">Cifras por fecha de inspección. Datos preliminares, sujetos a cambios.</p>
     }
   `,
   styles: `
@@ -171,13 +171,14 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     .portada { display: grid; grid-template-columns: minmax(0, 6fr) minmax(300px, 5fr); align-items: center; gap: var(--espacio-6) var(--espacio-7); }
     .portada.sola app-estado-vacio { align-items: flex-start; padding-left: 0; text-align: left; }
     app-encabezado-pagina { text-wrap: balance; --letra-cifra-s: var(--letra-portada); margin-bottom: var(--espacio-4); animation: llegar var(--entrada) both; }
+    .que-es { max-width: 58ch; margin: 0 0 var(--espacio-4); text-wrap: pretty; animation: llegar var(--entrada) 40ms both; }
+    .que-es strong { color: var(--titulo); }
     .donde { max-width: 46ch; margin: 0; color: var(--texto); font-size: var(--letra-seccion); line-height: 1.4; text-wrap: pretty; animation: llegar var(--entrada) 80ms both; }
     .acciones { margin: var(--espacio-5) 0 0; animation: llegar var(--entrada) 160ms both; }
     @keyframes llegar { from { opacity: 0; translate: 0 16px; } }
     figure { min-width: 0; margin: 0; }
     figcaption { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-detalle); text-align: center; }
     ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espacio-1) var(--espacio-4); margin: 0; padding: 0; list-style: none; }
-    .de-mas { max-width: 52ch; margin: var(--espacio-2) 0 0; text-wrap: pretty; }
     li { display: inline-flex; align-items: center; gap: var(--espacio-2); }
     i { width: 16px; height: 12px; }
     .p-0 { background: var(--tono-0); }
@@ -187,13 +188,14 @@ function comparar<T extends { fecha: Date }>(registros: T[], inicio: number, med
     .p-sin { background: var(--trama); }
 
     /* Tres cifras en una fila, sin cajas; los focos ya están en el título */
-    .cinta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-5) 0; margin: var(--espacio-5) 0; padding: var(--espacio-5) 0; border-block: 1px solid var(--borde); }
+    .cinta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-5) 0; margin: 0 0 var(--espacio-6); padding: var(--espacio-5) 0; border-block: 1px solid var(--borde); }
     .cinta > * { padding: 0 var(--espacio-5); border-left: 1px solid var(--borde); }
     .cinta > :first-child { padding-left: 0; border-left: 0; }
-    .graficos { display: block; margin-top: var(--espacio-6); }
+    .graficos { display: block; margin-top: var(--espacio-5); }
     .rotulo { margin: var(--espacio-6) 0 var(--espacio-3); }
     .nota { margin: var(--espacio-4) 0 0; }
     .informativo { display: flex; align-items: flex-start; gap: var(--espacio-3); margin: 0 0 var(--espacio-5); color: var(--suave); }
+    @media (max-width: 68.75em) { .cinta { --letra-cifra: var(--letra-cifra-s); } }
     @media (max-width: 53.75em) { .portada { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 43.75em) {
       .cinta { grid-template-columns: minmax(0, 1fr); }
@@ -315,10 +317,10 @@ export class Resumen {
   });
 
   /**
-   * Los focos salen de las ovitrampas del mapa (geobase simulada) y la silueta, de todas las inspecciones: una lectura
-   * de campo suma solo en la segunda. No se oculta ninguna; se dice por qué no coinciden, solo cuando pasa.
+   * Los focos salen de la geobase simulada; el Mapa y la silueta cuentan además las ovitrampas que registró el equipo.
+   * No se oculta ninguna: se explica la suma, solo cuando no coinciden.
    */
-  protected readonly deMas = computed(() => {
+  private readonly sumadas = computed(() => {
     const [focos, semana] = [this.focos(), this.semana()];
     if (typeof focos === 'string' || !semana || this.parroquia()) return null;
     const delMapa = new Map<string, number>();
@@ -331,8 +333,25 @@ export class Resumen {
       .filter(([nombre]) => delCanton(this.canton(), nombre))
       .map(([nombre, p]) => ({ nombre, n: p.conHuevos - (delMapa.get(nombre) ?? 0) }))
       .filter((c) => c.n > 0);
-    if (!otras.length) return null;
-    return { donde: new Intl.ListFormat('es').format(otras.map((c) => c.nombre)), cuantas: otras.reduce((s, c) => s + c.n, 0) };
+    return otras.length ? { otras, delMapa, semana } : null;
+  });
+
+  /** Lo mismo junto a la cifra del cantón señalado: «los 15 focos y 1 que registró el equipo». */
+  protected readonly notas = computed(() => {
+    const s = this.sumadas();
+    const focos = (n: number) => (n === 0 ? 'ningún foco' : n === 1 ? '1 foco' : `${n} focos`);
+    return new Map((s?.otras ?? []).map((c) => [c.nombre, `${focos(s!.delMapa.get(c.nombre) ?? 0)} y ${c.n} que registró el equipo`]));
+  });
+
+  protected readonly deMas = computed(() => {
+    const s = this.sumadas();
+    if (!s) return null;
+    const { otras, delMapa, semana } = s;
+    const delMapaSolo = [...delMapa].filter(([nombre]) => delCanton(this.canton(), nombre)).reduce((s, [, n]) => s + n, 0);
+    const cuantas = otras.reduce((s, c) => s + c.n, 0);
+    // El Mapa abre en los últimos 7 días: solo el sábado son los mismos que los de la semana
+    const mismosDias = Date.now() < semana.fin.getTime() && Date.now() >= semana.fin.getTime() - 86_400_000;
+    return { antes: mismosDias ? 'En el Mapa aparecen' : 'En el Mapa, al ver esta misma semana, aparecen', total: delMapaSolo + cuantas, donde: new Intl.ListFormat('es').format(otras.map((c) => c.nombre)), cuantas };
   });
 
   /** A media semana todavía faltan lecturas: compararla con una completa engaña. */

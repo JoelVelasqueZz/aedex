@@ -56,7 +56,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
     :host { display: flex; flex-direction: column; gap: var(--espacio-2); background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); box-shadow: var(--sombra); padding: var(--espacio-5); }
     :host(.llana) { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
     p { margin: 0; }
-    .valor { font-size: var(--letra-cifra); font-weight: 600; line-height: 1.1; color: var(--titulo); }
+    .valor { font-size: var(--letra-cifra); font-weight: 600; line-height: 1.1; color: var(--titulo); white-space: nowrap; }
     .cambio { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
     .fuente { margin-top: auto; padding-top: var(--espacio-3); color: var(--suave); font-size: var(--letra-detalle); }
   `,

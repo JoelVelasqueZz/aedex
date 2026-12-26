@@ -18,8 +18,8 @@ import { UiBanner, UiBoton, VarianteBoton } from '../ui';
     :host { display: grid; gap: var(--espacio-2); }
     .coordenadas { margin: 0; overflow-wrap: anywhere; }
     .coordenadas span { display: inline-block; }
-    /* El texto del enlace arranca en el margen, como lo de encima */
-    .enlaces { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-2); margin-inline-start: calc(-1 * var(--espacio-3)); }
+    .enlaces { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+    .enlaces:empty { display: none; }
   `,
   template: `
     @if (valido()) {
@@ -34,7 +34,7 @@ import { UiBanner, UiBoton, VarianteBoton } from '../ui';
       <p class="ui-texto ui-suave coordenadas">{{ rotulo() }}: <span>{{ coordenadas() }}</span></p>
       <div class="enlaces">
         @if (discreto()) { <button uiBoton variante="texto" type="button" [disabled]="abriendo()" (click)="ir('https')">Cómo llegar</button> }
-        @if (nativo) { <button uiBoton variante="texto" type="button" [disabled]="abriendo()" (click)="ir('geo')">Abrir en otra app de mapas</button> }
+        @if (nativo) { <button uiBoton variante="secundario" type="button" [disabled]="abriendo()" (click)="ir('geo')">Abrir en otra app de mapas</button> }
         <ng-content />
       </div>
     }

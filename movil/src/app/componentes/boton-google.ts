@@ -26,14 +26,16 @@ const ANCHO = { min: 200, max: 400 };
     :host([hidden]) { display: none; }
     p { margin: 0; font-size: var(--letra-detalle); color: var(--suave); }
     /* En Android el botón es nuestro: mismo aspecto que el de Google, con el alto táctil de la app */
-    button { --radio-l: calc(var(--tactil) / 2); width: 100%; max-width: 400px; border: 1px solid var(--google-borde); border-radius: var(--radio-l); background: var(--google-fondo); color: var(--google-texto); }
+    button { width: 100%; max-width: 400px; border: 1px solid var(--google-borde); border-radius: var(--radio-s); background: var(--google-fondo); color: var(--google-texto); }
     img { width: 20px; height: 20px; }
     /* color-scheme claro: si no, el navegador pinta de blanco el fondo del marco de Google en el tema oscuro.
        El ancho lo pone el botón de Google, y el borde lo rodea sin taparlo. */
     div { display: grid; width: fit-content; color-scheme: light; }
     div:empty { display: none; }
-    /* Píldora: la mitad del alto del botón de Google (40 px) más el borde */
-    .oscuro { --radio-l: 21px; border: 1px solid var(--borde-control); border-radius: var(--radio-l); }
+    /* Rectangular, con las esquinas y el borde de los demás botones: el de Google las trae más cerradas */
+    div { position: relative; overflow: hidden; border-radius: var(--radio-s); }
+    div:not(.oscuro)::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--borde-control); border-radius: var(--radio-s); pointer-events: none; }
+    .oscuro { border: 1px solid var(--borde-control); }
   `,
   template: `
     @if (listo()) {
@@ -158,7 +160,7 @@ export class BotonGoogle {
       theme: oscuro ? 'filled_black' : 'outline',
       size: 'large',
       text: 'continue_with',
-      shape: 'pill',
+      shape: 'rectangular',
       logo_alignment: 'center',
       locale: 'es-419',
       // El borde del tema oscuro va por fuera y cuenta en el ancho

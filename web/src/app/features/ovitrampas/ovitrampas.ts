@@ -89,7 +89,7 @@ export class Ovitrampas {
     void this.api.zonas().then((z) => this.zonas.set(new Map(z.map((x) => [x.id, x]))), () => {});
   }
 
-  protected readonly zona = (id: string | null) => (id ? quitarSufijoSimulado(this.zonas().get(id)?.nombre ?? id) : '—');
+  protected readonly zona = (id: string | null) => (id ? quitarSufijoSimulado(this.zonas().get(id)?.nombre ?? '—') : '—');
   protected lote(id: string | null): Lote | undefined {
     return this.lotes().find((l) => l.id === id);
   }

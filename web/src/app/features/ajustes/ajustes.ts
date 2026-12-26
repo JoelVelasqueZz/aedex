@@ -178,7 +178,7 @@ interface Grupo {
       <section aria-labelledby="s-privacidad">
         <header><h2 id="s-privacidad">Privacidad y acerca de</h2><p>AEDEX, panel web, versión {{ version }}.</p></header>
         <div class="grupo">
-          <p class="texto">El mapa base lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
+          <p class="texto">El fondo del mapa lo sirve Stadia Maps (y OpenStreetMap si falla): al verlo, tu navegador les envía tu dirección IP y la zona que estás mirando. No se envían datos de inspecciones ni de tu cuenta.</p>
           <details>
             <summary><span class="nombre">Licencias y fuentes</span><app-icono nombre="abajo" /></summary>
             <ul>
@@ -321,7 +321,7 @@ export class Ajustes {
   ]);
 
   protected readonly mapa = computed<Grupo[]>(() => [
-    this.grupo('mapaBase', 'Estilo del mapa base', [['tema', 'Según el tema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]),
+    this.grupo('mapaBase', 'Estilo del mapa', [['tema', 'Según el tema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']]),
     this.grupo('distancia', 'Distancias', [['m', 'Metros'], ['km', 'Kilómetros']]),
     this.grupo('area', 'Áreas', [['km2', 'km²'], ['ha', 'Hectáreas']]),
   ]);

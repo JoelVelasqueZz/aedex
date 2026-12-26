@@ -45,7 +45,7 @@ const ICONO = { ok: 'checkmark-circle-outline', alerta: 'alert-circle-outline', 
               </li>
             }
           </ul>
-          <button uiBoton variante="texto" type="button" (click)="avisos.vaciar()">Borrar todos los avisos</button>
+          <button uiBoton variante="peligro" type="button" (click)="avisos.vaciar()">Borrar todos los avisos</button>
         } @else {
           <ui-vacio ilustracion="cola" titulo="Sin avisos" texto="Aquí verás cuando un reporte o una inspección se envíe o necesite tu atención." />
         }

@@ -10,7 +10,7 @@ import { ClimaContexto, mesDe, temperatura } from './vista/clima-contexto';
 import { DosMedidas } from './vista/dos-medidas';
 import { ErroresHorizonte } from './vista/errores-horizonte';
 import { LineaTiempo } from './vista/linea-tiempo';
-import { acierto, comparacion, entero, menosSegura, proximas, titular, vigencia } from './vista/respuesta';
+import { acierto, comparacion, diasDeLaSemana, diasEntre, entero, menosSegura, proximas, titular, vigencia } from './vista/respuesta';
 import { TablaSemanas } from './vista/tabla-semanas';
 import { Situacion, SituacionActual } from './vista/situacion-actual';
 import { DatosLinea, NOMBRE_TENDENCIA, Nivel, Oni } from './vista/tipos';
@@ -73,13 +73,27 @@ export class Pronostico {
     return c === undefined ? null : Math.round(c * 10);
   });
 
-  /** El último dato publicado puede ir por encima de lo estimado: se explica por qué aun así «sube». */
+  protected readonly cuantas = computed(() => this.resumidas().length);
+  /** Con una sola semana por delante el promedio es la misma cifra: no se repite. */
+  protected readonly diasEstimadas = computed(() => {
+    const l = this.resumidas();
+    return l.length > 1 ? diasEntre(l[0].fechaInicio, l.at(-1)!.fechaInicio) : '';
+  });
+  protected readonly diasReferencia = computed(() => {
+    const s = this.listo()?.p.referenciaTendencia?.semanas ?? [];
+    return s.length ? `, del ${diasEntre(s[0].fechaInicio, s.at(-1)!.fechaInicio)}` : '';
+  });
+  protected readonly resumenSeguridad = computed(() => {
+    const c = this.cobertura();
+    return c === null ? 'El margen y cuánto suele equivocarse' : `El margen acierta ${c} de cada 10 semanas`;
+  });
+
+  /** El último dato publicado puede ir por encima de lo estimado: se explica por qué no se compara con él. */
   protected readonly porque = computed(() => {
     const p = this.listo()?.p;
     const ultimo = p?.observado.at(-1);
     if (!p?.tendencia || !p.referenciaTendencia || !ultimo?.preliminar) return '';
-    const frase = { SUBE: 'Sube frente a', BAJA: 'Baja frente a', ESTABLE: 'Se parece a' }[p.tendencia];
-    return `${frase} las últimas semanas confirmadas, con ${entero(p.referenciaTendencia.casosPromedio)} casos de media. Los ${entero(ultimo.casos)} de la semana ${ultimo.semana} aún no están confirmados y no entran en el cálculo.`;
+    return `Los ${entero(ultimo.casos)} casos del ${diasDeLaSemana(ultimo.fechaInicio)} no se usan para comparar porque el Ministerio aún no los confirma y pueden cambiar.`;
   });
   private readonly FRASE = {
     siempre: 'falla menos que repetir el último dato confirmado',

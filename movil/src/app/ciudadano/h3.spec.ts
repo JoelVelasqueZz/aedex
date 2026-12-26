@@ -45,6 +45,14 @@ const pedida = async (url: string): Promise<TestRequest> => {
   return r;
 };
 
+const verMas = async (raiz: HTMLElement) => {
+  [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('Ver más'))!.click();
+  await vi.waitFor(() => {
+    TestBed.tick();
+    expect(raiz.querySelector('#mas')).not.toBeNull();
+  });
+};
+
 const SEMAFORO = '/api/ml/semaforo?provincia=EL_ORO';
 const semaforo = (extra: object = {}) => ({
   nivel: 'ROJO', anio: 2026, semana: 48, fechaInicio: '2026-11-29', preliminar: true, desactualizado: false, nivelPanel: 'MEDIO', datosHasta: '2026-12-12',
@@ -73,35 +81,40 @@ describe('Inicio del ciudadano', () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo()));
     const s = raiz.querySelector('ui-semaforo')!;
     expect(s.classList).toContain('ui-semaforo--rojo');
-    expect(s.textContent).toContain('Muy por encima de lo habitual');
-    expect(s.textContent).toContain('El Oro, semana 48');
-    expect(s.textContent).toContain('Último dato'); // no es de esta semana y lo dice
-    expect(s.textContent).toContain('Datos preliminares');
-    expect(raiz.querySelectorAll('.ui-razones li').length).toBeGreaterThanOrEqual(2);
+    expect(s.textContent).toContain('Hay muchos más casos de dengue de lo normal');
+    expect(s.textContent).toContain('Muy alto');
+    const seVe = s.textContent!.replace(/\s+/g, ' ');
+    expect(seVe).toContain('Último dato: 88 casos en El Oro, del 29 de noviembre al 5 de diciembre.');
+    expect(seVe).toContain('Todavía puede cambiar.');
+    expect(seVe).toContain('Se espera que los casos suban en las próximas semanas.');
+    expect(raiz.textContent).not.toMatch(/semana \d/);
+    // Las cifras de la estimación no compiten con el dato: van en «Ver más»
+    expect(raiz.textContent).not.toContain('Entre 70 y 110');
+    await verMas(raiz);
+    expect(raiz.querySelectorAll('.ui-razones li').length).toBeGreaterThanOrEqual(1);
     expect(raiz.querySelectorAll('.ui-razones li').length).toBeLessThanOrEqual(3);
     expect(raiz.textContent).toContain('Entre 70 y 110 casos por semana en la provincia.');
-    expect(raiz.textContent).toContain('Estimación');
-    expect(raiz.textContent).not.toContain(NOTA_COLOR);
-    [...raiz.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent!.includes('¿Con qué se compara este color?'))!.click();
-    await vi.waitFor(() => {
-      TestBed.tick();
-      expect(raiz.textContent).toContain(NOTA_COLOR);
-    });
+    expect(raiz.textContent).toContain('La estimación');
+    expect(raiz.textContent).toContain(NOTA_COLOR);
   });
 
   it('muestra primero el valor esperado y después el margen', async () => {
     const { raiz } = await abrir(async () =>
       (await pedida(SEMAFORO)).flush(semaforo({ razones: [{ codigo: 'TENDENCIA', tendencia: 'SUBE', promedioPrevisto: 91.4 }] })),
     );
+    expect(raiz.textContent).not.toMatch(/\b91\b/);
+    await verMas(raiz);
     const texto = raiz.textContent!;
-    expect(texto).toContain('Cerca de 91 casos por semana en la provincia.');
-    expect(texto.indexOf('Pueden ser desde 70 hasta 110')).toBeGreaterThan(texto.indexOf('Cerca de 91'));
+    expect(texto).toContain('Se estiman cerca de 91 casos por semana, en promedio');
+    expect(texto.indexOf('Pueden ser desde 70 hasta 110')).toBeGreaterThan(texto.indexOf('cerca de 91'));
   });
 
   it('con la estimación vencida lo dice y no enseña cifras viejas', async () => {
     const { raiz } = await abrir(async () => (await pedida(SEMAFORO)).flush(semaforo({ pronostico: [{ anio: 2025, semana: 52, inferior: 70, superior: 110 }] })));
+    expect(raiz.textContent).toContain('Por ahora no hay una estimación para las próximas semanas.');
+    await verMas(raiz);
     expect(raiz.textContent).toContain('Sin estimación para esta semana');
-    expect(raiz.textContent).toContain('hasta la semana 52');
+    expect(raiz.textContent).toContain('hasta el 27 de diciembre');
     expect(raiz.textContent).not.toContain('Entre 70 y 110');
   });
 
