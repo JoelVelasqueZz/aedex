@@ -25,6 +25,8 @@ La ruta no se reescribe.
 | `/api/inspecciones/revision` | inspection-service (SUPERVISOR o ADMIN, también para leer; prefijo aparte para no ampliar los roles de `/reportes`) |
 | `/api/trampas/cobertura` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/trampas/ultimas-lecturas` (ruta exacta) | inspection-service (TECNICO, SUPERVISOR o ADMIN; solo lectura) |
+| `GET /api/publico/mapa`, `GET /api/publico/contornos` (rutas exactas) | inspection-service (**sin token**, solo lectura) |
+| `GET /api/publico/tendencia` (ruta exacta) | datos-service (**sin token**, solo lectura) |
 | `/health` | el propio gateway (sin token) |
 | `GET /api/config` | el propio gateway (sin token): solo `{"mostrarEtiquetaSimulado": true}` |
 | `GET /api/config/movil` | el propio gateway (sin token): configuración de la app móvil, `{versionMinima, versionRecomendada, mantenimiento:{activo,mensaje,hasta}, elNino, contacto}` |
@@ -33,11 +35,11 @@ La ruta no se reescribe.
 
 ## Qué hace con cada petición
 
-- **JWT:** salvo `POST /api/auth/login` y `/api/auth/register`, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
+- **JWT:** salvo `POST /api/auth/login`, `/api/auth/register`, `/api/auth/google` y `/api/auth/google/inicio`, y las rutas marcadas `publica` cuando son GET o HEAD, exige un token `Bearer` con firma y vigencia válidas (401). La cabecera `Authorization` llega intacta al servicio. Las cookies no se reenvían.
 - **Corte de sesiones** (401 con `codigo: "CUENTA_CAMBIADA"`): lee `auth:corte:{id}` en Redis y rechaza los tokens emitidos hasta ese milisegundo. Lo anota auth-service al desactivar a alguien o cambiarle el rol.
 - **CORS:** solo los orígenes de `CORS_ORIGINS`. Expone `X-Total-Count` y `X-Correlation-Id`.
 - **Cabeceras de seguridad:** Helmet.
-- **Límite de peticiones** (429): por minuto e IP, en Redis (`ratelimit:general:{ip}` y `ratelimit:login:{ip}`).
+- **Límite de peticiones** (429): por minuto e IP, en Redis (`ratelimit:general:{ip}`, `ratelimit:login:{ip}` y `ratelimit:publico:{ip}`). Lo público cuenta también en el general.
 - **Cuerpo máximo** (413): `GATEWAY_MAX_BODY_BYTES`, con o sin `Content-Length`.
 - **Errores del servicio:** 503 si está apagado, 502 si responde mal o se corta, 504 si supera `GATEWAY_TIMEOUT_MS`. El cuerpo es `{statusCode, error, servicio, correlacion}`. `/api/notificaciones/stream` (SSE) no tiene tiempo de espera.
 - **Correlación:** usa `X-Correlation-Id` si es un UUID; si no, crea uno. Lo reenvía, lo devuelve y lo escribe en el log junto con método, ruta (sin query), servicio, estado y tiempo. Nunca registra tokens, cuerpos ni IP.
@@ -69,7 +71,7 @@ docker compose start redis
 | `AUTH_SERVICE_URL`, `TAG_SERVICE_URL`, `INSPECTION_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` | `http://localhost:8081` a `8084` (en compose, los nombres internos) |
 | `DATOS_SERVICE_URL`, `ML_SERVICE_URL`, `EPI_SERVICE_URL` | `http://localhost:8086`, `8087`, `8085` (en compose, los nombres internos) |
 | `CORS_ORIGINS` | panel (4200, 8088), app (8100) y WebView de Capacitor |
-| `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN` | 300, 10 |
+| `RATE_LIMIT_POR_MIN`, `RATE_LIMIT_LOGIN_POR_MIN`, `RATE_LIMIT_PUBLICO_POR_MIN` | 300, 10, 120 |
 | `TRUST_PROXY_HOPS` | 0. Proxys de confianza delante (en producción 1, Caddy): los límites usan la IP real del cliente. Con 0 se ignora `X-Forwarded-For`. No subirlo sin un proxy delante: cualquiera podría falsificar su IP |
 | `GATEWAY_MAX_BODY_BYTES`, `GATEWAY_TIMEOUT_MS` | 6291456, 15000 |
 | `APP_VERSION_MINIMA`, `APP_VERSION_RECOMENDADA` | `0.0.0` (formato `1.2.3`; una app instalada menor a la mínima pide actualizar) |

@@ -22,6 +22,19 @@ Lista para quien reciba el APK de depuración. Todo es en datos de demostración
 - [ ] Más → Mi cuenta: cambiar nombre y contraseña; **Eliminar mi cuenta** con contraseña incorrecta (no borra nada) y con la correcta (vuelve a la entrada y la cuenta ya no entra).
 - [ ] Más: tema, letra, alto contraste, animaciones, calidad de foto, «No publicar mis fotos», «Descargar mis datos» (menú de compartir).
 
+## Entrar con Google
+
+Requiere `GOOGLE_CLIENT_ID` en `.env` y el cliente OAuth de Android ([DESPLIEGUE.md](DESPLIEGUE.md#entrar-con-google)). Sin la variable, comprobar solo que el botón **no** aparece.
+
+- [ ] «Continuar con Google» con una cuenta sin registrar: pregunta antes de crearla. «Cancelar» no crea nada.
+- [ ] Al aceptar, entra como ciudadanía. «Más» no muestra «Cambiar contraseña».
+- [ ] Cerrar sesión y volver a entrar: Google deja elegir la cuenta otra vez.
+- [ ] Con un correo que ya tiene cuenta: pide la contraseña de AEDEX una vez; después entra de las dos formas.
+- [ ] Una cuenta de técnico o supervisión unida así conserva su rol.
+- [ ] Cerrar la ventana de Google sin elegir: no sale un error ni se bloquea el botón.
+- [ ] «Eliminar mi cuenta» pide confirmar con Google; con **otra** cuenta de Google no borra nada.
+- [ ] El correo y la contraseña siguen funcionando igual.
+
 ## Técnico
 
 - [ ] Hoy: resumen, ovitrampas sin lectura (3/7/14 días en Más), ruta por sector.

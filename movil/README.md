@@ -94,9 +94,9 @@ Es la última pestaña. De arriba abajo: quién eres, las herramientas de tu rol
 | Envío (Avanzado) | Wi-Fi y datos, o solo Wi-Fi (solo en Android; «Enviar ahora» envía igual), calidad de las fotos (normal 1280 px / ahorro 1024 px) y envío automático |
 | Permisos (Avanzado) | Estado de cámara y ubicación; en Android, botón a los ajustes del sistema |
 | Según el rol | Cantón (ciudadanía), días sin lectura 3/7/14 (técnico), estado con el que abre la bandeja (supervisión) y «No publicar mis fotos» por defecto (ciudadanía). Van en `core/preferencias.ts` |
-| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña: la comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas). El personal pide la baja a la administración |
+| Mi cuenta y mis datos | Cambiar nombre, cambiar contraseña (pide la actual) y, solo ciudadanía, **Eliminar mi cuenta** (pide la contraseña o, si la cuenta no tiene, confirmar con Google: lo comprueba, borra los reportes con sus fotos y por último la cuenta; si falla a medias se repite sin error y al terminar quita de este teléfono la cola, los borradores, el cantón y el recordatorio de esa persona). «Descargar mis datos» (JSON sin token ni contraseñas). El personal pide la baja a la administración |
 | Recordatorios | Ciudadanía: recordatorio semanal (activar, día y momento). Técnico: aviso a las 8:00 si hay ovitrampas sin lectura (se calcula al abrir Hoy). Ambos son notificaciones locales, solo Android, programadas con `isExactNotification: false` (si no, el plugin lleva a «Alarmas y recordatorios», donde el permiso está bloqueado porque `SCHEDULE_EXACT_ALARM` se quitó a propósito). Solo se pide el permiso de notificaciones; si se deniega, la app lo explica y ofrece «Abrir ajustes» (los de notificaciones de la app) |
-| Ayuda | Volver a ver la bienvenida, escribir al contacto que publica el gateway (`CONTACTO_APP`), fuentes de los datos y política de privacidad provisional (`/privacidad`) |
+| Ayuda | Volver a ver la bienvenida, escribir al contacto que publica el gateway (`CONTACTO_APP`), fuentes de los datos y aviso de privacidad (`/privacidad`) |
 | Datos guardados (Avanzado) | Borra la ruta y las zonas descargadas y las marcas de lo enviado. No borra la cola sin enviar |
 | Modo demostración (Avanzado) | Datos simulados y «sin señal» simulado |
 | Diagnóstico (Avanzado) | Versión (de `package.json`), conexión, cola, espacio usado y licencias |
@@ -104,6 +104,14 @@ Es la última pestaña. De arriba abajo: quién eres, las herramientas de tu rol
 **Barra de estado en Android.** La barra superior usa la superficie del tema: iconos oscuros en claro y claros en oscuro. Hasta Android 14 la app fija además ese color de fondo; desde Android 15 el sistema no lo permite y se ve la barra de la app por detrás. Sin probar en un teléfono.
 
 «Abrir ajustes del teléfono» usa un plugin propio (`android/app/src/main/java/ec/vectortrack/campo/AjustesSistemaPlugin.java`), sin dependencias nuevas.
+
+## Entrar con Google
+
+El botón aparece solo si auth-service tiene `GOOGLE_CLIENT_ID` (`POST /api/auth/google/inicio`). En el navegador es el botón oficial de Google; en Android, `@capawesome/capacitor-google-sign-in` (Credential Manager), con el mismo ID de cliente **web**. Android exige además un cliente OAuth de tipo Android con el paquete `ec.vectortrack.campo` y la huella SHA-1 de la llave que firma el APK: otra PC u otra llave necesitan su propio cliente. Si la huella no coincide, Google falla con un error general, no con uno que lo explique.
+
+- Sin cuenta, pregunta antes de crear una de ciudadanía. Si el correo ya tiene cuenta, pide su contraseña una vez y las une.
+- Una cuenta sin contraseña no ve «Cambiar contraseña» y confirma «Eliminar mi cuenta» con Google.
+- El aviso de privacidad (`cuenta/privacidad.textos.ts`) es copia idéntica del panel: cambiar los dos.
 
 ## Cuenta desactivada o con otro rol
 

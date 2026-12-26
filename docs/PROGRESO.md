@@ -324,7 +324,7 @@ Generador reproducible y borrable de datos **simulados** de El Oro, con la seman
 
 - `reportes_ciudadanos` gana campos **opcionales** (`revision`, `canton`, `publicar_foto`); los reportes anteriores siguen siendo válidos sin migrar y cuentan como RECIBIDO. Hay respaldo previo en `docker-data/respaldos/` (fuera de git).
 - Rutas nuevas `/api/inspecciones/revision` (bandeja, resumen, foto, cambio de estado con estado esperado y 409) solo para SUPERVISOR y ADMIN; el gateway las enruta con un prefijo aparte, sin tocar la regla de `/reportes`.
-- Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [BORRADOR-PRIVACIDAD.md](BORRADOR-PRIVACIDAD.md).
+- Motivos solo de lista, validados en servidor. Textos de privacidad de la foto en [PRIVACIDAD.md](PRIVACIDAD.md).
 - Para que rija en el stack: `docker compose up -d --build inspection-service api-gateway` (el validador se aplica al arrancar inspection-service).
 
 ## App móvil, Fase A, H5b, H6 y H7: supervisión, configuración y pulido (21/12/2026)
@@ -356,7 +356,7 @@ Commits `2f4b864` (ms3), `8197850` (app) y `e6c0d13` (docs). El APK de depuraci�
 ## Despliegue en una VM (rama `feature/despliegue`, 21/12/2026)
 
 - Hecho y probado **solo en local**: compose de producción con Caddy y MongoDB con autenticación, IP real en el gateway, scripts de despliegue, administrador, demostración, respaldo y restauración, y la guía [DESPLIEGUE.md](DESPLIEGUE.md).
-- Aviso de privacidad **provisional** en `/privacidad` del panel (sin sesión) y en la app: solo el texto de la foto del reporte del borrador. No cubre la cuenta, la IP, el alojamiento ni los respaldos.
+- (Sustituido el 25/12/2026, ver el final.) Aviso de privacidad **provisional** en `/privacidad` del panel (sin sesión) y en la app: solo el texto de la foto del reporte del borrador. No cubre la cuenta, la IP, el alojamiento ni los respaldos.
 - App: `npm run build` apunta a `https://aedex.app`; `npm run build:usb` conserva el cable y necesita `gradlew assembleDebug -PaedexUsb` para admitir HTTP.
 - **Sin probar:** Azure, Name.com, certificado real, subida a Blob y el APK de producción en el teléfono.
 - **Recorrido completo (21/12/2026), siguiendo la guía en una VM simulada** (contenedor Ubuntu 24.04, 2 procesadores, 8 GiB, desde volúmenes vacíos): ciudadanía, supervisión, técnico con QR, alertas en vivo, panel, cola sin conexión, descarga y eliminación de cuenta; límites por IP sin poder falsearla con `X-Forwarded-For`; desde fuera solo 80 y 443; actualización, parches, vuelta atrás, respaldo, restauración (sobre los datos y sobre una instalación vacía) y reinicio. Pico de la aplicación: unos 2,5 GiB sin contar caché.
@@ -428,8 +428,7 @@ Con esto todas las pantallas del panel y de la app tienen el diseño nuevo. Prue
 
 ### Falta
 
-- El texto legal de Privacidad y Eliminar cuenta es provisional y se completa en otra fase. Hoy la app y el panel lo cuentan con nombres y detalle distintos: unificarlo entonces.
-- **Contacto de ayuda (fase de privacidad):** no hay ninguno, así que la app ya no invita a escribir a nadie y «Eliminar cuenta» del panel dice que se publicará. Al decidirlo: ponerlo en `contacto` de la configuración móvil (la fila «¿Tienes un problema?» de Más sale sola) y en `eliminar-cuenta.ts`, y dar una salida a quien perdió la contraseña.
+- ~~Texto definitivo de Privacidad y Eliminar cuenta~~ y ~~contacto de ayuda~~: hechos en `feature/privacidad-google` (al final de este archivo).
 - En el Resumen, los focos salen de la geobase simulada y «leídas con huevos» suma también las inspecciones guardadas. No se pueden igualar sin ocultar lecturas; cuando difieren, la pantalla dice dónde y en cuántas.
 - El código corto (`OV-0014`) para entrar sin cámara en Escanear no está hecho, por decisión.
 
@@ -544,3 +543,18 @@ Falta por probar:
 - **Al desplegar:** respaldar `reportes_ciudadanos` antes (el validador anterior no admite `ANULADO`) y repartir el APK nuevo a supervisión a la vez que el servidor (el instalado falla al abrir un anulado).
 - **Sin probar en un teléfono:** pasos en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
 
+## Privacidad definitiva e inicio con Google (25/12/2026, rama `feature/privacidad-google`, sin integrar)
+
+- **Google** en la app y en el panel, además del correo y la contraseña. Decisiones: un correo que ya tiene cuenta se une confirmando su contraseña una vez; el personal entra con Google solo después de unir así su cuenta; con Google solo se crean cuentas de ciudadanía, y desde la app. Contrato en el [README de auth-service](../servicios/ms1-auth/README.md).
+- **Esquema:** `V2__google.sql` en `auth_db`. MongoDB no cambia.
+- **Privacidad:** aviso definitivo, el mismo en los dos, con plazos y contacto. Base en [PRIVACIDAD.md](PRIVACIDAD.md).
+- **No está hecho:** crear una contraseña en una cuenta de Google, separar Google de una cuenta, comprobar el correo de un registro normal y quitar la IP de los archivos de Redis.
+- **Falta probar con una cuenta de Google real** (navegador y teléfono): necesita los clientes OAuth. Lista en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#entrar-con-google).
+
+## Vista pública de la web (25/12/2026, rama `feature/vista-publica`, sin integrar)
+
+- Sin sesión, `/` muestra el dengue en El Oro: mapa por cantón (vista inicial) o parroquia con ovitrampas **simuladas**, casos semanales **reales** de la provincia, consejos y enlace a Privacidad. Con sesión nada cambia.
+- **Rutas nuevas**, solo GET y sin token: `/api/publico/mapa` y `/api/publico/contornos` (ms3) y `/api/publico/tendencia` (ms6). Límite propio de 120 por minuto e IP (`RATE_LIMIT_PUBLICO_POR_MIN`) y caché en Redis `cache:publico:*`.
+- **Privacidad:** solo niveles, nunca cifras; una parroquia se muestra desde 5 ovitrampas leídas y el cantón suma todas.
+- Sin cambios en esquemas, validadores, índices ni en la app.
+- **Pendiente, junto con el despliegue: descarga de la app Android.** Hoy no hay ninguna descarga pública. Falta compilar el APK de producción, subir la versión, decidir dónde se sirve y añadir el botón a la vista.

@@ -4,6 +4,7 @@ import { Preferences } from '@capacitor/preferences';
 import { firstValueFrom } from 'rxjs';
 import { urlApi } from './api';
 import { almacenSeguro } from './almacen-seguro';
+import { GOOGLE_NATIVO } from './google';
 
 export const ROLES_CAMPO = ['TECNICO', 'SUPERVISOR', 'ADMIN'];
 export const ROL_CIUDADANO = 'CIUDADANO';
@@ -32,6 +33,7 @@ export function decodificarToken(token: string): Usuario | null {
 @Injectable({ providedIn: 'root' })
 export class Sesion {
   private readonly http = inject(HttpClient);
+  private readonly google = inject(GOOGLE_NATIVO);
   private readonly actual = signal<Usuario | null>(null);
   readonly usuario = this.actual.asReadonly();
   token: string | null = null;
@@ -63,9 +65,19 @@ export class Sesion {
   }
 
   async entrar(email: string, password: string): Promise<void> {
-    const r = await firstValueFrom(
-      this.http.post<{ accessToken: string }>(`${urlApi()}/api/auth/login`, { email, password }),
-    );
+    await this.aceptar('/api/auth/login', { email, password });
+  }
+
+  /**
+   * Con el token de Google, que comprueba el servidor. `crear` solo después de que la persona acepte crear su cuenta
+   * (siempre de ciudadanía); `password` solo la primera vez, para unir Google a una cuenta que ya existe.
+   */
+  async entrarConGoogle(googleToken: string, extra: { crear?: boolean; password?: string } = {}): Promise<void> {
+    await this.aceptar('/api/auth/google', { googleToken, crear: false, ...extra });
+  }
+
+  private async aceptar(ruta: string, cuerpo: object): Promise<void> {
+    const r = await firstValueFrom(this.http.post<{ accessToken: string }>(`${urlApi()}${ruta}`, cuerpo));
     // Si el almacén seguro falla, la sesión dura mientras la app esté abierta
     await almacenSeguro.guardar(CLAVE, r.accessToken).catch(() => undefined);
     this.expirada.set(false);
@@ -83,6 +95,7 @@ export class Sesion {
     this.usar(null);
     await almacenSeguro.borrar(CLAVE);
     await Preferences.remove({ key: CLAVE });
+    void this.google.olvidar();
   }
 
   usar(token: string | null): void {

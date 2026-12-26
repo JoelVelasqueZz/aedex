@@ -113,6 +113,20 @@ describe('token y cabeceras', () => {
     expect((await fetch(`${gw.url}/api/auth/users`, { method: 'POST' })).status).toBe(401);
   });
 
+  it('entrar con Google no pide token, y solo esas dos rutas por POST', async () => {
+    const sinToken = (ruta: string, method: string) =>
+      fetch(gw.url + ruta, { method, ...(method === 'POST' && { headers: { 'content-type': 'application/json' }, body: '{}' }) });
+    for (const ruta of ['/api/auth/google/inicio', '/api/auth/google']) {
+      const r = await sinToken(ruta, 'POST');
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ servicio: 'auth', url: ruta });
+      expect((await sinToken(ruta, 'GET')).status).toBe(401);
+    }
+    expect((await sinToken('/api/auth/google/otra', 'POST')).status).toBe(401);
+    expect((await sinToken('/api/auth/me', 'GET')).status).toBe(401);
+    expect((await sinToken('/api/auth/me/verificar', 'POST')).status).toBe(401);
+  });
+
   it('genera un id de correlación, o respeta el que sea un UUID', async () => {
     const nuevo = (await pedir('/api/zonas', { headers: { 'x-correlation-id': 'basura<script>' } })).headers.get('x-correlation-id')!;
     expect(nuevo).toMatch(UUID);
@@ -291,6 +305,24 @@ describe('límite de peticiones', () => {
     const resto = [];
     for (let i = 0; i < 8; i++) resto.push((await zonas()).status);
     expect(resto.at(-1)).toBe(429);
+  });
+
+  it('entrar con Google comparte el límite del login; pedir el inicio no', async () => {
+    const otro = await levantarGateway({ ...env, REDIS_HOST: redis.getHost(), REDIS_PORT: base.REDIS_PORT, RATE_LIMIT_POR_MIN: '1000' });
+    const post = async (ruta: string) => (await fetch(`${otro.url}/api/auth/${ruta}`, { method: 'POST', body: '{}' })).status;
+    try {
+      const inicios = [];
+      for (let i = 0; i < 6; i++) inicios.push(await post('google/inicio'));
+      expect(inicios).toEqual(Array(6).fill(200));
+      // El contador de login de este Redis ya puede traer peticiones de otras pruebas: se agota y se comprueba que es el mismo
+      let ultimo = 200;
+      for (let i = 0; i < 4; i++) ultimo = await post('google');
+      expect(ultimo).toBe(429);
+      expect(await post('login')).toBe(429);
+      expect(await post('google/inicio')).toBe(200);
+    } finally {
+      await otro.cerrar();
+    }
   });
 
   it('si Redis cae deja pasar, avisa una vez y vuelve a limitar al regresar', async () => {

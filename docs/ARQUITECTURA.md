@@ -46,7 +46,7 @@ Varios lenguajes a propósito: cada uno se usa donde encaja mejor.
 
 | Servicio | Lenguaje y framework | Responsabilidad | Datos |
 |---|---|---|---|
-| auth-service | **Java** + Spring Boot, Spring Security | Login, JWT y roles (técnico, supervisor, admin, ciudadano). Tokens de refresco: no implementados (Fase 4c). | PostgreSQL |
+| auth-service | **Java** + Spring Boot, Spring Security | Login (correo y contraseña, o Google), JWT y roles (técnico, supervisor, admin, ciudadano). Tokens de refresco: no implementados (Fase 4c). | PostgreSQL |
 | tag-service | **Node.js** + NestJS (TypeScript) | Alta y asignación de etiquetas NFC/QR, firma HMAC, publica tag.registered y zona.updated. | PostgreSQL + PostGIS |
 | inspection-service | **Node.js** + NestJS | Recibe inspecciones y la sincronización offline, valida geocerca, guarda fotos, publica eventos. | MongoDB + GridFS |
 | datos-service | **Go** (`net/http`) | Ingesta de fuentes públicas: casos semanales de dengue por provincia, clima e índice de El Niño. | MongoDB (`vectortrack_datos`) |
@@ -96,7 +96,7 @@ Cada servicio es dueño de sus datos: ningún servicio lee la base de otro, solo
 ### Modelo relacional mínimo (PostgreSQL)
 
 ```text
-usuario(id, nombre, rol, zona_id, activo)
+usuario(id, nombre, rol, zona_id, activo, google_sub)
 zona(id, nombre, parroquia, geom)                    -- polígono PostGIS
 objeto_campo(id UUID, tipo, nombre, zona_id,         -- OVITRAMPA | PUNTO_CRITICO | VIVIENDA
              ubicacion geom, estado,                 -- estado: SIN_INSTALAR | ACTIVO | INACTIVO | RETIRADO
@@ -294,8 +294,12 @@ Redis guarda dos clases de cosas: **mensajería y contadores**, que solo existen
 | `activos:ciudadanos:{semana}` | HyperLogLog | 365 días | inspection-service: ciudadanos distintos que reportaron, como HMAC-SHA256 del `usuario_id`. |
 | `activos:ciudadanos:union:{semana}` | HyperLogLog | 60 s | Destino temporal de `PFMERGE` para el total de 4 semanas. |
 | `cache:indicadores:{zona}:{semana}` | String JSON | `EPI_CACHE_TTL_S` (300 s) | epi-service: indicadores del panel. Se borra al llegar un evento. |
-| `ratelimit:general:{ip}`, `ratelimit:login:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
+| `cache:publico:mapa:{semana}` | String JSON | 10 minutos | inspection-service: niveles por cantón y parroquia de la portada sin sesión. `{semana}` es la última cerrada. |
+| `cache:publico:contornos` | String JSON | 1 hora | inspection-service: límites de las 64 parroquias para dibujarlas. |
+| `cache:publico:tendencia` | String JSON | 10 minutos | datos-service: casos semanales de El Oro. |
+| `ratelimit:general:{ip}`, `ratelimit:login:{ip}`, `ratelimit:publico:{ip}` | Contador (Lua: `INCR` + `PEXPIRE`) | 1 minuto | api-gateway: límite de peticiones por IP. |
 | `auth:corte:{usuarioId}` | String (ms desde 1970, Lua) | vida del token + 5 min (65 min) | auth-service: al desactivar a alguien o cambiarle el rol. api-gateway la lee en cada petición y responde 401 a los tokens emitidos hasta ese momento. |
+| `auth:google:nonce:{nonce}` | String | 30 minutos, un solo uso | auth-service: valor que Google devuelve dentro del token, para que uno robado no se pueda reutilizar. No lleva ningún dato de la persona. |
 | `reportes:u:{usuarioId}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador (Lua) | hasta acabar el día | inspection-service: reportes ciudadanos del día (hora de Ecuador) por usuario (10) y por IP (30). Los dos se comprueban y consumen en un solo `EVAL`. |
 
 `{semana}` es la semana epidemiológica (`AAAA-SS`: de domingo a sábado, hora de Ecuador; la semana 1 es la que contiene el 4 de enero). **No es la semana ISO.** La misma regla está en epi-service (`SemanaEpi`), inspection-service (`semana.ts`) y el panel (`core/semana.ts`). Dos cálculos usan otra semana: «Mis números» de la app (desde el lunes) y la alerta de zona reincidente de notification-service (`semanaIso`).
@@ -346,7 +350,7 @@ La cobertura de una semana pasada se compara con las ovitrampas activas **de hoy
 
 | Idea anterior | Estado |
 |---|---|
-| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service solo usa Redis para el corte de sesiones. |
+| Sesiones y tokens de refresco en Redis (`sesion:{userId}`) | No implementado (Fase 4c). auth-service solo usa Redis para el corte de sesiones y los `nonce` de Google. |
 | Búsqueda geográfica con claves geo (`geo:trampas`) | No se usa: la resuelve MongoDB con índices `2dsphere`. |
 | Bitmap de cumplimiento (`cumplimiento:{fecha}`) | No implementado. |
 | Lista de ruta del técnico (`ruta:{tecnicoId}:{fecha}`) | No implementado: «Hoy» muestra todas las ovitrampas activas. |

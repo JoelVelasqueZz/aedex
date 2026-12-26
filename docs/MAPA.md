@@ -68,7 +68,7 @@ Si algún día hiciera falta una clave:
 
 ## Privacidad
 
-El navegador pide las teselas directamente a Stadia Maps (o a OpenStreetMap, de respaldo), así que **ese proveedor ve la dirección IP** de quien usa el panel y la zona que está mirando. No recibe datos de AEDEX. Está recogido en la política de privacidad provisional de la app.
+El navegador pide las teselas directamente a Stadia Maps (o a OpenStreetMap, de respaldo), así que **ese proveedor ve la dirección IP** de quien usa el panel y la zona que está mirando. No recibe datos de AEDEX. Está recogido en el [aviso de privacidad](PRIVACIDAD.md).
 
 ## Qué significa cada cosa
 

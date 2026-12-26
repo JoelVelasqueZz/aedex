@@ -14,7 +14,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 ## Reglas comunes
 
 - Colores y degradados solo en `tokens.css`. En los componentes no se escriben colores, degradados ni emoji.
-- Radios: `--radio-s`, `--radio-l`, círculo o cero. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione, con los mismos nombres en los dos proyectos: `cuerpo` 16, `detalle` 14 y `menor` 13, que es el mínimo. Un mismo tipo de texto mide lo mismo en todas las pantallas. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
+- Radios: `--radio-s`, `--radio-l`, círculo o cero. Única excepción: «Continuar con Google» va en píldora, la forma del botón oficial, y ajusta `--radio-l` solo dentro de su componente. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione, con los mismos nombres en los dos proyectos: `cuerpo` 16, `detalle` 14 y `menor` 13, que es el mínimo. Un mismo tipo de texto mide lo mismo en todas las pantallas. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
 - Contraste AA en claro y oscuro: 4,5:1 en texto y 3:1 en bordes de control, foco y marcas. En el tema claro del móvil, 7:1 en el texto, para leer al sol.
 - **«Sin datos» nunca parece «cero» ni «bajo»:** lleva trama y texto.
 - **Datos reales y estimados** se distinguen a simple vista: línea continua y línea cortada, con leyenda en palabras.

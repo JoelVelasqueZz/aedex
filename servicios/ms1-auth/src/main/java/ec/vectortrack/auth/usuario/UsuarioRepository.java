@@ -8,12 +8,22 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    Optional<Usuario> findByGoogleSub(String googleSub);
+
+    /** Solo escribe `google_sub`, y solo si la cuenta aún no tenía uno. Devuelve 0 si ya lo tenía. */
+    @Transactional
+    @Modifying(clearAutomatically = true)
+    @Query("update Usuario u set u.googleSub = :sub where u.id = :id and u.googleSub is null")
+    int unirGoogle(Long id, String sub);
 
     boolean existsByIdAndRolAndActivoTrue(Long id, Rol rol);
 

@@ -18,6 +18,7 @@ export const LICENCIAS: readonly { nombre: string; licencia: string }[] = [
   { nombre: 'Angular', licencia: 'MIT' },
   { nombre: 'Ionic Framework e Ionicons', licencia: 'MIT' },
   { nombre: 'Capacitor y sus plugins oficiales', licencia: 'MIT' },
+  { nombre: 'Capawesome Google Sign-In', licencia: 'MIT' },
   { nombre: 'Capacitor ML Kit Barcode Scanning', licencia: 'Apache 2.0' },
   { nombre: 'Google ML Kit (lector de códigos en Android)', licencia: 'Términos de ML Kit, sin costo' },
   { nombre: 'ZXing (lector de QR en el navegador)', licencia: 'Apache 2.0 y MIT' },

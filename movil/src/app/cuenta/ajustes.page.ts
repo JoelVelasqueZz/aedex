@@ -29,8 +29,9 @@ import { CantonServicio } from '../core/canton';
 import { ConfigMovilServicio } from '../core/config-movil';
 import { armarExportacion, nombreExportacion, textoBytes } from '../core/mis-datos';
 import { Preferencias } from '../core/preferencias';
-import { ApiCuenta, errorCuenta } from '../core/cuenta';
+import { ApiCuenta, Confirmacion, errorCuenta } from '../core/cuenta';
 import { CambiarClave } from './cambiar-clave';
+import { EliminarConGoogle } from './eliminar-con-google';
 import { Lecturas, sinLectura } from '../core/lecturas';
 import { Patio } from '../ciudadano/patio';
 import { Recordatorio, resumenRecordatorio } from '../ciudadano/recordatorio';
@@ -48,7 +49,7 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, CambiarClave, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
+  imports: [Aviso, CambiarClave, EliminarConGoogle, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -74,11 +75,14 @@ export class AjustesPage {
   readonly contacto = computed(() => this.configMovil.config().contacto);
   private readonly cuentaApi = inject(ApiCuenta);
   readonly nombre = this.cuentaApi.nombre;
+  readonly sinPassword = this.cuentaApi.sinPassword;
   private readonly lecturas = inject(Lecturas);
   readonly avisoLectura = inject(AvisoSinLectura);
   readonly sinPermisoAviso = signal(false);
   /** La hoja para cambiar la contraseña. */
   readonly clave = signal(false);
+  /** La hoja para confirmar con Google el borrado de una cuenta sin contraseña. */
+  readonly borrarConGoogle = signal(false);
   readonly espacio = signal('');
   readonly fuentes = signal(false);
   readonly esSupervision = computed(() => ['SUPERVISOR', 'ADMIN'].includes(this.sesion.usuario()?.rol ?? ''));
@@ -249,8 +253,10 @@ export class AjustesPage {
     this.aviso.set({ tipo: 'ok', texto: 'Contraseña cambiada.' });
   }
 
-  /** Solo ciudadanía. Pide la contraseña; borra primero los reportes y después la cuenta. */
+  /** Solo ciudadanía. Pide la contraseña, o Google si no tiene; borra primero los reportes y después la cuenta. */
   async eliminarCuenta(): Promise<void> {
+    await this.cuentaApi.cargarNombre(); // por si al abrir «Más» no había señal: de ahí sale si tiene contraseña
+    if (this.sinPassword()) return this.borrarConGoogle.set(true);
     const v = await this.pedir(
       'Eliminar mi cuenta',
       'Se borrarán tu cuenta y todos tus reportes, con sus fotos. No se puede deshacer. Escribe tu contraseña para confirmar.',
@@ -261,8 +267,17 @@ export class AjustesPage {
     );
     if (!v) return;
     if (faltaConfirmar(v)) return this.aviso.set({ tipo: 'error', texto: faltaConfirmar(v) });
+    await this.eliminar(v['password']);
+  }
+
+  async eliminarConGoogle(googleToken: string): Promise<void> {
+    this.borrarConGoogle.set(false);
+    await this.eliminar({ googleToken });
+  }
+
+  private async eliminar(confirmacion: Confirmacion): Promise<void> {
     try {
-      await this.cuentaApi.eliminarTodo(v['password']);
+      await this.cuentaApi.eliminarTodo(confirmacion);
       await this.router.navigateByUrl('/login', { replaceUrl: true });
     } catch (e) {
       this.aviso.set({ tipo: 'error', texto: `${errorCuenta(e)} Si algo quedó a medias, puedes repetirlo.` });

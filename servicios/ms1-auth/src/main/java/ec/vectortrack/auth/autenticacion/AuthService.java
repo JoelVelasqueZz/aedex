@@ -5,6 +5,7 @@ import ec.vectortrack.auth.usuario.Usuario;
 import ec.vectortrack.auth.usuario.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,10 +61,11 @@ public class AuthService {
 
     public Dtos.Token login(String email, String password) {
         Usuario usuario = usuarios.findByEmail(normalizar(email)).orElse(null);
-        // Se compara siempre, para no delatar por tiempo si el email existe
-        String hash = usuario == null ? hashSenuelo : usuario.getPasswordHash();
+        // Se compara siempre, para no delatar por tiempo si el email existe o no tiene contraseña
+        boolean sinClave = usuario == null || usuario.getPasswordHash() == null;
+        String hash = sinClave ? hashSenuelo : usuario.getPasswordHash();
         boolean coincide = !excedeLimite(password) && encoder.matches(password, hash);
-        if (usuario == null || !coincide) {
+        if (sinClave || !coincide) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
         }
         // Que está desactivada solo se dice con la contraseña correcta: así no revela qué correos existen
@@ -108,8 +110,9 @@ public class AuthService {
     /**
      * Borra la cuenta de una persona con rol CIUDADANO. El personal lo pide a la administración.
      * Se puede repetir: si la cuenta ya no está, responde igual que la primera vez.
+     * `confirmacion` comprueba la contraseña o la cuenta de Google y lanza si no vale.
      */
-    public void borrarCuenta(Long id, String rolDelToken, String password) {
+    public void borrarCuenta(Long id, String rolDelToken, Consumer<Usuario> confirmacion) {
         if (!Rol.CIUDADANO.name().equals(rolDelToken)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El personal pide la baja de su cuenta a la administración");
         }
@@ -120,24 +123,24 @@ public class AuthService {
         if (u.getRol() != Rol.CIUDADANO) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El personal pide la baja de su cuenta a la administración");
         }
-        confirmar(u, password);
+        confirmacion.accept(u);
         usuarios.deleteById(id);
         limitador.acierto(id);
         log.info("cuenta de ciudadanía borrada, usuario {}", id);
     }
 
-    private Usuario activo(Long id) {
+    Usuario activo(Long id) {
         return usuarios.findById(id)
                 .filter(Usuario::isActivo)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no disponible"));
     }
 
     /** Contraseña actual correcta, con tope de intentos fallidos. Un fallo responde 403, no 401: la sesión sigue. */
-    private void confirmar(Usuario u, String password) {
+    void confirmar(Usuario u, String password) {
         if (limitador.bloqueado(u.getId())) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos. Espera unos minutos");
         }
-        if (excedeLimite(password) || !encoder.matches(password, u.getPasswordHash())) {
+        if (excedeLimite(password) || u.getPasswordHash() == null || !encoder.matches(password, u.getPasswordHash())) {
             limitador.fallo(u.getId());
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Contraseña incorrecta");
         }

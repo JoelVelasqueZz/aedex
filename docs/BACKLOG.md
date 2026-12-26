@@ -71,7 +71,7 @@ Un token de acceso de 10 a 15 minutos y uno de refresco opaco, de un solo uso, q
 
 1. Refresh token rotativo (ver arriba)
 2. 2FA (TOTP y aprobación con número)
-3. Login con Google
+3. ~~Login con Google~~ Hecho (rama `feature/privacidad-google`)
 4. Módulo ciudadano
 5. Cambiar contraseña
 6. Bloqueo con huella o PIN

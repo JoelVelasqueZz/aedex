@@ -43,6 +43,8 @@ type API struct {
 	Provincias config.Provincias
 	Secreto    []byte
 	Ahora      func() time.Time
+	// Cache es opcional; solo la usa lo público
+	Cache Cache
 }
 
 func (a *API) Rutas() http.Handler {
@@ -67,6 +69,8 @@ func (a *API) Rutas() http.Handler {
 	m.HandleFunc("GET /api/datos/situacion/ciudadano", a.con(cualquiera, a.tarjeta))
 	m.HandleFunc("GET /api/datos/ingestas", a.con(lectura, a.ingestas))
 	m.HandleFunc("POST /api/datos/ingestas", a.con([]string{admin}, a.ingerir))
+	// Sin token: solo agregados de la provincia (publico.go)
+	m.HandleFunc("GET /api/publico/tendencia", a.tendencia)
 	return m
 }
 

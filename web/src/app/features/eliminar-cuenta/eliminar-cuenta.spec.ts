@@ -20,7 +20,11 @@ describe('página pública para eliminar la cuenta', () => {
     expect(t).toContain('Eliminar mi cuenta');
     expect(t).toContain('con sus fotos');
     expect(t).toContain('Pide la baja de tu cuenta');
-    expect(t).not.toContain('Escribe al equipo'); // todavía no hay un contacto
+    // Quien perdió el acceso tiene a quién escribir
+    expect(t).toContain('Si no puedes entrar, escribe a velajoel2005@gmail.com');
+    expect(el.querySelector('a[href="mailto:velajoel2005@gmail.com"]')).not.toBeNull();
+    expect(t).toContain('elige la misma cuenta de Google');
+    expect(t).not.toMatch(/provisional/i);
     expect(el.querySelectorAll('input, form, button')).toHaveLength(0);
   });
 });

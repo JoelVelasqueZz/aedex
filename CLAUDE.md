@@ -66,7 +66,7 @@ App móvil (Ionic + Angular + Capacitor) y panel web (Angular + Leaflet) → API
 
 | Servicio | Stack | Datos |
 |---|---|---|
-| auth-service | Java 21, Spring Boot | PostgreSQL; corte de sesiones en Redis |
+| auth-service | Java 21, Spring Boot | PostgreSQL; corte de sesiones y `nonce` de Google en Redis |
 | tag-service | Node.js, NestJS | PostgreSQL + PostGIS |
 | inspection-service | Node.js, NestJS | MongoDB + GridFS |
 | datos-service | Go | MongoDB (`vectortrack_datos`) |
@@ -84,6 +84,8 @@ Reglas que atraviesan todos los servicios:
 - `inspection-service` también es dueño de `vectortrack_geolab`, una base aparte con datos geográficos **simulados** (barrios, viviendas, ovitrampas, focos, intervenciones) para la evidencia de consultas 2dsphere; no alimenta la operación.
 - `datos-service` es dueño de `casos_semanales`, `clima_semanal` y `enos_mensual` (base `vectortrack_datos`): solo agregados reales y públicos, con su fuente y licencia ([docs/fase5/FUENTES.md](docs/fase5/FUENTES.md)); publica `datos.updated`.
 - `epi-service` es dueño de `conteos_huevos` y su propia copia de `zonas`, alimentadas por eventos (`inspection.created`, `zona.updated`); sus indicadores salen de `conteos_huevos`, no de `inspecciones`. `ml-service` es dueño de `predicciones` y lee las series solo por la API de `datos-service`.
+- Entrar con Google es opcional (`GOOGLE_CLIENT_ID`; vacío, sin botón). El servidor verifica el token; solo crea `CIUDADANO` y nunca cambia roles. Un correo que ya tiene cuenta se une confirmando su contraseña.
+- El aviso de privacidad (`privacidad.textos.ts`) es idéntico en `web` y `movil`, y su base técnica está en [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md): si cambia lo que se guarda o cuánto tiempo, cambiar los tres.
 - Cada objeto de campo es un UUID; NFC, QR y selección manual son solo canales para leerlo. El backend valida firma HMAC, geocerca (unos 30 m) y marca de tiempo.
 - La app móvil registra inspecciones sin señal y sincroniza después.
 - MongoDB corre como replica set de 3 nodos (`rs0`); los change streams lo requieren. Sharding y transacciones solo se explican en el informe, no se implementan.
@@ -102,6 +104,7 @@ Reglas que atraviesan todos los servicios:
 
 `web` (Angular 22 standalone y zoneless + Leaflet), para supervisión y administración; habla solo con el gateway. Detalle en su [README](web/README.md) y criterios visuales en [docs/DISENO.md](docs/DISENO.md).
 
+- Sin sesión, `/` es la vista pública (`features/publico`, datos de `/api/publico/*`: solo niveles, mínimo de 5 ovitrampas por parroquia); con sesión, `/` es el Resumen.
 - Pantallas: entrada, Resumen (indicadores semanales y gráficos), Mapa (geobase simulada, ver [docs/MAPA.md](docs/MAPA.md)), Inspecciones (filtros y CSV), Pronóstico (línea de tiempo y situación actual), Alertas (en vivo), Ajustes y Usuarios (solo ADMIN).
 - En desarrollo llama a `/api` en su propio origen y `ng serve` lo reenvía al gateway con `proxy.conf.js` (sin cookies; otro destino con la variable `API_GATEWAY`). En 8088 reenvía nginx.
 - El token vive en `sessionStorage` (nunca en `localStorage`) junto con la hora de la última actividad: recargar conserva la sesión, pero no alarga los 15 minutos de inactividad. Las alertas en vivo son SSE leídas con `fetch` (`EventSource` no admite `Authorization`); el token nunca va en la URL.

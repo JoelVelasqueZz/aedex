@@ -22,11 +22,17 @@ export type Peticion = Request & {
 type Intermediario = (req: Peticion, res: Response, next: NextFunction) => void;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIN_TOKEN = ['/api/auth/login', '/api/auth/register'];
+/** Dan una sesión: van sin token y cuentan en el límite estricto. */
+const ACCESOS = ['/api/auth/login', '/api/auth/register', '/api/auth/google'];
+/** El inicio de Google solo entrega el identificador público y un nonce; lo pide cada pantalla de entrada. */
+const SIN_TOKEN = [...ACCESOS, '/api/auth/google/inicio'];
 /** La contesta el propio gateway; con las variantes que Express también acepta. */
 const RUTA_CONFIG = /^\/api\/config(\/movil)?\/?$/i;
 
-const esAcceso = (req: Peticion) => req.method === 'POST' && SIN_TOKEN.includes(req.path);
+const esAcceso = (req: Peticion) => req.method === 'POST' && ACCESOS.includes(req.path);
+const esLectura = (req: Peticion) => req.method === 'GET' || req.method === 'HEAD';
+const vaSinToken = (req: Peticion) =>
+  (req.method === 'POST' && SIN_TOKEN.includes(req.path)) || (!!req.ruta?.publica && esLectura(req));
 
 export function responder(req: Peticion, res: Response, status: number, error: string, codigo?: string): void {
   if (res.headersSent) return;
@@ -79,6 +85,7 @@ export function limites(config: Config, contador: Contador): Intermediario[] {
 
   return [
     limite('login', config.limiteLoginPorMin, (req) => !!req.ruta && esAcceso(req)),
+    limite('publico', config.limitePublicoPorMin, (req) => !!req.ruta?.publica),
     limite('general', config.limitePorMin, (req) => !!req.ruta || RUTA_CONFIG.test(req.path)),
   ];
 }
@@ -91,15 +98,14 @@ export function limites(config: Config, contador: Contador): Intermediario[] {
  */
 export function token(jwt: JwtService, cortes: Cortes): Intermediario {
   return (req, res, next) => {
-    if (!req.ruta || esAcceso(req)) return next();
+    if (!req.ruta || vaSinToken(req)) return next();
     const [tipo, valor] = (req.headers.authorization ?? '').split(' ');
     if (tipo !== 'Bearer' || !valor) return responder(req, res, 401, 'Falta el token');
     jwt.verifyAsync<Emision & { rol?: string }>(valor).then(
       async (claims) => {
         if (await cortes.cortado(claims)) return responder(req, res, 401, 'Tu cuenta cambió. Entra de nuevo', 'CUENTA_CAMBIADA');
         const { rol } = claims;
-        const lectura = req.method === 'GET' || req.method === 'HEAD';
-        const permitidos = lectura ? req.ruta!.roles : (req.ruta!.escritura ?? req.ruta!.roles);
+        const permitidos = esLectura(req) ? req.ruta!.roles : (req.ruta!.escritura ?? req.ruta!.roles);
         if (permitidos && !permitidos.includes(rol ?? '')) return responder(req, res, 403, 'Su rol no tiene acceso');
         next();
       },

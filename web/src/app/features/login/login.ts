@@ -1,13 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { correoDe } from '../../core/google';
 import { Graficos } from '../../core/graficos';
 import { Sesion } from '../../core/sesion';
 import { Tema } from '../../core/tema';
 import { ATRIBUCION } from '../../relieve/datos-relieve';
 import { Lectura, Relieve, admite3D } from '../../relieve/relieve';
 import { AvisoGraficos } from '../../ui/aviso-graficos';
+import { BotonGoogle } from '../../ui/boton-google';
 import { Icono } from '../../ui/icono';
 import { Logo } from '../../ui/logo';
 import { PieDemo } from '../../ui/pie-demo';
@@ -17,9 +19,20 @@ const metros = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 0 });
 /** Solo rutas internas: evita que ?volver= lleve a otro sitio. */
 export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !volver.startsWith('//') ? volver : '/');
 
+function mensajeGoogle(estado: number, codigo?: string): string {
+  if (codigo === 'PASSWORD_INCORRECTA') return 'Contraseña incorrecta.';
+  if (codigo === 'SIN_CUENTA') return 'No hay una cuenta de AEDEX con ese correo. Pídela a administración.';
+  if (codigo === 'OTRA_CUENTA_GOOGLE') return 'Esa cuenta de AEDEX ya está unida a otra cuenta de Google.';
+  if (codigo === 'CORREO_SIN_VERIFICAR') return 'Google todavía no ha verificado ese correo.';
+  if (estado === 401) return 'No se pudo confirmar con Google. Vuelve a elegir tu cuenta.';
+  if (estado === 403) return 'Tu cuenta está desactivada. Habla con administración.';
+  if (estado === 429) return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+  return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
+}
+
 @Component({
   selector: 'app-login',
-  imports: [AvisoGraficos, Icono, Logo, NgTemplateOutlet, PieDemo, Relieve, RouterLink],
+  imports: [AvisoGraficos, BotonGoogle, Icono, Logo, NgTemplateOutlet, PieDemo, Relieve, RouterLink],
   template: `
     @if (graficos.ligero()) {
       <div class="fondo"><ng-container [ngTemplateOutlet]="fija" /></div>
@@ -34,10 +47,15 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
       </header>
 
       <form (submit)="entrar($event, email.value, clave.value)" novalidate aria-labelledby="titulo-entrar">
-        <h2 id="titulo-entrar">Entrar al panel</h2>
-        <p class="suave para">Para supervisión y administración.</p>
+        @if (porUnir()) {
+          <h2 id="titulo-entrar">Confirma tu contraseña</h2>
+          <p class="suave para" role="status">Ese correo ya tiene una cuenta. Escribe su contraseña de AEDEX para unirla con Google. Solo se pide una vez.</p>
+        } @else {
+          <h2 id="titulo-entrar">Entrar al panel</h2>
+          <p class="suave para">Para supervisión y administración.</p>
+        }
         <label for="email">Correo</label>
-        <input #email id="email" type="email" autocomplete="username" required />
+        <input #email id="email" type="email" autocomplete="username" required [readOnly]="!!porUnir()" />
         <label for="password">Contraseña</label>
         <div class="secreto">
           <input #clave id="password" [type]="visible() ? 'text' : 'password'" autocomplete="current-password" required />
@@ -49,7 +67,11 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
         @if (error()) {
           <p class="aviso error" role="alert">{{ error() }}</p>
         }
-        <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
+        <button type="submit" class="principal" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : porUnir() ? 'Unir y entrar' : 'Entrar' }}</button>
+        @if (porUnir()) {
+          <button type="button" class="cancelar" [disabled]="enviando()" (click)="cancelarUnion()">Cancelar</button>
+        }
+        <app-boton-google [hidden]="!!porUnir()" (elegida)="conGoogle($event)" />
       </form>
 
       <app-aviso-graficos />
@@ -72,7 +94,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
           @if (puede3d) {
             <button type="button" class="enlace" (click)="alternar3D()">{{ graficos.ligero() ? 'Activar 3D' : 'Desactivar 3D' }}</button>
           }
-          <a routerLink="/privacidad">Privacidad (versión provisional)</a>
+          <a routerLink="/privacidad">Privacidad</a>
           <app-pie-demo />
         </div>
       </footer>
@@ -104,6 +126,7 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
     .mostrar { position: absolute; right: var(--espacio-1); top: var(--espacio-1); bottom: var(--espacio-1); min-height: 0; padding: 0 var(--espacio-3); border: 0; background: transparent; color: var(--acento-texto); }
     .aviso { margin: var(--espacio-4) 0 0; }
     .principal { margin: var(--espacio-5) 0 0; }
+    .cancelar { margin: var(--espacio-3) 0 0; }
     footer { display: flex; align-items: center; margin: 0 calc(-1 * var(--espacio-8)) calc(-1 * var(--espacio-5)); padding: var(--espacio-2) var(--espacio-8); background: var(--vidrio); color: var(--texto); justify-content: space-between; gap: var(--espacio-5); min-height: 40px; font-size: var(--letra-detalle); }
     .lectura { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; min-width: 280px; pointer-events: none; }
     .lectura strong { font-family: var(--fuente-titulo); font-weight: 600; }
@@ -132,6 +155,9 @@ export const destinoSeguro = (volver?: string) => (volver?.startsWith('/') && !v
 })
 export class Login {
   private readonly relieve = viewChild(Relieve);
+  private readonly google = viewChild.required(BotonGoogle);
+  private readonly correo = viewChild.required<ElementRef<HTMLInputElement>>('email');
+  private readonly clave = viewChild.required<ElementRef<HTMLInputElement>>('clave');
   protected readonly tema = inject(Tema);
   protected readonly graficos = inject(Graficos);
   protected readonly puede3d = admite3D();
@@ -146,6 +172,8 @@ export class Login {
   readonly volver = input<string>();
   protected readonly error = signal('');
   protected readonly enviando = signal(false);
+  /** Token de Google de un correo que ya tiene cuenta: falta su contraseña para unirlos. */
+  protected readonly porUnir = signal('');
 
   protected alternar3D(): void {
     this.lectura.set(null);
@@ -156,8 +184,51 @@ export class Login {
     this.relieve()?.inclinar((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
   }
 
+  /** La persona eligió su cuenta en el botón de Google. */
+  protected async conGoogle(googleToken: string): Promise<void> {
+    if (this.enviando()) return;
+    await this.intentarConGoogle(googleToken);
+  }
+
+  protected cancelarUnion(): void {
+    this.porUnir.set('');
+    this.error.set('');
+    this.clave().nativeElement.value = '';
+  }
+
+  private async intentarConGoogle(googleToken: string, password?: string): Promise<void> {
+    this.error.set('');
+    this.enviando.set(true);
+    try {
+      const permitido = await this.sesion.entrarConGoogle(googleToken, password);
+      await this.router.navigateByUrl(permitido ? destinoSeguro(this.volver()) : '/sin-acceso');
+    } catch (e) {
+      const { status, error } = e as HttpErrorResponse;
+      if (error?.codigo === 'CORREO_CON_CUENTA') return this.pedirContrasena(googleToken);
+      // El token venció o ya se usó: hay que elegir la cuenta otra vez
+      if (status === 401) {
+        this.cancelarUnion();
+        void this.google().renovar();
+      }
+      this.error.set(mensajeGoogle(status, error?.codigo));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  private pedirContrasena(googleToken: string): void {
+    this.porUnir.set(googleToken);
+    this.correo().nativeElement.value = correoDe(googleToken);
+    this.clave().nativeElement.value = '';
+    this.clave().nativeElement.focus();
+  }
+
   async entrar(evento: Event, email: string, password: string): Promise<void> {
     evento.preventDefault();
+    if (this.porUnir()) {
+      if (!password) return this.error.set('Escribe tu contraseña de AEDEX.');
+      return this.intentarConGoogle(this.porUnir(), password);
+    }
     if (!email.trim() || !password) return this.error.set('Escribe tu correo y tu contraseña.');
     this.error.set('');
     this.enviando.set(true);

@@ -14,6 +14,9 @@ import { VerificadorEtiquetas } from './inspecciones/verificador';
 import { BaseDatos } from './mongo/base-datos';
 import { ParroquiasController } from './parroquias/parroquias.controller';
 import { ParroquiasService } from './parroquias/parroquias.service';
+import { CachePublica } from './publico/cache';
+import { PublicoController } from './publico/publico.controller';
+import { PublicoService } from './publico/publico.service';
 import { ReportesController } from './reportes/reportes.controller';
 import { ReportesService } from './reportes/reportes.service';
 import { RevisionController } from './reportes/revision.controller';
@@ -37,7 +40,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
   controllers: [
     // RevisionController antes que InspeccionesController: /api/inspecciones/revision no es un :id
     HealthController, TrampasController, RevisionController, InspeccionesController, ReportesController, GeolabController,
-    CoberturaController, ParticipacionController, ParroquiasController,
+    CoberturaController, ParticipacionController, ParroquiasController, PublicoController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
@@ -55,6 +58,8 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     RevisionService,
     CoberturaService,
     ParticipacionService,
+    CachePublica,
+    PublicoService,
   ],
 })
 export class AppModule {}

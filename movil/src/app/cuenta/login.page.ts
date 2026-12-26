@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Injectable, inject, signal } from '@angular/core';
+import { Component, Injectable, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
+import { BotonGoogle } from '../componentes/boton-google';
 import { DatosLocales } from '../core/datos-locales';
+import { correoDe } from '../core/google';
 import { mensajeError } from '../core/mensajes';
 import { Sesion } from '../core/sesion';
 import { UiBanner, UiBoton, UiCampo } from '../ui';
@@ -20,9 +22,21 @@ export class Apertura {
   }
 }
 
+/** Lo que falta para entrar con Google: aceptar la cuenta nueva, o la contraseña de la que ya existe. */
+interface PasoGoogle {
+  paso: 'crear' | 'unir';
+  token: string;
+  correo: string;
+}
+
+const MOTIVOS_GOOGLE: Record<string, string> = {
+  OTRA_CUENTA_GOOGLE: 'Esa cuenta de AEDEX ya está unida a otra cuenta de Google.',
+  CORREO_SIN_VERIFICAR: 'Google todavía no ha verificado ese correo.',
+};
+
 @Component({
   selector: 'app-login',
-  imports: [Aviso, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
+  imports: [Aviso, BotonGoogle, FormsModule, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
   styles: `
     h1, p { margin: 0; }
     .entrada { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
@@ -33,6 +47,7 @@ export class Apertura {
     .marca p { font-size: var(--letra-cuerpo); color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
     form > :last-child { justify-self: center; }
+    form h2 { margin: 0; font-size: var(--letra-seccion); color: var(--titulo); }
     .pie { margin-top: auto; font-size: var(--letra-detalle); text-align: center; }
   `,
   template: `
@@ -56,12 +71,28 @@ export class Apertura {
         } @else if (sesion.expirada()) {
           <ui-banner tono="alerta" [titulo]="sesion.cambiada() ? 'Tu cuenta cambió' : 'Tu sesión terminó'">Entra de nuevo. Lo que no se envió sigue guardado en este teléfono.</ui-banner>
         }
+        @if (google(); as g) {
+          <form (ngSubmit)="completarGoogle()">
+            @if (g.paso === 'crear') {
+              <h2>Crear tu cuenta</h2>
+              <p>No hay una cuenta de AEDEX con {{ g.correo || 'ese correo' }}. ¿Crear una de ciudadanía? Google nos da tu nombre, tu correo y un identificador, y eso es lo que guardamos. <a routerLink="/privacidad">Aviso de privacidad</a></p>
+            } @else {
+              <h2>Confirma tu contraseña</h2>
+              <p>{{ g.correo || 'Ese correo' }} ya tiene una cuenta. Escribe su contraseña de AEDEX para unirla con Google. Solo se pide una vez.</p>
+              <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [error]="errorClave()" [(valor)]="claveGoogle" />
+            }
+            <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : g.paso === 'crear' ? 'Crear cuenta' : 'Unir y entrar' }}</button>
+            <button uiBoton variante="texto" type="button" [disabled]="enviando()" (click)="cancelarGoogle()">Cancelar</button>
+          </form>
+        } @else {
           <form (ngSubmit)="entrar()">
             <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="errorCorreo()" [(valor)]="email" />
             <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [error]="errorClave()" [(valor)]="password" />
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
             <button uiBoton variante="texto" type="button" routerLink="/registro">Crear cuenta</button>
           </form>
+        }
+        <app-boton-google [hidden]="!!google()" (elegida)="conGoogle($event)" (fallo)="error.set($event)" />
         <p class="pie"><a routerLink="/privacidad">Aviso de privacidad</a></p>
       </div>
     </ion-content>
@@ -83,6 +114,74 @@ export class LoginPage {
   readonly errorClave = signal('');
   /** Cuántos registros hay sin enviar en el teléfono, si el servidor dijo que la cuenta está desactivada. */
   readonly desactivada = signal<number | null>(null);
+
+  private readonly boton = viewChild.required(BotonGoogle);
+  readonly google = signal<PasoGoogle | null>(null);
+  claveGoogle = '';
+
+  /** Aquí y no al construir: la pantalla queda en memoria y al volver hace falta un nonce vigente. */
+  ionViewWillEnter(): void {
+    void this.boton().preparar();
+  }
+
+  /** La persona eligió su cuenta de Google. */
+  conGoogle(token: string): Promise<void> {
+    return this.intentarConGoogle(token);
+  }
+
+  async completarGoogle(): Promise<void> {
+    const g = this.google();
+    if (!g || this.enviando()) return;
+    if (g.paso === 'crear') return this.intentarConGoogle(g.token, { crear: true });
+    this.errorClave.set(this.claveGoogle ? '' : 'Escribe tu contraseña.');
+    if (this.claveGoogle) await this.intentarConGoogle(g.token, { password: this.claveGoogle });
+  }
+
+  cancelarGoogle(): void {
+    this.google.set(null);
+    this.claveGoogle = '';
+    this.errorClave.set('');
+    this.error.set('');
+  }
+
+  private async intentarConGoogle(token: string, extra: { crear?: boolean; password?: string } = {}): Promise<void> {
+    if (this.enviando()) return;
+    this.error.set('');
+    this.errorCorreo.set('');
+    this.errorClave.set('');
+    this.desactivada.set(null);
+    this.enviando.set(true);
+    try {
+      await this.sesion.entrarConGoogle(token, extra);
+      this.cancelarGoogle();
+      this.password = '';
+      this.dentro.set(true);
+      await this.router.navigateByUrl('/', { replaceUrl: true });
+    } catch (e) {
+      await this.explicarGoogle(e, token);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  private async explicarGoogle(e: unknown, token: string): Promise<void> {
+    const { status = 0, error } = e instanceof HttpErrorResponse ? e : {};
+    const codigo: string = error?.codigo ?? '';
+    if (codigo === 'SIN_CUENTA') return this.google.set({ paso: 'crear', token, correo: correoDe(token) });
+    if (codigo === 'CORREO_CON_CUENTA') return this.google.set({ paso: 'unir', token, correo: correoDe(token) });
+    if (codigo === 'PASSWORD_INCORRECTA') return this.errorClave.set('Contraseña incorrecta.');
+    if (status === 401) {
+      // El token venció o ya se usó: hay que elegir la cuenta otra vez
+      this.cancelarGoogle();
+      void this.boton().preparar();
+      return this.error.set('No se pudo confirmar con Google. Vuelve a elegir tu cuenta.');
+    }
+    if (status === 403 && !codigo) {
+      this.cancelarGoogle();
+      return this.desactivada.set((await this.datos.resumen()).sinEnviar);
+    }
+    this.error.set(MOTIVOS_GOOGLE[codigo] ?? mensajeError(e));
+  }
 
   async entrar(): Promise<void> {
     this.error.set('');

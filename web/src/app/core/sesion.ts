@@ -66,6 +66,7 @@ export class Sesion {
   private readonly aviso = signal(false);
   private readonly inactiva = signal(false);
   private readonly porque = signal('');
+  private readonly sinPanel = signal<string | null>(null);
   private temporizadores: ReturnType<typeof setTimeout>[] = [];
   private temporizadoresInactividad: ReturnType<typeof setTimeout>[] = [];
   /** Hora de la última actividad real. */
@@ -82,6 +83,8 @@ export class Sesion {
   readonly porInactividad = this.inactiva.asReadonly();
   /** Por qué se cerró la sesión, para decirlo en el login. */
   readonly motivo = this.porque.asReadonly();
+  /** Rol de la última cuenta válida que no puede usar el panel. Solo en memoria: su token ya se descartó. */
+  readonly rechazado = this.sinPanel.asReadonly();
   token: string | null = null;
 
   constructor() {
@@ -90,11 +93,23 @@ export class Sesion {
 
   /** `false` si las credenciales valen pero el rol no puede usar el panel. */
   async entrar(email: string, password: string): Promise<boolean> {
-    const r = await firstValueFrom(
-      this.http.post<{ accessToken: string }>(this.config.api('/api/auth/login'), { email, password }),
-    );
-    const permitido = ROLES_PANEL.includes(decodificarToken(r.accessToken)?.rol ?? '');
+    return this.aceptar('/api/auth/login', { email, password });
+  }
+
+  /**
+   * Con el token de Google, que comprueba el servidor. El panel nunca crea cuentas (`crear: false`).
+   * `password` solo la primera vez, para unir Google a una cuenta que ya existe.
+   */
+  entrarConGoogle(googleToken: string, password?: string): Promise<boolean> {
+    return this.aceptar('/api/auth/google', { googleToken, crear: false, ...(password && { password }) });
+  }
+
+  private async aceptar(ruta: string, cuerpo: object): Promise<boolean> {
+    const r = await firstValueFrom(this.http.post<{ accessToken: string }>(this.config.api(ruta), cuerpo));
+    const rol = decodificarToken(r.accessToken)?.rol ?? '';
+    const permitido = ROLES_PANEL.includes(rol);
     this.usar(permitido ? r.accessToken : null);
+    if (!permitido) this.sinPanel.set(rol);
     return permitido;
   }
 
@@ -146,6 +161,7 @@ export class Sesion {
     this.actividad = usuario ? actividad : 0;
     this.actual.set(usuario);
     this.porque.set('');
+    this.sinPanel.set(null);
     if (!usuario) return;
     this.escuchar(usuario.id);
     this.programarInactividad();

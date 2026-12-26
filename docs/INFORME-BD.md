@@ -46,7 +46,9 @@ Para buscar claves el código usa siempre `SCAN` (por ejemplo `SCAN <cursor> MAT
 | `activos:ciudadanos:{semana}` | HyperLogLog | 365 días |
 | `eventos:*` | Stream | sin TTL |
 | `cache:indicadores:{zona}:{semana}` | String (JSON) | 300 s (`EPI_CACHE_TTL_S`) |
-| `ratelimit:{general,login}:{ip}` | Contador | 1 minuto |
+| `cache:publico:mapa:{semana}`, `cache:publico:tendencia` | String (JSON) | 600 s |
+| `cache:publico:contornos` | String (JSON) | 3600 s |
+| `ratelimit:{general,login,publico}:{ip}` | Contador | 1 minuto |
 | `reportes:u:{usuario}:{fecha}`, `reportes:ip:{ip}:{fecha}` | Contador | 2 días |
 
 ### 2.1 Ranking de zonas por IPO (sorted set)
@@ -224,6 +226,17 @@ SCAN <cursor> MATCH cache:indicadores:<zona>:* COUNT 500
 
 La entrada se borra al llegar un evento. Si Redis falla, se responde desde MongoDB.
 
+**Caché de la portada pública** (`ms3-inspecciones/src/publico/cache.ts` y `ms6-datos/internal/api/publico.go`). Son tres cadenas JSON que cualquiera puede pedir sin sesión, así que la caché evita que las visitas repitan la consulta:
+
+```redis
+GET cache:publico:mapa:<última semana cerrada>
+SET cache:publico:mapa:<última semana cerrada> <json> EX 600
+GET cache:publico:contornos          # EX 3600
+GET cache:publico:tendencia          # EX 600
+```
+
+Aquí basta con el vencimiento, sin borrado por evento: los datos son de semanas ya cerradas. Si Redis falla o el valor está dañado, se responde desde MongoDB.
+
 ### 2.7 Persistencia
 
 `docker-compose.yml` arranca Redis con AOF (`--appendonly yes --appendfsync everysec`) y RDB (`--save 60 1`), protegido con contraseña tomada de `.env`.
@@ -360,6 +373,25 @@ db.casos_semanales.aggregate([
 ```
 
 Si dos fuentes cubren la misma semana, `$sort` + `$first` deja la de mayor prioridad.
+
+**Mapa público por cantón y parroquia** (inspection-service, `ParroquiasService.resumen`, que también usa el panel). El `$lookup` lleva su propio pipeline y une por el índice `{objeto_id, timestamp}` de `inspecciones`:
+
+```javascript
+db.trampas.aggregate([
+  { $match: { tipo: 'OVITRAMPA' } },
+  { $lookup: { from: 'inspecciones', localField: '_id', foreignField: 'objeto_id', as: 'lecturas',
+      pipeline: [ { $match: { timestamp: { $gte: desde, $lt: hasta } } },
+                  { $group: { _id: null, n: { $sum: 1 }, huevos: { $sum: '$formulario.huevos' } } } ] } },
+  { $set: { lecturas: { $first: '$lecturas' }, activa: { $eq: ['$estado', 'ACTIVO'] } } },
+  { $group: { _id: { p: '$parroquia_id', u: '$urbana_id' },
+      leidas: { $sum: { $cond: [{ $and: ['$activa', { $gt: ['$lecturas.n', 0] }] }, 1, 0] } },
+      positivas: { $sum: { $cond: [{ $and: ['$activa', { $gt: ['$lecturas.huevos', 0] }] }, 1, 0] } } } }
+])
+```
+
+(El código suma además `ovitrampas`, `inspecciones` y `huevos`, que la vista pública descarta.) Antes de responder, `publico/niveles.ts` cambia las cifras por un nivel (ninguna, hasta 1 de cada 4, hasta la mitad, más de la mitad) y **oculta las parroquias con menos de 5 ovitrampas leídas**, que quedan igual que las que no tienen datos. Es supresión de celdas pequeñas: un conteo de 1 o 2 podría señalar una casa. El cantón suma todas sus parroquias.
+
+Las otras dos consultas públicas son `find`: `parroquias` con proyección (`nombre`, `canton`, `geometria_mapa`) y `casos_semanales` por `{nivel, provincia, canton, orden}`. Esta usa el prefijo `{nivel, provincia, canton}` del índice único; `orden` se filtra después (453 documentos leídos para devolver 52 el 25/12/2026).
 
 **Pipeline de demostración en Compass** (no forma parte del código), sobre `vectortrack_epi.conteos_huevos`:
 
