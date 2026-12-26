@@ -587,5 +587,5 @@ Falta por probar:
 - **APK 1.1.0** firmada con llave propia, descargable desde la web («Descargar para Android»).
 - **Probado a mano:** Google con una cuenta de supervisión que ya existía (pide la contraseña una vez y conserva el rol) y con una cuenta nueva (pregunta antes de crearla y entra como ciudadanía).
 - **Datos:** gaceta SE 49, clima y pronóstico al día; 185 ovitrampas simuladas en los 14 cantones, `verificar` 11 de 11, y ningún registro propio ni QR anterior cambió.
-- **Falta:** el resto de las pruebas a mano (Android e iPhone) y un segundo ADMIN.
+- **Falta:** el resto de las pruebas a mano (Android e iPhone), un segundo ADMIN y guardar en 1Password la llave de la APK (`aedex-release.jks`, hoy en una sola PC) y el `.env` nuevo de la VM.
 - **Para la defensa:** resembrar el día anterior. El pronóstico termina el 23/01/2027; si es después, cargar antes una gaceta nueva y reentrenar.

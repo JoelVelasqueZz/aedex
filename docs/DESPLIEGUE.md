@@ -1,12 +1,14 @@
 # Despliegue en una máquina virtual de Azure (https://aedex.app)
 
-Los 14 contenedores de `docker-compose.yml`, más Caddy, en una sola VM Linux. Solo Caddy publica puertos (80 y 443): `/api/*` va al gateway y el resto al panel.
+Los 15 contenedores de `docker-compose.yml`, más Caddy, en una sola VM Linux. Solo Caddy publica puertos (80 y 443): `/api/*` va al gateway y el resto al panel; `app.aedex.app` sirve la app de campo.
+
+**Lo más buscado:** [desplegar una versión nueva](#desplegar-una-versión-nueva) · [firmar y publicar la APK](#publicar-la-apk) · [volver atrás](#plan-para-volver-atrás).
 
 Cada paso termina con una **comprobación**. No pasar al siguiente hasta que salga bien.
 
 > **Cobro:** para dejar de pagar el cómputo hay que **apagar la VM desde el portal de Azure** (botón *Stop*, estado *Stopped (deallocated)*). Con `sudo shutdown` dentro de la VM **se sigue cobrando**.
 
-**Qué está probado y qué no.** En diciembre de 2026 la guía se ensayó primero en una máquina simulada (un contenedor Ubuntu 24.04 con 2 procesadores y 8 GiB, con `localhost` en lugar de `aedex.app`) y después se siguió en Azure hasta el paso 10: VM en West US 3, NSG, swap y `ufw`, DNS en Name.com, clave de GitHub, `https://aedex.app` con certificado de Let's Encrypt, datos reales cargados, cuentas y datos de demostración, y un respaldo real subido a Azure Blob. Detener e iniciar la VM desde el portal también se probó. **En la VM real todavía no se han ejecutado** la actualización, los parches, la vuelta atrás, la restauración (tampoco bajando la copia desde Blob) ni el paso 11. Los nombres de los botones pueden variar un poco.
+**Qué está probado y qué no.** En diciembre de 2026 la guía se ensayó primero en una máquina simulada (un contenedor Ubuntu 24.04 con 2 procesadores y 8 GiB, con `localhost` en lugar de `aedex.app`) y después se siguió en Azure hasta el paso 10: VM en West US 3, NSG, swap y `ufw`, DNS en Name.com, clave de GitHub, `https://aedex.app` con certificado de Let's Encrypt, datos reales cargados, cuentas y datos de demostración, y un respaldo real subido a Azure Blob. Detener e iniciar la VM desde el portal también se probó. El 26/12/2026 se desplegó en la VM real una versión nueva (`desplegar.sh`), se recargaron los datos reales, se renovaron los simulados y se hicieron las comprobaciones del paso 11, salvo los permisos por rol, el límite de peticiones y el puerto 22 desde otra red. La restauración de un respaldo de la VM y la vuelta atrás se probaron ese día **en la PC**, no en la VM. **Siguen sin ejecutarse en la VM** los parches mensuales, la restauración y la vuelta atrás, y en ningún sitio traer una copia desde Blob. Los nombres de los botones pueden variar un poco.
 
 **Dónde se escribe cada comando:** los bloques `powershell` se ejecutan en tu PC; los `bash`, dentro de la VM por SSH.
 
@@ -294,7 +296,7 @@ Comprueba el `.env` y que solo Caddy publique puertos, compila de uno en uno, le
 **Respetar el orden.**
 
 1. `ml-service` detenido (ya lo está; si no, `docker compose stop ml-service`).
-2. Cargar los datos reales (unos 10 minutos). Las 6 fuentes deben terminar con `resultado=OK`; si alguna falla, repetir el comando.
+2. Cargar los datos reales (unos 10 minutos). Las 6 fuentes deben terminar con `resultado=OK` o `SIN_CAMBIOS` (ya estaba al día); si alguna falla, repetir el comando: no duplica nada.
    ```bash
    docker compose exec datos-service datos-service ingest todas
    ```
@@ -546,28 +548,62 @@ New-Item -ItemType Directory -Force C:\Users\Public\gtmp | Out-Null; $env:TEMP =
 
 ### Publicar la APK
 
-La APK que descarga cualquiera va **firmada con una llave propia**, no con la de depuración: `C:\Users\<tú>\aedex-release.jks`, fuera del repositorio, con copia en 1Password junto a su contraseña. Sin ella no se puede publicar una versión que se instale encima de la anterior. La huella SHA-1 de la llave necesita su cliente OAuth de tipo Android en Google Cloud (paquete `ec.vectortrack.campo`).
+La APK que descarga cualquiera va **firmada con una llave propia**, no con la de depuración: `aedex-release.jks`, en tu carpeta de usuario y fuera del repositorio (git ignora `*.jks` y `*.apk`).
 
-1. Subir `versionCode` y `versionName` en `movil/android/app/build.gradle` y la versión de `movil/package.json`.
-2. Los tres pasos de arriba, con `assembleRelease` en lugar de `assembleDebug`. Sale `app\build\outputs\apk\release\app-release-unsigned.apk`.
-3. Alinear y firmar (pide la contraseña):
+> **La llave no se puede recuperar.** Sin el archivo o sin su contraseña no se puede publicar una versión que se instale encima de la anterior: todos tendrían que desinstalar la app. Guardar los dos en 1Password. La contraseña solo se escribe cuando la pide el programa, nunca en un comando, en `.env` ni en el repositorio.
+
+**Solo la primera vez: crear la llave.** Ya está hecha (alias `aedex`); **no repetirlo**, porque una llave nueva no sirve para actualizar la app instalada.
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore "$env:USERPROFILE\aedex-release.jks" -alias aedex -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=AEDEX, O=AEDEX, C=EC"
+```
+
+Su huella SHA-1, que no es secreta, va en Google Cloud en un cliente OAuth de tipo Android (`AEDEX Android release`, paquete `ec.vectortrack.campo`). Sin él no funciona entrar con Google. Para verla:
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\aedex-release.jks" -alias aedex
+```
+
+**En cada versión:**
+
+1. Subir `versionCode` (siempre mayor que el anterior) y `versionName` en `movil/android/app/build.gradle`, y la versión de `movil/package.json`.
+2. Los tres pasos de arriba (`npm run build`, `cap sync android` y Gradle), con `assembleRelease` en lugar de `assembleDebug`.
+3. Alinear y firmar, desde `movil\android`. Cambiar `1.1.0` por la versión. El segundo comando pide la contraseña:
 
    ```powershell
-   & "$env:ANDROID_HOME\build-tools\<versión>\zipalign.exe" -f -p 4 app-release-unsigned.apk aedex-alineada.apk
-   & "C:\Program Files\Android\Android Studio\jbr\bin\java.exe" -jar "$env:ANDROID_HOME\build-tools\<versión>\lib\apksigner.jar" sign --ks "$env:USERPROFILE\aedex-release.jks" --ks-key-alias aedex --v4-signing-enabled false --out aedex-<versión>.apk aedex-alineada.apk
+   & "$env:ANDROID_HOME\build-tools\36.0.0\zipalign.exe" -f -p 4 app\build\outputs\apk\release\app-release-unsigned.apk ..\..\descargas\aedex-alineada.apk
    ```
 
-   Se usa el Java de Android Studio: con un Java 8 en el PATH, `apksigner.bat` responde «Invalid keystore format».
+   ```powershell
+   & "$env:JAVA_HOME\bin\java.exe" -jar "$env:ANDROID_HOME\build-tools\36.0.0\lib\apksigner.jar" sign --ks "$env:USERPROFILE\aedex-release.jks" --ks-key-alias aedex --v4-signing-enabled false --out ..\..\descargas\aedex-1.1.0.apk ..\..\descargas\aedex-alineada.apk
+   ```
 
-4. Instalarla en un teléfono y probar la entrada con correo y con Google. Si tenía la app firmada con otra llave, vaciar la **Cola** y desinstalarla antes.
-5. Subirla a la VM, en `~/aedex/descargas/`, poner la línea en `.env` y aplicarla:
+   Se usa el Java de Android Studio (el `JAVA_HOME` de arriba): con un Java 8 en el PATH, `apksigner.bat` responde «Invalid keystore format».
+
+4. Comprobar la firma y apuntar el SHA-256 del archivo. Debe decir `Verifies`, y la SHA-1 del certificado debe ser la registrada en Google:
+
+   ```powershell
+   & "$env:JAVA_HOME\bin\java.exe" -jar "$env:ANDROID_HOME\build-tools\36.0.0\lib\apksigner.jar" verify --verbose --print-certs ..\..\descargas\aedex-1.1.0.apk
+   ```
+
+   ```powershell
+   Get-FileHash ..\..\descargas\aedex-1.1.0.apk
+   ```
+
+5. Subirla a la VM. Todavía no aparece en la web, pero ya se puede bajar con su dirección directa:
+
+   ```powershell
+   scp -i "$env:USERPROFILE\.ssh\aedex_vm" ..\..\descargas\aedex-1.1.0.apk azureuser@<IP>:aedex/descargas/
+   ```
+
+6. Probarla en un teléfono desde `https://aedex.app/descargas/aedex-1.1.0.apk`: entrar con correo y con Google. Si tenía la app firmada con otra llave, vaciar antes la **Cola** y desinstalarla.
+7. Mostrar el enlace. En la VM, en `~/aedex/.env`, dejar `APK_URL=/descargas/aedex-1.1.0.apk` y aplicarlo (`restart` no sirve: no vuelve a leer `.env`):
 
    ```bash
-   APK_URL=/descargas/aedex-<versión>.apk
-   docker compose up -d panel-web
+   docker compose up -d --no-deps panel-web
    ```
 
-6. Descargarla desde `https://aedex.app` y comparar su SHA-256 con la firmada.
+**Comprobación:** `https://aedex.app` muestra «Descargar para Android», y el archivo que se baja tiene el mismo SHA-256 que el firmado.
 
 Para dejar de ofrecerla: `APK_URL=` vacía y el mismo `docker compose up -d panel-web`.
 
@@ -792,13 +828,50 @@ grep -q '^DOMINIO_APP=' .env || printf '\nDOMINIO_APP=app.aedex.app\n' >> .env
 
 ## Uso diario
 
-**Actualizar** (tras unir cambios a `main`):
+### Desplegar una versión nueva
 
-```bash
-cd ~/aedex && bash scripts/desplegar.sh
-```
+Se despliega lo que haya en `main`: antes, unir los cambios con sus pruebas pasando. Si la versión trae pasos propios, tienen su sección «Actualizar a…».
 
-Respalda, hace `git pull --ff-only`, compila, levanta y recarga Caddy. Si la subida a Azure falla, se detiene antes de actualizar.
+1. **Si cambia la base de datos,** con la VM apagada, crear una instantánea del disco en el portal (**Disks** → disco del sistema → **Create snapshot**, sin acceso desde la red). Se cobra: borrarla después.
+2. **Encender la VM** en el portal (**Start**) y entrar por SSH. Si no conecta, revisar la [regla del puerto 22](#2-cortafuegos).
+3. **Ver de dónde se parte.** Apuntar el commit, que es al que se volvería. No debe haber archivos modificados (los `??` no estorban), todo tiene que estar `healthy` y hacen falta unos 10 GB libres:
+
+   ```bash
+   cd ~/aedex && git log -1 --oneline && git status --short && docker compose ps && df -h /
+   ```
+
+4. **Variables nuevas.** Lista las que están en la plantilla y no en el `.env` de la VM, solo con el nombre. Las opcionales pueden faltar; las demás se añaden con `nano .env`, y la copia nueva se guarda en 1Password ([paso 6](#6-crear-el-env-y-guardarlo)):
+
+   ```bash
+   git fetch -q; comm -13 <(grep -oE '^[A-Z0-9_]+=' .env | sort -u) <(git show origin/main:.env.prod.example | grep -oE '^[A-Z0-9_]+=' | sort -u)
+   ```
+
+5. **Guardar las imágenes actuales,** por si hubiera que volver y no compilara:
+
+   ```bash
+   for i in $(docker images --format '{{.Repository}}' --filter 'reference=aedex-*:latest'); do docker tag "$i:latest" "$i:previa"; done
+   ```
+
+6. **Desplegar** dentro de `tmux`, para que un corte de conexión no lo interrumpa (para volver a verlo: `tmux attach -t despliegue`):
+
+   ```bash
+   tmux new -s despliegue
+   ```
+
+   ```bash
+   bash scripts/desplegar.sh
+   ```
+
+   Respalda y sube la copia a Azure, trae `main`, compila las imágenes de una en una, levanta los servicios, recarga Caddy y comprueba las dos direcciones. Tarda unos 10 minutos y la web solo se corta al final, mientras se reinician los servicios. Las migraciones se aplican solas al arrancar. Si la subida a Azure falla, se detiene antes de actualizar.
+
+7. **Si hay datos reales nuevos,** cargarlos en el orden del [paso 8](#8-primera-carga-de-datos). Para renovar los simulados, [DATOS-DEMO.md](DATOS-DEMO.md).
+8. **Comprobar** desde fuera ([paso 11](#11-comprobaciones-desde-fuera)) y entrar con una cuenta.
+9. **Si cambió la app,** [publicar la APK](#publicar-la-apk) **después** del servidor. La app web (`app.aedex.app`) se actualiza con el propio despliegue.
+10. **Al terminar,** apagar la VM desde el portal (**Stop**), hasta ver *Stopped (deallocated)*.
+
+**Comprobación:** `desplegar.sh` termina con `Desplegado: https://aedex.app` y `App en el navegador: https://app.aedex.app`. Si algo va mal, [Plan para volver atrás](#plan-para-volver-atrás).
+
+### Mantenimiento
 
 **Apagar y encender la VM:** al encender, los contenedores arrancan solos (la IP estática se conserva). Esperar unos minutos y comprobar con `docker compose ps`; si algo no está `healthy`, `docker compose up -d`. Si `ml-service` estaba detenido a mano, sigue detenido.
 
