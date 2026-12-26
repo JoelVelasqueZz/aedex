@@ -325,15 +325,25 @@ bash scripts/crear-admin.sh
 
 Pide correo y contraseña (entre 12 y 72 caracteres) sin mostrarla. No queda en el historial, en `.env`, en los registros ni en la configuración de Docker. Guardarla en 1Password.
 
-Entrar en `https://aedex.app` con esa cuenta y, en **Usuarios**, crear las demás, incluida la de un **técnico**. No usar `demo-inspeccion.ps1`: sus contraseñas están en el repositorio.
+Entrar en `https://aedex.app` con esa cuenta y, en **Usuarios**, crear las de las personas reales. No usar `demo-inspeccion.ps1`: sus contraseñas están en el repositorio.
+
+Los datos de demostración necesitan dos cosas en la VM:
+
+- **Las claves de las 50 cuentas inventadas**, en `.env`: `DEMO_CLAVE_SUPERVISORES`, `DEMO_CLAVE_TECNICOS` y `DEMO_CLAVE_CIUDADANOS`. De 12 a 72 letras, números, puntos o guiones, distintas entre sí y de las locales: el sitio es público.
+- **Las 22 fotos**, que no están en git. Desde la raíz del proyecto en el PC:
+
+  ```powershell
+  scp -i "$env:USERPROFILE\.ssh\aedex_vm" -r datos-demo\fotos azureuser@<IP>:aedex/datos-demo/
+  ```
 
 ```bash
-bash scripts/datos-demo.sh sembrar     # enseña qué borraría, pide SI y la cuenta del técnico; necesita el paso 8
-bash scripts/datos-demo.sh verificar
+bash scripts/datos-demo.sh sembrar     # enseña qué borraría y pide SI; necesita el paso 8
 bash scripts/datos-demo.sh estado
 ```
 
-**Comprobación:** `verificar` termina sin errores, `estado` muestra 185 ovitrampas y unas 1.920 inspecciones, y el Resumen del panel tiene cifras en los 14 cantones. Los datos de demostración van marcados como **SIMULADOS**.
+La primera vez pide además la cuenta ADMIN, para crear las 50 cuentas; después ya no.
+
+**Comprobación:** `sembrar` termina con los números comprobados y sin errores, `estado` muestra 185 ovitrampas y unas 2.500 inspecciones, y el Resumen del panel tiene cifras en los 14 cantones. Los datos de demostración van marcados como **SIMULADOS**.
 
 También existen `resembrar [AAAA-MM-DD]` (los datos terminan ese día, hoy si no se indica; una fecha futura se rechaza) y `borrar` (solo el lote de demostración). Las dos enseñan lo que se va a borrar y no hacen nada sin un `SI`.
 
@@ -825,6 +835,54 @@ grep -q '^DOMINIO_APP=' .env || printf '\nDOMINIO_APP=app.aedex.app\n' >> .env
 **Si Google falla en la app instalada del iPhone:** poner `REDIRECCION_PERMITIDA = false` en `movil/src/app/core/google-redireccion.ts` y volver a desplegar; en su lugar sale la explicación. El correo y Safari siguen funcionando.
 
 **Quitar la app web:** borrar la línea `DOMINIO_APP` del `.env` y `bash scripts/desplegar.sh`. Quien la tenga instalada conserva la copia guardada en su teléfono, pero ya no podrá entrar ni enviar.
+
+## Actualizar a los datos realistas
+
+Sin migraciones. Trae las 50 personas inventadas, 17 semanas de historia y el nivel de dengue en la portada.
+
+1. En `~/aedex/.env`, las tres `DEMO_CLAVE_*`, y las 22 fotos en la VM ([paso 9](#9-cuentas-y-datos-de-demostración)).
+2. Si `git status --short` enseña algo en `datos-demo/entradas/`, moverlo a `respaldos/entradas-previas/`: `git pull` se detendría. Desde esta versión el servidor guarda las suyas en `datos-demo/entradas/servidor/`.
+3. `RESPALDO_DIR=respaldos/carga bash scripts/desplegar.sh`. La carpeta aparte evita que `respaldo.sh` borre las copias antiguas: conserva 7 por carpeta.
+4. Quitar los restos de pruebas y cargar los datos (abajo).
+
+### Quitar los restos de pruebas del servidor
+
+Los `.ps1` equivalentes son solo para el stack local. Cada paso depende del anterior:
+
+```bash
+export RESPALDO_DIR=respaldos/carga
+bash scripts/respaldo.sh
+bash scripts/probar-respaldo.sh respaldos/carga/<fecha>
+bash scripts/limpiar-pruebas.sh cuentas
+bash scripts/limpiar-pruebas.sh listar respaldos/carga/<fecha> 1,2     # los id de las cuentas que se conservan
+bash scripts/limpiar-pruebas.sh borrar respaldos/carga/<fecha>
+```
+
+- `probar-respaldo.sh` restaura la copia en contenedores aparte, sin red, y compara los conteos.
+- `listar` solo lee y deja la lista exacta, registro por registro, en `lista-borrado.txt` dentro del respaldo. Lleva nombres y correos: no publicarla.
+- `borrar` exige esa copia probada, que la lista no haya cambiado y escribir `SI`. Se niega si no quedaría ninguna cuenta ADMIN activa.
+- **Se conservan** las cuentas elegidas y las inventadas, los datos reales, el pronóstico, las zonas cantonales, las 185 ovitrampas simuladas con su QR y las 12 primeras etiquetas generadas en el panel, que quedan **sin instalar** con su código y su QR.
+- **Se borran** también los reportes y visitas hechos a mano por las cuentas que se conservan.
+
+Después, `bash scripts/datos-demo.sh resembrar`.
+
+### Repetir la carga el día antes de la defensa
+
+Unos 20 minutos, sin el panel abierto ante nadie:
+
+```bash
+cd ~/aedex && export RESPALDO_DIR=respaldos/carga
+bash scripts/respaldo.sh
+bash scripts/huella-datos.sh > ~/antes.txt
+bash scripts/datos-demo.sh resembrar
+bash scripts/huella-datos.sh > ~/despues.txt
+bash scripts/huella-datos.sh comparar ~/antes.txt ~/despues.txt
+```
+
+**Comprobación:** la última línea dice `Conservado: … sin cambios`.
+
+- **El nivel de dengue tiene fecha de caducidad.** La portada lo oculta cuando el último dato del Ministerio tiene más de 6 semanas. Con la semana 49 de 2026 se ve hasta el **23 de enero de 2027 a las 19:00**; después hay que cargar una gaceta más reciente y reentrenar.
+- La semana cambia el domingo: una defensa en domingo, lunes o martes enseña la semana en curso sin visitas, y en el panel conviene elegir la anterior.
 
 ## Uso diario
 
