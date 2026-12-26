@@ -544,6 +544,31 @@ New-Item -ItemType Directory -Force C:\Users\Public\gtmp | Out-Null; $env:TEMP =
 
 **Comprobación** (con datos móviles, sin cable): entrar con la cuenta de técnico; escanear un QR **generado en el servidor** (9.1); tomar una foto; registrar una inspección con GPS y verla en el panel. NFC no: es de la Fase B. Los mapas y la ubicación piden permiso la primera vez.
 
+### Publicar la APK
+
+La APK que descarga cualquiera va **firmada con una llave propia**, no con la de depuración: `C:\Users\<tú>\aedex-release.jks`, fuera del repositorio, con copia en 1Password junto a su contraseña. Sin ella no se puede publicar una versión que se instale encima de la anterior. La huella SHA-1 de la llave necesita su cliente OAuth de tipo Android en Google Cloud (paquete `ec.vectortrack.campo`).
+
+1. Subir `versionCode` y `versionName` en `movil/android/app/build.gradle` y la versión de `movil/package.json`.
+2. Los tres pasos de arriba, con `assembleRelease` en lugar de `assembleDebug`. Sale `app\build\outputs\apk\release\app-release-unsigned.apk`.
+3. Alinear y firmar (pide la contraseña):
+
+   ```powershell
+   & "$env:ANDROID_HOME\build-tools\<versión>\zipalign.exe" -f -p 4 app-release-unsigned.apk aedex-alineada.apk
+   & "$env:ANDROID_HOME\build-tools\<versión>\apksigner.bat" sign --ks "$env:USERPROFILE\aedex-release.jks" --out aedex-<versión>.apk aedex-alineada.apk
+   ```
+
+4. Instalarla en un teléfono y probar la entrada con correo y con Google. Si tenía la app firmada con otra llave, vaciar la **Cola** y desinstalarla antes.
+5. Subirla a la VM, en `~/aedex/descargas/`, poner la línea en `.env` y aplicarla:
+
+   ```bash
+   APK_URL=/descargas/aedex-<versión>.apk
+   docker compose up -d panel-web
+   ```
+
+6. Descargarla desde `https://aedex.app` y comparar su SHA-256 con la firmada.
+
+Para dejar de ofrecerla: `APK_URL=` vacía y el mismo `docker compose up -d panel-web`.
+
 ## Actualizar a la instalación por QR
 
 Para una instalación que ya estaba en marcha. **El servidor va antes que la app:** la APK nueva contra el servidor viejo deja las instalaciones reintentándose sin fin.

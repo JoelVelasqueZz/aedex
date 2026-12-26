@@ -108,7 +108,7 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 
 ## Configuración
 
-`public/config.json` (desarrollo; `tiles` es opcional y por defecto usa Stadia) o variables del contenedor (`TILES_URL_CLARO`, `TILES_URL_OSCURO`, `TILES_ORIGIN`, `TILES_ATRIBUCION`, `GATEWAY_HOST`). Sin claves en estos archivos. Los cantones del mapa están en `src/app/core/cantones.ts`.
+`public/config.json` (desarrollo; `tiles` es opcional y por defecto usa Stadia) o variables del contenedor (`TILES_URL_CLARO`, `TILES_URL_OSCURO`, `TILES_ORIGIN`, `TILES_ATRIBUCION`, `APP_URL` y `APK_URL` para los enlaces de la vista pública, `GATEWAY_HOST`). Sin claves en estos archivos. Los cantones del mapa están en `src/app/core/cantones.ts`.
 
 ## Límites conocidos
 

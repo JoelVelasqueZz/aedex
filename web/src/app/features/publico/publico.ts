@@ -38,6 +38,7 @@ const CONSEJOS = [
       <p class="marca"><app-logo />AEDEX</p>
       <nav aria-label="Accesos">
         @if (appUrl) { <a class="app" [href]="appUrl">Abrir la app</a> }
+        @if (apkUrl) { <a class="app" [href]="apkUrl">Descargar para Android</a> }
         <a class="principal" routerLink="/login">Entrar</a>
       </nav>
     </header>
@@ -71,6 +72,7 @@ const CONSEJOS = [
     </main>
     <footer>
       <p>«Entrar» es para supervisión y administración.@if (appUrl) { «Abrir la app» es para ciudadanía y técnicos.}</p>
+      @if (apkUrl) { <p>Android avisará de que la app no viene de Play Store: es lo normal al instalarla desde aquí.</p> }
       <a routerLink="/privacidad">Privacidad</a>
       <app-pie-demo />
     </footer>
@@ -109,6 +111,7 @@ const CONSEJOS = [
 export class Publico {
   private readonly api = inject(PublicoApi);
   protected readonly appUrl = inject(Config).valor.appUrl ?? '';
+  protected readonly apkUrl = inject(Config).valor.apkUrl ?? '';
   protected readonly consejos = CONSEJOS;
   private readonly datos = signal<TendenciaPublica | null | 'error'>(null);
   private readonly serie = computed(() => {

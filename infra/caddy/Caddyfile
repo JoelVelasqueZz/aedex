@@ -73,6 +73,15 @@ http://{$DOMINIO}, http://{$DOMINIO_APP:app.localhost} {
 		reverse_proxy api-gateway:3000
 	}
 
+	# La app para Android: solo archivos .apk de ./descargas (descargas/README.md)
+	@apk path_regexp ^/descargas/[A-Za-z0-9._-]+\.apk$
+	handle @apk {
+		root * /srv
+		header Content-Type application/vnd.android.package-archive
+		header Content-Disposition attachment
+		file_server
+	}
+
 	handle {
 		reverse_proxy panel-web:8080
 	}

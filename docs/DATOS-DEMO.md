@@ -42,7 +42,18 @@ Dura lo que la ventana de PowerShell. Para quitarla antes: `Remove-Item Env:DEMO
 | `estado` | Cuántos registros del lote hay y cuántas inspecciones hechas a mano sobre ovitrampas de demostración. |
 | `borrar` | Quita solo lo marcado con el lote (también pide `SI`) y devuelve la geobase a la de Machala. |
 
-**Antes de la defensa:** resiembra **el mismo día** (la semana cambia el domingo a las 00:00, hora de Ecuador) y **sin el panel abierto ante el público**, porque cada siembra vuelve a crear las alertas y las emite en vivo.
+**Antes de la defensa:** resiembra **el día anterior**, no el mismo día, para tener margen si algo falla. Hazlo **sin el panel abierto ante el público**, porque cada siembra vuelve a crear las alertas y las emite en vivo. La semana cambia el domingo a las 00:00 (hora de Ecuador): si la defensa es un domingo, la semana en curso saldría sin lecturas.
+
+**En producción**, comprobar que solo cambió lo simulado, con una copia hecha antes (`respaldo.sh`):
+
+```bash
+bash scripts/huella-datos.sh > ~/antes.txt
+bash scripts/datos-demo.sh resembrar
+bash scripts/huella-datos.sh > ~/despues.txt
+bash scripts/huella-datos.sh comparar ~/antes.txt ~/despues.txt
+```
+
+Compara registro por registro y falla si falta o cambia algo hecho a mano, un dato real o cualquier etiqueta QR. Lo que sí vuelve a su estado original es lo simulado: una ovitrampa de demostración movida o retirada a mano, y los reportes simulados con sus revisiones.
 
 ### Que los números coincidan
 

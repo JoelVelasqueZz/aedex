@@ -59,6 +59,8 @@ services:
     volumes:
       # La carpeta, no el archivo: así `caddy reload` ve los cambios
       - ./infra/caddy:/etc/caddy:ro
+      # La APK firmada (descargas/README.md)
+      - ./descargas:/srv/descargas:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

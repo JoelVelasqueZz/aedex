@@ -19,6 +19,8 @@ export interface ConfigApp {
   tiles: Teselas;
   /** La app de campo en el navegador; sin ella, la vista pública no la enlaza. */
   appUrl?: string;
+  /** La APK firmada para Android; sin ella, la vista pública no ofrece la descarga. */
+  apkUrl?: string;
 }
 
 const enlace = (url: string, texto: string) => `<a href="${url}" target="_blank" rel="noopener">${texto}</a>`;
