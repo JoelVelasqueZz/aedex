@@ -16,6 +16,7 @@ USER 101
 # Stadia Maps sirve sin clave en localhost y 127.0.0.1. Las claves nunca van aquí.
 ENV GATEWAY_HOST=api-gateway:3000 \
     APP_URL="" \
+    APK_URL="" \
     TILES_URL_CLARO=https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png \
     TILES_URL_OSCURO=https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png \
     TILES_ORIGIN="https://tiles.stadiamaps.com https://tile.openstreetmap.org" \

@@ -79,5 +79,8 @@ docs/referencias/
 # Capturas de revisión visual de la app móvil (se regeneran, no se versionan)
 docs/evidencias/movil/
 
+# APK publicadas: se copian a la VM, no se versionan
+*.apk
+
 # Copias locales de producción (datos reales de usuarios): nunca al repositorio
 respaldos/

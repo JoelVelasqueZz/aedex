@@ -17,7 +17,7 @@ server {
 
     location = /config.json {
         default_type application/json;
-        return 200 '{"apiBase":"","appUrl":"${APP_URL}","tiles":{"claro":{"url":"${TILES_URL_CLARO}","atribucion":"${TILES_ATRIBUCION}"},"oscuro":{"url":"${TILES_URL_OSCURO}","atribucion":"${TILES_ATRIBUCION}"},"maxZoom":19}}';
+        return 200 '{"apiBase":"","appUrl":"${APP_URL}","apkUrl":"${APK_URL}","tiles":{"claro":{"url":"${TILES_URL_CLARO}","atribucion":"${TILES_ATRIBUCION}"},"oscuro":{"url":"${TILES_URL_OSCURO}","atribucion":"${TILES_ATRIBUCION}"},"maxZoom":19}}';
     }
 
     location /api/ {

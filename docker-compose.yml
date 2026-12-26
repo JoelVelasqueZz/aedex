@@ -376,6 +376,8 @@ services:
       TILES_ORIGIN: ${TILES_ORIGIN:-https://tiles.stadiamaps.com https://tile.openstreetmap.org}
       # Enlace «Abrir la app» de la vista pública; vacío, no sale
       APP_URL: ${APP_URL-http://localhost:8089}
+      # Enlace «Descargar para Android»; vacío, no sale
+      APK_URL: ${APK_URL:-}
     ports: ["127.0.0.1:8088:8080"]
     depends_on:
       api-gateway: { condition: service_started }

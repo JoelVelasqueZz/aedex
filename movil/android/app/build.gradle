@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "ec.vectortrack.campo"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Subir versionCode en cada APK publicada: Android no instala una menor encima
+        versionCode 2
+        versionName "1.1.0"
         // HTTP sin cifrar solo para el flujo de cable: ./gradlew assembleDebug -PaedexUsb
         manifestPlaceholders = [cleartext: project.hasProperty("aedexUsb").toString()]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -26,7 +27,8 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled true
+            // Sin reducir: los complementos de Capacitor se cargan por nombre y la versión reducida no se ha probado
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

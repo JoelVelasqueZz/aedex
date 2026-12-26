@@ -199,7 +199,7 @@ La carpeta `android/` ya está creada y sincronizada (`cap add android`, `cap sy
 
 4. **Abrir el proyecto**: en Android Studio, *File → Open* y elegir `movil/android` (con Node 24 vale también `npx cap open android`). Esperar a que termine *Gradle Sync* (la primera vez descarga dependencias y tarda).
 5. **Compilar** para el cable exige `-PaedexUsb` (sin eso el APK no admite HTTP y no llega a la PC): `cd android; .\gradlew.bat assembleDebug -PaedexUsb`. Desde Android Studio, añadir `-PaedexUsb` en *Settings → Build, Execution, Deployment → Compiler → Command-line Options*, y quitarlo antes de compilar para producción. Después, menú *Build → Generate App Bundles or APKs → Generate APKs* (en versiones anteriores, *Build → Build APK(s)*).
-6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`.
+6. El APK queda en `movil/android/app/build/outputs/apk/debug/app-debug.apk`. La que se publica en `https://aedex.app` es la *release* firmada con la llave propia: [DESPLIEGUE.md](../docs/DESPLIEGUE.md#publicar-la-apk).
 
 ### Instalarlo y conectarlo con el backend
 
