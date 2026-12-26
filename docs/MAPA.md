@@ -13,7 +13,7 @@ Todo funciona también con teclado. Con «Reducir animaciones» la cámara salta
 El mapa ocupa todo lo que queda junto al menú y lo demás flota encima:
 
 - **Panel de prioridades** a la izquierda, abierto al entrar: la respuesta en el título y la lista de lugares por atender. En el mismo sitio se abren los demás paneles, uno a la vez.
-- **Riel** a la derecha: Prioridades, Capas, Filtros, Herramientas, Leyenda y Acerca de los datos. Capas, Filtros y Mapa base comparten panel, con pestañas.
+- **Riel** a la derecha: Prioridades, Capas, Filtros, Herramientas, Leyenda y Acerca de los datos. Capas, Filtros y Fondo comparten panel, con pestañas.
 - **Arriba a la derecha:** «Ocultar paneles» (Alt + P), «Ver en plano» o «Ver en 3D» y «Modo sala», que recorre las prioridades para presentarlas. En ventanas de hasta 1300 px quedan como iconos, con su nombre al pasar el cursor, para no tapar el título de la lista.
 - **«SIMULADO»**, los avisos y los filtros activos, arriba, en el espacio que dejan los paneles. El aviso completo está en «Acerca de los datos».
 - **Semanas y leyenda** abajo, en un panel que también se pliega: barra de semanas, contadores y escala de color, con «Sin datos» rayado. Abre desplegado en la provincia y plegado dentro de un cantón, donde queda una sola leyenda corta y el botón «Semanas»; la leyenda completa sigue en su panel del riel. En las calles hay además una escala gráfica; en el relieve, la altura del punto señalado. No se muestran latitud ni longitud.
@@ -51,7 +51,7 @@ Proveedor: **Stadia Maps**, estilos `alidade_smooth` (tema claro) y `alidade_smo
 - La atribución «© Stadia Maps © OpenMapTiles © OpenStreetMap» debe verse siempre.
 - No se permite hacer de proxy ni guardar las teselas en caché: el navegador las pide directamente.
 
-El estilo (según el tema, claro u oscuro) se elige en la pestaña «Mapa base» o en Ajustes. Son imágenes ya dibujadas, así que no se pueden apagar capas sueltas (calles, edificios, agua).
+El estilo (según el tema, claro u oscuro) se elige en la pestaña «Fondo» o en Ajustes. Son imágenes ya dibujadas, así que no se pueden apagar capas sueltas (calles, edificios, agua).
 
 **Respaldo.** Si Stadia rechaza una sola petición (401 por dominio sin autorizar, 429 por límite agotado, o un error suyo) o fallan cuatro seguidas sin respuesta, el mapa pasa solo a OpenStreetMap, lo avisa y cambia la atribución. Stadia rechaza con una imagen de error que el navegador da por buena, así que se mira el estado de la respuesta; para poder verlo, las teselas se piden con CORS (`crossOrigin`). Un proveedor principal distinto tiene que enviar `Access-Control-Allow-Origin`; si no, se usa el respaldo. OpenStreetMap solo tiene versión clara: en el panel se le baja el color y, con las calles oscuras, se invierte. Se vuelve a probar con Stadia al entrar de nuevo al mapa o al cambiar entre claro y oscuro.
 

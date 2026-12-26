@@ -53,7 +53,7 @@ const LETRAS = [
 
         <h2 class="ui-titulo-seccion">Semáforo</h2>
         @for (n of niveles; track n) {
-          <ui-semaforo [nivel]="n" contexto="El Oro, semana 48" [preliminar]="n === 'rojo'" [estimacion]="n === 'amarillo'" />
+          <ui-semaforo [nivel]="n" />
         }
 
         <h2 class="ui-titulo-seccion">Color</h2>

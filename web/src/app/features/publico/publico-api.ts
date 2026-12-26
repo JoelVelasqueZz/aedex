@@ -31,6 +31,13 @@ export interface TendenciaPublica {
   fuentes: string[];
 }
 
+/** Con el dato viejo llega «SIN_DATOS» y sin fecha. */
+export interface NivelPublico {
+  nivel: string;
+  /** Domingo en que empieza la semana del dato. */
+  fechaInicio: string | null;
+}
+
 /** Lo que se ve sin sesión. */
 @Injectable({ providedIn: 'root' })
 export class PublicoApi {
@@ -41,4 +48,5 @@ export class PublicoApi {
   readonly mapa = () => this.pedir<MapaPublico>('mapa');
   readonly contornos = () => this.pedir<Contornos>('contornos');
   readonly tendencia = () => this.pedir<TendenciaPublica>('tendencia');
+  readonly semaforo = () => this.pedir<NivelPublico>('semaforo');
 }

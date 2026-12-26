@@ -14,7 +14,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 ## Reglas comunes
 
 - Colores y degradados solo en `tokens.css`. En los componentes no se escriben colores, degradados ni emoji.
-- Radios: `--radio-s`, `--radio-l`, círculo o cero. Única excepción: «Continuar con Google» va en píldora, la forma del botón oficial, y ajusta `--radio-l` solo dentro de su componente. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione, con los mismos nombres en los dos proyectos: `cuerpo` 16, `detalle` 14 y `menor` 13, que es el mínimo. Un mismo tipo de texto mide lo mismo en todas las pantallas. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
+- Radios: `--radio-s`, `--radio-l`, círculo o cero. «Continuar con Google» usa su forma rectangular oficial, con las mismas esquinas que los demás botones. Letra: solo `--letra-*`, en `rem` para que «texto grande» funcione, con los mismos nombres en los dos proyectos: `cuerpo` 16, `detalle` 14 y `menor` 13, que es el mínimo. Un mismo tipo de texto mide lo mismo en todas las pantallas. `margin`, `padding` y `gap`: solo `--espacio-*`, `0`, `auto` o `calc` con ellos.
 - Contraste AA en claro y oscuro: 4,5:1 en texto y 3:1 en bordes de control, foco y marcas. En el tema claro del móvil, 7:1 en el texto, para leer al sol.
 - **«Sin datos» nunca parece «cero» ni «bajo»:** lleva trama y texto.
 - **Datos reales y estimados** se distinguen a simple vista: línea continua y línea cortada, con leyenda en palabras.
@@ -32,7 +32,7 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 - **Título:** Resumen, Pronóstico y Alertas empiezan con la respuesta. Ovitrampas, Inspecciones, Usuarios y Ajustes llevan su nombre y una línea de apoyo.
 - **Filtros:** una línea compacta, sin caja. «Limpiar filtros» solo aparece si hay alguno puesto (Usuarios no lo lleva).
 - **Tablas:** clases de `web/src/listado.scss`. Encabezado fijo y filas de unos 50 px. Al estrecharse, una columna baja bajo otra en vez de cortarse; en el teléfono cada fila es una ficha corta y el resto se ve al abrirla.
-- **Acciones:** un botón lleno por pantalla. Las secundarias son texto (`.enlace`). «Desactivar» y «Retirar» son discretas y piden confirmación junto a lo que cambian, en azul y no en amarillo.
+- **Acciones:** un botón lleno por pantalla. Las secundarias llevan borde y 44 px (`button`, `a.boton`). Las que se repiten en cada fila van sin caja (`.enlace`): texto con peso, zona completa para tocar y fondo suave al pasar. Dentro de un párrafo, un enlace sigue siendo un enlace. El detalle va en «Ver más» (`.ver-mas` o las filas que se abren). «Desactivar» y «Retirar» son discretas y piden confirmación junto a lo que cambian, en azul y no en amarillo.
 - **Mapa:** responde «¿dónde hay que actuar hoy?». Paneles plegables con pestaña, «Ocultar paneles» (Alt + P) y modo sala. «Simulado» y la atribución siempre visibles. Detalle en [MAPA.md](MAPA.md).
 - **3D:** `three` se descarga solo donde se usa, con `import()` en `web/src/app/relieve/`. «Gráficos 3D» tiene Automático, Alta calidad y Ligero; Ligero no descarga `three` y ofrece los mismos datos.
 - **Ajustes:** título del grupo a la izquierda y controles a la derecha, separados por líneas finas.
@@ -41,7 +41,8 @@ Criterios de `web` y `movil`. Los valores viven solo en [web/src/tokens.css](../
 
 - **Medidas:** cuerpo y títulos de grupo de 16 px, detalle de 14 y menor de 13; títulos de 20, 28 y 30 px y cifra de 48; toque mínimo de 48 px y 56 px en la acción principal. Se comprueba a 390×844 y 360×740.
 - **Tranquila:** el técnico la usa de pie, al sol y con una mano; el ciudadano la abre unos segundos. Refinar es quitar.
-- Una cosa importante y un botón lleno por pantalla. El azul, solo para la acción principal y lo seleccionado.
+- Una cosa importante y un botón lleno por pantalla. El azul relleno, solo para la acción principal y lo seleccionado. Las demás acciones de la pantalla llevan borde (`secundario`), en rojo si borran o descartan (`peligro`). Sin caja (`texto`) quedan «Cancelar», «Saltar» y lo que se repite en cada fila.
+- **Niveles:** Normal, Algo alto, Alto y Muy alto, con los mismos nombres en el panel. En el Inicio se ven solo el nivel, el último dato con sus fechas y una frase de lo que se espera; las cifras de la estimación van en «Ver más». Se dicen fechas, no números de semana.
 - Separar con espacio y líneas finas: sin cajas dentro de cajas, tarjetas con degradado, sombras grandes ni dibujos de fondo. La bienvenida y la entrada llevan curvas de nivel muy tenues.
 - No repetir en cada fila lo que ya dice el filtro o el título.
 - Sin 3D. Movimiento breve, solo al entrar, al tocar o al cambiar un dato.

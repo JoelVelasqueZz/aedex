@@ -93,8 +93,15 @@ describe('Ovitrampas', () => {
         ['Instalada', 'Norte', '20/12/2026', 'Barrio norte'],
         ['Retirada', '—', '—', 'Barrio norte'],
         ['Sin instalar', '—', '—', 'Barrio norte'],
-        ['Instalada', 'Centro', 'Con coordenadas', '—'],
+        ['Instalada', 'Centro', 'Sin fecha', '—'],
       ]);
+    });
+
+    it('sin fecha de instalación muestra la de registro, en la lista y en la ficha', async () => {
+      await cargar([trampa('t1', 'OV-SIM-01', { creado_en: '2026-12-22T15:00:00Z' })]);
+      expect(texto(el().querySelector('tbody .fija')!)).toBe('Registrada el 22/12/2026');
+      await abrir('OV-SIM-01');
+      expect(texto(panel()!)).toContain('Registrada el 22/12/2026');
     });
 
     it('un lote sin nota se nombra por su fecha, sin su código interno', async () => {

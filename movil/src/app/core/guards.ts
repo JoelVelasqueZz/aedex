@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 import { Bienvenida } from './bienvenida';
+import { instalada } from './plataforma-web';
 import { ROLES_CAMPO, ROL_CIUDADANO, Sesion } from './sesion';
 
 /** Cada rol entra en su app; si llega a la otra, se le manda a la suya. */
@@ -53,3 +55,7 @@ export const sesionGuard: CanActivateFn = () => {
   const sesion = inject(Sesion);
   return sesion.usuario() ? true : inject(Router).createUrlTree(['/login']);
 };
+
+/** Los pasos para añadirla al inicio: en la APK, o abierta ya desde la pantalla de inicio, no hay nada que instalar. */
+export const porInstalarGuard: CanActivateFn = () =>
+  Capacitor.isNativePlatform() || instalada() ? inject(Router).createUrlTree(['/']) : true;

@@ -17,6 +17,8 @@ export interface Cuentas {
   sin: number;
   sinLectura: number;
   desconocidas: number;
+  /** De las que tienen huevos, las que registró el equipo: Resumen no las cuenta como focos. */
+  delEquipo?: number;
 }
 
 const CORTA = 5;
@@ -46,6 +48,9 @@ const CORTA = 5;
         <li><i class="sin"></i><b class="cifra">{{ c.sin }}</b> sin huevos</li>
         <li><i class="falta"></i><b class="cifra">{{ c.sinLectura + c.desconocidas }}</b> {{ c.desconocidas ? 'sin lectura conocida' : 'sin lectura' }}</li>
       </ul>
+      @if (c.delEquipo) {
+        <p class="equipo">Incluye {{ c.delEquipo }} {{ c.delEquipo === 1 ? 'registrada' : 'registradas' }} por el equipo.</p>
+      }
     }
     @for (g of grupos(); track g.severidad) {
       <section>
@@ -84,6 +89,7 @@ const CORTA = 5;
     .claves li { display: inline-flex; align-items: center; gap: var(--espacio-1); }
     .claves i { width: 10px; height: 10px; border-radius: var(--radio-s); }
     .claves .cifra { color: var(--titulo); font-weight: 700; }
+    .equipo { margin-top: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); line-height: 1.45; }
     section { margin-top: var(--espacio-4); }
     h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 0; padding-bottom: var(--espacio-1); border-bottom: 1px solid var(--borde); font-size: var(--letra-detalle); }
     h3 span { color: var(--suave); font-weight: 400; }
@@ -117,7 +123,10 @@ export class Prioridades {
   protected readonly corta = CORTA;
   protected readonly corto = codigoCorto;
   protected readonly todas = signal(false);
-  protected readonly total = computed(() => Object.values(this.cuentas()).reduce((a, b) => a + b, 0));
+  protected readonly total = computed(() => {
+    const c = this.cuentas();
+    return c.con + c.sin + c.sinLectura + c.desconocidas;
+  });
   protected readonly grupos = computed(() => {
     const u = this.umbrales();
     const visibles = this.todas() ? this.lista() : this.lista().slice(0, CORTA);

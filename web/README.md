@@ -94,6 +94,10 @@ Mapa base, privacidad y exportación: [docs/MAPA.md](../docs/MAPA.md).
 - **Privacidad, Eliminar cuenta y Sin acceso** se abren sin sesión y comparten la clase `lectura-publica` (`src/styles.scss`): marca arriba, una columna de lectura y el pie. El aviso (`features/privacidad/privacidad.textos.ts`) es idéntico al de la app: `test/privacidad.test.mjs` falla si se diferencian. Su base está en [docs/PRIVACIDAD.md](../docs/PRIVACIDAD.md).
 - **Avisos y errores:** la clase `.aviso` (superficie neutra, icono fino y filo rojo solo si hay un problema) y `ui/estado-error.ts`, con un solo «Reintentar». Es el mismo lenguaje que el de la app.
 
+### Instalar la app
+
+El botón «Instalar la app» de la cabecera pública reconoce el dispositivo (`core/dispositivo.ts`; un «Macintosh» con pantalla táctil es un iPad): en Android descarga `apkUrl`, en iPhone y iPad abre `appUrl/instalar` con los pasos, y en computadora muestra un QR hacia `/instalar`, que da a cada celular lo suyo. Sin `apkUrl`, Android recibe la app web; sin ninguna de las dos direcciones, no hay botón.
+
 ## Sesión y roles
 
 - Entran SUPERVISOR y ADMIN; TECNICO y CIUDADANO ven «Sin acceso» y su token se descarta; a una cuenta de ciudadanía le explica que se usa en la app, con un botón a la vista pública (el rol solo se recuerda en memoria). El backend aplica las mismas reglas (403).

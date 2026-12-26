@@ -18,7 +18,7 @@ export interface FilaParroquia {
     <h2>Parroquias de {{ lugar() }}</h2>
     <ng-content />
     @if (fallo()) {
-      <p class="suave" role="alert">No se pudieron cargar las parroquias. <button type="button" class="enlace" (click)="reintentar.emit()">Reintentar</button></p>
+      <p class="suave" role="alert">No se pudieron cargar las parroquias. <button type="button" (click)="reintentar.emit()">Reintentar</button></p>
     } @else if (!filas()) {
       <p class="suave" role="status">Cargando las parroquias…</p>
     } @else {
@@ -67,7 +67,6 @@ export interface FilaParroquia {
     .sin { color: var(--suave); }
     tbody button { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: 32px; padding: 0; border: 0; background: none; color: var(--acento-texto); font: inherit; text-align: left; }
     p { margin: var(--espacio-2) 0 0; font-size: var(--letra-detalle); }
-    .enlace { min-height: 0; padding: 0; border: 0; background: none; color: var(--acento-texto); text-decoration: underline; }
   `,
 })
 export class PorParroquia {

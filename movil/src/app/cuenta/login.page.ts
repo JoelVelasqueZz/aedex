@@ -50,7 +50,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
     .marca h1 { font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); letter-spacing: -0.02em; line-height: 1.15; color: var(--titulo); }
     .marca p { font-size: var(--letra-cuerpo); color: var(--suave); }
     form { display: grid; gap: var(--espacio-4); }
-    form > :last-child { justify-self: center; }
+    form > :last-child { justify-self: stretch; }
     form h2 { margin: 0; font-size: var(--letra-seccion); color: var(--titulo); }
     .pie { margin-top: auto; font-size: var(--letra-detalle); text-align: center; }
   `,
@@ -95,7 +95,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
             <ui-campo etiqueta="Correo" tipo="email" autocompletar="username" modo="email" [error]="errorCorreo()" [(valor)]="email" />
             <ui-campo etiqueta="Contraseña" tipo="password" autocompletar="current-password" [error]="errorClave()" [(valor)]="password" />
             <button uiBoton principal type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
-            <button uiBoton variante="texto" type="button" routerLink="/registro">Crear cuenta</button>
+            <button uiBoton variante="secundario" type="button" routerLink="/registro">Crear cuenta</button>
           </form>
         }
         <app-boton-google [hidden]="!!google() || !!reto()" (elegida)="conGoogle($event)" (fallo)="error.set($event)" />

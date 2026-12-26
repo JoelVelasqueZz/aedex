@@ -61,7 +61,7 @@ const RIEL: { id: Panel; nombre: string; icono: NombreIcono }[] = [
 const PESTANAS: Pestana[] = [
   { id: 'capas', texto: 'Capas', icono: 'capas' },
   { id: 'filtros', texto: 'Filtros', icono: 'filtros' },
-  { id: 'base', texto: 'Mapa base', icono: 'mapa' },
+  { id: 'base', texto: 'Fondo', icono: 'mapa' },
 ];
 const ESTILOS = [
   { id: 'tema', nombre: 'Según el tema' },
@@ -186,7 +186,7 @@ export class Mapa {
   protected readonly regla = signal<{ texto: string; pixeles: number } | null>(null);
   protected readonly estilo = computed(() => this.preferencias.valor().mapaBase);
   protected readonly conPestanas = computed(() => PESTANAS.some((x) => x.id === this.panel()));
-  protected readonly tituloPanel = computed(() => RIEL.find((r) => r.id === this.panel())?.nombre ?? 'Mapa base');
+  protected readonly tituloPanel = computed(() => RIEL.find((r) => r.id === this.panel())?.nombre ?? 'Fondo');
   protected readonly nombreModo = computed(() => MODOS.find((m) => m.id === this.modo())!.nombre);
   protected readonly fondoRespaldo = signal(false);
   protected readonly callesOscuras = computed(() => this.estilo() === 'tema' ? this.tema.oscuro() : this.estilo() === 'oscuro');
@@ -355,7 +355,8 @@ export class Mapa {
   protected readonly contando = computed(() => !!this.geobase()?.features.length && !this.lecturas() && !this.lecturasFallidas());
   protected readonly cuentas = computed<Cuentas>(() => {
     const de = (e: string) => this.ovitrampas().filter((o) => o.properties.lectura === e).length;
-    return { con: de('con-huevos'), sin: de('sin-huevos'), sinLectura: de('sin-lectura'), desconocidas: de('desconocida') };
+    return { con: de('con-huevos'), sin: de('sin-huevos'), sinLectura: de('sin-lectura'), desconocidas: de('desconocida'),
+      delEquipo: this.ovitrampas().filter((o) => o.properties.lectura === 'con-huevos' && o.properties.source === 'REGISTRO').length };
   });
   protected readonly sinPrioridades = computed(() => {
     const c = this.cuentas();
@@ -1092,7 +1093,7 @@ export class Mapa {
 
   protected alternarPanel(id: Panel): void {
     const abierto = this.abierto();
-    // El botón «Capas» también pliega la pestaña «Mapa base», que no tiene botón propio
+    // El botón «Capas» también pliega la pestaña «Fondo», que no tiene botón propio
     if (abierto === id || (id === 'capas' && abierto === 'base')) this.panelPlegado.set(true);
     else this.abrirPanel(id);
   }

@@ -81,7 +81,7 @@ export const TOTAL_PASOS = 3;
                     <ion-icon [name]="ubicacion() ? 'checkmark-outline' : 'location-outline'" aria-hidden="true" />{{ ubicacion() ? (origen() === 'GPS' ? 'Zona lista' : 'Ubicación aproximada') : 'Sin ubicación' }}
                   }
                 </p>
-                <button uiBoton variante="texto" type="button" class="medir" (click)="ubicar()">{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}</button>
+                <button uiBoton variante="secundario" type="button" class="medir" (click)="ubicar()">{{ ubicacion() ? 'Actualizar' : 'Reintentar' }}</button>
                 @if (errorGps()) { <p class="ui-texto motivo">{{ errorGps() }}</p> }
               }
               @if (sinGps()) {
@@ -101,7 +101,7 @@ export const TOTAL_PASOS = 3;
               <p class="ui-texto ui-suave">Que no salgan personas, rostros ni placas.</p>
               @if (foto(); as f) {
                 <img class="foto" [src]="f.url" alt="Foto del criadero" />
-                <button uiBoton variante="texto" type="button" (click)="quitarFoto()">Quitar la foto</button>
+                <button uiBoton variante="secundario" type="button" (click)="quitarFoto()">Quitar la foto</button>
               } @else {
                 <button uiBoton variante="secundario" type="button" (click)="fotografiar()"><ion-icon name="camera-outline" aria-hidden="true" />Tomar foto</button>
               }

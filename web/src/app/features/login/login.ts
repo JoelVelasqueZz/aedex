@@ -114,7 +114,8 @@ function mensajeGoogle(estado: number, codigo?: string): string {
     .fondo { background: var(--rel-cielo); animation: aparecer 500ms ease both; }
     @keyframes aparecer { from { opacity: 0; } }
     app-aviso-graficos { position: absolute; right: var(--espacio-8); bottom: var(--espacio-8); }
-    .enlace { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--acento-texto); font: inherit; text-decoration: underline; }
+    .enlace { padding: 0 var(--espacio-2); border: 0; background: transparent; color: var(--acento-texto); font-size: inherit; }
+    .legal a { display: inline-flex; align-items: center; min-height: var(--control); }
     .fija { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     main { display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); min-height: 100dvh; padding: var(--espacio-7) var(--espacio-8) var(--espacio-5); pointer-events: none; }
     main > *, .legal > * { pointer-events: auto; }

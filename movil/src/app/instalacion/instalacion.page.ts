@@ -90,7 +90,7 @@ const PRECISION_DE_APROXIMADA_M = 100;
             </p>
             @if (metrosDelAnterior(); as d) { <p class="ui-texto ui-suave">Estás a {{ d }} del lugar anterior.</p> }
             @if (!midiendo()) {
-              <button uiBoton variante="texto" type="button" (click)="medir()" [disabled]="guardando()">Volver a medir</button>
+              <button uiBoton variante="secundario" type="button" (click)="medir()" [disabled]="guardando()">Volver a medir</button>
             }
           </section>
         }

@@ -1,14 +1,13 @@
 import { Component, computed, input, signal } from '@angular/core';
-import { encode } from 'uqr';
+import { CodigoQr } from '../../ui/codigo-qr';
 
 /** QR y clave para la app autenticadora. El QR se dibuja aquí: la clave no sale a ningún otro servicio. */
 @Component({
   selector: 'app-qr-clave',
+  imports: [CodigoQr],
   template: `
     <p>Escanea el código con Google Authenticator o Microsoft Authenticator.</p>
-    <svg class="qr" [attr.viewBox]="'0 0 ' + qr().lado + ' ' + qr().lado" role="img" aria-label="Código QR para la app autenticadora" shape-rendering="crispEdges">
-      <path [attr.d]="qr().trazo" />
-    </svg>
+    <app-codigo-qr [texto]="uri()" etiqueta="Código QR para la app autenticadora" />
     <p class="suave">Si la app está en este mismo equipo, escribe o pega esta clave:</p>
     <p class="clave">{{ grupos() }}</p>
     <button type="button" (click)="copiar()">Copiar la clave</button>
@@ -17,9 +16,7 @@ import { encode } from 'uqr';
   styles: `
     :host { display: flex; flex-direction: column; gap: var(--espacio-3); }
     p { margin: 0; }
-    /* Siempre oscuro sobre claro, también en el tema oscuro: si no, hay cámaras que no lo leen */
-    .qr { align-self: center; width: min(208px, 100%); height: auto; aspect-ratio: 1; border-radius: var(--radio-s); background: var(--qr-papel); }
-    .qr path { fill: var(--qr-tinta); }
+    app-codigo-qr { align-self: center; }
     .clave { padding: var(--espacio-3); border-radius: var(--radio-s); background: var(--hundido); color: var(--titulo); font-weight: 600; letter-spacing: 0.08em; text-align: center; overflow-wrap: anywhere; user-select: all; }
     .estado:empty { display: none; }
   `,
@@ -29,12 +26,6 @@ export class QrClave {
   readonly uri = input.required<string>();
   protected readonly aviso = signal('');
   protected readonly grupos = computed(() => this.secreto().replace(/(.{4})(?=.)/g, '$1 '));
-  protected readonly qr = computed(() => {
-    // Borde de 4 módulos: el margen claro que piden los lectores
-    const { size, data } = encode(this.uri(), { border: 4 });
-    const trazo = data.flatMap((fila, y) => fila.map((oscuro, x) => (oscuro ? `M${x} ${y}h1v1h-1z` : ''))).join('');
-    return { lado: size, trazo };
-  });
 
   protected async copiar(): Promise<void> {
     try {

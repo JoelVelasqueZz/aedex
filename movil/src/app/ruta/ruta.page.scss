@@ -15,7 +15,8 @@ h2, h3, p { margin: 0; }
 .distancia svg { flex: none; width: var(--icono); height: var(--icono); transition: transform var(--normal) var(--curva); }
 .distancia path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .escanear { margin-top: var(--espacio-3); }
-.otras { display: flex; justify-content: center; gap: var(--espacio-4); }
+.otras { display: flex; flex-wrap: wrap; gap: var(--espacio-3); }
+.otras button { flex: 1 1 0; min-width: max-content; }
 
 /* ---- Avance ---- */
 .avance { display: grid; gap: var(--espacio-2); font-size: var(--letra-detalle); color: var(--suave); }

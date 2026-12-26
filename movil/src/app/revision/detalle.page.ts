@@ -28,10 +28,7 @@ import { Accion, ETIQUETA_MOTIVO, ReporteRevision, accionesDe, nombreTipoRevisio
     .entera .foto { height: auto; max-height: 70vh; object-fit: contain; }
     .ver span { position: absolute; inset: auto var(--espacio-2) var(--espacio-2) auto; padding: var(--espacio-1) var(--espacio-3); border-radius: var(--radio-s);
       background: var(--superficie); color: var(--titulo); font-size: var(--letra-detalle); }
-    .acciones { display: grid; gap: var(--espacio-2); }
-    .otras { display: flex; flex-wrap: wrap; justify-content: center; }
-    .otras button { padding-inline: var(--espacio-1); }
-    :host-context(.vt-texto-muy-grande) .otras { flex-direction: column; align-items: center; }
+    .acciones { display: grid; gap: var(--espacio-3); }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -60,7 +57,7 @@ import { Accion, ETIQUETA_MOTIVO, ReporteRevision, accionesDe, nombreTipoRevisio
               </button>
             } @else if (fotoError()) {
               <ui-banner tono="alerta">No se pudo cargar la foto.
-                <button uiBoton variante="texto" type="button" (click)="cargarFoto()">Reintentar</button>
+                <button uiBoton variante="secundario" type="button" (click)="cargarFoto()">Reintentar</button>
               </ui-banner>
             } @else {
               <ui-skeleton alto="160px" />
@@ -79,11 +76,9 @@ import { Accion, ETIQUETA_MOTIVO, ReporteRevision, accionesDe, nombreTipoRevisio
               @for (a of acciones().slice(0, 1); track a.estado) {
                 <button uiBoton principal type="button" [disabled]="enviando()" (click)="aplicar(a)"><ion-icon [name]="a.icono" aria-hidden="true" />{{ a.etiqueta }}</button>
               }
-              <div class="otras">
-                @for (a of acciones().slice(1); track a.estado) {
-                  <button uiBoton variante="texto" type="button" [disabled]="enviando()" (click)="aplicar(a)">{{ a.etiqueta }}</button>
-                }
-              </div>
+              @for (a of acciones().slice(1); track a.estado) {
+                <button uiBoton [variante]="a.estado === 'DESCARTADO' ? 'peligro' : 'secundario'" type="button" [disabled]="enviando()" (click)="aplicar(a)"><ion-icon [name]="a.icono" aria-hidden="true" />{{ a.etiqueta }}</button>
+              }
             </div>
           } @else if (r.estado === 'ANULADO') {
             <ui-banner tono="info">La persona anuló este reporte: ya no cuenta y su foto se borró.</ui-banner>
@@ -96,7 +91,7 @@ import { Accion, ETIQUETA_MOTIVO, ReporteRevision, accionesDe, nombreTipoRevisio
 
         } @else {
           <ui-banner tono="alerta">Este reporte ya no está abierto. Vuelve a la bandeja y elige otro.
-            <button uiBoton variante="texto" type="button" (click)="volver()">Ir a la bandeja</button>
+            <button uiBoton variante="secundario" type="button" (click)="volver()">Ir a la bandeja</button>
           </ui-banner>
         }
       </div>

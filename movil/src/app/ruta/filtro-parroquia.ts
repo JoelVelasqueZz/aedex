@@ -30,9 +30,9 @@ export function opcionesDe(parroquias: readonly Parroquia[], trampas: readonly T
   selector: 'app-filtro-parroquia',
   imports: [IonIcon],
   styles: `
-    button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0; border: 0;
-      background: none; color: var(--suave); font: inherit; font-size: var(--letra-detalle); text-align: left; }
-    .puesto { color: var(--titulo); font-weight: var(--peso-etiqueta); }
+    button { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--tactil); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s);
+      background: var(--neutro-fondo); color: var(--titulo); font: inherit; font-size: var(--letra-detalle); text-align: left; }
+    .puesto { background: var(--acento-fondo); color: var(--acento-texto); font-weight: var(--peso-etiqueta); }
   `,
   template: `
     @if (opciones().length) {

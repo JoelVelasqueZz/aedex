@@ -12,6 +12,7 @@ import { Shell } from './shell/shell';
 export const rutas: Routes = [
   { path: 'login', component: Login, title: 'Entrar · AEDEX' },
   { path: 'eliminar-cuenta', component: EliminarCuenta, title: 'Eliminar tu cuenta · AEDEX' },
+  { path: 'instalar', loadComponent: () => import('./features/instalar/instalar').then((m) => m.Instalar), title: 'Instalar la app · AEDEX' },
   { path: 'privacidad', component: Privacidad, title: 'Privacidad · AEDEX' },
   { path: 'sin-acceso', component: SinAcceso, title: 'Sin acceso · AEDEX' },
   { path: '', pathMatch: 'full', canMatch: [sinSesion], loadComponent: () => import('./features/publico/publico').then((m) => m.Publico), title: 'El dengue en El Oro · AEDEX' },

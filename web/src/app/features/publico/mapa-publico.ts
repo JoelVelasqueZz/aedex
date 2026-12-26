@@ -30,6 +30,7 @@ const fecha = (iso: string) => dia.format(new Date(`${iso}T00:00:00Z`));
       (reintentar)="cargar()"
     >
       <app-pestanas cabecera [opciones]="vistas" nombre="Ver el mapa por" [activa]="vista()" (activaChange)="cambiar($event)" />
+      <p class="que-es">Una ovitrampa es un recipiente con agua que se revisa para ver si el mosquito dejó huevos.</p>
       <div role="tabpanel" [id]="'panel-' + vista()" [attr.aria-labelledby]="'pestana-' + vista()">
         <svg [attr.viewBox]="marco()" role="group" [attr.aria-label]="vista() === 'cantones' ? 'Cantones de El Oro' : 'Parroquias de El Oro'">
           <defs>
@@ -61,6 +62,7 @@ const fecha = (iso: string) => dia.format(new Date(`${iso}T00:00:00Z`));
   styles: `
     :host { display: block; min-width: 0; }
     app-pestanas { display: block; }
+    .que-es { margin: 0 0 var(--espacio-3); color: var(--suave); }
     svg { display: block; width: 100%; max-height: 520px; }
     .zona { cursor: pointer; stroke: var(--superficie); stroke-width: 0.5; stroke-linejoin: round; outline: none; }
     .cantones { fill: none; stroke: var(--suave); stroke-width: 0.5; stroke-linejoin: round; pointer-events: none; }

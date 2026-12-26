@@ -45,6 +45,15 @@ button:active:not(:disabled) { translate: 0 1px; }
 button:disabled { cursor: progress; opacity: 0.7; }
 button.principal, a.principal { background: var(--boton); border: 1px solid var(--acento); box-shadow: var(--boton-luz); color: var(--sobre-acento); }
 a.principal { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); padding: 0 var(--espacio-4); border-radius: var(--radio-s); font-weight: 600; text-decoration: none; }
+/* «Ver más»: el detalle se abre en el sitio */
+.ver-mas summary { display: inline-flex; align-items: center; min-height: var(--control); padding: 0 var(--espacio-3); border: 1px solid var(--borde-control); border-radius: var(--radio-s); background: var(--superficie); font-weight: 600; cursor: pointer; list-style: none; }
+.ver-mas summary::-webkit-details-marker { display: none; }
+.ver-mas summary::after { content: ''; width: 8px; height: 8px; margin-left: var(--espacio-2); border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; transition: rotate var(--transicion); }
+.ver-mas[open] summary::after { rotate: 225deg; translate: 0 2px; }
+.ver-mas > :not(summary) { max-width: 70ch; margin-top: var(--espacio-3); }
+/* Un enlace que hace de botón secundario se ve como uno */
+a.boton { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); padding: 0 var(--espacio-3); border: 1px solid var(--borde-control); border-radius: var(--radio-s); background: var(--superficie); color: var(--texto); font-weight: 600; text-decoration: none; transition: border-color var(--transicion); }
+@media (hover: hover) { a.boton:hover { border-color: var(--acento-texto); } }
 @media (hover: hover) { button.principal:hover:not(:disabled), a.principal:hover { filter: brightness(1.08) saturate(1.05); } }
 label { font-weight: 600; }
 

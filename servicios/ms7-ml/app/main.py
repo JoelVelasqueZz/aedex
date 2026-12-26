@@ -10,7 +10,7 @@ from . import config as configuracion
 from . import eventos
 from .almacen import Almacen
 from .datos import ClienteDatos
-from .routers import ml
+from .routers import ml, publico
 from .servicio import Servicio
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -21,6 +21,7 @@ def crear_app(config, almacen, servicio, lifespan=None) -> FastAPI:
     app = FastAPI(title="ml-service", lifespan=lifespan)
     app.state.config, app.state.almacen, app.state.servicio = config, almacen, servicio
     app.include_router(ml.router)
+    app.include_router(publico.router)
 
     @app.get("/salud")
     @app.get("/health")

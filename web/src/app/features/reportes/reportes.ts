@@ -89,6 +89,11 @@ const reportes = (n: number) => `${numero.format(n)} ${n === 1 ? 'reporte' : 're
     .tipo { color: var(--titulo); font-weight: 600; }
     .estado { font-weight: 600; }
     .anulado td, .anulado .tipo, .anulado .estado { color: var(--suave); font-weight: 400; }
+    @media (max-width: 47.5em) {
+      .tipo { grid-area: 1 / 1; }
+      .estado { grid-area: 1 / 2; text-align: right; }
+      .cuando { grid-area: 2 / 2; color: var(--suave); text-align: right; }
+    }
     .mas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--espacio-3); padding-top: var(--espacio-3); }
   `,
 })

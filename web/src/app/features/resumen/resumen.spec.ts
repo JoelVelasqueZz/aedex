@@ -277,7 +277,7 @@ describe('Resumen', () => {
       await asentar();
       return el().querySelector('.de-mas')?.textContent;
     };
-    expect(await con(4)).toContain('Por eso en Machala hay 1 más con huevos que focos');
+    expect((await con(4))!.replace(/\s+/g, ' ')).toContain('aparecen 4: se suma 1 ovitrampa registrada por el equipo en Machala.');
     TestBed.resetTestingModule();
     expect(await con(3)).toBeUndefined();
   });

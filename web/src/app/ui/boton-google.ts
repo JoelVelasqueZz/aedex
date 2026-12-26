@@ -30,8 +30,10 @@ const ANCHO = { min: 200, max: 400 };
        El ancho lo pone el botón de Google, y el borde lo rodea sin taparlo. */
     div { display: grid; margin: 0 auto; width: fit-content; color-scheme: light; }
     div:empty { display: none; }
-    /* Píldora: la mitad del alto del botón de Google (40 px) más el borde */
-    .oscuro { --radio-l: 21px; border: 1px solid var(--borde-control); border-radius: var(--radio-l); }
+    /* Rectangular, con las esquinas y el borde de los demás botones: el de Google las trae más cerradas */
+    div { position: relative; overflow: hidden; border-radius: var(--radio-s); }
+    div:not(.oscuro)::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--borde-control); border-radius: var(--radio-s); pointer-events: none; }
+    .oscuro { border: 1px solid var(--borde-control); }
   `,
 })
 export class BotonGoogle {
@@ -114,7 +116,7 @@ export class BotonGoogle {
       theme: oscuro ? 'filled_black' : 'outline',
       size: 'large',
       text: 'continue_with',
-      shape: 'pill',
+      shape: 'rectangular',
       logo_alignment: 'center',
       locale: 'es-419',
       // El borde del tema oscuro va por fuera y cuenta en el ancho

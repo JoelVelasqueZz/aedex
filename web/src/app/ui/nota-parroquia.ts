@@ -7,13 +7,13 @@ import { Parroquias } from '../core/parroquias';
   template: `
     @if (parroquias.elegida(); as p) {
       <p class="suave" role="status">
-        Solo {{ p.etiqueta }}, la {{ p.urbana ? 'parroquia urbana elegida en la barra (forma parte de su cabecera)' : 'parroquia elegida en la barra' }}.
+        <span>Solo {{ p.etiqueta }}, la {{ p.urbana ? 'parroquia urbana elegida en la barra (forma parte de su cabecera)' : 'parroquia elegida en la barra' }}.
         @if (sinOvitrampas()) {
           <strong>Sin ovitrampas.</strong>
         } @else if (texto()) {
           {{ texto() }}
-        }
-        <button type="button" class="enlace" (click)="parroquias.elegir('')">Ver todo el cantón</button>
+        }</span>
+        <button type="button" (click)="parroquias.elegir('')">Ver todo el cantón</button>
       </p>
       @if (parroquias.trampasFallidas()) {
         <p class="aviso error" role="alert">No se pudo saber qué ovitrampas hay en la parroquia. <button type="button" (click)="parroquias.cargarTrampas()">Reintentar</button></p>
@@ -22,7 +22,7 @@ import { Parroquias } from '../core/parroquias';
   `,
   styles: `
     p { margin: 0 0 var(--espacio-3); }
-    .enlace { min-height: 0; padding: 0; border: 0; background: none; color: var(--acento-texto); text-decoration: underline; }
+    p:not(.aviso) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); }
   `,
 })
 export class NotaParroquia {

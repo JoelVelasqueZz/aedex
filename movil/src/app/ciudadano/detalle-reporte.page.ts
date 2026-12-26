@@ -21,8 +21,8 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
   styles: `
     .cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
     .ui-pasos { margin: 0; }
-    .acciones { display: grid; gap: var(--espacio-2); justify-items: center; }
-    .acciones [principal] { justify-self: stretch; }
+    .acciones { display: grid; gap: var(--espacio-3); }
+    .acciones button { width: 100%; }
   `,
   template: `
     <ion-header class="ion-no-border">
@@ -41,9 +41,8 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
         @if (r(); as r) {
           <header class="cabeza">
             <app-icono-criadero [tipo]="r.tipo_criadero" />
-            <div><h1>{{ nombre(r) }}</h1><p class="ui-texto"><strong>{{ estado(r.estado) }}</strong></p></div>
+            <div><h1>{{ nombre(r) }}</h1><p class="ui-texto"><strong>{{ estado(r.estado) }}</strong>@if (r.simulado) {&ngsp;<app-etiqueta-simulado />}</p></div>
           </header>
-          @if (r.simulado) { <app-etiqueta-simulado /> }
 
           <section>
             <ol class="ui-pasos" [class.anulado]="r.estado === 'ANULADO'" [attr.aria-label]="'Estado del reporte: ' + estado(r.estado)">
@@ -69,7 +68,7 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
             @if (!red.conectado()) { <ui-banner tono="sinred">Para editar o anular necesitas conexión.</ui-banner> }
             <div class="acciones">
               <button uiBoton principal type="button" [disabled]="!red.conectado() || ocupado()" (click)="editar(r.id)">Editar</button>
-              <button uiBoton variante="texto" type="button" [disabled]="!red.conectado() || ocupado()" (click)="anular()">Anular reporte</button>
+              <button uiBoton variante="peligro" type="button" [disabled]="!red.conectado() || ocupado()" (click)="anular()">Anular reporte</button>
             </div>
           }
         } @else if (!error()) {

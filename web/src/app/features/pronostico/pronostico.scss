@@ -1,16 +1,30 @@
 .contenido { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--espacio-6); }
 p, h1, h2, dl, dd { margin: 0; }
 .portada { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--espacio-5) var(--espacio-7); }
+/* La respuesta usa todo el ancho; el selector solo le quita sitio al título */
+.portada > .dicho { grid-area: 1 / 1 / auto / -1; }
+.portada > .elegir { grid-area: 1 / 2; }
 .portada app-encabezado-pagina { margin: 0 0 var(--espacio-4); }
-.dicho { display: grid; gap: var(--espacio-3); }
+.dicho { container-type: inline-size; display: grid; gap: var(--espacio-3); }
 .dicho > * { animation: llegar var(--entrada) both; }
 .dicho > :nth-child(2) { animation-delay: 60ms; }
 .dicho > :nth-child(n + 3) { animation-delay: 120ms; }
 @keyframes llegar { from { opacity: 0; translate: 0 14px; } }
-h1 { max-width: 22ch; font-size: var(--letra-portada); line-height: 1.1; }
+h1 { max-width: min(22ch, 100% - 20rem); font-size: var(--letra-portada); line-height: 1.1; }
 .estado { color: var(--suave); font-weight: 600; }
 .estado strong { color: var(--acento-texto); }
 .estado.vencido strong { padding: var(--espacio-1) var(--espacio-2); border-radius: var(--radio-s); background: var(--aviso-fondo); color: var(--aviso-texto); }
+/* Las tres cifras en una fila: se comparan de un vistazo */
+.comparacion { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; max-width: 60rem; gap: 0 var(--espacio-5); margin: var(--espacio-2) 0; }
+.comparacion > div { display: grid; align-content: start; gap: var(--espacio-1); }
+.comparacion > div + div { padding-left: var(--espacio-5); border-left: 1px solid var(--borde); }
+.comparacion dt { color: var(--texto); font-weight: 600; }
+.comparacion .cifra { display: flex; align-items: center; gap: var(--espacio-1); color: var(--titulo); font-size: var(--letra-cifra-s); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+/* Depende del sitio que queda, no de la ventana: si no caben tres columnas, van en filas */
+@container (max-width: 40rem) {
+  .comparacion { grid-auto-flow: row; gap: var(--espacio-3); }
+  .comparacion > div + div { padding: var(--espacio-3) 0 0; border: 0; border-top: 1px solid var(--borde); }
+}
 .riesgo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espacio-2); }
 .lead { max-width: 52ch; font-size: var(--letra-seccion); line-height: 1.4; text-wrap: pretty; }
 .lead strong { color: var(--titulo); }
@@ -29,7 +43,6 @@ h1 { max-width: 22ch; font-size: var(--letra-portada); line-height: 1.1; }
 .cinta app-icono { margin-left: calc(var(--espacio-1) * -1); }
 .cinta .cifra { display: flex; align-items: center; gap: var(--espacio-2); color: var(--titulo); font-size: var(--letra-cifra-s); font-weight: 600; line-height: 1.2; }
 
-app-dos-medidas { padding-top: var(--espacio-6); border-top: 1px solid var(--borde); }
 .detalle h2 { margin-bottom: var(--espacio-3); }
 .metodo { display: grid; gap: var(--espacio-3); max-width: 80ch; }
 .dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--espacio-5); }
@@ -43,7 +56,9 @@ tbody button { padding-inline: 0; border: 0; background: none; color: var(--acen
 
 @media (max-width: 47.5em) {
   .portada { grid-template-columns: minmax(0, 1fr); }
-  .elegir { grid-row: 1; }
+  .portada > .elegir, .portada > .dicho { grid-area: auto; }
+  .portada > .elegir { grid-row: 1; }
+  h1 { max-width: 22ch; }
   .cinta { grid-template-columns: minmax(0, 1fr); gap: var(--espacio-5); }
   .cinta > div { padding: 0; border: 0; }
 }

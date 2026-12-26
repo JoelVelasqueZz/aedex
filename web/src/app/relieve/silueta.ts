@@ -38,7 +38,7 @@ import { CantonGeo, Territorio, cargarTerritorio, trazado } from './datos-reliev
       </svg>
       <p class="lectura" aria-hidden="true">
         @if (visto(); as v) {
-          <strong>{{ v.nombre }}</strong> {{ v.frase }}
+          <strong>{{ v.nombre }}</strong> {{ v.frase }}@if (notas().get(v.nombre); as nota) {: {{ nota }}}
         }
       </p>
     }
@@ -72,6 +72,8 @@ import { CantonGeo, Territorio, cargarTerritorio, trazado } from './datos-reliev
 export class Silueta {
   /** Por nombre de cantón. */
   readonly partes = input.required<ReadonlyMap<string, ParteCanton>>();
+  /** Lo que aclara la cifra de un cantón, por nombre. */
+  readonly notas = input<ReadonlyMap<string, string>>(new Map());
   readonly elegido = input<string | null>(null);
   /** El que se comenta cuando no se señala ninguno. */
   readonly destacado = input<string | null>(null);

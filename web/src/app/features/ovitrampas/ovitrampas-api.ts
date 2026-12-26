@@ -20,6 +20,8 @@ export interface Ovitrampa {
   ubicacion: Punto | null;
   /** Falta en las que se registraron con coordenadas. */
   instalado_en: string | null;
+  /** Cuándo se registró: la fecha que se muestra si no se instaló con la app. */
+  creado_en?: string;
   lote_qr_id: string | null;
 }
 

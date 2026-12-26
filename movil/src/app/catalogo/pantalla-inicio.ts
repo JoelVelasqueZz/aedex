@@ -27,7 +27,7 @@ export const PESTANAS_CIUDADANO: Pestana[] = [
         </div>
       </header>
       <div class="ui-pagina">
-        <ui-semaforo [nivel]="nivel()" contexto="El Oro, semana 48" [preliminar]="true" />
+        <ui-semaforo [nivel]="nivel()" />
 
         <button uiBoton principal type="button">
           <ion-icon name="camera-outline" aria-hidden="true" />

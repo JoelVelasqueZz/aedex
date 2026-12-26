@@ -9,9 +9,10 @@
 .listado .buscar { position: relative; flex: 1 1 200px; max-width: 280px; }
 .listado .buscar app-icono { position: absolute; top: 50%; left: var(--espacio-3); translate: 0 -50%; color: var(--suave); pointer-events: none; }
 .listado .buscar input { width: 100%; padding-left: calc(var(--espacio-6) + var(--espacio-3)); }
-/* Acciones de segundo orden: texto, sin caja */
+/* Las acciones que se repiten en cada fila: sin caja, pero con toda la zona de un botón y fondo al pasar o pulsar */
 .enlace { border-color: transparent; background: none; color: var(--acento-texto); }
-.enlace.suave { color: var(--suave); }
+.enlace.suave { color: var(--texto); }
+.enlace:active:not(:disabled) { background: var(--acento-fondo); }
 @media (hover: hover) { .enlace:hover:not(:disabled) { border-color: transparent; background: var(--acento-fondo); } }
 
 .hoja { padding: var(--espacio-2) var(--espacio-4) var(--espacio-3); border-radius: var(--radio-l); background: var(--superficie); box-shadow: var(--sombra); }
@@ -50,6 +51,9 @@
   .hoja tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacio-1) var(--espacio-3); padding: var(--espacio-3) 0; border-bottom: 1px solid var(--borde); }
   .hoja tbody tr:last-child { border-bottom: 0; }
   .hoja td { height: auto; padding: 0; border: 0; }
+  /* El fondo de la elegida va en la ficha entera, no en cada dato */
+  .hoja tr[data-abre] td, .hoja tr[data-abre]:hover td, .hoja tr[data-abre].elegida td { background: none; }
+  .hoja tr[data-abre]:is(.elegida, :active) { margin-inline: calc(-1 * var(--espacio-2)); padding-inline: var(--espacio-2); border-radius: var(--radio-s); background: var(--acento-fondo); }
   .hoja td[data-campo]::before { content: attr(data-campo) ' '; color: var(--suave); }
   .hoja td.solo-ancho { display: none; }
   .hoja app-paginacion { padding-inline: 0; }

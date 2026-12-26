@@ -62,7 +62,7 @@ import {
 
           <section class="ubicacion">
             <p class="medida" role="status">{{ zonaNueva() ? 'Zona nueva lista' : 'Se conserva la zona que ya tenía' }}</p>
-            <button uiBoton variante="texto" type="button" class="medir" [disabled]="midiendo()" (click)="medir()">
+            <button uiBoton variante="secundario" type="button" class="medir" [disabled]="midiendo()" (click)="medir()">
               @if (midiendo()) { <ion-spinner name="dots" aria-label="Buscando ubicación" /> } @else { Volver a medir }
             </button>
             @if (errorGps()) { <p class="ui-texto">{{ errorGps() }}</p> }
@@ -77,7 +77,7 @@ import {
             <h2>Foto</h2>
             @if (tieneFoto()) {
               @if (fotoUrl()) { <img class="foto" [src]="fotoUrl()" alt="La foto de tu reporte" /> }
-              <button uiBoton variante="texto" type="button" (click)="quitarFoto()">Quitar la foto</button>
+              <button uiBoton variante="secundario" type="button" (click)="quitarFoto()">Quitar la foto</button>
               <div class="ui-lista"><ui-interruptor titulo="No publicar mi foto" detalle="La foto no se usaría en nada público en el futuro" [(marcado)]="noPublicar" /></div>
             } @else {
               <p class="ui-texto ui-suave">{{ quitada() ? 'La foto se borrará al guardar.' : 'Este reporte no tiene foto.' }}</p>

@@ -55,7 +55,8 @@ const pasoRedondo = (maximo: number) => [1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
         }
         @if (g.lejana; as l) {
           <line class="desde-lejos" [attr.x1]="l.x" [attr.x2]="l.x" [attr.y1]="arriba" [attr.y2]="g.base" />
-          <text class="rotulo estimado fin" [attr.x]="ancho() - derecha" [attr.y]="g.sin ? 52 : 36">menos seguro</text>
+          <!-- En pantallas angostas chocaría con «Casos reales»: la leyenda ya lo dice -->
+          @if (ancho() >= 480) { <text class="rotulo estimado fin" [attr.x]="ancho() - derecha" [attr.y]="g.sin ? 52 : 36">menos seguro</text> }
         }
         @for (m of g.marcas; track m.valor) {
           <line class="rejilla" [attr.x1]="izquierda" [attr.x2]="ancho() - derecha" [attr.y1]="m.y" [attr.y2]="m.y" />
@@ -242,6 +243,9 @@ export class LineaTiempo {
     const fin = cols.map((c) => c.futura).lastIndexOf(true);
     const iHoy = cols.findIndex((c) => c.fecha === hoy);
     const pasaron = cols.flatMap((c, i) => (c.futura && c.fecha < hoy ? [i] : []));
+    // «ya pasó» va centrado en sus semanas: si no cabe antes de «hoy», no se pone
+    const medioPasado = pasaron.length ? (pasaron[0] + pasaron.at(-1)!) / 2 : 0;
+    const cabePasado = pasaron.length > 0 && (iHoy < 0 || (iHoy - medioPasado) * paso >= 58 * letra);
     const cada = Math.max(1, Math.ceil((34 * letra) / paso));
     const sinPronostico = primera >= 0 && fin < cols.length - 1;
     return {
@@ -269,7 +273,7 @@ export class LineaTiempo {
           const estrena = i === 0 || Number(cols[i - 1].fecha.slice(5, 7)) - 1 !== mes;
           return estrena && i > 0 && (primera < 0 || i < primera - 1) ? [{ x: x(i), texto: MESES[mes], hoy: false }] : [];
         }),
-        ...(pasaron.length && paso >= 30 * letra ? [{ x: (x(pasaron[0]) + x(pasaron.at(-1)!)) / 2, texto: pasaron.length > 1 ? 'ya pasaron' : 'ya pasó', hoy: false }] : []),
+        ...(cabePasado ? [{ x: (x(pasaron[0]) + x(pasaron.at(-1)!)) / 2, texto: pasaron.length > 1 ? 'ya pasaron' : 'ya pasó', hoy: false }] : []),
         ...(iHoy >= 0 ? [{ x: x(iHoy), texto: 'hoy', hoy: true }] : []),
       ],
     };

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
+import { IonBackButton, IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, checkmarkCircleOutline, chevronDown, cloudOfflineOutline, helpCircleOutline, navigateOutline, scanOutline, timeOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
@@ -20,6 +20,7 @@ import { TurnoAvisos } from '../componentes/turno-avisos';
 import { Parroquias, enParroquia } from '../core/parroquias';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
+import { ROLES_SUPERVISION } from '../core/guards';
 import { Sesion } from '../core/sesion';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { Visitas } from '../core/visitas';
@@ -64,7 +65,7 @@ const ESPERA_GPS = 4000;
     CoberturaSemana,
     EtiquetaSimulado,
     FiltroParroquia,
-    IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent,
+    IonBackButton, IonButton, IonContent, IonIcon, IonModal, IonRefresher, IonRefresherContent,
     UiBoton, UiCampo, UiProgreso, UiSegmentos, UiSkeleton, UiVacio,
   ],
   templateUrl: 'ruta.page.html',
@@ -75,6 +76,8 @@ export class RutaPage {
   private readonly zonasApi = inject(Zonas);
   private readonly visitas = inject(Visitas);
   private readonly sesion = inject(Sesion);
+  /** Quien supervisa llega aquí desde «Más»: no tiene la pestaña «Hoy» y necesita cómo volver. */
+  protected readonly conVolver = computed(() => ROLES_SUPERVISION.includes(this.sesion.usuario()?.rol ?? ''));
   private readonly router = inject(Router);
   private readonly sincronizador = inject(Sincronizador);
   private readonly demo = inject(Demo);
@@ -248,7 +251,7 @@ export class RutaPage {
       nombre: claro,
       lugar: claro !== nombre ? this.etiqueta.codigo(nombre) : trampa.tipo === 'OVITRAMPA' ? zona : `${tipoLegible(trampa.tipo)}, ${zona}`,
       lectura: dias === undefined ? '' : dias === null ? NUNCA : `Leída ${textoUltima(dias)}`,
-      motivo: leidaEstaSemana ? 'Ya leída esta semana' : saltada ? 'Otra por leer' : aqui ? (dias === undefined ? 'La más cercana por leer' : 'La más cercana sin leer esta semana') : dias === undefined ? 'Siguiente por leer' : 'Sin tu ubicación, la más atrasada',
+      motivo: leidaEstaSemana ? 'Ya leída esta semana' : saltada ? 'Otra por leer' : aqui ? (dias === undefined ? 'La más cercana por leer' : 'La más cercana sin leer esta semana') : dias === undefined ? 'Siguiente por leer' : 'La que lleva más tiempo sin revisar',
       distancia: distanciaLegible(metros),
       grados,
       haciaDonde: `al ${puntoCardinal(grados)}`,

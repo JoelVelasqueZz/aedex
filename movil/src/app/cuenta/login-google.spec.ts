@@ -69,7 +69,7 @@ describe('entrar con Google en la app', () => {
     expect(texto()).toContain('Entrar');
   });
 
-  it('el botón va en píldora, con el ancho del hueco (400 como máximo), y se redibuja al cambiar de tema o de ancho sin volver a conectar', async () => {
+  it('el botón va rectangular, con el ancho del hueco (400 como máximo), y se redibuja al cambiar de tema o de ancho sin volver a conectar', async () => {
     let avisar = () => {};
     vi.stubGlobal('ResizeObserver', class { constructor(f: () => void) { avisar = f; } observe() {} disconnect() {} });
     try {
@@ -84,13 +84,13 @@ describe('entrar con Google en la app', () => {
         await vi.waitFor(() => expect(ultimo().width).toBe(ancho));
       };
       await medir(327, 327);
-      expect(ultimo()).toMatchObject({ shape: 'pill', logo_alignment: 'center', theme: 'outline' });
+      expect(ultimo()).toMatchObject({ shape: 'rectangular', logo_alignment: 'center', theme: 'outline' });
       expect(hueco.querySelector('.oscuro')).toBeNull();
       await medir(700, 400);
       await medir(292, 292);
       await ajustes.poner('apariencia', 'oscuro');
       await m.vista.whenStable();
-      expect(ultimo()).toMatchObject({ shape: 'pill', theme: 'filled_black', width: 290 }); // más 1 px de borde por lado
+      expect(ultimo()).toMatchObject({ shape: 'rectangular', theme: 'filled_black', width: 290 }); // más 1 px de borde por lado
       expect(hueco.querySelector('.oscuro')).not.toBeNull();
       expect(gis.initialize).toHaveBeenCalledTimes(1);
     } finally {

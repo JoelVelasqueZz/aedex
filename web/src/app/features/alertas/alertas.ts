@@ -34,6 +34,8 @@ interface Base {
   total: number;
 }
 
+/** «Centro» lo hay en varios cantones: se dice cuál, salvo que el nombre ya lo lleve. */
+const conCanton = (nombre: string, canton?: string) => (canton && !nombre.includes(canton) ? `${nombre}, ${canton}` : nombre);
 const porCreacion = (a: Alerta, b: Alerta) => b.creada_en.localeCompare(a.creada_en) || b.id.localeCompare(a.id);
 const sinRepetir = (lista: Alerta[]) => [...new Map(lista.map((a) => [a.id, a])).values()];
 
@@ -193,7 +195,7 @@ export class Alertas {
       });
     });
     void this.cargar();
-    void this.api.zonas().then((z) => this.zonas.set(z.map((x) => ({ ...x, nombre: quitarSufijoSimulado(x.nombre) }))), () => {});
+    void this.api.zonas().then((z) => this.zonas.set(z.map((x) => ({ ...x, nombre: conCanton(quitarSufijoSimulado(x.nombre), x.parroquia) }))), () => {});
     void this.api.umbrales().then((u) => this.umbrales.set(u), () => {});
   }
 

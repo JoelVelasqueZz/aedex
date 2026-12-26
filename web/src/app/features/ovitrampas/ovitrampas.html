@@ -43,7 +43,7 @@
         <button type="button" [disabled]="bajando()" (click)="bajarLote(id)">{{ bajando() ? 'Descargando…' : 'Descargar PDF del lote' }}</button>
       }
       @if (hayFiltros()) {
-        <button type="button" class="enlace" (click)="limpiar()">Limpiar filtros</button>
+        <button type="button" (click)="limpiar()">Limpiar filtros</button>
       }
     </section>
     <app-nota-parroquia />
@@ -75,7 +75,7 @@
                 <td class="codigo"><button type="button" class="abrir" (click)="$event.stopPropagation(); abrir(t)">{{ t.nombre }}</button></td>
                 <td class="estado"><span class="marca-estado" [attr.data-estado]="t.estado" aria-hidden="true"></span>{{ nombreEstado[t.estado].uno }}</td>
                 <td [class.nada]="!t.zona_id" [class.vacia]="!t.zona_id">{{ zona(t.zona_id) }}</td>
-                <td class="fija" [class.nada]="!t.instalado_en" [class.vacia]="!t.instalado_en && !t.ubicacion">{{ t.instalado_en ? dia(t.instalado_en) : t.ubicacion ? 'Con coordenadas' : '—' }}</td>
+                <td class="fija" [class.puesta]="t.instalado_en" [class.nada]="!t.instalado_en" [class.vacia]="!t.instalado_en && !t.ubicacion">{{ t.instalado_en ? dia(t.instalado_en) : !t.ubicacion ? '—' : t.creado_en ? 'Registrada el ' + dia(t.creado_en) : 'Sin fecha' }}</td>
                 @if (!filtros().lote) {
                   <td class="solo-ancho lote" [class.nada]="!t.lote_qr_id">{{ nombreLote(t.lote_qr_id) }}</td>
                 }

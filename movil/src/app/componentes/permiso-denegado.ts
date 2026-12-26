@@ -46,8 +46,8 @@ const TEXTOS = {
     :host(.en-formulario) { padding: 0; }
     ion-icon { font-size: var(--icono-l); color: var(--suave); }
     h2 { margin: 0; font-size: var(--letra-seccion); font-weight: var(--peso-titulo); text-wrap: balance; }
-    .no { margin-inline-start: calc(-1 * var(--espacio-3)); }
-    .principal { width: 100%; margin-top: var(--espacio-2); }
+    .principal { margin-top: var(--espacio-2); }
+    .principal, .no { width: 100%; }
   `,
   template: `
     <ion-icon [name]="texto().icono" aria-hidden="true" />
@@ -58,7 +58,7 @@ const TEXTOS = {
     } @else {
       <p class="ui-texto">{{ comoPermitir }}</p>
     }
-    <button uiBoton variante="texto" type="button" class="no" (click)="ahoraNo.emit()">{{ enFormulario() ? 'Reintentar' : 'Ahora no' }}</button>
+    <button uiBoton variante="secundario" type="button" class="no" (click)="ahoraNo.emit()">{{ enFormulario() ? 'Reintentar' : 'Ahora no' }}</button>
   `,
   host: { '[class.en-formulario]': 'enFormulario()' },
 })

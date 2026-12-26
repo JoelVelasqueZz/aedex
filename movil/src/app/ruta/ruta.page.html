@@ -7,6 +7,7 @@
   <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)"><ion-refresher-content /></ion-refresher>
 
   <header class="ui-cabecera">
+    @if (conVolver()) { <ion-back-button defaultHref="/ajustes" text="" aria-label="Volver" /> }
     <div class="titulo">
       <h1>Hoy</h1>
       <p class="fecha">{{ hoy }}</p>
@@ -55,9 +56,9 @@
       </button>
       @if (!buscando() && siguiente(); as s) {
         <div class="otras">
-          <button uiBoton variante="texto" type="button" (click)="comoLlegar(s.trampa)">Cómo llegar</button>
+          <button uiBoton variante="secundario" type="button" (click)="comoLlegar(s.trampa)">Cómo llegar</button>
           @if (orden().length > 1) {
-            <button uiBoton variante="texto" type="button" (click)="otra()">Ver otra</button>
+            <button uiBoton variante="secundario" type="button" (click)="otra()">Ver otra</button>
           }
         </div>
       }

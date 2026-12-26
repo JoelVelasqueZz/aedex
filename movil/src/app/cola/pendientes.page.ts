@@ -37,8 +37,8 @@ import { Visitas } from '../core/visitas';
     .codigo { display: block; font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); overflow-wrap: anywhere; }
     .motivo { margin-top: var(--espacio-1); }
     .fecha { font-size: var(--letra-detalle); line-height: 1.4; color: var(--suave); padding-bottom: var(--espacio-2); }
-    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-5); padding-bottom: var(--espacio-2); }
-    .acciones [variante=texto] { padding-inline: 0; }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); padding-bottom: var(--espacio-2); }
+    .acciones [variante=texto]:first-child { margin-inline-start: calc(-1 * var(--espacio-3)); }
     .carga { display: grid; gap: var(--espacio-4); }
   `,
   template: `

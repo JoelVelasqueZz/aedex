@@ -398,9 +398,9 @@ describe('Mapa', () => {
     });
   });
 
-  it('las pestañas cambian entre Capas, Filtros y Mapa base', async () => {
+  it('las pestañas cambian entre Capas, Filtros y Fondo', async () => {
     await crear();
-    expect(todos('[role=tab]').map((t) => t.textContent!.trim())).toEqual(['Capas', 'Filtros', 'Mapa base']);
+    expect(todos('[role=tab]').map((t) => t.textContent!.trim())).toEqual(['Capas', 'Filtros', 'Fondo']);
     await pulsar($('#pestana-base'));
     expect($('#panel-base').hidden).toBe(false);
     expect($('#panel-capas').hidden).toBe(true);
