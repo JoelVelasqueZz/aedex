@@ -838,6 +838,8 @@ grep -q '^DOMINIO_APP=' .env || printf '\nDOMINIO_APP=app.aedex.app\n' >> .env
 
 ## Actualizar a los datos realistas
 
+> **Desplegado el 26/12/2026**, con la limpieza y la carga, tras ensayarlo sobre una copia de producción.
+
 Sin migraciones. Trae las 50 personas inventadas, 17 semanas de historia y el nivel de dengue en la portada.
 
 1. En `~/aedex/.env`, las tres `DEMO_CLAVE_*`, y las 22 fotos en la VM ([paso 9](#9-cuentas-y-datos-de-demostración)).
