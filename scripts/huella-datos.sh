@@ -49,8 +49,11 @@ for (const b of e.BASES.split(" ")) {
 dc run --rm --no-deps -T -e BASES="$BASES_MONGO" mongo-init mongosh --nodb --quiet --eval "$js" </dev/null | tr -d '\r' | grep '^mongo:'
 
 pg() { dc exec -T postgres psql -v ON_ERROR_STOP=1 -X -At -F ' ' -U "$(valor POSTGRES_USER)" -d "$1" | tr -d '\r'; }
-# El id es la primera columna de cada tabla; la huella, la fila entera
-printf '%s\n' "select format('select %L, %L, t.%I::text, md5(t::text) from public.%I t', 'postgres:auth_db.' || c.table_name, 'propio', c.column_name, c.table_name)
+# El id es la primera columna de cada tabla; la huella, la fila entera.
+# Las cuentas @example.com son inventadas: resembrar les cambia la fecha de alta
+printf '%s\n' "select format('select %L, %s, t.%I::text, md5(t::text) from public.%I t', 'postgres:auth_db.' || c.table_name,
+    case c.table_name when 'usuario' then 'case when t.email like ''%@example.com'' then ''simulado'' else ''propio'' end' else '''propio''' end,
+    c.column_name, c.table_name)
   from information_schema.columns c join pg_tables p on p.schemaname = 'public' and p.tablename = c.table_name
   where c.table_schema = 'public' and c.ordinal_position = 1 order by c.table_name \\gexec" | pg "$(valor AUTH_DB_NAME)"
 pg "$(valor TAG_DB_NAME)" <<'SQL'

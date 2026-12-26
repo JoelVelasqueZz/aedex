@@ -84,3 +84,6 @@ docs/evidencias/movil/
 
 # Copias locales de producción (datos reales de usuarios): nunca al repositorio
 respaldos/
+
+# Entradas que guarda datos-demo.sh en el servidor
+datos-demo/entradas/servidor/

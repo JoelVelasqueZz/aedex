@@ -28,7 +28,7 @@ La última visita es del día laborable anterior a la fecha final. Conviene **de
 
 2 de supervisión, 8 técnicos y 40 de ciudadanía, con correos `@example.com` (`scripts/personas-demo.json`). Las crea `scripts/cuentas-demo.ps1`, que llama el propio `datos-demo.ps1`, con la API de administración; después les pone en `auth_db` una fecha de alta anterior a su primera actividad. Resembrar no las duplica.
 
-Las claves se escriben **solo en `.env`**, una por rol y de 8 a 72 caracteres: `DEMO_CLAVE_SUPERVISORES`, `DEMO_CLAVE_TECNICOS` y `DEMO_CLAVE_CIUDADANOS`. Se ponen al crear las cuentas: cambiarlas después en `.env` no cambia las cuentas. Son para el stack local; no se usan en producción.
+Las claves se escriben **solo en `.env`**, una por rol y de 8 a 72 caracteres: `DEMO_CLAVE_SUPERVISORES`, `DEMO_CLAVE_TECNICOS` y `DEMO_CLAVE_CIUDADANOS`. Se ponen al crear las cuentas: cambiarlas después en `.env` no cambia las cuentas. En producción van otras distintas, en el `.env` de la VM y de 12 caracteres como mínimo.
 
 | Acción | Qué hace |
 |---|---|
@@ -40,16 +40,9 @@ Las claves se escriben **solo en `.env`**, una por rol y de 8 a 72 caracteres: `
 
 **Antes de la defensa:** resiembra **el día anterior**, no el mismo día, para tener margen si algo falla. Hazlo **sin el panel abierto ante el público**, porque cada siembra vuelve a crear las alertas y las emite en vivo. La semana cambia el domingo a las 00:00 (hora de Ecuador): si la defensa es un domingo, la semana en curso saldría sin lecturas.
 
-**En producción**, comprobar que solo cambió lo simulado, con una copia hecha antes (`respaldo.sh`):
+**En producción** se usa `scripts/datos-demo.sh`, que hace lo mismo que el `.ps1` salvo `simular`. Los pasos, con la copia previa y la comprobación de que solo cambió lo simulado, están en [DESPLIEGUE.md](DESPLIEGUE.md#repetir-la-carga-el-día-antes-de-la-defensa).
 
-```bash
-bash scripts/huella-datos.sh > ~/antes.txt
-bash scripts/datos-demo.sh resembrar
-bash scripts/huella-datos.sh > ~/despues.txt
-bash scripts/huella-datos.sh comparar ~/antes.txt ~/despues.txt
-```
-
-Compara registro por registro y falla si falta o cambia algo hecho a mano, un dato real o cualquier etiqueta QR. Lo que sí vuelve a su estado original es lo simulado: una ovitrampa de demostración movida o retirada a mano, y los reportes simulados con sus revisiones.
+`huella-datos.sh comparar` mira registro por registro y falla si falta o cambia algo hecho a mano, un dato real o cualquier etiqueta QR. Lo que sí vuelve a su estado original es lo simulado: una ovitrampa de demostración movida o retirada a mano, y los reportes simulados con sus revisiones.
 
 ### Que los números coincidan
 
@@ -158,7 +151,7 @@ La generación usa una semilla fija: con la misma fecha final y las mismas entra
 
 ## Reglas del sistema
 
-La API rechaza inspecciones de más de 7 días y no admite la marca de simulado, así que el generador las inserta directamente en la base de inspection-service. Antes aplica las mismas comprobaciones: firma HMAC de cada ovitrampa contra tag-service, trampa activa, geocerca de 30 m con la misma consulta `$geoNear` y hora nunca futura. El evento se publica por el camino normal. Los reportes también van directos: no gastan ni cambian los límites de uso. Cada inspección es de la cuenta de su técnico, así que «Mis números» funciona con cualquiera de los 8. En producción, `datos-demo.sh` no crea cuentas y usa ids ficticios.
+La API rechaza inspecciones de más de 7 días y no admite la marca de simulado, así que el generador las inserta directamente en la base de inspection-service. Antes aplica las mismas comprobaciones: firma HMAC de cada ovitrampa contra tag-service, trampa activa, geocerca de 30 m con la misma consulta `$geoNear` y hora nunca futura. El evento se publica por el camino normal. Los reportes también van directos: no gastan ni cambian los límites de uso. Cada inspección es de la cuenta de su técnico, así que «Mis números» funciona con cualquiera de los 8.
 
 ## Fotos
 
@@ -180,6 +173,8 @@ powershell -ExecutionPolicy Bypass -File scripts/limpiar-pruebas.ps1 borrar -Res
 ```
 
 `listar` solo lee y deja la lista exacta en `lista-borrado.txt`. `borrar` exige un respaldo restaurado de prueba, que la lista no haya cambiado y escribir `SI`. Conserva `ADMIN_EMAIL`, las cuentas `@example.com`, los datos reales y OV-0001 a OV-0012 con su código y su QR, sin instalar.
+
+En producción se elige qué cuentas se conservan: [DESPLIEGUE.md](DESPLIEGUE.md#quitar-los-restos-de-pruebas-del-servidor).
 
 ## Limitaciones
 
