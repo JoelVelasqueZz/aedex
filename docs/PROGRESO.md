@@ -511,7 +511,7 @@ Falta por probar:
 - [ ] Métricas: el punto final del gráfico se ve redondo.
 - [ ] El resto de la lista general de [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
 
-## Pronóstico hasta enero de 2027 (23/12/2026, rama `feature/pronostico-2027`, sin integrar)
+## Pronóstico hasta enero de 2027 (23/12/2026, rama `feature/pronostico-2027`)
 
 - Datos: gaceta SE 49 (confirmado hasta la SE 45).
 - [Estudio](fase5/ESTUDIO-PRONOSTICO.md): ningún candidato mejora de forma consistente; se queda el procedimiento de siempre, que eligió ONI 8.
@@ -519,7 +519,7 @@ Falta por probar:
 - La activación nunca deja a El Oro sin datos y se puede volver atrás (`python -m app.activar`).
 - En el teléfono, la marca «menos segura» aparece al instalar un APK nuevo. Falta desplegar en la VM.
 
-## Parroquias y datos de los 14 cantones (23/12/2026, rama `feature/parroquias-datos-demo`, sin integrar)
+## Parroquias y datos de los 14 cantones (23/12/2026, rama `feature/parroquias-datos-demo`)
 
 - **Parroquias:** 64 oficiales (CONALI) en MongoDB con índice `2dsphere`; 26 urbanas de la Prefectura de El Oro aparte (LOTAIP 2023), que se quitan con `PARROQUIAS_URBANAS=no`. Filtro y contornos en el panel (Resumen, Mapa, Ovitrampas, Inspecciones, Alertas) y en la app del técnico (Hoy, Mapa, Revisión). Evidencia: [parroquias.md](evidencias/parroquias.md).
 - **Datos simulados:** 185 ovitrampas en los 14 cantones, con altura, lluvia real, intervenciones e imperfecciones; fecha final con `-FechaFin`, `simular`, `verificar` y confirmación antes de borrar. Detalle en [DATOS-DEMO.md](DATOS-DEMO.md).
@@ -533,7 +533,7 @@ Falta por probar:
 - **Pendiente:** desplegar (procedimiento en [DESPLIEGUE.md](DESPLIEGUE.md)); APK nuevo para ver el filtro en el teléfono.
 - **Prueba inestable, ya en `main`:** «reubicar mueve la geocerca…» (`ms3 test/instalacion.e2e-spec.ts`) falla a veces.
 
-## El ciudadano gestiona sus reportes (24/12/2026, rama `feature/ciudadano-gestiona-reportes`, sin integrar)
+## El ciudadano gestiona sus reportes (24/12/2026, rama `feature/ciudadano-gestiona-reportes`)
 
 - Detalle, edición y **anulación** de los reportes propios mientras nadie los haya atendido o descartado; el servidor exige dueño y estado.
 - Anular no borra: queda «Anulado», sin foto y fuera de todos los conteos. Se ve en la Revisión de la app y en la pantalla nueva «Reportes» del panel.
@@ -543,7 +543,7 @@ Falta por probar:
 - **Al desplegar:** respaldar `reportes_ciudadanos` antes (el validador anterior no admite `ANULADO`) y repartir el APK nuevo a supervisión a la vez que el servidor (el instalado falla al abrir un anulado).
 - **Sin probar en un teléfono:** pasos en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md).
 
-## Privacidad definitiva e inicio con Google (25/12/2026, rama `feature/privacidad-google`, sin integrar)
+## Privacidad definitiva e inicio con Google (25/12/2026, rama `feature/privacidad-google`)
 
 - **Google** en la app y en el panel, además del correo y la contraseña. Decisiones: un correo que ya tiene cuenta se une confirmando su contraseña una vez; el personal entra con Google solo después de unir así su cuenta; con Google solo se crean cuentas de ciudadanía, y desde la app. Contrato en el [README de auth-service](../servicios/ms1-auth/README.md).
 - **Esquema:** `V2__google.sql` en `auth_db`. MongoDB no cambia.
@@ -551,15 +551,15 @@ Falta por probar:
 - **No está hecho:** crear una contraseña en una cuenta de Google, separar Google de una cuenta, comprobar el correo de un registro normal y quitar la IP de los archivos de Redis.
 - **Falta probar con una cuenta de Google real** (navegador y teléfono): necesita los clientes OAuth. Lista en [PRUEBA-MOVIL.md](PRUEBA-MOVIL.md#entrar-con-google).
 
-## Vista pública de la web (25/12/2026, rama `feature/vista-publica`, sin integrar)
+## Vista pública de la web (25/12/2026, rama `feature/vista-publica`)
 
 - Sin sesión, `/` muestra el dengue en El Oro: mapa por cantón (vista inicial) o parroquia con ovitrampas **simuladas**, casos semanales **reales** de la provincia, consejos y enlace a Privacidad. Con sesión nada cambia.
 - **Rutas nuevas**, solo GET y sin token: `/api/publico/mapa` y `/api/publico/contornos` (ms3) y `/api/publico/tendencia` (ms6). Límite propio de 120 por minuto e IP (`RATE_LIMIT_PUBLICO_POR_MIN`) y caché en Redis `cache:publico:*`.
 - **Privacidad:** solo niveles, nunca cifras; una parroquia se muestra desde 5 ovitrampas leídas y el cantón suma todas.
 - Sin cambios en esquemas, validadores, índices ni en la app.
-- **Pendiente, junto con el despliegue: descarga de la app Android.** Hoy no hay ninguna descarga pública. Falta compilar el APK de producción, subir la versión, decidir dónde se sirve y añadir el botón a la vista.
+- **Descarga de la app Android:** añadida después ([DESPLIEGUE.md](DESPLIEGUE.md#publicar-la-apk)).
 
-## Verificación en dos pasos (25/12/2026, rama `feature/2fa`, sin integrar)
+## Verificación en dos pasos (25/12/2026, rama `feature/2fa`)
 
 - TOTP para `SUPERVISOR` y `ADMIN`, con contraseña y con Google, en panel y app. Voluntaria; `SEGUNDO_FACTOR_OBLIGATORIO` la exige por rol y se activa al entrar. Técnicos, ciudadanía y cuentas de demostración no cambian.
 - **Esquema:** `V3__segundo_factor.sql` en `auth_db`, tres tablas nuevas; `usuario` no cambia. MongoDB no cambia.
@@ -570,7 +570,7 @@ Falta por probar:
 - **Límites:** no hay «recordar este dispositivo»; activarla no cierra sesiones abiertas; quien sepa la contraseña puede provocar esperas de 15 minutos y, con 15 errores, de 24 horas (las quita otro ADMIN al restablecer); el TOTP no protege de una página falsa que pida el código en el momento; los 90 días del registro se purgan al anotar otro evento.
 - **Ideas anotadas, sin hacer:** recordar dispositivo, botón que abra la app autenticadora, pedir código al cambiar la contraseña, ver el registro en el panel.
 
-## La app en el navegador (25/12/2026, rama `feature/app-web`, sin integrar)
+## La app en el navegador (25/12/2026, rama `feature/app-web`)
 
 - La app de campo se publica como app web instalable (`app.aedex.app`, servicio `app-web`), con el mismo servidor, cuentas y datos. La vista pública del panel la enlaza.
 - Abre sin señal (service worker, solo en la compilación web). La cola admite varias pestañas sin duplicar ni revivir envíos y reabre IndexedDB si iOS la cierra. No cambian el esquema local, el servidor ni el gateway.
@@ -578,3 +578,14 @@ Falta por probar:
 - **Sin probar en un iPhone real:** añadir a inicio, zonas seguras, teclado, cámara y permisos, Google, borrado de datos por iOS y cortes en segundo plano.
 - **Al desplegar:** registro DNS `app`, `DOMINIO_APP` en el `.env` y la URI de redirección en Google ([DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-la-app-en-el-navegador-appaedexapp)).
 - **Ideas anotadas, sin hacer:** que el QR leído con la cámara del iPhone abra la ovitrampa en la app; enlace a la app en «Sin acceso» del panel; contraseña para cuentas creadas solo con Google; notificaciones web.
+
+## Despliegue de diciembre (26/12/2026)
+
+- **En producción** la versión `f2b8cfd` (PR 11 a 14): [aedex.app](https://aedex.app) y [app.aedex.app](https://app.aedex.app). Verificación en dos pasos voluntaria y Google abierto a cualquier cuenta.
+- **Antes:** instantánea del disco, respaldo restaurado en la PC y, sobre esa copia, ensayo de la actualización, de dos resembrados seguidos y de la vuelta a la versión anterior. Los registros propios y los QR que ya existían quedaron idénticos (`scripts/huella-datos.sh`).
+- **Comprobado desde fuera:** certificados, cabeceras, 401 sin sesión, solo los puertos 22, 80 y 443, y la app web abriendo sin señal en Chrome.
+- **APK 1.1.0** firmada con llave propia, descargable desde la web («Descargar para Android»).
+- **Probado a mano:** Google con una cuenta de supervisión que ya existía (pide la contraseña una vez y conserva el rol) y con una cuenta nueva (pregunta antes de crearla y entra como ciudadanía).
+- **Datos:** gaceta SE 49, clima y pronóstico al día; 185 ovitrampas simuladas en los 14 cantones, `verificar` 11 de 11, y ningún registro propio ni QR anterior cambió.
+- **Falta:** el resto de las pruebas a mano (Android e iPhone) y un segundo ADMIN.
+- **Para la defensa:** resembrar el día anterior. El pronóstico termina el 23/01/2027; si es después, cargar antes una gaceta nueva y reentrenar.

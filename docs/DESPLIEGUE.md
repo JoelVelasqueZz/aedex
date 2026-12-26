@@ -554,8 +554,10 @@ La APK que descarga cualquiera va **firmada con una llave propia**, no con la de
 
    ```powershell
    & "$env:ANDROID_HOME\build-tools\<versión>\zipalign.exe" -f -p 4 app-release-unsigned.apk aedex-alineada.apk
-   & "$env:ANDROID_HOME\build-tools\<versión>\apksigner.bat" sign --ks "$env:USERPROFILE\aedex-release.jks" --out aedex-<versión>.apk aedex-alineada.apk
+   & "C:\Program Files\Android\Android Studio\jbr\bin\java.exe" -jar "$env:ANDROID_HOME\build-tools\<versión>\lib\apksigner.jar" sign --ks "$env:USERPROFILE\aedex-release.jks" --ks-key-alias aedex --v4-signing-enabled false --out aedex-<versión>.apk aedex-alineada.apk
    ```
+
+   Se usa el Java de Android Studio: con un Java 8 en el PATH, `apksigner.bat` responde «Invalid keystore format».
 
 4. Instalarla en un teléfono y probar la entrada con correo y con Google. Si tenía la app firmada con otra llave, vaciar la **Cola** y desinstalarla antes.
 5. Subirla a la VM, en `~/aedex/descargas/`, poner la línea en `.env` y aplicarla:
@@ -613,7 +615,7 @@ Da hasta 3900 segundos. Al terminar, reactivar la cuenta.
 
 ## Actualizar a las parroquias y los datos de los 14 cantones
 
-> Procedimiento **preparado, no ejecutado**. Hacerlo solo tras integrar la rama `feature/parroquias-datos-demo` y con un respaldo del mismo día.
+> **Desplegado el 26/12/2026**, junto con Google, la verificación en dos pasos y la app en el navegador. Los datos simulados se renovaron el mismo día, tras ensayarlo sobre una copia de producción.
 
 1. Unir `feature/parroquias-datos-demo` a `main`.
 2. En la VM, `df -h /`: deben quedar al menos 10 GB libres antes de construir.
@@ -634,11 +636,11 @@ Da hasta 3900 segundos. Al terminar, reactivar la cuenta.
 
 **Comprobación:** en el panel, el selector de parroquia ofrece las 64 oficiales y, dentro de su cabecera, las 26 urbanas; el mapa cita por separado a CONALI y a la Prefectura de El Oro (LOTAIP 2023). Los QR impresos siguen abriendo su ovitrampa.
 
-**Vuelta atrás (no probada).** Caso A del [plan](#plan-para-volver-atrás). No hace falta deshacer nada en la base: la versión anterior ignora las colecciones y los campos nuevos. Para volver también a los datos de demostración anteriores, restaurar la copia que hizo el paso 3 (caso B), que pierde lo registrado después.
+**Vuelta atrás.** Caso A del [plan](#plan-para-volver-atrás). No hace falta deshacer nada en la base: la versión anterior ignora las colecciones y los campos nuevos. Para volver también a los datos de demostración anteriores, restaurar la copia que hizo el paso 3 (caso B), que pierde lo registrado después.
 
 ## Actualizar a la privacidad definitiva y Google
 
-> Procedimiento **preparado, no ejecutado**. Hacerlo tras integrar `feature/privacidad-google`.
+> **Desplegado el 26/12/2026.** La app de Google está *In production*: entra cualquier cuenta.
 
 **El servidor va antes que la app.** El APK anterior sigue funcionando con el servidor nuevo.
 
@@ -692,7 +694,7 @@ Sale `"activo":true` con la variable puesta y `"activo":false` sin ella. Despué
 
 **Apagar solo Google:** dejar `GOOGLE_CLIENT_ID=` vacío y aplicar. El botón desaparece. Quien no tiene contraseña no puede entrar mientras tanto; sus datos siguen ahí.
 
-**Vuelta atrás a la versión anterior (no probada).** Caso A del [plan](#plan-para-volver-atrás). La versión anterior ignora la columna nueva, y las cuentas sin contraseña no podrían entrar ni eliminarse. Es preferible apagar solo Google.
+**Vuelta atrás a la versión anterior.** Caso A del [plan](#plan-para-volver-atrás). La versión anterior ignora la columna nueva, y las cuentas sin contraseña no podrían entrar ni eliminarse. Es preferible apagar solo Google.
 
 ## Actualizar a la verificación en dos pasos
 
@@ -759,7 +761,7 @@ Con el código nuevo, el último paso vuelve a migrar. Para quedarse sin la migr
 
 ## Actualizar a la app en el navegador (app.aedex.app)
 
-> Procedimiento **preparado, no ejecutado**. Hacerlo tras integrar `feature/app-web` en `main` (después de `feature/2fa`).
+> **Desplegado el 26/12/2026.**
 
 La app de campo se publica también en `https://app.aedex.app`, para quien no puede instalar el APK (iPhone). Usa el mismo servidor, cuentas y datos. El panel sigue en `https://aedex.app`.
 
@@ -922,6 +924,8 @@ git log --oneline -5
 git switch --detach <commit-bueno>
 bash scripts/desplegar.sh --sin-pull
 ```
+
+**Ensayado el 26/12/2026** en la PC, con una copia de producción y los datos simulados nuevos: de la versión de diciembre (`f2b8cfd`) a la anterior (`ce2507d`). Arranca, dejan entrar las cuentas con contraseña y no se pierde ningún registro. Las imágenes de `ce2507d` quedaron en la VM con la etiqueta `:previa`, por si no compilara.
 
 `--sin-pull` es obligatorio: sin rama no hay de dónde traer. Para volver a seguir `main` cuando esté arreglado: `git switch main` y `bash scripts/desplegar.sh`.
 
