@@ -13,6 +13,16 @@ export const STREAM_ALERTAS = 'eventos:alertas';
 
 type Nueva = Omit<Alerta, '_id' | 'creada_en' | 'publicada'>;
 
+/**
+ * La de un dato de demostración nace unos minutos después de su visita, como si hubiera llegado entonces:
+ * si no, meses de historia tendrían la hora de la siembra. Nunca en el futuro.
+ */
+export function momentoDeAlerta({ lote, inspeccion_id, ocurrida_en }: Pick<Nueva, 'lote' | 'inspeccion_id' | 'ocurrida_en'>, ahora: Date): Date {
+  if (!lote) return ahora;
+  const segundos = 60 + (parseInt(inspeccion_id.slice(0, 4), 16) % 240);
+  return new Date(Math.min(ocurrida_en.getTime() + segundos * 1000, ahora.getTime()));
+}
+
 const esDuplicado = (e: unknown) => (e as { code?: number }).code === 11000;
 
 @Injectable()
@@ -82,7 +92,7 @@ export class AlertasService implements OnModuleDestroy {
   /** Inserta si no existe y anuncia lo que aún no se haya anunciado (al menos una vez). */
   private async registrar(clave: Filter<Alerta>, datos: Nueva): Promise<void> {
     try {
-      await this.bd.alertas.insertOne({ _id: new ObjectId(), ...datos, creada_en: new Date(), publicada: false });
+      await this.bd.alertas.insertOne({ _id: new ObjectId(), ...datos, creada_en: momentoDeAlerta(datos, new Date()), publicada: false });
     } catch (e) {
       if (!esDuplicado(e)) throw e;
     }

@@ -100,6 +100,8 @@ export class Dibujo {
     private readonly teselas: Teselas,
     private readonly acciones: Acciones,
     vista: Vista,
+    /** Cómo se lee un código en pantalla. */
+    private readonly codigo: (id: string) => string = (id) => id,
   ) {
     this.mapa = L.map(contenedor, {
       center: centro,
@@ -201,7 +203,7 @@ export class Dibujo {
     for (const f of de('barrios')) this.lugares.set(f.id, L.latLngBounds((f.geometry.coordinates[0] as [number, number][]).map(posicion)));
     for (const f of de('viviendas')) {
       L.circleMarker(posicion(f.geometry.coordinates), { pane: 'viviendas', radius: 4, className: 'vivienda' })
-        .bindPopup(() => popup(f, this.barrios))
+        .bindPopup(() => popup({ ...f, id: this.codigo(f.id) }, this.barrios))
         .addTo(this.grupos.viviendas);
     }
     this.mostrar(this.visibles);
@@ -219,7 +221,7 @@ export class Dibujo {
         const trampa = capa === 'focos' ? (f.properties.ovitrampa_id ?? f.id) : f.id;
         const corto = codigoCorto(trampa);
         const barrio = f.properties.barrio_id && this.barrios.get(f.properties.barrio_id);
-        const nombre = `${corto === trampa || !barrio ? `Ovitrampa ${trampa}` : `${quitarSufijoSimulado(barrio)}, ${corto}`}: ${s.titulo}`;
+        const nombre = `${corto === trampa || !barrio ? `Ovitrampa ${this.codigo(trampa)}` : `${quitarSufijoSimulado(barrio)}, ${corto}`}: ${s.titulo}`;
         const alto = capa === 'focos' ? s.tamano * 1.25 : s.tamano;
         const m = L.marker(posicion(f.geometry.coordinates), {
           pane: capa,

@@ -589,3 +589,15 @@ Falta por probar:
 - **Datos:** gaceta SE 49, clima y pronóstico al día; 185 ovitrampas simuladas en los 14 cantones, `verificar` 11 de 11, y ningún registro propio ni QR anterior cambió.
 - **Falta:** el resto de las pruebas a mano (Android e iPhone), un segundo ADMIN y guardar en 1Password la llave de la APK (`aedex-release.jks`, hoy en una sola PC) y el `.env` nuevo de la VM.
 - **Para la defensa:** resembrar el día anterior. El pronóstico termina el 23/01/2027; si es después, cargar antes una gaceta nueva y reentrenar.
+
+## Datos de demostración realistas (26/12/2026, rama `feature/datos-realistas`)
+
+La demostración parece usada durante 17 semanas por 50 personas inventadas. Solo en local. Detalle en [DATOS-DEMO.md](DATOS-DEMO.md).
+
+- **Cuentas:** 2 de supervisión, 8 técnicos y 40 de ciudadanía (`scripts/cuentas-demo.ps1`), con claves que solo están en `.env`.
+- **Cronología:** instalación escalonada, visitas de lunes a viernes en horario laboral y sin feriados, reportes con historial de revisión y alertas a la hora de su visita.
+- **Fotos:** las 18 de reportes y 4 de ovitrampas (hechas con IA). Si falta una, la carga se detiene sin borrar nada.
+- **Limpieza:** `scripts/limpiar-pruebas.ps1` quita los restos de pruebas, con respaldo restaurado de prueba (`scripts/probar-respaldo-local.ps1`) y lista previa.
+- **Rótulos:** «simulado» sale solo en el pie fijo, el portal público y los CSV.
+- **Códigos:** con `MOSTRAR_ETIQUETA_SIMULADO=false`, el panel y la app enseñan `CHILLA-10` en lugar de `SIM-CHILLA-10`. El código guardado y el QR no cambian; en el panel, buscar funciona con y sin el prefijo.
+- **Sin hacer:** asignar zonas a cada técnico. Pide tabla, permiso, pantalla en el panel, filtro en la ruta, aviso de privacidad y otra APK.

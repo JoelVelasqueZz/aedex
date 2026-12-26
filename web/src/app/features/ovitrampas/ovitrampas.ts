@@ -4,7 +4,7 @@ import { PROVINCIA, delCanton } from '../../core/cantones';
 import { descargarArchivo } from '../../core/csv';
 import { dia } from '../../core/fechas';
 import { Parroquias } from '../../core/parroquias';
-import { quitarSufijoSimulado } from '../../core/simulado';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
@@ -32,6 +32,7 @@ export class Ovitrampas {
   private readonly api = inject(OvitrampasApi);
   protected readonly canton = inject(Canton).actual;
   protected readonly parroquias = inject(Parroquias);
+  protected readonly simulado = inject(Simulado);
 
   protected readonly estados = Object.entries(ESTADOS) as [Estado, (typeof ESTADOS)[Estado]][];
   protected readonly nombreEstado = ESTADOS;

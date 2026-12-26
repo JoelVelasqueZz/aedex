@@ -8,8 +8,8 @@ import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
   imports: [TarjetaGrafico],
   template: `
     @if (intervenciones.delLugar().length) {
-      <app-tarjeta-grafico titulo="Intervenciones simuladas" fuente="datos de demostración" [plegable]="true" [imagen]="false" [resumen]="resumen()">
-      <p class="suave">Acciones de control inventadas para la demostración: no ocurrieron. En los datos simulados, los huevos de esa zona bajan unas semanas y después suben en parte.</p>
+      <app-tarjeta-grafico titulo="Intervenciones" fuente="datos de demostración" [plegable]="true" [imagen]="false" [resumen]="resumen()">
+      <p class="suave">Tras cada acción de control, los huevos de esa zona bajan unas semanas y después suben en parte.</p>
       <ul>
         @for (i of intervenciones.delLugar(); track i.id) {
           <li>{{ describir(i) }}<span class="suave">, {{ i.canton }}</span></li>
@@ -17,7 +17,7 @@ import { TarjetaGrafico } from '../../ui/tarjeta-grafico';
       </ul>
       </app-tarjeta-grafico>
     } @else if (intervenciones.fallo()) {
-      <p class="suave" role="status">No se pudieron cargar las intervenciones simuladas. <button type="button" (click)="intervenciones.cargar()">Reintentar</button></p>
+      <p class="suave" role="status">No se pudieron cargar las intervenciones. <button type="button" (click)="intervenciones.cargar()">Reintentar</button></p>
     }
   `,
   styles: `
@@ -32,7 +32,7 @@ export class ListaIntervenciones {
   protected readonly describir = describir;
   protected readonly resumen = computed(() => {
     const n = this.intervenciones.delLugar().length;
-    return n === 1 ? '1 acción de control inventada para la demostración' : `${n} acciones de control inventadas para la demostración`;
+    return n === 1 ? '1 acción de control' : `${n} acciones de control`;
   });
 
   constructor() {

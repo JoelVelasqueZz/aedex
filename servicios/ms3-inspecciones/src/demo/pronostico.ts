@@ -7,8 +7,8 @@ export type Nivel = (typeof NIVELES)[number];
 
 /** Proporción de ovitrampas positivas de una zona media según el nivel de riesgo. */
 export const BASE_IPO: Record<Nivel, number> = { BAJO: 0.07, MEDIO: 0.18, ALTO: 0.36, MUY_ALTO: 0.55 };
-/** Semanas que se siembran, contando la actual. */
-export const SEMANAS_DEMO = 12;
+/** Semanas que se siembran, contando la actual: unos cuatro meses. */
+export const SEMANAS_DEMO = 17;
 
 export interface SemanaPronostico {
   semana: Semana;

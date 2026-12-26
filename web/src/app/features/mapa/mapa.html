@@ -111,7 +111,7 @@
             <option [value]="b.nombre"></option>
           }
           @for (o of ovitrampas(); track o.id) {
-            <option [value]="o.id"></option>
+            <option [value]="simulado.codigo(o.id)"></option>
           }
         </datalist>
       </fieldset>
@@ -222,7 +222,7 @@
               <button type="button" (click)="exportar(r)">Exportar CSV</button>
               <ul class="lista">
                 @for (v of r.viviendas; track v.id) {
-                  <li><span>{{ v.id }}</span><span>{{ distancia(v.distancia_m) }}</span></li>
+                  <li><span>{{ simulado.codigo(v.id) }}</span><span>{{ distancia(v.distancia_m) }}</span></li>
                 }
               </ul>
             }
@@ -231,7 +231,7 @@
           }
           <ul class="opciones" aria-label="Focos">
             @for (f of focos(); track f.id) {
-              <li><button type="button" (click)="verRadio(f)">{{ f.properties.ovitrampa_id ?? f.id }}, {{ f.properties.huevos }} huevos</button></li>
+              <li><button type="button" (click)="verRadio(f)">{{ simulado.codigo(f.properties.ovitrampa_id ?? f.id) }}, {{ f.properties.huevos }} huevos</button></li>
             }
           </ul>
           @if (plan(); as p) {
@@ -249,7 +249,7 @@
           @if (cercanas(); as lista) {
             <ol class="lista">
               @for (o of lista; track o.id) {
-                <li><span>{{ o.id }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
+                <li><span>{{ simulado.codigo(o.id) }}</span><span>{{ distancia(o.distancia_m) }}</span></li>
               }
             </ol>
           }
@@ -291,7 +291,7 @@
       <p class="suave ayuda">{{ textoCabecera }}</p>
     }
     @if (intervencionesPorSemana().size) {
-      <p class="suave ayuda">El rombo sobre una semana marca una intervención simulada.</p>
+      <p class="suave ayuda">El rombo sobre una semana marca una intervención de control.</p>
     }
     @if (puede3d()) {
       <p class="suave ayuda">En el relieve, la altura de cada columna son los huevos. El punto de color sale solo de las ovitrampas, nunca de los casos ni del pronóstico. Las montañas se ven 2,6 veces más altas de lo que son.</p>
@@ -370,7 +370,7 @@
 @if (activo() && todos().length) {
   <app-barra-tiempo [semanas]="barra()" [elegida]="elegidaEnBarra()" [intervenciones]="intervencionesPorSemana()" (elegir)="elegirPeriodo($event)" />
   @if (intervencionesDelPeriodo().length) {
-    <p class="intervencion"><strong>{{ intervencionesDelPeriodo().length === 1 ? 'Intervención simulada' : 'Intervenciones simuladas' }}:</strong> {{ intervencionesDelPeriodo().join('; ') }}.</p>
+    <p class="intervencion"><strong>{{ intervencionesDelPeriodo().length === 1 ? 'Intervención' : 'Intervenciones' }}:</strong> {{ intervencionesDelPeriodo().join('; ') }}.</p>
   }
 }
 <div class="leyenda-compacta">

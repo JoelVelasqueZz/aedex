@@ -123,6 +123,25 @@ describe('datos de demostración (e2e)', () => {
     expect(await contar('objeto_campo')).toBe(TOTAL_TRAMPAS);
   });
 
+  it('con las instalaciones escribe quién la colocó y cuándo, sin repetir ni cambiar los QR', async () => {
+    const firmas = async () => (await ds.query('SELECT objeto_id, firma FROM etiqueta WHERE activa ORDER BY objeto_id')) as unknown[];
+    const { trampas } = await sembrar();
+    const antes = await firmas();
+    const instalaciones = trampas.map((t, i) => ({
+      objeto_id: t.objeto_id, usuario_id: 20 + (i % 8), en: new Date(Date.UTC(2026, 8, 1, 14, i % 60)).toISOString(), precision: 6,
+    }));
+    await expect(sembrarDemo(ds, firma, eventos, CATALOGO, instalaciones.slice(1))).rejects.toThrow('Falta la instalación de 1');
+    for (let vez = 0; vez < 2; vez++) {
+      const m = await sembrarDemo(ds, firma, eventos, CATALOGO, instalaciones);
+      expect(m.trampas.every((t, i) => t.instalada_en === instalaciones[i].en)).toBe(true);
+      expect(await contar('movimiento_objeto', "tipo = 'INSTALACION'")).toBe(TOTAL_TRAMPAS);
+    }
+    const filas = await ds.query('SELECT o.instalado_en, o.creado_en, m.capturado_en, m.usuario_id FROM objeto_campo o JOIN movimiento_objeto m ON m.objeto_id = o.id');
+    expect(filas.every((f: any) => +f.instalado_en === +f.capturado_en && f.creado_en <= f.instalado_en && Number(f.usuario_id) >= 20)).toBe(true);
+    expect(await firmas()).toEqual(antes);
+    expect((await entradas('eventos:tags')).at(-1)).toMatchObject({ evento: 'tag.registered', instalada_en: instalaciones.at(-1)!.en });
+  });
+
   it('el borrado solo alcanza el lote y avisa de las zonas que conserva', async () => {
     const cuadrado = [[-79.5, -3.2], [-79.49, -3.2], [-79.49, -3.19], [-79.5, -3.19], [-79.5, -3.2]];
     await http().post('/api/zonas').set('Authorization', admin)

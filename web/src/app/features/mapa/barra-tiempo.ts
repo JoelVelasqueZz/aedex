@@ -65,7 +65,7 @@ export class BarraTiempo {
     return this.semanas().map((s) => ({
       ...s,
       alto: (s.focos / max) * 100,
-      dicho: `Semana ${s.semana}: ${s.leidas === 0 && !s.focos ? 'sin lecturas' : `${s.focos} ${s.focos === 1 ? 'foco' : 'focos'}${s.leidas ? ` en ${s.leidas} leídas` : ''}`}${this.intervenciones().has(s.desde) ? `. Intervención simulada: ${this.intervenciones().get(s.desde)}` : ''}`,
+      dicho: `Semana ${s.semana}: ${s.leidas === 0 && !s.focos ? 'sin lecturas' : `${s.focos} ${s.focos === 1 ? 'foco' : 'focos'}${s.leidas ? ` en ${s.leidas} leídas` : ''}`}${this.intervenciones().has(s.desde) ? `. Intervención: ${this.intervenciones().get(s.desde)}` : ''}`,
     }));
   });
   /** También con las flechas del teclado, en modo sala. */

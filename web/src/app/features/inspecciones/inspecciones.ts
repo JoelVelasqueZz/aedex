@@ -6,7 +6,7 @@ import { desdeDia, fechaHora, hastaDia } from '../../core/fechas';
 import { FiltrosInspeccion, Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
 import { Rotulo, rotular } from '../../core/nombres';
 import { Parroquias } from '../../core/parroquias';
-import { quitarSufijoSimulado } from '../../core/simulado';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
@@ -95,13 +95,16 @@ export class Inspecciones {
     inject(DestroyRef).onDestroy(() => this.soltarFotos());
   }
 
+  private readonly simulado = inject(Simulado);
   /** El nombre tal cual, para la exportación, que declara lo simulado. */
   private readonly nombreZona = (id: string) => this.zonas().find((z) => z.id === id)?.nombre ?? id;
   protected readonly zona = (id: string) => quitarSufijoSimulado(this.nombreZona(id));
   protected trampa(i: Inspeccion): Rotulo | null {
     const codigo = this.trampas().find((t) => t.objeto_id === i.objeto_id)?.nombre;
     const zona = this.zonas().find((z) => z.id === i.zona_id)?.nombre;
-    return codigo ? rotular(codigo, zona && quitarSufijoSimulado(zona)) : null;
+    if (!codigo) return null;
+    const r = rotular(codigo, zona && quitarSufijoSimulado(zona));
+    return { nombre: this.simulado.codigo(r.nombre), codigo: this.simulado.codigo(r.codigo) };
   }
 
   private consulta(): Omit<FiltrosInspeccion, 'tamano'> {

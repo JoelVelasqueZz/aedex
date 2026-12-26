@@ -192,7 +192,8 @@ describe('La parroquia de la barra en cada pantalla', () => {
   it('Resumen lista las intervenciones del lugar, marcadas como simuladas', async () => {
     await crear(Resumen, '');
     await atender(650);
-    expect(texto()).toContain('Intervenciones simuladas');
+    expect(texto()).toContain('Intervenciones');
+    expect(texto()).not.toMatch(/intervenci[oó]n(es)? simulada/i);
     expect(todos('app-lista-intervenciones li').map((l) => l.textContent)).toEqual(['Aplicación de larvicida en Centro, 8 de diciembre, Machala', 'Eliminación de criaderos en Retiro, 24 de noviembre, Machala']);
     await elegir('070152');
     expect(todos('app-lista-intervenciones li')).toHaveLength(1);
@@ -330,9 +331,9 @@ describe('La parroquia de la barra en cada pantalla', () => {
     expect(texto()).toContain('Parroquia urbana (Prefectura de El Oro)');
     expect(texto()).toContain('Cada cabecera cantonal incluye sus parroquias urbanas');
     expect(el().querySelector('.leaflet-control-attribution')!.textContent).toContain('Urbanas: Prefectura de El Oro (LOTAIP 2023)');
-    expect(texto()).toContain('Intervención simulada: Aplicación de larvicida en Centro, 8 de diciembre.');
+    expect(texto()).toContain('Intervención: Aplicación de larvicida en Centro, 8 de diciembre.');
     expect(todos('.semana .accion')).toHaveLength(2);
-    expect(todos('.semana[aria-label*="Intervención simulada"]')).toHaveLength(2);
+    expect(todos('.semana[aria-label*="Intervención:"]')).toHaveLength(2);
   });
 
   it('sin la capa de la Prefectura todo sigue con las oficiales, con los mismos totales', async () => {
