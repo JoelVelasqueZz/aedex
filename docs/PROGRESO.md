@@ -592,7 +592,7 @@ Falta por probar:
 
 ## Datos de demostración realistas (26/12/2026, rama `feature/datos-realistas`)
 
-La demostración parece usada durante 17 semanas por 50 personas inventadas. Solo en local. Detalle en [DATOS-DEMO.md](DATOS-DEMO.md).
+La demostración parece usada durante 17 semanas por 50 personas inventadas. En producción desde el 26/12/2026 (abajo). Detalle en [DATOS-DEMO.md](DATOS-DEMO.md).
 
 - **Cuentas:** 2 de supervisión, 8 técnicos y 40 de ciudadanía (`scripts/cuentas-demo.ps1`), con claves que solo están en `.env`.
 - **Cronología:** instalación escalonada, visitas de lunes a viernes en horario laboral y sin feriados, reportes con historial de revisión y alertas a la hora de su visita.
@@ -601,3 +601,21 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. Sol
 - **Rótulos:** «simulado» sale solo en el pie fijo, el portal público y los CSV.
 - **Códigos:** con `MOSTRAR_ETIQUETA_SIMULADO=false`, el panel y la app enseñan `CHILLA-10` en lugar de `SIM-CHILLA-10`. El código guardado y el QR no cambian; en el panel, buscar funciona con y sin el prefijo.
 - **Sin hacer:** asignar zonas a cada técnico. Pide tabla, permiso, pantalla en el panel, filtro en la ruta, aviso de privacidad y otra APK.
+
+### En producción (26/12/2026, PR 17 a 20)
+
+- **Desplegado** el pulido visual, el nivel de dengue en la portada y los datos realistas. APK 1.2.0 (`versionCode 3`), con la misma firma que la 1.1.0, publicada en la web.
+- **Guiones del servidor:** `cuentas-demo.sh`, `limpiar-pruebas.sh`, `probar-respaldo.sh` y `datos-demo.sh` ampliado. Se ensayaron en la PC con una copia de producción antes de usarlos.
+- **Limpieza:** 33 registros de prueba, con respaldo restaurado de prueba y lista aprobada. Quedan 3 cuentas propias y las 50 inventadas.
+- **Datos:** `verificar` 13 de 13, con 2.493 visitas y 125 reportes hasta el 26/12/2026; ningún registro propio ni etiqueta cambió (`huella-datos.sh`). 12 etiquetas sin instalar, OV-0001 a OV-0012.
+- **`MOSTRAR_ETIQUETA_SIMULADO=false`** en la VM: volver a `true` después de la defensa.
+- **Caduca:** el nivel de la portada se ve hasta el 23/01/2027 a las 19:00. El día antes de la defensa, [repetir la carga](DESPLIEGUE.md#repetir-la-carga-el-día-antes-de-la-defensa).
+- **Probado a mano por el usuario:** las pruebas básicas de portada, panel y app salieron bien, y la APK 1.2.0 se instaló encima de la anterior y entra con correo y con Google.
+
+**Pendiente:**
+
+- **No se ven las fotos** en producción. Sin investigar: se revisará en otra sesión. Falta saber en qué pantallas pasa. En MongoDB sí están guardadas: 248 de visitas y 50 de reportes. `verificar` no comprueba que se puedan abrir.
+- **La VM sigue encendida** (unos 2,30 USD al día): apagarla desde el portal cuando se terminen las revisiones.
+- **`.env` de la VM:** se bajó una copia a la PC; falta pasarla a un lugar seguro y borrarla de Descargas.
+- **Fecha de la defensa** sin definir. Si el 15/01/2027 sigue así, o es posterior al 23/01/2027, cargar una gaceta nueva y reentrenar.
+- **Después de la defensa:** `MOSTRAR_ETIQUETA_SIMULADO=true` y `docker compose up -d api-gateway`.
