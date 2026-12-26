@@ -374,11 +374,27 @@ services:
       TILES_URL_CLARO: ${TILES_URL_CLARO:-https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png}
       TILES_URL_OSCURO: ${TILES_URL_OSCURO:-https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png}
       TILES_ORIGIN: ${TILES_ORIGIN:-https://tiles.stadiamaps.com https://tile.openstreetmap.org}
+      # Enlace «Abrir la app» de la vista pública; vacío, no sale
+      APP_URL: ${APP_URL-http://localhost:8089}
     ports: ["127.0.0.1:8088:8080"]
     depends_on:
       api-gateway: { condition: service_started }
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/config.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # La app de campo publicada en el navegador; reenvía /api al gateway
+  app-web:
+    build: ./movil
+    container_name: app-web
+    restart: unless-stopped
+    ports: ["127.0.0.1:8089:8080"]
+    depends_on:
+      api-gateway: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/ngsw.json"]
       interval: 10s
       timeout: 5s
       retries: 6

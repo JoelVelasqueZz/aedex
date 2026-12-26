@@ -47,6 +47,8 @@ cd web; npm install; npm start
 cd web; npm test; npx ng build
 # panel web en nginx (http://127.0.0.1:8088)
 docker compose up -d --build panel-web
+# app de campo publicada en el navegador, con service worker (http://localhost:8089)
+docker compose up -d --build app-web
 # sembrar la geobase simulada (base vectortrack_geolab; idempotente)
 docker compose exec inspection-service node dist/geolab/sembrar.js
 # recorrido de punta a punta con datos de demostración
@@ -56,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
 powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
-Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, epi 8085, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
+Puertos en el host (5432 y 27017 ya están ocupados por instalaciones locales): gateway 8080, auth 8081, tag 8082, inspection 8083, notification 8084, epi 8085, datos 8086, ml 8087, panel web 8088 (4200 en desarrollo), app en desarrollo 8100, app web 8089, PostgreSQL 5433, Redis 6380, Mongo 27018-27020. Cada servicio con PostgreSQL tiene su propia base y usuario: se añaden en `infra/postgres/init-dbs.sh`, que el contenedor `postgres-init` ejecuta en cada `up` (idempotente, sin imprimir contraseñas) y que también instala PostGIS donde haga falta.
 
 Para probar un arranque desde cero sin tocar los volúmenes reales: usar otro proyecto (`docker compose -p vt-test ...` y luego `down -v`) con un override que quite `container_name` y `ports` (`!reset`), porque los nombres y puertos fijos chocan con el stack real.
 
@@ -93,7 +95,7 @@ Reglas que atraviesan todos los servicios:
 
 ## App móvil
 
-`movil` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) no va en docker-compose; detalle en su [README](movil/README.md).
+`movil` (Ionic 9 + Angular 22 standalone y zoneless + Capacitor 9) se compila a la APK y, aparte (`build:web`), a la app web instalable del servicio `app-web` (`app.aedex.app`, para iPhone); detalle en su [README](movil/README.md).
 
 - El despliegue (compose de producción, Caddy, scripts) está en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 - En el navegador las rutas `/api/*` son relativas y las resuelve `proxy.conf.js` (auth-service no tiene CORS); en Android van a URL absolutas con `CapacitorHttp`. El proxy **no reenvía cookies**: `localhost` las comparte entre puertos y Tomcat rechaza con 400 las cabeceras de más de 8 KB.

@@ -51,6 +51,8 @@ services:
     mem_limit: 256m
     environment:
       DOMINIO: ${DOMINIO:?falta DOMINIO en .env}
+      # La app en el navegador. Sin definirla, Caddy usa un nombre local y el resto sigue igual
+      DOMINIO_APP: ${DOMINIO_APP:-app.localhost}
     ports:
       - "${HTTP_PUERTO:-80}:80"
       - "${HTTPS_PUERTO:-443}:443"
@@ -62,6 +64,7 @@ services:
     depends_on:
       api-gateway: { condition: service_started }
       panel-web: { condition: service_started }
+      app-web: { condition: service_started }
 
   mongo1:
     <<: *mongo-prod
@@ -184,6 +187,12 @@ services:
       MOSTRAR_ETIQUETA_SIMULADO: ${MOSTRAR_ETIQUETA_SIMULADO:-true}
 
   panel-web:
+    <<: *interno
+    mem_limit: 128m
+    environment:
+      APP_URL: ${DOMINIO_APP:+https://${DOMINIO_APP}}
+
+  app-web:
     <<: *interno
     mem_limit: 128m
 

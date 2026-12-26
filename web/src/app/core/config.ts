@@ -17,6 +17,8 @@ export interface ConfigApp {
   /** URL del gateway; vacía cuando el panel y la API comparten origen (Docker). */
   apiBase: string;
   tiles: Teselas;
+  /** La app de campo en el navegador; sin ella, la vista pública no la enlaza. */
+  appUrl?: string;
 }
 
 const enlace = (url: string, texto: string) => `<a href="${url}" target="_blank" rel="noopener">${texto}</a>`;

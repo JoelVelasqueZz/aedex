@@ -3,6 +3,7 @@ import { Component, DestroyRef, ElementRef, effect, inject, input, output, signa
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from '../core/api';
 import { CARGAR_GOOGLE, GOOGLE_NATIVO, InicioGoogle } from '../core/google';
+import { RedireccionGoogle } from '../core/google-redireccion';
 import { mensajeError } from '../core/mensajes';
 import { Tema } from '../core/tema';
 import { UiBoton } from '../ui';
@@ -37,7 +38,9 @@ const ANCHO = { min: 200, max: 400 };
   template: `
     @if (listo()) {
       @if (separador()) { <p>o</p> }
-      @if (nativo.disponible) {
+      @if (redireccion.aplica && !redireccion.permitida) {
+        <p class="ui-texto">Google no funciona en la app añadida a la pantalla de inicio. Entra con tu correo, o abre AEDEX en Safari.</p>
+      } @else if (nativo.disponible || redireccion.aplica) {
         <button uiBoton variante="secundario" type="button" [disabled]="abriendo()" (click)="abrir()"><img src="assets/google.svg" alt="" />Continuar con Google</button>
       }
     }
@@ -48,6 +51,7 @@ export class BotonGoogle {
   private readonly http = inject(HttpClient);
   private readonly cargar = inject(CARGAR_GOOGLE);
   protected readonly nativo = inject(GOOGLE_NATIVO);
+  protected readonly redireccion = inject(RedireccionGoogle);
   protected readonly tema = inject(Tema);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** El del hueco, para igualar al botón «Entrar». 0 hasta que se mide o si está oculto. */
@@ -86,7 +90,7 @@ export class BotonGoogle {
       const i = this.inicio();
       const { oscuro } = this.tema.actual();
       const ancho = this.ancho() || ANCHO.max;
-      if (i && !this.nativo.disponible) void this.dibujar(i, oscuro, ancho);
+      if (i && !this.nativo.disponible && !this.redireccion.aplica) void this.dibujar(i, oscuro, ancho);
     });
   }
 
@@ -104,7 +108,7 @@ export class BotonGoogle {
       return null;
     }
     this.inicio.set(i);
-    if (this.nativo.disponible) this.listo.set(true);
+    if (this.nativo.disponible || this.redireccion.aplica) this.listo.set(true);
     else this.temporizador = setTimeout(() => void this.preparar(), RENOVAR_MS);
     return i;
   }
@@ -115,6 +119,8 @@ export class BotonGoogle {
     this.abriendo.set(true);
     try {
       const i = await this.pedirInicio();
+      // La página se va a Google: la respuesta llega al volver a abrirse
+      if (i && this.redireccion.aplica) return this.redireccion.ir(i.clientId!, i.nonce!);
       const token = i && (await this.nativo.elegir(i.clientId!, i.nonce!));
       if (token) this.elegida.emit(token);
     } catch (e) {

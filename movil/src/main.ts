@@ -8,6 +8,8 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
+import { PROVEEDORES_WEB } from './app/pwa';
+import { capturarVuelta } from './app/core/google-redireccion';
 import { Ajustes } from './app/core/ajustes';
 import { Avisos } from './app/core/avisos';
 import { Bienvenida } from './app/core/bienvenida';
@@ -22,6 +24,9 @@ import { Simulado } from './app/core/simulado';
 import { Tema } from './app/core/tema';
 import { CANALES_LECTURA, CanalNfc, CanalQr } from './app/etiquetas/canales';
 
+// Antes de que el router mire la URL: la vuelta de Google trae el token en ella
+if (!Capacitor.isNativePlatform()) capturarVuelta();
+
 // En el navegador, la cámara de @capacitor/camera necesita estos elementos
 if (!Capacitor.isNativePlatform()) void defineCustomElements(window);
 
@@ -29,7 +34,9 @@ bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     // El script de index.html ya decidió si hay animaciones; Tema lo sigue después
-    provideIonicAngular({ animated: !document.documentElement.classList.contains('vt-sin-movimiento') }),
+    // Siempre el aspecto de Android, también en iPhone: es la misma app que la APK
+    provideIonicAngular({ mode: 'md', animated: !document.documentElement.classList.contains('vt-sin-movimiento') }),
+    ...PROVEEDORES_WEB,
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([demoInterceptor, sesionInterceptor])),
     // Canales de lectura, en el orden en que se ofrecen

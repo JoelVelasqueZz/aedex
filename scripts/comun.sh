@@ -25,12 +25,13 @@ exigir_env() {
 proyecto() { dc config | sed -n 's/^name: //p' | head -n 1; }
 
 # curl contra el Caddy de esta máquina, con el nombre y el certificado reales
+# Con DOMINIO_API=otro-nombre pregunta por esa dirección (la app en el navegador)
 api() {
   local ruta="$1"; shift
   local dominio puerto opciones=()
-  dominio="$(valor DOMINIO)"; puerto="$(valor HTTPS_PUERTO)"; puerto="${puerto:-443}"
+  dominio="${DOMINIO_API:-$(valor DOMINIO)}"; puerto="$(valor HTTPS_PUERTO)"; puerto="${puerto:-443}"
   # localhost usa el certificado interno de Caddy (solo para ensayos)
-  [ "$dominio" = localhost ] && opciones+=(-k)
+  case "$dominio" in localhost|*.localhost) opciones+=(-k) ;; esac
   curl -sS --max-time 30 "${opciones[@]}" --resolve "$dominio:$puerto:127.0.0.1" "https://$dominio:$puerto$ruta" "$@"
 }
 

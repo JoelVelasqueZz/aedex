@@ -16,6 +16,7 @@ while IFS= read -r linea || [ -n "$linea" ]; do
     MONGO_KEYFILE=CAMBIAR) secreto="$(openssl rand -hex 384 | tr -d '\r\n')"; linea="MONGO_KEYFILE=$secreto"; n=$((n + 1)) ;;
     [A-Z]*=CAMBIAR) secreto="$(openssl rand -hex 32 | tr -d '\r\n')"; linea="${linea%CAMBIAR}$secreto"; n=$((n + 1)) ;;
     DOMINIO=*) linea="DOMINIO=$dominio" ;;
+    DOMINIO_APP=*) linea="DOMINIO_APP=app.$dominio" ;;
   esac
   printf '%s\n' "$linea"
 done < .env.prod.example > "$destino"

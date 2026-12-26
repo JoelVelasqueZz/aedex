@@ -63,6 +63,21 @@ Todo `/api` va al [gateway](../servicios/ms0-gateway/README.md) (puerto 8080); l
 
 La app lee `GET /api/config` del gateway al arrancar y guarda el valor. Si nunca pudo leerlo, muestra la etiqueta. El pie «Demo académica · reportes e inspecciones simulados» está siempre. Cómo cambiarlo: [DISENO.md](../docs/DISENO.md#etiqueta-simulado).
 
+## La app publicada en el navegador
+
+Para iPhone (y cualquier navegador) la misma app se sirve como app web instalable, en `https://app.aedex.app` en producción y en `http://localhost:8089` con Docker:
+
+```powershell
+docker compose up -d --build app-web
+```
+
+`npm run build:web` compila en `dist/web` con service worker (abre sin señal); `npm run build` y `build:usb` no lo llevan, así que la APK no cambia.
+
+- `pwa/`: manifiesto, iconos y `sw.js`, que envuelve al service worker de Angular para que `/api` y lo de otros sitios no pasen por él.
+- Una versión nueva se descarga aparte y aparece «Actualizar»; la cola (IndexedDB) no se toca.
+- Cambia en el navegador: no hay «Solo Wi-Fi», aviso de ovitrampas sin lectura ni (en iPhone) vibración; la foto se toma con el selector del sistema (cámara o galería), y en iPhone «Descargar mis datos» abre la hoja de compartir.
+- Google en la app añadida a la pantalla de inicio del iPhone va por redirección (`core/google-redireccion.ts`). **No está probado en un iPhone real.**
+
 ## Instalar y reubicar ovitrampas
 
 Al leer un QR, la app decide: trampa conocida, abre la inspección; sin instalar, abre **Instalar** (técnico); sin conexión y desconocida, pregunta si se acaba de colocar.

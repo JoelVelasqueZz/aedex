@@ -121,8 +121,8 @@ export const SECCIONES: Seccion[] = [
         cuanto: '1 minuto.',
       },
       {
-        que: 'Al abrir esta página o el panel web: tu dirección IP, la página, la hora y el tipo de navegador',
-        para: 'Para encontrar fallos. No pasa al usar la app del teléfono.',
+        que: 'Al abrir esta página, el panel web o la app en el navegador: tu dirección IP, la página, la hora y el tipo de navegador',
+        para: 'Para encontrar fallos. No pasa al usar la app de Android.',
         cuanto: 'Hasta que el registro se llena y se borra lo más antiguo. No tiene una fecha fija.',
       },
       {
@@ -133,6 +133,13 @@ export const SECCIONES: Seccion[] = [
     ],
     parrafos: [
       'Un límite que debes conocer: la dirección IP y el número de usuario de esos conteos pueden quedar algo más de tiempo en los archivos internos del servidor, hasta que el sistema los reescribe.',
+    ],
+  },
+  {
+    titulo: 'Si usas AEDEX en el navegador',
+    parrafos: [
+      'Tu sesión, tus ajustes, lo que aún no se ha enviado (con sus fotos) y los mapas descargados se guardan en ese navegador o en la app añadida a tu pantalla de inicio, que no los comparten entre sí. No usamos cookies.',
+      'Se borran al eliminar los datos del sitio o quitar la app. El navegador también puede borrarlos por su cuenta si pasa tiempo sin usarla: envía lo pendiente en cuanto tengas señal.',
     ],
   },
   {

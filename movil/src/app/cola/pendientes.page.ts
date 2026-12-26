@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AlertController, IonContent, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, chevronDown, chevronForward } from 'ionicons/icons';
+import { AyudaInstalar } from '../componentes/ayuda-instalar';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Simulado } from '../core/simulado';
 import { Demo } from '../core/demo/demo';
@@ -21,7 +22,7 @@ import { Visitas } from '../core/visitas';
 /** Lo que falta enviar, por qué y si la persona debe hacer algo. Rojo solo en lo que pide una acción. */
 @Component({
   selector: 'app-pendientes',
-  imports: [DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonSpinner, NgTemplateOutlet, UiBoton, UiSkeleton, UiVacio],
+  imports: [AyudaInstalar, DatePipe, EtiquetaSimulado, IonContent, IonIcon, IonSpinner, NgTemplateOutlet, UiBoton, UiSkeleton, UiVacio],
   styles: `
     h2, p { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); }
@@ -48,6 +49,7 @@ import { Visitas } from '../core/visitas';
           <div class="carga" role="status" aria-label="Cargando la cola"><ui-skeleton ancho="40%" /><ui-skeleton ancho="70%" /><ui-skeleton ancho="55%" /></div>
         } @else {
           @if (demo.datos()) { <app-etiqueta-simulado /> }
+          @if (sincronizador.pendientes() > 0) { <app-ayuda-instalar conPendientes /> }
 
           @if (atencion().length) {
             <section class="urge">

@@ -4,9 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
+import { AyudaInstalar } from '../componentes/ayuda-instalar';
 import { BotonGoogle } from '../componentes/boton-google';
 import { DatosLocales } from '../core/datos-locales';
 import { correoDe } from '../core/google';
+import { tomarVuelta } from '../core/google-redireccion';
 import { mensajeError } from '../core/mensajes';
 import { Reto, retoDe } from '../core/segundo-factor';
 import { Sesion } from '../core/sesion';
@@ -38,7 +40,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
 
 @Component({
   selector: 'app-login',
-  imports: [Aviso, BotonGoogle, FormsModule, PasoIngreso, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
+  imports: [Aviso, AyudaInstalar, BotonGoogle, FormsModule, PasoIngreso, RouterLink, IonContent, UiBanner, UiBoton, UiCampo, UiLogo, UiCurvas],
   styles: `
     h1, p { margin: 0; }
     .entrada { position: relative; display: flex; flex-direction: column; gap: var(--espacio-5); min-height: 100%;
@@ -97,6 +99,7 @@ const MOTIVOS_GOOGLE: Record<string, string> = {
           </form>
         }
         <app-boton-google [hidden]="!!google() || !!reto()" (elegida)="conGoogle($event)" (fallo)="error.set($event)" />
+        <app-ayuda-instalar />
         <p class="pie"><a routerLink="/privacidad">Aviso de privacidad</a></p>
       </div>
     </ion-content>
@@ -128,6 +131,10 @@ export class LoginPage {
   /** Aquí y no al construir: la pantalla queda en memoria y al volver hace falta un nonce vigente. */
   ionViewWillEnter(): void {
     void this.boton().preparar();
+    // Se vuelve de la página de Google (app instalada en iPhone)
+    const vuelta = tomarVuelta();
+    if (vuelta?.motivo) this.error.set(vuelta.motivo);
+    if (vuelta?.token) void this.conGoogle(vuelta.token);
   }
 
   /** La persona eligió su cuenta de Google. */

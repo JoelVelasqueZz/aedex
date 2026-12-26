@@ -9,6 +9,9 @@ import { chevronDown, moonOutline, phonePortraitOutline, sunnyOutline, swapVerti
 import { ColaInspecciones } from '../cola/cola';
 import { Sincronizador } from '../cola/sincronizador';
 import { Aviso } from '../componentes/aviso';
+import { AyudaInstalar } from '../componentes/ayuda-instalar';
+import { comoPermitir } from '../componentes/permiso-denegado';
+import { esIOS } from '../core/plataforma-web';
 import { UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos, type OpcionSegmento } from '../ui';
 import { FUENTES, LICENCIAS, VERSION_APP } from '../core/acerca';
 import { Ajustes } from '../core/ajustes';
@@ -50,7 +53,7 @@ const ROLES: Record<string, string> = { TECNICO: 'Técnico de campo', SUPERVISOR
 /** Cuenta y preferencias del teléfono. */
 @Component({
   selector: 'app-ajustes',
-  imports: [Aviso, CambiarClave, DosPasos, EliminarConGoogle, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
+  imports: [Aviso, AyudaInstalar, CambiarClave, DosPasos, EliminarConGoogle, IonContent, IonIcon, IonModal, RecordatorioSemanal, UiBanner, UiBoton, UiFila, UiInterruptor, UiSegmentos],
   templateUrl: 'ajustes.page.html',
   styleUrl: 'ajustes.page.scss',
 })
@@ -62,7 +65,7 @@ export class AjustesPage {
   readonly simulado = inject(Simulado);
   readonly permisos = inject(Permisos);
   private readonly datos = inject(DatosLocales);
-  private readonly sincronizador = inject(Sincronizador);
+  readonly sincronizador = inject(Sincronizador);
   private readonly cola = inject(ColaInspecciones);
   private readonly red = inject(Red);
   private readonly alertas = inject(AlertController);
@@ -98,6 +101,9 @@ export class AjustesPage {
   private alVolver?: PluginListenerHandle;
 
   readonly nativo = this.permisos.nativo;
+  /** iPhone no deja vibrar desde el navegador. */
+  readonly vibra = this.nativo || !esIOS();
+  readonly comoPermitir = comoPermitir();
   readonly listaLicencias = LICENCIAS;
   readonly listaFuentes = FUENTES;
   readonly version = VERSION_APP;

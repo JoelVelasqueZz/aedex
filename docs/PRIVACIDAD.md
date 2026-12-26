@@ -28,6 +28,8 @@ El aviso público está en `https://aedex.app/privacidad` (sin sesión) y en la 
 | Copias: 14 días y hasta 7 más; las 7 últimas en el servidor | [DESPLIEGUE.md](DESPLIEGUE.md), paso 10. El respaldo es manual, así que las del servidor no tienen fecha fija |
 | La IP puede quedar más tiempo en los archivos internos | AOF y RDB de Redis: [ARQUITECTURA.md](ARQUITECTURA.md), «Privacidad: IP e id de usuario en el disco» |
 | Azure, en Estados Unidos | Región West US 3 |
+| En el navegador: sesión, ajustes, lo sin enviar y mapas, en ese navegador; sin cookies | `localStorage`, IndexedDB `vectortrack` y Cache Storage (`teselas` y la copia de la app). El proxy no reenvía cookies |
+| IP al abrir la app en el navegador | Registro de accesos de nginx (`app-web`), igual que el del panel |
 | Google ve la IP al cargar el botón | `https://accounts.google.com/gsi/client`; solo se descarga si hay `GOOGLE_CLIENT_ID`. En Android el botón es propio y Google solo interviene al tocarlo |
 
 ## Foto de un reporte

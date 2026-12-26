@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Config } from '../../core/config';
 import { SerieSemanal } from '../../ui/graficos/serie-semanal';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { Logo } from '../../ui/logo';
@@ -35,7 +36,10 @@ const CONSEJOS = [
   template: `
     <header>
       <p class="marca"><app-logo />AEDEX</p>
-      <a class="principal" routerLink="/login">Entrar</a>
+      <nav aria-label="Accesos">
+        @if (appUrl) { <a class="app" [href]="appUrl">Abrir la app</a> }
+        <a class="principal" routerLink="/login">Entrar</a>
+      </nav>
     </header>
     <main>
       <div class="intro">
@@ -66,7 +70,7 @@ const CONSEJOS = [
       </div>
     </main>
     <footer>
-      <p>«Entrar» es para supervisión y administración.</p>
+      <p>«Entrar» es para supervisión y administración.@if (appUrl) { «Abrir la app» es para ciudadanía y técnicos.}</p>
       <a routerLink="/privacidad">Privacidad</a>
       <app-pie-demo />
     </footer>
@@ -78,6 +82,8 @@ const CONSEJOS = [
     .marca { display: inline-flex; align-items: center; gap: var(--espacio-3); margin: 0; color: var(--titulo); font: 600 var(--letra-seccion)/1 var(--fuente-titulo); letter-spacing: 0.02em; }
     main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: var(--espacio-5); padding-bottom: var(--espacio-7); }
     .intro { grid-column: 1 / -1; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-4); }
+    .app { display: inline-flex; align-items: center; min-height: var(--control); }
     h1 { margin: var(--espacio-4) 0 var(--espacio-2); font-size: var(--letra-portada); font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
     .situacion { max-width: 60ch; margin: 0; font-size: var(--letra-subtitulo); }
     .origen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio-3) var(--espacio-5); margin: var(--espacio-5) 0 0; padding: var(--espacio-4) 0; border-block: 1px solid var(--borde); }
@@ -102,6 +108,7 @@ const CONSEJOS = [
 })
 export class Publico {
   private readonly api = inject(PublicoApi);
+  protected readonly appUrl = inject(Config).valor.appUrl ?? '';
   protected readonly consejos = CONSEJOS;
   private readonly datos = signal<TendenciaPublica | null | 'error'>(null);
   private readonly serie = computed(() => {
