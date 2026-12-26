@@ -2,18 +2,18 @@
 # Datos de DEMOSTRACION: tecnico, zona, ovitrampa e inspeccion simulados.
 # Usa ADMIN_EMAIL / ADMIN_PASSWORD de .env. Ejecutar desde la raiz del proyecto:
 #   powershell -ExecutionPolicy Bypass -File scripts/demo-inspeccion.ps1
-param(
-  [string]$TecnicoEmail = 'tecnico.demo@vectortrack.local',
-  [string]$TecnicoClave = 'tecnico-demo-123',
-  # Cuenta de demostracion para entrar al panel web
-  [string]$SupervisorEmail = 'supervisor.demo@vectortrack.local',
-  [string]$SupervisorClave = 'supervisor-demo-123'
-)
+# Deja una zona, una ovitrampa y una inspeccion de prueba: se quitan con scripts/limpiar-pruebas.ps1.
+# Usa el primer tecnico inventado, que crea scripts/datos-demo.ps1.
+param([string]$TecnicoEmail)
 $ErrorActionPreference = 'Stop'
 
 $entorno = @{}
 Get-Content .env | Where-Object { $_ -match '^\s*[A-Z_]+=' } | ForEach-Object {
   $k, $v = $_.Split('=', 2); $entorno[$k.Trim()] = $v.Trim()
+}
+
+if (-not $TecnicoEmail) {
+  $TecnicoEmail = ((Get-Content scripts/personas-demo.json -Raw -Encoding UTF8 | ConvertFrom-Json) | Where-Object { $_.clave -eq 'sim-tecnico-1' }).correo
 }
 
 $AUTH = 'http://localhost:8081/api/auth'
@@ -33,9 +33,7 @@ function Send-SiNoExiste($Url, $Cuerpo, $Token) {
 
 Write-Host '1. Sesion de administrador y tecnico'
 $admin = (Send-Json Post "$AUTH/login" @{ email = $entorno.ADMIN_EMAIL; password = $entorno.ADMIN_PASSWORD }).accessToken
-Send-SiNoExiste "$AUTH/users" @{ nombre = 'Tecnico Demo'; email = $TecnicoEmail; password = $TecnicoClave; rol = 'TECNICO' } $admin
-Send-SiNoExiste "$AUTH/users" @{ nombre = 'Supervisor Demo'; email = $SupervisorEmail; password = $SupervisorClave; rol = 'SUPERVISOR' } $admin
-$tecnico = (Send-Json Post "$AUTH/login" @{ email = $TecnicoEmail; password = $TecnicoClave }).accessToken
+$tecnico = (Send-Json Post "$AUTH/login" @{ email = $TecnicoEmail; password = $entorno.DEMO_CLAVE_TECNICOS }).accessToken
 
 Write-Host '2. Zona, ovitrampa y etiqueta QR en tag-service'
 $anillo = @(@(-79.97, -3.27), @(-79.94, -3.27), @(-79.94, -3.24), @(-79.97, -3.24), @(-79.97, -3.27))

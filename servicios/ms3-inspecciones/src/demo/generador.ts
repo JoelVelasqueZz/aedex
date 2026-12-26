@@ -4,8 +4,8 @@
  * lluvia y las intervenciones en huevos son un supuesto para la demostración, no un modelo calibrado.
  */
 import { createHash } from 'node:crypto';
-import { EstadoRevision, MOTIVOS_POR_ESTADO, Revision, TIPOS_CRIADERO, TipoCriadero } from '../dominio';
-import { Semana } from '../semana';
+import { CambioRevision, MOTIVOS_POR_ESTADO, Revision, TIPOS_CRIADERO, TipoCriadero } from '../dominio';
+import { CIUDADANOS, InstalacionDemo, SUPERVISORES, altasDe, enHorarioDeOficina, horarioDe, instalacionesDe, semanaDeInstalacion } from './calendario';
 import { BASE_IPO, SemanaPronostico } from './pronostico';
 import { ALTURA_ZONA, PLAN_INTERVENCIONES, TipoIntervencion, efectoIntervencion, factorAltura } from './territorio';
 
@@ -24,12 +24,19 @@ export interface TrampaDemo {
   lng: number;
   lat: number;
   actualizado_en: string;
+  /** Falta si tag-service sembró sin el calendario de instalaciones. */
+  instalada_en?: string;
 }
+
+/** [0, 1) según la semilla y lo que se decide. */
+export type Azar = (...partes: (string | number)[]) => number;
 
 export interface LecturaDemo {
   id: string;
   trampa: TrampaDemo;
   tecnico_id: number;
+  /** Clave de quien la hizo; la siembra la cambia por su cuenta si se crearon las personas. */
+  tecnico: string;
   timestamp: Date;
   /** Posterior si se capturó sin señal y se envió días después. */
   recibido_en: Date;
@@ -38,6 +45,8 @@ export interface LecturaDemo {
   precision: number;
   huevos: number;
   estado: 'CON_AGUA' | 'SECA';
+  /** Número de foto de ovitrampa; siempre la misma en la misma ovitrampa. */
+  foto?: number;
 }
 
 export interface ReporteDemo {
@@ -48,6 +57,8 @@ export interface ReporteDemo {
   lat: number;
   creado_en: Date;
   conFoto: boolean;
+  /** Número de foto dentro de las de su tipo. */
+  foto?: number;
   /** De la ovitrampa cercana; la siembra lo confirma con los límites oficiales. */
   canton: string;
   /** Punto de la ovitrampa, redondeado igual: se usa si el del reporte cae fuera de la provincia. */
@@ -72,10 +83,19 @@ const MAXIMO_FUERA_DE_FOCO = 2;
 /** Parte de las zonas que se queda sin visita en una semana cualquiera (nunca en las tres últimas). */
 const SIN_VISITA = 0.06;
 /** Un conteo muy alto, para que haya un valor atípico que revisar. */
-export const LECTURA_ATIPICA = { zona: 'sim-el-guabo-barbones', semana: 9 };
-const REVISOR = 'sim-supervision';
-const REPORTES_POR_SEMANA = [5, 5, 6, 6, 7, 6, 7, 7, 8, 9, 9, 11];
-const CIUDADANOS = 18;
+export const LECTURA_ATIPICA = { zona: 'sim-el-guabo-barbones', semana: 14 };
+const REPORTES_POR_SEMANA = [5, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9, 9];
+/** Fotos que hay de cada tipo de criadero (datos-demo/fotos). */
+export const FOTOS_POR_TIPO = 3;
+/** ovitrampa-1 a ovitrampa-4, todas con agua: si se cambia una foto por otra, hay que decir aquí si se ven huevos. */
+export const FOTOS_DE_OVITRAMPA = [{ huevos: true }, { huevos: true }, { huevos: false }, { huevos: false }];
+const VISITAS_CON_FOTO_POR_TRAMPA = 4;
+export const USOS_POR_FOTO = 3;
+const REPORTES_CON_FOTO = 50;
+/** Una de cada diez visitas lleva foto. */
+const VISITAS_CON_FOTO = 0.1;
+/** Cantones que revisa la segunda persona de supervisión; el resto, la primera. */
+const CANTONES_OESTE = ['Huaquillas', 'Arenillas', 'Las Lajas', 'Santa Rosa', 'Piñas', 'Portovelo', 'Balsas', 'Marcabelí'];
 const DIA = 86_400_000;
 const HORA = 3_600_000;
 
@@ -85,6 +105,8 @@ export function idDemo(...partes: string[]): string {
   const h = hash(`datos-demo:${partes.join(':')}`);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
+
+export const azarDe = (semilla = 42): Azar => (...partes) => parseInt(hash(`${semilla}:${partes.join(':')}`).slice(0, 8), 16) / 2 ** 32;
 
 const redondear = (grados: number, decimales: number) => Math.round(grados * 10 ** decimales) / 10 ** decimales;
 
@@ -97,21 +119,17 @@ export function generar(opciones: {
   /** Lluvia de 2 y 3 semanas antes de cada semana, en mm; sin ella no influye. */
   lluvia?: (number | null)[];
   semilla?: number;
-}): { lecturas: LecturaDemo[]; reportes: ReporteDemo[]; intervenciones: IntervencionDemo[] } {
+}): { lecturas: LecturaDemo[]; reportes: ReporteDemo[]; intervenciones: IntervencionDemo[]; instalaciones: InstalacionDemo[] } {
   const { manifiesto, pronostico, ahora, tecnicoDemo, lluvia = [], semilla = 42 } = opciones;
-  /** [0, 1) */
-  const azar = (...partes: (string | number)[]) => parseInt(hash(`${semilla}:${partes.join(':')}`).slice(0, 8), 16) / 2 ** 32;
+  const azar = azarDe(semilla);
   const media = pronostico.reduce((s, p) => s + p.casos, 0) / pronostico.length;
   const actual = pronostico.length - 1;
-  /** Nada puede quedar en el futuro, ni siquiera un domingo de madrugada. */
-  const enSemana = (s: Semana, fraccion: number) => {
-    const fin = Math.max(s.desde.getTime() + 1000, Math.min(s.hasta.getTime(), ahora.getTime() - 60_000));
-    const ms = Math.floor(s.desde.getTime() + fraccion * (fin - s.desde.getTime()));
-    // De 08:00 a 17:00, si a esa hora ya pasó
-    const dia = Math.floor((ms - s.desde.getTime()) / DIA);
-    const deDia = Math.floor(s.desde.getTime() + dia * DIA + 8 * HORA + (((ms - s.desde.getTime()) % DIA) * 9) / 24);
-    return new Date(deDia < fin ? deDia : ms);
-  };
+  /** Nada puede quedar en el futuro. */
+  const limite = ahora.getTime() - 60_000;
+  const semanas = pronostico.map((p) => p.semana);
+  const instalaciones = instalacionesDe(manifiesto, semanas, azar);
+  const tecnicoDe = new Map(instalaciones.map((i) => [i.objeto_id, i.tecnico]));
+  const instalada = semanaDeInstalacion(manifiesto);
   const conDato = lluvia.filter((v): v is number => v !== null);
   const lluviaMedia = conDato.reduce((a, b) => a + b, 0) / conDato.length;
   /** 1 es la lluvia normal de estas semanas; sin dato, 1. */
@@ -142,7 +160,10 @@ export function generar(opciones: {
     const tendencia = Math.min(1.25, Math.max(0.75, media ? casos / media : 1));
     const agua = Math.min(1.25, Math.max(0.75, 0.6 + 0.4 * humedad(w)));
     const conAgua = Math.min(0.9, Math.max(0.6, 0.6 + 0.15 * humedad(w)));
+    const horario = horarioDe(manifiesto, semana, azar);
     for (const zona of conLecturas) {
+      // La primera lectura es la semana siguiente a instalarla
+      if (w <= instalada.get(zona.id)!) continue;
       if (w === actual && zona.id === ZONA_SIN_LECTURA_ACTUAL) continue;
       const atipica = zona.id === LECTURA_ATIPICA.zona && w === LECTURA_ATIPICA.semana;
       if (w < actual - 2 && !atipica && azar('sin-visita', zona.id, w) < SIN_VISITA) continue;
@@ -169,17 +190,16 @@ export function generar(opciones: {
           i >= positivas ? 0
             : atipica && i === 0 ? 180 + Math.floor(r('huevos') * 40)
               : 6 + Math.floor(r('huevos') ** 2 * (foco ? 90 : 55) * Math.sqrt(control));
-        const timestamp =
-          w === actual
-            ? enSemana(semana, ((zona.indice % 6) + (i + 1) / (visitas + 1)) / 6.2)
-            : new Date(semana.desde.getTime() + (1 + (zona.indice % 5)) * DIA + 8 * HORA + (i * 11 + Math.floor(r('minuto') * 8)) * 60_000);
+        const timestamp = horario.get(trampa.objeto_id)!;
+        if (timestamp.getTime() > limite) return;
         const envio = new Date(timestamp.getTime() + (1 + Math.floor(r('demora') * 3)) * DIA + 2 * HORA);
         lecturas.push({
           id: idDemo('lectura', semana.id, trampa.objeto_id),
           trampa,
           tecnico_id: zona.canton === 'Machala' ? tecnicoDemo : 900_001 + (zona.indice % 3),
+          tecnico: tecnicoDe.get(trampa.objeto_id)!,
           timestamp,
-          recibido_en: r('sin-senal') < 0.07 && envio.getTime() < ahora.getTime() - 60_000 ? envio : timestamp,
+          recibido_en: r('sin-senal') < 0.07 && envio.getTime() <= limite ? envio : timestamp,
           // A pocos metros de la trampa, como un GPS de teléfono
           lng: redondear(trampa.lng + (r('lng') - 0.5) * 0.0001, 6),
           lat: redondear(trampa.lat + (r('lat') - 0.5) * 0.0001, 6),
@@ -191,59 +211,116 @@ export function generar(opciones: {
     }
   });
 
+  // Fotos: las cuatro por igual, cada una en visitas que dicen lo que se ve en ella y siempre la misma por ovitrampa
+  const porFoto = Math.floor((lecturas.length * VISITAS_CON_FOTO) / FOTOS_DE_OVITRAMPA.length);
+  const conSuFoto = new Set<string>();
+  FOTOS_DE_OVITRAMPA.forEach(({ huevos }, foto) => {
+    let quedan = porFoto;
+    const orden = lecturas
+      .filter((l) => l.estado === 'CON_AGUA' && l.huevos > 0 === huevos && !conSuFoto.has(l.trampa.objeto_id))
+      .sort((a, b) => azar('foto-visita', a.id) - azar('foto-visita', b.id));
+    const suyas = new Map<string, LecturaDemo[]>();
+    for (const l of orden) suyas.set(l.trampa.objeto_id, [...(suyas.get(l.trampa.objeto_id) ?? []), l]);
+    for (const [id, visitas] of suyas) {
+      if (!quedan) break;
+      const elegidas = visitas.slice(0, Math.min(quedan, VISITAS_CON_FOTO_POR_TRAMPA));
+      for (const l of elegidas) l.foto = foto;
+      quedan -= elegidas.length;
+      conSuFoto.add(id);
+    }
+  });
+
   const pesoTotal = conLecturas.reduce((s, z) => s + altura(z.id), 0);
   const zonaDe = (fraccion: number) => {
     let resto = fraccion * pesoTotal;
     return conLecturas.find((z) => (resto -= altura(z.id)) < 0) ?? conLecturas[conLecturas.length - 1];
   };
-  /** Los antiguos casi todos resueltos; los de los últimos días, sin revisar. */
-  const revisionDe = (creado: Date, conFoto: boolean, r: (que: string) => number): Revision | undefined => {
-    const en = new Date(creado.getTime() + (20 + r('demora') * 76) * HORA);
-    if (en.getTime() > ahora.getTime() - 60_000) return undefined;
-    const suerte = r('estado');
-    const estado: EstadoRevision | null =
-      suerte < 0.55 ? 'ATENDIDO' : suerte < 0.72 ? 'DESCARTADO' : suerte < 0.82 ? 'EN_REVISION' : suerte < 0.9 ? 'POR_CORREGIR' : null;
-    if (!estado) return undefined;
-    const motivos: readonly string[] =
-      estado === 'EN_REVISION' ? []
-        : estado === 'DESCARTADO' ? (conFoto ? ['FOTO_NO_CLARA', 'NO_ES_CRIADERO'] : ['DUPLICADO'])
-          : MOTIVOS_POR_ESTADO[estado as 'ATENDIDO' | 'POR_CORREGIR'];
-    const cambio = { estado, ...(motivos.length && { motivo: motivos[Math.floor(r('motivo') * motivos.length)] }), revisor_id: REVISOR };
-    return { ...cambio, actualizado_en: en, historial: [{ ...cambio, en }] };
+
+  // Reportes: de quien ya tenía cuenta, de 07:00 a 20:00
+  const altas = altasDe(semanas, azar);
+  const deEseDia = new Map<string, number>();
+  const quienReporta = (creado: Date, r: number): string => {
+    const dia = new Date(creado.getTime() - 5 * HORA).toISOString().slice(0, 10);
+    const registradas = CIUDADANOS.filter((c) => altas[c] < creado);
+    const inicio = Math.floor(r * registradas.length);
+    const persona = registradas.map((_, k) => registradas[(inicio + k) % registradas.length]).find((c) => !deEseDia.has(`${c} ${dia}`)) ?? registradas[inicio];
+    deEseDia.set(`${persona} ${dia}`, 1);
+    return persona;
   };
   const reportes: ReporteDemo[] = pronostico.flatMap(({ semana }, w) =>
-    Array.from({ length: REPORTES_POR_SEMANA[w] ?? 8 }, (_, i) => {
+    Array.from({ length: REPORTES_POR_SEMANA[w] ?? 8 }, (_, i): ReporteDemo[] => {
       const r = (que: string) => azar('reporte', que, semana.id, i);
+      const creado_en = new Date(semana.desde.getTime() + Math.floor(r('dia') * 7) * DIA + Math.floor((7 + r('hora') * 13) * HORA));
+      if (creado_en.getTime() > limite) return [];
       const zona = zonaDe(r('zona'));
       const trampa = zona.trampas[Math.floor(r('trampa') * zona.trampas.length)];
-      const creado_en =
-        w === actual
-          ? enSemana(semana, 0.05 + 0.9 * r('hora'))
-          : new Date(semana.desde.getTime() + Math.floor(r('dia') * 7) * DIA + (8 + r('hora') * 11) * HORA);
-      const conFoto = r('foto') < 0.65;
-      const revision = revisionDe(creado_en, conFoto, r);
-      return {
+      return [{
         id: idDemo('reporte', semana.id, String(i)),
-        usuario_id: `sim-ciudadano-${String(((w * 7 + i * 5) % CIUDADANOS) + 1).padStart(2, '0')}`,
+        usuario_id: quienReporta(creado_en, r('persona')),
         tipo_criadero: TIPOS_CRIADERO[Math.floor(r('tipo') * TIPOS_CRIADERO.length)],
         lng: redondear(trampa.lng + (r('lng') - 0.5) * 0.004, 3),
         lat: redondear(trampa.lat + (r('lat') - 0.5) * 0.004, 3),
         creado_en,
-        conFoto,
+        conFoto: false,
         canton: zona.canton,
         respaldo: [redondear(trampa.lng, 3), redondear(trampa.lat, 3)],
-        ...(revision && { revision }),
-      };
-    }),
+      }];
+    }).flat(),
   );
-  return { lecturas, reportes, intervenciones };
+
+  // Cada foto, tres veces como mucho y nunca dos en el mismo cantón. De «Otro» no hay fotos
+  const usos = new Map<string, number>();
+  const enCanton = new Set<string>();
+  let conFoto = 0;
+  for (const rep of [...reportes].sort((a, b) => azar('foto', a.id) - azar('foto', b.id))) {
+    if (conFoto === REPORTES_CON_FOTO) break;
+    if (rep.tipo_criadero === 'OTRO') continue;
+    const clave = (n: number) => `${rep.tipo_criadero} ${n}`;
+    const libres = Array.from({ length: FOTOS_POR_TIPO }, (_, n) => n)
+      .filter((n) => (usos.get(clave(n)) ?? 0) < USOS_POR_FOTO && !enCanton.has(`${rep.canton} ${clave(n)}`))
+      .sort((a, b) => (usos.get(clave(a)) ?? 0) - (usos.get(clave(b)) ?? 0));
+    if (!libres.length) continue;
+    Object.assign(rep, { conFoto: true, foto: libres[0] });
+    usos.set(clave(libres[0]), (usos.get(clave(libres[0])) ?? 0) + 1);
+    enCanton.add(`${rep.canton} ${clave(libres[0])}`);
+    conFoto++;
+  }
+
+  /** Primero se toma y, días después, se cierra, siempre en horario de oficina. Los últimos quedan abiertos. */
+  const revisionDe = ({ id, creado_en, conFoto, canton }: ReporteDemo): Revision | undefined => {
+    const r = (que: string) => azar('revision', que, id);
+    const revisor_id = SUPERVISORES[CANTONES_OESTE.includes(canton) ? 1 : 0];
+    const tomado = enHorarioDeOficina(creado_en.getTime() + (2 + r('demora') * 60) * HORA, r('manana'));
+    if (tomado.getTime() > limite) return undefined;
+    const historial: CambioRevision[] = [{ estado: 'EN_REVISION', revisor_id, en: tomado }];
+    // A quien se le pide corregir se le espera unas semanas; lo anterior ya está cerrado
+    const corregir = ahora.getTime() - creado_en.getTime() < 24 * DIA && r('estado') < 0.2;
+    const cerrado = enHorarioDeOficina(tomado.getTime() + (corregir ? 1 + r('cierre') * 5 : 20 + r('cierre') * 90) * HORA, r('tarde'));
+    if (cerrado.getTime() <= limite) {
+      const estado = corregir ? 'POR_CORREGIR' : r('final') < 0.78 ? 'ATENDIDO' : 'DESCARTADO';
+      // Las fotos son nítidas y del tipo que dicen: el motivo no puede contradecirlas
+      const motivos: readonly string[] =
+        estado === 'ATENDIDO' ? MOTIVOS_POR_ESTADO.ATENDIDO
+          : estado === 'POR_CORREGIR' ? ['UBICACION_DUDOSA']
+            : conFoto ? ['DUPLICADO'] : ['NO_ES_CRIADERO', 'DUPLICADO'];
+      historial.push({ estado, motivo: motivos[Math.floor(r('motivo') * motivos.length)], revisor_id, en: cerrado });
+    }
+    const { en, ...ultimo } = historial[historial.length - 1];
+    return { ...ultimo, actualizado_en: en, historial };
+  };
+  for (const rep of reportes) {
+    const revision = revisionDe(rep);
+    if (revision) rep.revision = revision;
+  }
+  return { lecturas, reportes, intervenciones, instalaciones };
 }
 
 /** Misma huella, mismos datos. No depende de firmas ni de cuándo se sembró. */
-export function huellaDe({ lecturas, reportes, intervenciones }: ReturnType<typeof generar>): string {
+export function huellaDe({ lecturas, reportes, intervenciones, instalaciones }: ReturnType<typeof generar>): string {
   return hash(JSON.stringify([
-    lecturas.map((l) => [l.id, l.timestamp, l.recibido_en, l.lng, l.lat, l.precision, l.huevos, l.estado]),
-    reportes.map((r) => [r.id, r.usuario_id, r.tipo_criadero, r.lng, r.lat, r.creado_en, r.conFoto, r.revision ?? null]),
+    lecturas.map((l) => [l.id, l.timestamp, l.recibido_en, l.lng, l.lat, l.precision, l.huevos, l.estado, l.tecnico, l.foto ?? null]),
+    reportes.map((r) => [r.id, r.usuario_id, r.tipo_criadero, r.lng, r.lat, r.creado_en, r.foto ?? null, r.revision ?? null]),
     intervenciones,
+    instalaciones,
   ])).slice(0, 16);
 }

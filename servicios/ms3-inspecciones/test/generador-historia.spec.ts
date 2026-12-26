@@ -1,4 +1,5 @@
 import { ClimaSemanal, armarEntradas, corteDe, leerEntradas, lluviaRetrasada } from '../src/demo/entradas';
+import { semanaDeInstalacion } from '../src/demo/calendario';
 import { LECTURA_ATIPICA, Manifiesto, generar, huellaDe } from '../src/demo/generador';
 import { Nivel, semanasDemo } from '../src/demo/pronostico';
 import { simularDemo } from '../src/demo/simular';
@@ -28,7 +29,7 @@ const de = (l: Lecturas, zona: string) => l.filter((x) => x.trampa.zona_id === z
 describe('la historia de los datos simulados', () => {
   it('todos los cantones tienen al menos 8 lecturas en cada una de las dos últimas semanas completas', () => {
     const { lecturas } = demo();
-    const semanas = semanasDemo(AHORA).slice(9, 11);
+    const semanas = semanasDemo(AHORA).slice(14, 16);
     const cantones = [...new Set(manifiesto.zonas.map((z) => z.canton))];
     expect(cantones).toHaveLength(14);
     for (const s of semanas) {
@@ -52,9 +53,9 @@ describe('la historia de los datos simulados', () => {
   });
 
   it('con más lluvia dos o tres semanas antes hay más huevos', () => {
-    const lluvia = Array.from({ length: 12 }, (_, w) => (w < 6 ? 10 : 120));
+    const lluvia = Array.from({ length: 17 }, (_, w) => (w < 9 ? 10 : 120));
     const [seca, humeda] = [lluvia, [...lluvia].reverse()].map((l) => {
-      const primeras = demo(l).lecturas.filter((x) => x.timestamp < semanasDemo(AHORA)[6].desde);
+      const primeras = demo(l).lecturas.filter((x) => x.timestamp < semanasDemo(AHORA)[9].desde);
       return huevos(primeras);
     });
     expect(humeda).toBeGreaterThan(seca);
@@ -81,7 +82,10 @@ describe('la historia de los datos simulados', () => {
   it('hay semanas sin visita, trampas secas, envíos tardíos y un valor atípico; nada llega en el futuro', () => {
     const { lecturas, reportes } = demo();
     const visitas = new Set(lecturas.map((l) => `${l.trampa.zona_id} ${semanasDemo(AHORA).findIndex((s) => l.timestamp < s.hasta)}`));
-    const faltan = manifiesto.zonas.length * 12 - visitas.size;
+    // Sin contar las semanas anteriores a la primera lectura de cada zona
+    const instalada = semanaDeInstalacion(manifiesto);
+    const debidas = manifiesto.zonas.reduce((s, z) => s + 16 - instalada.get(z.id)!, 0);
+    const faltan = debidas - visitas.size;
     expect(faltan).toBeGreaterThan(5);
     expect(faltan).toBeLessThan(60);
     expect(lecturas.some((l) => l.estado === 'SECA')).toBe(true);
@@ -124,12 +128,12 @@ describe('fecha final y repetición', () => {
   const clima: ClimaSemanal[] = [2024, 2025, 2026].flatMap((anio) =>
     Array.from({ length: 52 }, (_, i) => ({ anio, semana: i + 1, lluviaMm: anio === 2026 ? 100 : 40 }))).filter((c) => c.anio < 2026 || c.semana <= 49);
 
-  it.each(['2026-12-10', '2026-12-23', '2027-01-15'])('hasta el %s: mismas entradas, misma huella y 12 semanas', (fecha) => {
+  it.each(['2026-12-10', '2026-12-23', '2027-01-15'])('hasta el %s: mismas entradas, misma huella y 17 semanas', (fecha) => {
     const { ahora } = corteDe(fecha, new Date('2027-02-01T12:00:00Z'));
     const entradas = JSON.parse(JSON.stringify(armarEntradas(fecha, ahora, pronostico, clima)));
     const simular = () => simularDemo({ manifiesto, entradas, ahora, tecnico: 4 });
     expect(simular()).toEqual(simular());
-    expect(simular().semanas).toHaveLength(12);
+    expect(simular().semanas).toHaveLength(17);
     expect(simular().huella).toMatch(/^[0-9a-f]{16}$/);
     // El técnico no cambia los datos: simular da la misma huella que sembrar
     expect(simularDemo({ manifiesto, entradas, ahora, tecnico: 0 }).huella).toBe(simular().huella);
@@ -141,8 +145,8 @@ describe('fecha final y repetición', () => {
 
   it('la lluvia es la de 2 y 3 semanas antes; si falta, el promedio de otros años y avisa', () => {
     const { valores, avisos } = lluviaRetrasada(clima, new Date('2027-01-15T12:00:00Z'));
-    expect(valores[0]).toBe(100); // semana 2026-43: usa la 41 y la 40
-    expect(valores[11]).toBe(40); // 2027-02: usa la 52 y la 51, que aún no existen
+    expect(valores[0]).toBe(100); // semana 2026-38: usa la 36 y la 35
+    expect(valores[16]).toBe(40); // 2027-02: usa la 52 y la 51, que aún no existen
     expect(avisos).toContain('Sin lluvia de la semana 2026-52: se usa el promedio de esa semana en otros años');
   });
 

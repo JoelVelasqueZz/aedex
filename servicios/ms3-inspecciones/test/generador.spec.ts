@@ -1,4 +1,5 @@
 import { generar, ZONAS_FOCO, ZONA_SIN_LECTURA_ACTUAL } from '../src/demo/generador';
+import { enJornada } from '../src/demo/calendario';
 import { geobaseDemo } from '../src/demo/geobase';
 import { Nivel, serieDe, semanasDemo } from '../src/demo/pronostico';
 import { dentro } from '../src/geolab/geometria';
@@ -31,14 +32,14 @@ function reincidentes(lecturas: ReturnType<typeof demo>['lecturas']): string[] {
 }
 
 describe('semanas y pronóstico', () => {
-  it('las 12 semanas terminan en la actual, también al cambiar de año', () => {
+  it('las 17 semanas terminan en la actual, también al cambiar de año', () => {
     expect(semanasDemo(AHORA).map((s) => s.id)).toEqual([
-      '2026-39', '2026-40', '2026-41', '2026-42', '2026-43', '2026-44',
-      '2026-45', '2026-46', '2026-47', '2026-48', '2026-49', '2026-50',
+      '2026-34', '2026-35', '2026-36', '2026-37', '2026-38', '2026-39', '2026-40', '2026-41', '2026-42',
+      '2026-43', '2026-44', '2026-45', '2026-46', '2026-47', '2026-48', '2026-49', '2026-50',
     ]);
     expect(semanasDemo(new Date('2027-01-06T12:00:00Z')).map((s) => s.id)).toEqual([
-      '2026-42', '2026-43', '2026-44', '2026-45', '2026-46', '2026-47',
-      '2026-48', '2026-49', '2026-50', '2026-51', '2026-52', '2027-01',
+      '2026-37', '2026-38', '2026-39', '2026-40', '2026-41', '2026-42', '2026-43', '2026-44', '2026-45',
+      '2026-46', '2026-47', '2026-48', '2026-49', '2026-50', '2026-51', '2026-52', '2027-01',
     ]);
   });
 
@@ -50,34 +51,41 @@ describe('semanas y pronóstico', () => {
     };
     const { serie: s, avisos } = serieDe(respuesta, semanasDemo(AHORA));
     expect(s.map((x) => [x.semana.id, x.nivel, x.casos])).toEqual([
+      ['2026-34', 'MEDIO', 51], ['2026-35', 'MEDIO', 51], ['2026-36', 'MEDIO', 51], ['2026-37', 'MEDIO', 51],
+      ['2026-38', 'MEDIO', 51],
       ['2026-39', 'MEDIO', 51], ['2026-40', 'MEDIO', 51], ['2026-41', 'MEDIO', 51], ['2026-42', 'MEDIO', 51],
       ['2026-43', 'MEDIO', 51], ['2026-44', 'MEDIO', 51], ['2026-45', 'MEDIO', 51],
       ['2026-46', 'MEDIO', 51], ['2026-47', 'MEDIO', 51], ['2026-48', 'MEDIO', 54],
       ['2026-49', 'MEDIO', 50], ['2026-50', 'ALTO', 64],
     ]);
-    expect(avisos).toHaveLength(8);
-    expect(avisos[7]).toContain('2026-46');
+    expect(avisos).toHaveLength(13);
+    expect(avisos[12]).toContain('2026-46');
     expect(() => serieDe({ estimaciones: [], pronostico: [] }, semanasDemo(AHORA))).toThrow('pronóstico');
   });
 });
 
 describe('generador de demostración', () => {
-  it('reparte lecturas en las 12 semanas, ninguna en el futuro', () => {
+  it('reparte lecturas desde que se instalan las ovitrampas (dos semanas), ninguna en el futuro', () => {
     const { lecturas, reportes } = demo();
+    const enSemana = semanasDemo(AHORA).map((s) => lecturas.filter((l) => l.timestamp >= s.desde && l.timestamp < s.hasta).length);
+    expect(enSemana[0]).toBe(0);
+    expect(enSemana[1]).toBeGreaterThan(30);
     for (const s of semanasDemo(AHORA)) {
-      expect(lecturas.filter((l) => l.timestamp >= s.desde && l.timestamp < s.hasta).length).toBeGreaterThan(30);
+      const n = enSemana[semanasDemo(AHORA).findIndex((x) => x.id === s.id)];
+      if (s.id > '2026-35') expect(n).toBeGreaterThan(50);
       expect(reportes.filter((r) => r.creado_en >= s.desde && r.creado_en < s.hasta).length).toBeGreaterThan(4);
     }
     expect(lecturas.every((l) => l.timestamp < AHORA)).toBe(true);
     expect(reportes.every((r) => r.creado_en < AHORA)).toBe(true);
   });
 
-  it('un domingo de madrugada ya hay lecturas de la semana actual, sin fechas futuras', () => {
+  it('un domingo de madrugada aún no hay lecturas de la semana actual: nadie trabaja a esa hora', () => {
     const ahora = new Date('2026-12-20T05:30:00Z'); // domingo 00:30 en Ecuador
     const { lecturas } = demo('ALTO', ahora);
-    const actual = semanasDemo(ahora)[11];
+    const actual = semanasDemo(ahora)[16];
     expect(actual.id).toBe('2026-51');
-    expect(lecturas.filter((l) => l.timestamp >= actual.desde).length).toBeGreaterThan(30);
+    expect(lecturas.filter((l) => l.timestamp >= actual.desde)).toHaveLength(0);
+    expect(lecturas.filter((l) => !enJornada(l.timestamp))).toHaveLength(0);
     expect(lecturas.every((l) => l.timestamp < ahora)).toBe(true);
   });
 
@@ -88,14 +96,14 @@ describe('generador de demostración', () => {
 
   it('Balsas y Marcabelí también tienen lecturas; una zona de la costa queda sin ellas solo esta semana', () => {
     const { lecturas } = demo();
-    expect(lecturas.filter((l) => ['Balsas', 'Marcabelí'].includes(cantonDe.get(l.trampa.zona_id)!))).toHaveLength(45);
+    expect(lecturas.filter((l) => ['Balsas', 'Marcabelí'].includes(cantonDe.get(l.trampa.zona_id)!))).toHaveLength(58);
     const zona = lecturas.filter((l) => l.trampa.zona_id === ZONA_SIN_LECTURA_ACTUAL);
     expect(zona.length).toBeGreaterThan(0);
-    expect(zona.every((l) => l.timestamp < semanasDemo(AHORA)[11].desde)).toBe(true);
+    expect(zona.every((l) => l.timestamp < semanasDemo(AHORA)[16].desde)).toBe(true);
   });
 
   it('la cobertura de la semana actual es parcial', () => {
-    const actual = semanasDemo(AHORA)[11];
+    const actual = semanasDemo(AHORA)[16];
     const visitadas = demo().lecturas.filter((l) => l.timestamp >= actual.desde).length;
     expect(visitadas).toBeGreaterThan(manifiesto.trampas.length * 0.5);
     expect(visitadas).toBeLessThan(manifiesto.trampas.length * 0.9);

@@ -49,6 +49,21 @@ describe('datos de demostración (e2e)', () => {
     expect(items.every((a: object) => !('lote' in a))).toBe(true);
   });
 
+  it('lo sembrado se avisa minutos después de su visita, aunque sea de hace meses; lo real, al llegar', async () => {
+    const visita = new Date(Date.now() - 90 * 86_400_000);
+    const inicio = Date.now();
+    await inspeccion('sim-vieja', { lote: LOTE, timestamp: visita.toISOString() });
+    await inspeccion('z-vieja', { timestamp: visita.toISOString() });
+    await eventualmente(async () => expect(await col('alertas').countDocuments({ zona_id: { $in: ['sim-vieja', 'z-vieja'] } })).toBe(2));
+    const [sembrada, real] = await Promise.all(['sim-vieja', 'z-vieja'].map((zona_id) => col('alertas').findOne({ zona_id })));
+    const minutos = (sembrada!.creada_en.getTime() - visita.getTime()) / 60_000;
+    expect(minutos).toBeGreaterThanOrEqual(1);
+    expect(minutos).toBeLessThan(5);
+    expect(real!.creada_en.getTime()).toBeGreaterThanOrEqual(inicio - 1000);
+    await col('alertas').deleteMany({ zona_id: { $in: ['sim-vieja', 'z-vieja'] } });
+    await col('positivas').deleteMany({ zona_id: { $in: ['sim-vieja', 'z-vieja'] } });
+  });
+
   it('filtra por varias zonas separadas por comas', async () => {
     expect((await lista('?zona_id=sim-a')).total).toBe(4);
     expect((await lista('?zona_id=sim-a,z-real')).total).toBe(5);

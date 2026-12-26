@@ -39,7 +39,7 @@ Distancias y áreas salen en las unidades elegidas en Ajustes; el CSV siempre en
 - La misma parroquia filtra Resumen, Ovitrampas, Inspecciones (también el CSV) y Alertas.
 - **Dos fuentes, siempre distintas en pantalla:** límites oficiales del Ministerio de Gobierno (CONALI, CC BY 4.0) y urbanas de la **Prefectura de El Oro**, que no declara licencia y se usan como información pública (LOTAIP 2023). Detalle en [FUENTES.md](fase5/FUENTES.md#límites-cantonales-y-parroquiales).
 - **Quitar las urbanas:** `PARROQUIAS_URBANAS=no` en `.env` y `docker compose up -d inspection-service`, o borrar la carpeta `servicios/ms3-inspecciones/datos/urbanas-prefectura` y reconstruir. Quedan las 64 oficiales, con los mismos totales, y el aviso «cada cabecera incluye sus parroquias urbanas».
-- Las **intervenciones simuladas** aparecen en la línea de tiempo.
+- Las **intervenciones** aparecen en la línea de tiempo.
 - La ciudadanía sigue viendo datos por cantón: en una parroquia pequeña, un conteo de 1 o 2 podría señalar una casa.
 
 ## Mapa base

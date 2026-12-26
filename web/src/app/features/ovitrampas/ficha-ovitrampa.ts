@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { Router } from '@angular/router';
 import { descargarArchivo } from '../../core/csv';
 import { dia, fechaHora } from '../../core/fechas';
+import { Simulado } from '../../core/simulado';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { PanelLateral } from '../../ui/panel-lateral';
@@ -19,7 +20,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
   imports: [Esqueleto, EstadoError, PanelLateral],
   template: `
     @let t = trampa();
-    <app-panel-lateral [titulo]="t.nombre" (cerrar)="cerrar.emit()">
+    <app-panel-lateral [titulo]="simulado.codigo(t.nombre)" (cerrar)="cerrar.emit()">
       <dl>
         <dt>Estado</dt>
         <dd>{{ situacion() }}</dd>
@@ -75,7 +76,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         </div>
         @if (confirmando()) {
           <div class="confirmar" role="group" aria-label="Confirmar el retiro">
-            <strong>¿Retirar {{ t.nombre }}?</strong>
+            <strong>¿Retirar {{ simulado.codigo(t.nombre) }}?</strong>
             <p>Su QR dejará de servir y saldrá del mapa. No se puede deshacer. Las inspecciones guardadas se conservan.</p>
             <button type="button" class="principal" [disabled]="ocupado()" (click)="retirar()">Sí, retirar</button>
             <button type="button" [disabled]="ocupado()" (click)="confirmando.set(false)">Cancelar</button>
@@ -107,6 +108,7 @@ export class FichaOvitrampa {
   private readonly api = inject(OvitrampasApi);
   private readonly usuarios = inject(UsuariosApi);
   private readonly router = inject(Router);
+  protected readonly simulado = inject(Simulado);
 
   readonly trampa = input.required<Ovitrampa>();
   readonly lote = input<Lote>();
@@ -187,7 +189,7 @@ export class FichaOvitrampa {
   }
 
   protected verEnMapa({ coordinates: [lng, lat] }: Punto): void {
-    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.trampa().nombre } });
+    void this.router.navigate(['/mapa'], { queryParams: { lat, lng, etiqueta: this.simulado.codigo(this.trampa().nombre) } });
   }
 
   protected async reimprimir(): Promise<void> {

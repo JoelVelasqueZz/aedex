@@ -15,6 +15,7 @@ import { ParroquiasService } from '../parroquias/parroquias.service';
 import { aObjeto } from '../redis';
 import { RevisionService } from '../reportes/revision.service';
 import { semanaDe } from '../semana';
+import { enJornada } from './calendario';
 import { LOTE } from './lote';
 
 const DIA_MS = 86_400_000;
@@ -194,6 +195,9 @@ export async function verificarDemo(bd: BaseDatos, otros: OtrosServicios, real =
   control('Los reportes anulados no cuentan', malAnulados, `${anulados.length} anulados`);
 
   control('Los 14 cantones tienen lecturas simuladas', [...new Set(oficiales.map((p) => p.canton))].filter((c) => !lote.some((i) => cantonGeo.get(nombre.get(i.objeto_id)!) === c)), '14 cantones');
+  const instalada = new Map(deLote.map((t) => [t._id, t.instalada_en]));
+  control('Visitas de lunes a viernes, de 08:00 a 16:30 y sin feriados', lote.filter((i) => !enJornada(i.timestamp)).map((i) => `${nombre.get(i.objeto_id)} ${i.timestamp.toISOString()}`), `${lote.length} visitas`);
+  control('Ninguna visita antes de instalar la ovitrampa', lote.filter((i) => i.timestamp <= (instalada.get(i.objeto_id) ?? new Date(0))).map((i) => i._id), 'en orden');
   control('Nada en el futuro', [...lote.filter((i) => i.timestamp > real || i.recibido_en > real), ...reportes.filter((r) => r.creado_en > real)].map((x) => x._id), 'todo antes de ahora');
   control('Todo marcado como simulado', [...lote, ...deLote, ...reportes].filter((x) => !(x as { simulado?: boolean }).simulado).map((x) => x._id), 'sin excepciones');
 

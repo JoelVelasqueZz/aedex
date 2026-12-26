@@ -7,7 +7,7 @@ import { fechaHora, hace } from '../../core/fechas';
 import { FlujoAlertas } from '../../core/flujo-alertas';
 import { SEVERIDADES, SeveridadAlerta } from '../../core/preferencias';
 import { Parroquias, filtroAlertas, zonasDe } from '../../core/parroquias';
-import { quitarSufijoSimulado } from '../../core/simulado';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { ChipSeveridad } from '../../ui/chip-severidad';
 import { EtiquetaSimulado } from '../../ui/etiqueta-simulado';
 import { Esqueleto } from '../../ui/esqueleto';
@@ -52,6 +52,7 @@ export class Alertas {
   private readonly contador = inject(ContadorAlertas);
   protected readonly flujo = inject(FlujoAlertas);
   private readonly parroquias = inject(Parroquias);
+  private readonly simulado = inject(Simulado);
   /** null: sin parroquia elegida, entra todo. */
   private readonly suya = computed(() => {
     const t = this.parroquias.trampas();
@@ -156,7 +157,7 @@ export class Alertas {
     const lista = propia ? [propia] : a.objeto_id ? [] : trampas.filter((t) => t.zona_id === a.zona_id);
     if (!lista.length) return null;
     const media = (i: 0 | 1) => Number((lista.reduce((s, t) => s + t.ubicacion.coordinates[i], 0) / lista.length).toFixed(6));
-    return { lat: media(1), lng: media(0), etiqueta: propia ? (propia.nombre ?? 'Ovitrampa') : this.zona(a.zona_id) };
+    return { lat: media(1), lng: media(0), etiqueta: propia ? this.simulado.codigo(propia.nombre ?? 'Ovitrampa') : this.zona(a.zona_id) };
   });
   /** Las de zona traen el nombre de la zona como lugar: no se dice dos veces. */
   protected readonly otroLugar = computed(() => {

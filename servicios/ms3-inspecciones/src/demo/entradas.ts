@@ -69,7 +69,7 @@ export function armarEntradas(fecha: string, ahora: Date, pronostico: RespuestaP
   };
 }
 
-/** Comprueba un archivo guardado: tiene que ser de las mismas 12 semanas. */
+/** Comprueba un archivo guardado: tiene que ser de las mismas semanas. */
 export function leerEntradas(e: Entradas, ahora: Date): { serie: SemanaPronostico[]; lluvia: (number | null)[] } {
   const esperadas = semanasDemo(ahora).map((s) => s.id);
   if (!Array.isArray(e?.semanas) || e.semanas.map((s) => s.id).join() !== esperadas.join()

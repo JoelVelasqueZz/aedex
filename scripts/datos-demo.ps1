@@ -1,6 +1,6 @@
 ﻿# Datos de demostración (SIMULADOS) en el stack local. Ver docs/DATOS-DEMO.md.
-# Requiere el stack levantado (docker compose up -d --build) y la cuenta tecnico.demo.
-# No lee .env, no crea cuentas y no imprime contraseñas, tokens ni firmas.
+# Requiere el stack levantado (docker compose up -d --build), las 22 fotos de datos-demo/fotos y las claves
+# DEMO_CLAVE_* en .env. Crea las 50 cuentas inventadas y no imprime contraseñas, tokens ni firmas.
 # Ejecutar desde la raíz del proyecto:
 #   powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 #   ... resembrar -FechaFin 2027-01-15    los datos terminan ese día (hoy o antes)
@@ -14,7 +14,6 @@ param(
   [string]$FechaFin = '',
   # Vuelve a pedir el pronóstico y la lluvia aunque ya estén guardados para esa fecha
   [switch]$ActualizarEntradas,
-  [string]$TecnicoEmail = 'tecnico.demo@vectortrack.local',
   [string]$UrlAuth = 'http://localhost:8081'
 )
 $ErrorActionPreference = 'Stop'
@@ -27,6 +26,8 @@ $OutputEncoding = New-Object Text.UTF8Encoding $false
 $FOTOS = 'datos-demo/fotos'
 $EN_CONTENEDOR = '/tmp/fotos-demo'
 $ENTRADAS = 'datos-demo/entradas'
+# SEMANAS_DEMO de inspection-service
+$SEMANAS = 17
 
 # Ejecuta la CLI de un servicio y devuelve su línea de resultado (JSON). $Entrada va por stdin.
 function Invoke-Cli($Servicio, $Cual, $Entrada) {
@@ -52,8 +53,12 @@ function Show-Estado {
 function Get-Entradas($Fecha) {
   $archivo = Join-Path $ENTRADAS "$Fecha.json"
   if ((Test-Path $archivo) -and -not $ActualizarEntradas) {
-    Write-Host "  Pronóstico y lluvia guardados en $archivo (con -ActualizarEntradas se vuelven a pedir)."
-    return [IO.File]::ReadAllText((Resolve-Path $archivo).Path)
+    $guardadas = [IO.File]::ReadAllText((Resolve-Path $archivo).Path)
+    if (@(($guardadas | ConvertFrom-Json).semanas).Count -eq $SEMANAS) {
+      Write-Host "  Pronóstico y lluvia guardados en $archivo (con -ActualizarEntradas se vuelven a pedir)."
+      return $guardadas
+    }
+    Write-Host "  $archivo es de una historia de otra duración: se vuelven a pedir."
   }
   $json = Invoke-Cli 'inspection-service' 'entradas' ('{"fecha_fin":"' + $Fecha + '"}')
   if (-not $json) { throw 'No se obtuvieron el pronóstico y la lluvia' }
@@ -62,6 +67,13 @@ function Get-Entradas($Fecha) {
   [IO.File]::WriteAllText((Join-Path (Resolve-Path $ENTRADAS).Path "$Fecha.json"), $json, $OutputEncoding)
   Write-Host "  Pronóstico y lluvia guardados en $archivo."
   $json
+}
+
+# Qué falta en la carpeta de fotos. inspection-service lo vuelve a comprobar antes de borrar nada.
+function Get-FotosQueFaltan {
+  $nombres = @(Get-ChildItem $FOTOS -File | Where-Object { $_.Extension -in '.jpg', '.jpeg', '.png', '.webp' } | ForEach-Object { $_.BaseName })
+  $debidas = @('llanta', 'tanque', 'recipiente', 'maceta', 'botella', 'canaleta' | ForEach-Object { "$_-1"; "$_-2"; "$_-3" }) + @(1..4 | ForEach-Object { "ovitrampa-$_" })
+  @($debidas | Where-Object { $_ -notin $nombres })
 }
 
 function Show-Semanas($Semanas) {
@@ -113,7 +125,8 @@ if ($Accion -eq 'simular') {
   Write-Host "SIMULACIÓN hasta el $fecha (no se escribió nada en las bases). Huella: $($r.huella)"
   Show-Semanas $r.semanas
   foreach ($c in $r.cantones) { Write-Host ("  {0}: {1} lecturas, {2} con huevos, {3} huevos" -f $c.canton, $c.lecturas, $c.con_huevos, $c.huevos) }
-  Write-Host "  $($r.reportes) reportes y $(@($r.intervenciones).Count) intervenciones."
+  foreach ($t in $r.tecnicos) { Write-Host ("  {0}: {1} ovitrampas, {2} visitas" -f $t.tecnico, $t.ovitrampas, $t.lecturas) }
+  Write-Host "  $($r.reportes) reportes ($($r.reportes_con_foto) con foto), $($r.lecturas_con_foto) visitas con foto y $(@($r.intervenciones).Count) intervenciones."
   foreach ($aviso in $r.avisos) { Write-Warning $aviso }
   return
 }
@@ -134,21 +147,29 @@ if ($Accion -eq 'borrar') {
 
 # --- sembrar y resembrar: reemplazan el lote entero; las lecturas terminan en la fecha elegida ---
 if ($fecha -gt $hoy) { throw "El $fecha aún no llega y el panel usa el reloj real. Usa 'simular' para ver qué saldría y 'resembrar' ese día." }
+$faltan = @(Get-FotosQueFaltan)
+if ($faltan.Count) { throw "Faltan fotos en ${FOTOS}: $($faltan -join ', '). No se borró ni se cambió nada." }
+& "$PSScriptRoot\cuentas-demo.ps1" -Altas @{} -Comprobar
+$diaSemana = [DateTime]::ParseExact($fecha, 'yyyy-MM-dd', $null).DayOfWeek
+if ($diaSemana -in 'Sunday', 'Monday') { Write-Warning 'En domingo o lunes la semana en curso aún no tiene visitas: conviene una fecha de miércoles a sábado.' }
 if (-not (Confirm-Borrado 'Se vuelven a crear con las fechas nuevas. Las ovitrampas simuladas conservan su id y su QR.')) { return }
-Write-Host '1. Sesión del técnico de demostración'
-# La contraseña no es un parámetro (quedaría en el historial): variable de la sesión o se pide sin eco
-$clave = $env:DEMO_TECNICO_CLAVE
-if (-not $clave) {
-  $segura = Read-Host -AsSecureString "Contraseña de $TecnicoEmail"
-  $clave = (New-Object Net.NetworkCredential('', $segura)).Password
-}
-if (-not $clave) { throw 'Falta la contraseña de la cuenta de demostración (ver docs/DATOS-DEMO.md)' }
-$cuerpo = @{ email = $TecnicoEmail; password = $clave } | ConvertTo-Json -Compress
+Write-Host '1. Personas inventadas y sesión de un técnico'
+$sinFirmas = Invoke-Cli 'tag-service' 'manifiesto'
+$calendario = Invoke-Cli 'inspection-service' 'calendario' ('{"manifiesto":' + $sinFirmas + ',"fecha_fin":"' + $fecha + '"}') | ConvertFrom-Json
+$personas = & "$PSScriptRoot\cuentas-demo.ps1" -Altas $calendario.altas -UrlAuth $UrlAuth
+# Quién instaló cada ovitrampa: tag-service guarda el id de la cuenta
+$instalaciones = @($calendario.instalaciones | ForEach-Object {
+  @{ objeto_id = $_.objeto_id; usuario_id = $personas[$_.tecnico]; en = $_.en; precision = $_.precision }
+})
+# Entre paréntesis: PowerShell 5.1 pasa la lista entera como un solo objeto
+$tecnico = (([IO.File]::ReadAllText("$PSScriptRoot\personas-demo.json") | ConvertFrom-Json) | Where-Object { $_.clave -eq 'sim-tecnico-1' }).correo
+$clave = ([IO.File]::ReadAllLines((Resolve-Path '.env').Path) | Where-Object { $_ -match '^\s*DEMO_CLAVE_TECNICOS=' } | Select-Object -Last 1).Split('=', 2)[1].Trim().Trim('"', "'")
+$cuerpo = @{ email = $tecnico; password = $clave } | ConvertTo-Json -Compress
 try {
   # En bytes UTF-8 para que las tildes y eñes lleguen tal cual
   $token = (Invoke-RestMethod -Method Post -Uri "$UrlAuth/api/auth/login" -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($cuerpo))).accessToken
 } catch {
-  throw "No se pudo entrar con la cuenta de demostración. Revisa la contraseña, que el stack esté levantado y que la cuenta exista (scripts/demo-inspeccion.ps1)."
+  throw 'No se pudo entrar con el primer técnico. Si cambiaste DEMO_CLAVE_TECNICOS después de crear las cuentas, vuelve a la anterior.'
 } finally {
   Remove-Variable clave, cuerpo
 }
@@ -165,11 +186,11 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudieron copiar las fotos al contenedor'
 
 try {
   Write-Host '3. Zonas, ovitrampas y etiquetas QR (tag-service)'
-  $manifiesto = Invoke-Cli 'tag-service' 'sembrar'
+  $manifiesto = Invoke-Cli 'tag-service' 'sembrar' (@{ instalaciones = $instalaciones } | ConvertTo-Json -Depth 4 -Compress)
   if (-not $manifiesto) { throw 'tag-service no devolvió el manifiesto' }
 
   Write-Host '4. Inspecciones, reportes y geobase según el pronóstico (inspection-service)'
-  $peticion = '{"manifiesto":' + $manifiesto + ',"token":' + ($token | ConvertTo-Json) + ',"fecha_fin":"' + $fecha + '","entradas":' + $entradas + '}'
+  $peticion = '{"manifiesto":' + $manifiesto + ',"token":' + ($token | ConvertTo-Json) + ',"fecha_fin":"' + $fecha + '","entradas":' + $entradas + ',"personas":' + ($personas | ConvertTo-Json -Compress) + '}'
   $r = Invoke-Cli 'inspection-service' 'sembrar' $peticion | ConvertFrom-Json
 } finally {
   docker compose exec -T -u root inspection-service rm -rf $EN_CONTENEDOR

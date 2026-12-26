@@ -3,6 +3,8 @@ import { Config } from './config';
 
 /** Quita el « (simulado)» que traen los nombres de zonas y barrios. Solo para mostrar: la pantalla ya lo dice una vez. */
 export const quitarSufijoSimulado = (nombre: string) => nombre.replace(' (simulado)', '');
+/** Quita el «SIM-» de los códigos de demostración. Solo para mostrar y buscar: el código guardado y el QR no cambian. */
+export const quitarPrefijoSimulado = (codigo: string) => codigo.replace(/^SIM-/i, '');
 
 /**
  * Único punto que decide si se ve la etiqueta «SIMULADO» (MOSTRAR_ETIQUETA_SIMULADO, que
@@ -32,5 +34,10 @@ export class Simulado {
 
   nombre(texto: string): string {
     return this.mostrar() ? texto : quitarSufijoSimulado(texto);
+  }
+
+  /** El código como se lee en pantalla. Igual que en la app (movil/src/app/core/simulado.ts). */
+  codigo(codigo: string): string {
+    return this.mostrar() ? codigo : quitarPrefijoSimulado(codigo);
   }
 }

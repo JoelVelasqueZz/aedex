@@ -20,6 +20,7 @@ import { BaseDatos } from '../mongo/base-datos';
 import { OFICIALES, Parroquia, lugarDe } from '../parroquias/carga';
 import { TrampasService } from '../trampas/trampas';
 import { cargarFotos } from './fotos';
+import { PERSONAS } from './calendario';
 import { Entradas, leerEntradas } from './entradas';
 import { Manifiesto, generar, huellaDe } from './generador';
 import { geobaseDemo } from './geobase';
@@ -27,8 +28,6 @@ import { LOTE } from './lote';
 import { RespuestaPronostico, semanasDemo, serieDe } from './pronostico';
 
 export { LOTE };
-/** Desde cuántos huevos la inspección lleva además una foto del criadero. */
-const HUEVOS_CON_FOTO_DE_CRIADERO = 30;
 
 export interface Dependencias {
   bd: BaseDatos;
@@ -48,6 +47,11 @@ export interface Peticion {
   pronostico: () => Promise<RespuestaPronostico>;
   /** Pronóstico y lluvia guardados: sustituyen a `pronostico`. */
   entradas?: Entradas;
+  /**
+   * Id de la cuenta de cada persona inventada (scripts/cuentas-demo.ps1). Con ella las lecturas, los
+   * reportes y las revisiones son de cuentas reales y no se admite ningún marcador entre las fotos.
+   */
+  personas?: Record<string, number>;
 }
 
 const BUCKETS = ['fs', 'fotos_reportes'];
@@ -66,6 +70,14 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
     ? { ...leerEntradas(p.entradas, ahora), avisos: p.entradas.avisos }
     : { ...serieDe(await p.pronostico(), semanas), lluvia: undefined };
   const fotos = await cargarFotos(p.carpetaFotos);
+  const { personas } = p;
+  if (personas) {
+    const sinCuenta = PERSONAS.filter((c) => !Number.isSafeInteger(personas[c]) || personas[c] <= 0);
+    if (sinCuenta.length) throw new Error(`Faltan cuentas de demostración: ${sinCuenta.join(', ')}`);
+    if (fotos.faltan.length) throw new Error(`Faltan fotos en datos-demo/fotos (${fotos.faltan.join('; ')}): no se borró ni se sembró nada`);
+  }
+  /** Sin cuentas creadas se guarda la clave inventada, como siempre. */
+  const cuenta = (clave: string) => (personas ? String(personas[clave]) : clave);
   for (const t of manifiesto.trampas) {
     if (!(await verificador.esValida(t.objeto_id, t.firma, p.autorizacion))) {
       throw new Error(`La firma de ${t.nombre} no es válida en tag-service`);
@@ -92,6 +104,7 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
         zona_id: t.zona_id,
         ubicacion,
         ...(await lugarDe(bd.db, ubicacion)),
+        ...(t.instalada_en && { instalada_en: new Date(t.instalada_en) }),
         actualizado_en: new Date(t.actualizado_en),
         simulado: true,
         lote: LOTE,
@@ -101,24 +114,19 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
   }
 
   const inspecciones: Inspeccion[] = [];
-  let conFoto = 0;
-  let conCriadero = 0;
   for (const l of lecturas) {
     const distancia = await trampas.distancia(l.trampa.objeto_id, l.lng, l.lat);
     if (distancia > config.geocercaMetros) throw new Error(`Lectura de ${l.trampa.nombre} fuera de la geocerca`);
     const ids: ObjectId[] = [];
-    if (l.huevos > 0) {
-      ids.push(await subir(bd.db, 'fs', `${l.id}.jpeg`, fotos.de('inspeccion-ovitrampa', conFoto++), { inspeccion_id: l.id }));
-      if (l.huevos >= HUEVOS_CON_FOTO_DE_CRIADERO) {
-        ids.push(await subir(bd.db, 'fs', `${l.id}-2.jpeg`, fotos.de('inspeccion-criadero', conCriadero++), { inspeccion_id: l.id }));
-      }
+    if (l.foto !== undefined) {
+      ids.push(await subir(bd.db, 'fs', `${l.id}.jpeg`, fotos.de('inspeccion-ovitrampa', l.foto), { inspeccion_id: l.id }));
     }
     inspecciones.push({
       _id: l.id,
       objeto_id: l.trampa.objeto_id,
       tipo: 'OVITRAMPA',
       zona_id: l.trampa.zona_id,
-      tecnico_id: l.tecnico_id,
+      tecnico_id: personas ? personas[l.tecnico] : l.tecnico_id,
       canal: 'QR',
       timestamp: l.timestamp,
       gps: { type: 'Point', coordinates: [l.lng, l.lat] },
@@ -141,7 +149,6 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
 
   const documentos: Reporte[] = [];
   const cantonDe = new Map((await bd.db.collection<Parroquia>(OFICIALES).find({}, { projection: { canton: 1 } }).toArray()).map((o) => [o._id, o.canton]));
-  let n = 0;
   for (const r of reportes) {
     // El cantón sale de los límites oficiales; junto a la frontera el punto puede caer fuera y se usa el de la ovitrampa
     const candidatos: Punto[] = [[r.lng, r.lat], r.respaldo].map(([lng, lat]) => ({ type: 'Point', coordinates: [lng, lat] }));
@@ -153,18 +160,24 @@ export async function sembrarDemo(deps: Dependencias, p: Peticion) {
       break;
     }
     let foto: ObjectId | undefined;
-    if (r.conFoto) {
+    if (r.foto !== undefined) {
       const prefijo = `reporte-${r.tipo_criadero.toLowerCase().replaceAll('_', '-')}`;
-      foto = await subir(bd.db, 'fotos_reportes', `${r.id}.jpeg`, fotos.de(prefijo, n++), { reporte_id: r.id });
+      foto = await subir(bd.db, 'fotos_reportes', `${r.id}.jpeg`, fotos.de(prefijo, r.foto), { reporte_id: r.id });
     }
     documentos.push({
       _id: r.id,
-      usuario_id: r.usuario_id,
+      usuario_id: cuenta(r.usuario_id),
       tipo_criadero: r.tipo_criadero,
       ubicacion,
       canton,
       ...(foto && { foto }),
-      ...(r.revision && { revision: r.revision }),
+      ...(r.revision && {
+        revision: {
+          ...r.revision,
+          revisor_id: cuenta(r.revision.revisor_id!),
+          historial: r.revision.historial.map((h) => ({ ...h, revisor_id: cuenta(h.revisor_id!) })),
+        },
+      }),
       simulado: true,
       creado_en: r.creado_en,
       lote: LOTE,

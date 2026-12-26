@@ -62,14 +62,14 @@ describe('semanas de historia que el pronóstico no cubre', () => {
   };
 
   it('usan los casos observados, con el nivel que dan los cortes, y lo avisan', () => {
-    const { serie, avisos } = serieDe(respuesta, semanasDemo(AHORA).slice(0, 2));
+    const { serie, avisos } = serieDe(respuesta, semanasDemo(AHORA).slice(5, 7));
     expect(serie.map((s) => [s.semana.id, s.casos, s.nivel])).toEqual([['2026-40', 42, 'MEDIO'], ['2026-41', 26, 'MEDIO']]);
     expect(serie[0].base!).toBeGreaterThan(serie[1].base!);
     expect(avisos[0]).toBe('Sin pronóstico para la semana 2026-40: se usan los casos observados (MEDIO)');
   });
 
   it('el pronóstico manda sobre lo observado cuando cubre la semana', () => {
-    const { serie, avisos } = serieDe(respuesta, semanasDemo(AHORA).slice(5, 6));
+    const { serie, avisos } = serieDe(respuesta, semanasDemo(AHORA).slice(10, 11));
     expect([serie[0].casos, serie[0].nivel, avisos.length]).toEqual([44.7, 'MEDIO', 0]);
   });
 });

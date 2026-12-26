@@ -23,16 +23,16 @@ export const factorAltura = (metros: number): number => 1.2 * Math.exp(-((Math.m
 export const TIPOS_INTERVENCION = ['ELIMINACION_CRIADEROS', 'LARVICIDA', 'VISITA_CASA_A_CASA'] as const;
 export type TipoIntervencion = (typeof TIPOS_INTERVENCION)[number];
 
-/** Zona y semana (0 es la más antigua de las 12). Se hacen el sábado: el efecto empieza la semana siguiente. */
+/** Zona y semana (0 es la más antigua de las 17). Se hacen el sábado: el efecto empieza la semana siguiente. */
 export const PLAN_INTERVENCIONES: { zona: string; semana: number; tipo: TipoIntervencion }[] = [
-  { zona: 'sim-pasaje-sur', semana: 3, tipo: 'ELIMINACION_CRIADEROS' },
-  { zona: 'sim-machala-centro', semana: 4, tipo: 'ELIMINACION_CRIADEROS' },
-  { zona: 'sim-santa-rosa-norte', semana: 5, tipo: 'VISITA_CASA_A_CASA' },
-  { zona: 'sim-huaquillas-oeste', semana: 6, tipo: 'LARVICIDA' },
-  { zona: 'sim-machala-puerto-bolivar', semana: 6, tipo: 'LARVICIDA' },
-  { zona: 'sim-machala-las-brisas', semana: 7, tipo: 'ELIMINACION_CRIADEROS' },
-  { zona: 'sim-las-lajas-la-victoria', semana: 7, tipo: 'VISITA_CASA_A_CASA' },
-  { zona: 'sim-el-guabo', semana: 8, tipo: 'ELIMINACION_CRIADEROS' },
+  { zona: 'sim-pasaje-sur', semana: 8, tipo: 'ELIMINACION_CRIADEROS' },
+  { zona: 'sim-machala-centro', semana: 9, tipo: 'ELIMINACION_CRIADEROS' },
+  { zona: 'sim-santa-rosa-norte', semana: 10, tipo: 'VISITA_CASA_A_CASA' },
+  { zona: 'sim-huaquillas-oeste', semana: 11, tipo: 'LARVICIDA' },
+  { zona: 'sim-machala-puerto-bolivar', semana: 11, tipo: 'LARVICIDA' },
+  { zona: 'sim-machala-las-brisas', semana: 12, tipo: 'ELIMINACION_CRIADEROS' },
+  { zona: 'sim-las-lajas-la-victoria', semana: 12, tipo: 'VISITA_CASA_A_CASA' },
+  { zona: 'sim-el-guabo', semana: 13, tipo: 'ELIMINACION_CRIADEROS' },
 ];
 
 /** Baja unas cuatro semanas y luego rebota en parte: no vuelve a lo de antes. */

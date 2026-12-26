@@ -1,16 +1,16 @@
 # Datos de demostración
 
-Zonas, ovitrampas, inspecciones y reportes ciudadanos **simulados** de la provincia de El Oro, con 12 semanas de historia que terminan en la fecha que se elija, coherentes con el pronóstico real de `ml-service` y la lluvia real de `datos-service`. Sirven para mostrar el panel y la app; no describen la situación real de ningún lugar.
+Zonas, ovitrampas, inspecciones y reportes ciudadanos **simulados** de la provincia de El Oro, con 17 semanas de historia que terminan en la fecha que se elija, hechos por 50 personas inventadas y coherentes con el pronóstico real de `ml-service` y la lluvia real de `datos-service`. Sirven para mostrar el panel y la app; no describen la situación real de ningún lugar.
 
 ## Comandos
 
-Desde la raíz, con el stack levantado (`docker compose up -d --build`) y la cuenta `tecnico.demo` ya creada (`scripts/demo-inspeccion.ps1`). El script no lee `.env`, no crea cuentas y no imprime contraseñas, tokens ni firmas.
+Desde la raíz, con el stack levantado (`docker compose up -d --build`), las 22 fotos en `datos-demo/fotos` y las tres claves en `.env` (abajo). El script crea las cuentas que falten y no imprime contraseñas, tokens ni firmas.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 resembrar
 ```
 
-Antes de borrar nada enseña **qué va a borrar, base por base, y qué se conserva**, y espera a que se escriba `SI` en mayúsculas. Con cualquier otra respuesta sale sin cambiar nada.
+Antes de borrar nada enseña **qué va a borrar, base por base, y qué se conserva**, y espera a que se escriba `SI` en mayúsculas. Con cualquier otra respuesta sale sin cambiar nada. Si falta una foto o una clave, se detiene antes de preguntar.
 
 ### Fecha final
 
@@ -22,22 +22,18 @@ powershell -ExecutionPolicy Bypass -File scripts/datos-demo.ps1 simular -FechaFi
 - **Una fecha que aún no llega solo se puede `simular`**: enseña cuántas lecturas, focos e intervenciones saldrían, sin escribir nada. `resembrar` la rechaza, porque el panel y la app usan el reloj real y mostrarían lecturas del futuro.
 - **Repetible:** el pronóstico y la lluvia usados se guardan en `datos-demo/entradas/<fecha>.json`. Con la misma fecha y el mismo archivo salen las mismas lecturas; se comprueba con la **huella** que imprime el script. `-ActualizarEntradas` los vuelve a pedir (y entonces la huella puede cambiar). Los de una fecha futura no se guardan: ese día habrá datos más recientes.
 
-### Contraseña de `tecnico.demo`
+La última visita es del día laborable anterior a la fecha final. Conviene **de miércoles a sábado**: en domingo o lunes la semana en curso sale sin visitas.
 
-`sembrar` y `resembrar` la necesitan; las demás, no. El script la toma de la variable de entorno `DEMO_TECNICO_CLAVE` de tu sesión y, si no existe, la pide sin mostrarla. No es un parámetro, no se imprime y no se escribe en ningún archivo.
+### Las 50 cuentas inventadas
 
-Para no repetirla en cada siembra, defínela en la sesión así; el historial guarda esta línea, no la contraseña:
+2 de supervisión, 8 técnicos y 40 de ciudadanía, con correos `@example.com` (`scripts/personas-demo.json`). Las crea `scripts/cuentas-demo.ps1`, que llama el propio `datos-demo.ps1`, con la API de administración; después les pone en `auth_db` una fecha de alta anterior a su primera actividad. Resembrar no las duplica.
 
-```powershell
-$env:DEMO_TECNICO_CLAVE = (New-Object Net.NetworkCredential('', (Read-Host -AsSecureString 'Contraseña de tecnico.demo'))).Password
-```
-
-Dura lo que la ventana de PowerShell. Para quitarla antes: `Remove-Item Env:DEMO_TECNICO_CLAVE`. No la escribas directamente en un comando ni la pongas en `.env`.
+Las claves se escriben **solo en `.env`**, una por rol y de 8 a 72 caracteres: `DEMO_CLAVE_SUPERVISORES`, `DEMO_CLAVE_TECNICOS` y `DEMO_CLAVE_CIUDADANOS`. Se ponen al crear las cuentas: cambiarlas después en `.env` no cambia las cuentas. Son para el stack local; no se usan en producción.
 
 | Acción | Qué hace |
 |---|---|
 | `sembrar` / `resembrar` | Lo mismo: sustituyen todo el lote, tras enseñar lo que se borra y pedir `SI`. Repetir no duplica. |
-| `simular` | Lo que saldría con esa fecha, sin escribir nada. No pide contraseña. |
+| `simular` | Lo que saldría con esa fecha, sin escribir nada en las bases. Dice también la carga de cada técnico. |
 | `verificar` | Comprueba que los números coinciden (abajo). También se ejecuta sola al terminar la siembra. |
 | `estado` | Cuántos registros del lote hay y cuántas inspecciones hechas a mano sobre ovitrampas de demostración. |
 | `borrar` | Quita solo lo marcado con el lote (también pide `SI`) y devuelve la geobase a la de Machala. |
@@ -64,6 +60,7 @@ Compara registro por registro y falla si falta o cambia algo hecho a mano, un da
 - sumas de parroquia, cantón y provincia, y que las urbanas nunca sumen más que su cabecera;
 - que cada ovitrampa esté en una parroquia de su cantón, cada reporte en el cantón que dice y haya lecturas en los 14;
 - que no haya fechas futuras y que todo lo sembrado lleve su marca;
+- que las visitas sean de lunes a viernes, en horario laboral y sin feriados, y ninguna anterior a la instalación;
 - que los reportes anulados no cuenten (el total más los anulados es lo guardado) ni conserven foto.
 
 Lo hecho a mano (sin lote) se cuenta aparte. epi-service guarda sus indicadores 5 minutos: si el panel estaba abierto mientras se sembraba, conviene esperar ese tiempo y repetir.
@@ -80,7 +77,7 @@ Todo lo sembrado lleva `lote: 'datos-demo'` además de la marca de simulado de s
 | notification-service | `lote` en `alertas` y `positivas` (no sale por la API) |
 | epi-service | `origen: 'SIMULADO'` y `lote` en `conteos_huevos` y `zonas` |
 
-Cada servicio limpia **su** base. El lote viaja como campo opcional en `zona.updated`, `tag.registered` e `inspection.created`, y el borrado llega a notification y epi con el evento `demo.borrado`. Nunca se tocan los datos reales (MSP, clima, ONI, pronóstico) ni los volúmenes Docker.
+Las cuentas no llevan lote: se reconocen por `@example.com`, y `borrar` no las quita. Cada servicio limpia **su** base. El lote viaja como campo opcional en `zona.updated`, `tag.registered` e `inspection.created`, y el borrado llega a notification y epi con el evento `demo.borrado`. Nunca se tocan los datos reales (MSP, clima, ONI, pronóstico) ni los volúmenes Docker.
 
 ## Qué se siembra
 
@@ -101,7 +98,29 @@ Cada servicio limpia **su** base. El lote viaja como campo opcional en `zona.upd
 | Chilla | 1 | 10 | Cabecera (10) |
 | Las Lajas | 2 | 10 | La Victoria, cabecera (7), La Libertad (3) |
 
-En total **37 zonas y 185 ovitrampas en los 14 cantones**, con 12 semanas de lecturas y reportes (unas 1.920 inspecciones, 86 reportes y 8 intervenciones). Las 83 ovitrampas que ya existían conservan su identificador, su nombre y su QR: las nuevas se añaden al final del catálogo (`ms2-etiquetas/src/demo/catalogo.ts`), y una prueba falla si alguna de las antiguas cambia.
+En total **37 zonas y 185 ovitrampas en los 14 cantones**, con 17 semanas de lecturas (2.493 visitas con fecha final 26/12/2026), 125 reportes y 8 intervenciones. Las 83 ovitrampas que ya existían conservan su identificador, su nombre y su QR: las nuevas se añaden al final del catálogo (`ms2-etiquetas/src/demo/catalogo.ts`), y una prueba falla si alguna de las antiguas cambia.
+
+### Quién visita qué
+
+| Técnico | Zonas | Ovitrampas |
+|---|---|---|
+| 1 | Machala: Centro, 9 de Mayo, El Bosque, La Providencia | 20 |
+| 2 | Machala: Las Brisas, Puerto Bolívar, Jubones, El Cambio, El Retiro | 21 |
+| 3 | Huaquillas | 21 |
+| 4 | Arenillas y Las Lajas | 20 |
+| 5 | Santa Rosa y Atahualpa | 23 |
+| 6 | Pasaje, El Guabo y Chilla | 30 |
+| 7 | Piñas, Portovelo y Zaruma | 30 |
+| 8 | Balsas y Marcabelí | 20 |
+
+El reparto está solo en los datos (`ms3-inspecciones/src/demo/calendario.ts`): la app no asigna zonas, así que cada técnico ve las 185 en su ruta.
+
+### La cronología
+
+- **Instalación:** en las dos primeras semanas, por el técnico de la zona. Queda en `instalado_en` y en el historial de movimientos.
+- **Visitas:** de lunes a viernes, de 08:00 a 16:30, una zona tras otra y con pausa de almuerzo. No hay en feriados nacionales.
+- **Reportes:** los envían ciudadanos ya registrados. Pasan de recibido a en revisión y de ahí a atendido, descartado o por corregir, con la fecha y la persona de supervisión en el historial. Los de los últimos días siguen abiertos.
+- **Alertas:** salen entre 1 y 5 minutos después de la visita que las causa, no a la hora de la siembra.
 
 ### La historia
 
@@ -109,19 +128,19 @@ En total **37 zonas y 185 ovitrampas en los 14 cantones**, con 12 semanas de lec
 |---|---|
 | Riesgo | El pronóstico provincial de `ml-service`, repartido como se explica abajo. |
 | Altura | Factor `1,2 × e^−(metros/1100)^1,3`: 1,2 junto al mar, la mitad cerca de los 800 m y casi nada en Chilla (unos 2.460 m). Altura de cada zona según el relieve del panel (Copernicus DEM). |
-| Lluvia | La lluvia real de 2 y 3 semanas antes, comparada con la media de las 12 semanas; mueve el resultado ±25 %. También decide cuántas ovitrampas aparecen secas. |
+| Lluvia | La lluvia real de 2 y 3 semanas antes, comparada con la media de las 17 semanas; mueve el resultado ±25 %. También decide cuántas ovitrampas aparecen secas. |
 | Intervenciones | 8, en sábado: eliminación de criaderos, larvicida o visita casa a casa. La semana siguiente quedan en el 45 %, luego 25 %, 30 % y 50 %, y rebotan hasta cerca del 85 %, sin volver a lo de antes. |
 | Imperfecciones | Un 6 % de las zonas se queda sin visita alguna semana, no se visitan todas las ovitrampas, un 7 % de las lecturas se envía días después, hay trampas secas y un conteo muy alto en Barbones (El Guabo) que convendría revisar. |
 
-Con los datos del 23/12/2026 tenían huevos entre el 22 % y el 31 % de las lecturas en la costa, cerca del 7 % en Zaruma, el 5 % en Atahualpa y el 2 % en Chilla. Santa Rosa Sur queda sin lecturas en la semana actual.
+Con fecha final 26/12/2026 tenían huevos entre el 26 % y el 30 % de las lecturas en los cantones de la costa, el 6 % en Zaruma, el 5 % en Atahualpa y el 2 % en Chilla. Santa Rosa Sur queda sin lecturas en la semana actual.
 
-Las intervenciones son **simuladas**: viven en `vectortrack_geolab.intervenciones`, cuyo validador solo admite `source: 'SIMULADO'`, y en el panel (Mapa y Resumen) salen marcadas como simuladas. La app no las muestra.
+Las intervenciones son **simuladas**: viven en `vectortrack_geolab.intervenciones`, cuyo validador solo admite `source: 'SIMULADO'`, y se ven en el panel (Mapa y Resumen). La app no las muestra. La pantalla ya no repite que son simuladas: lo dice el pie fijo.
 
 ### Del pronóstico al IPO (supuesto, no calibrado)
 
 `ml-service` calcula el riesgo solo por **provincia**. El generador lo lee sin cambiarlo y lo reparte así:
 
-`IPO = base de la semana × casos de la semana / media de las 12 × lluvia × altura × intervención × variación de la zona`
+`IPO = base de la semana × casos de la semana / media de las 17 × lluvia × altura × intervención × variación de la zona`
 
 Bases por nivel: BAJO 7 %, MEDIO 18 %, ALTO 36 %, MUY_ALTO 55 %. La **base de la semana** se interpola para no saltar al doble al cambiar de nivel: cada nivel vale su base en el centro de su banda de tasa (bandas de `cortesRiesgo`) y entre dos centros se interpola según los casos estimados. La tasa se acota a la banda del nivel que dio `ml-service`, que puede haberlo frenado con el canal endémico. La tasa por 100.000 se deduce de los puntos del pronóstico que traen casos y tasa.
 
@@ -135,19 +154,32 @@ La generación usa una semilla fija: con la misma fecha final y las mismas entra
 
 - Las coordenadas de las ovitrampas son de parques, plazas y cruces de calles de [OpenStreetMap](https://www.openstreetmap.org/copyright) (© colaboradores de OpenStreetMap, ODbL), guardadas con su id en `servicios/ms2-etiquetas/src/demo/catalogo.ts`. Las zonas son rectángulos aproximados, no límites oficiales; los contornos de cantón y parroquia sí lo son ([FUENTES.md](fase5/FUENTES.md#límites-cantonales-y-parroquiales)).
 - Las **300 viviendas de Machala son puntos al azar**, no casas ni direcciones reales. En los demás cantones no hay capa de viviendas.
-- Los reportes llevan coordenadas de 3 decimales (unos 100 m) y ciudadanos ficticios `sim-ciudadano-NN`, que no son cuentas.
+- Los reportes llevan coordenadas de 3 decimales (unos 100 m) y son de las 40 cuentas inventadas. Ningún nombre ni correo es de una persona real; `example.com` está reservado y no recibe correo.
 
 ## Reglas del sistema
 
-La API rechaza inspecciones de más de 7 días y no admite la marca de simulado, así que el generador las inserta directamente en la base de inspection-service. Antes aplica las mismas comprobaciones: firma HMAC de cada ovitrampa contra tag-service, trampa activa, geocerca de 30 m con la misma consulta `$geoNear` y hora nunca futura. El evento se publica por el camino normal. Los reportes también van directos: no gastan ni cambian los límites de uso. Las inspecciones de Machala son de `tecnico.demo` (para «Mis números»); las demás, de ids de técnico ficticios.
+La API rechaza inspecciones de más de 7 días y no admite la marca de simulado, así que el generador las inserta directamente en la base de inspection-service. Antes aplica las mismas comprobaciones: firma HMAC de cada ovitrampa contra tag-service, trampa activa, geocerca de 30 m con la misma consulta `$geoNear` y hora nunca futura. El evento se publica por el camino normal. Los reportes también van directos: no gastan ni cambian los límites de uso. Cada inspección es de la cuenta de su técnico, así que «Mis números» funciona con cualquiera de los 8. En producción, `datos-demo.sh` no crea cuentas y usa ids ficticios.
 
 ## Fotos
 
-Van en `datos-demo/fotos/`; nombres y formato en [su README](../datos-demo/fotos/README.md). Mientras falten, se usan marcadores rotulados. Todas pasan por la misma limpieza que las fotos de la API (re-codificadas a JPEG, sin EXIF).
+Van en `datos-demo/fotos/`; nombres y formato en [su README](../datos-demo/fotos/README.md). Todas pasan por la misma limpieza que las fotos de la API (re-codificadas a JPEG, sin EXIF).
 
-## Datos previos que se conservan
+- **Reportes:** 50 de los 125 llevan foto, según el tipo. Cada una de las 18 sale 3 veces como máximo. Los de tipo «Otro» van sin foto.
+- **Visitas:** una de cada diez, con las 4 de ovitrampas por igual. La foto coincide con lo registrado: 1 y 2 enseñan huevos; 3 y 4, no. Si cambias una, corrige `FOTOS_DE_OVITRAMPA` en `generador.ts`.
+- **Las 4 de ovitrampas son imágenes generadas con IA**, no fotos de campo.
 
-Zona demo, `OV-DEMO` y las inspecciones, alertas y reportes de pruebas anteriores **no llevan el lote** y el borrado no los alcanza. **«Zona demo» aparece con IPO 100 % en las semanas 49 y 50** porque tiene una sola ovitrampa; no aparece en la semana actual. Si algún día hay que borrarlos, se hará solo con confirmación explícita y tras una copia de seguridad.
+## Quitar restos de pruebas
+
+`resembrar` y `borrar` no tocan lo que no lleva el lote. Para quitar cuentas, reportes, visitas y etiquetas de prueba del stack local:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/respaldo-local.ps1
+powershell -ExecutionPolicy Bypass -File scripts/probar-respaldo-local.ps1 respaldos\<fecha>
+powershell -ExecutionPolicy Bypass -File scripts/limpiar-pruebas.ps1 listar -Respaldo respaldos\<fecha>
+powershell -ExecutionPolicy Bypass -File scripts/limpiar-pruebas.ps1 borrar -Respaldo respaldos\<fecha>
+```
+
+`listar` solo lee y deja la lista exacta en `lista-borrado.txt`. `borrar` exige un respaldo restaurado de prueba, que la lista no haya cambiado y escribir `SI`. Conserva `ADMIN_EMAIL`, las cuentas `@example.com`, los datos reales y OV-0001 a OV-0012 con su código y su QR, sin instalar.
 
 ## Limitaciones
 
@@ -156,9 +188,8 @@ Zona demo, `OV-DEMO` y las inspecciones, alertas y reportes de pruebas anteriore
 - Una inspección hecha a mano sobre una ovitrampa de demostración no lleva la marca y no se borra; `estado` y `borrar` avisan cuántas hay.
 - `node dist/geolab/sembrar.js` devuelve la geobase a solo Machala con sus fechas fijas; se corrige con `resembrar`.
 - Las fotos de inspección guardadas antes de este cambio conservan sus metadatos: las inspecciones no se corrigen ni se reescriben.
-- Un domingo temprano la semana actual tiene pocas horas, y todas las lecturas de esa semana caen en ellas.
 - notification-service borra a los 30 días su registro de ovitrampas positivas (índice TTL): justo después de sembrar hay más registros que unos minutos más tarde. Las alertas ya creadas no cambian.
-- El ranking, la cobertura y la participación solo dejan elegir la semana actual y las 4 anteriores; las 12 semanas se ven en el gráfico de focos y huevos.
+- El ranking, la cobertura y la participación solo dejan elegir la semana actual y las 4 anteriores; el gráfico de focos y huevos enseña las 12 últimas y no las 17.
 - La tarjeta «Cobertura de ovitrampas» de arriba sigue la semana elegida en la tarjeta de cobertura de abajo.
 - Sin `PARTICIPACION_HMAC_SECRET` en `.env`, la participación se calcula desde MongoDB (cifras correctas, sin HyperLogLog), y la tarjeta del panel dice «Redis no responde» aunque Redis esté bien: conviene definirla antes de la defensa.
 - En el panel, la participación ciudadana es siempre de toda la provincia; la semana de los indicadores se calcula con toda la provincia aunque se filtre por cantón.

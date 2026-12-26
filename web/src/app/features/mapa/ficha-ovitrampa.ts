@@ -1,5 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
-import { quitarSufijoSimulado } from '../../core/simulado';
+import { Component, computed, inject, input, output } from '@angular/core';
+import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
 import { ChipSeveridad } from '../../ui/chip-severidad';
 import { Icono } from '../../ui/icono';
 import { codigoCorto } from './periodo';
@@ -40,7 +40,7 @@ const DICHO: Record<EstadoLectura, string> = {
         <h2 id="ficha-trampa">{{ limpio(d.barrio) }}</h2>
         <button type="button" class="cerrar" aria-label="Cerrar la ficha" (click)="cerrar.emit()"><app-icono nombre="cerrar" /></button>
       </div>
-      <p class="suave sitio" [title]="d.id">{{ d.canton }}, {{ corto(d.id) }}</p>
+      <p class="suave sitio" [title]="simulado.codigo(d.id)">{{ d.canton }}, {{ corto(d.id) }}</p>
       @if (d.lectura === 'con-huevos') {
         <p class="grande"><b class="cifra">{{ d.huevos }}</b> <span>huevos el {{ d.fecha }}</span></p>
         @if (sev(); as s) {
@@ -97,6 +97,7 @@ export class FichaOvitrampa {
   readonly acercar = output<void>();
   readonly radio = output<void>();
 
+  protected readonly simulado = inject(Simulado);
   protected readonly limpio = quitarSufijoSimulado;
   protected readonly corto = codigoCorto;
   protected readonly dicho = DICHO;

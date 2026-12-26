@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { DataSource } from 'typeorm';
+import { DataSource, QueryRunner } from 'typeorm';
 import { enTransaccion, filas } from '../db';
 import { FirmaService } from '../etiquetas/firma.service';
 import { EventosService } from '../eventos/eventos.service';
@@ -18,7 +18,16 @@ export interface Manifiesto {
     lng: number;
     lat: number;
     actualizado_en: string;
+    instalada_en?: string;
   }[];
+}
+
+/** Quién instaló cada ovitrampa y cuándo. Lo calcula inspection-service para que cuadre con las visitas. */
+export interface InstalacionDemo {
+  objeto_id: string;
+  usuario_id: number;
+  en: string;
+  precision: number;
 }
 
 /** UUID estable por zona y lugar: sembrar dos veces actualiza las mismas filas. */
@@ -45,8 +54,12 @@ export async function sembrarDemo(
   firma: FirmaService,
   eventos: EventosService,
   catalogo: ZonaDemo[] = CATALOGO,
+  instalaciones: InstalacionDemo[] = [],
 ): Promise<Manifiesto> {
   const ids = catalogo.flatMap((z) => z.puntos.map((p) => idDeTrampa(z.id, p.osm)));
+  const instalacionDe = new Map(instalaciones.map((i) => [i.objeto_id, i]));
+  const sinInstalar = instalaciones.length ? ids.filter((id) => !instalacionDe.has(id)) : [];
+  if (sinInstalar.length) throw new Error(`Falta la instalación de ${sinInstalar.length} ovitrampas`);
   const { zonas, objetos } = await enTransaccion(ds, async (q) => {
     const zonas: Record<string, any>[] = [];
     const objetos: Record<string, any>[] = [];
@@ -78,6 +91,8 @@ export async function sembrarDemo(
           [id, nombreDeTrampa(z, i), z.id, p.coordenadas[0], p.coordenadas[1], LOTE],
         );
         if (!objeto) throw new Error(`El objeto ${id} ya existe y no es del lote de demostración`);
+        const instalacion = instalacionDe.get(id);
+        if (instalacion) await instalar(q, objeto, instalacion);
         objetos.push(objeto);
         await filas(
           q,
@@ -115,8 +130,26 @@ export async function sembrarDemo(
       lng: o.ubicacion.coordinates[0],
       lat: o.ubicacion.coordinates[1],
       actualizado_en: new Date(o.actualizado_en).toISOString(),
+      ...(o.instalado_en && { instalada_en: new Date(o.instalado_en).toISOString() }),
     })),
   };
+}
+
+/** Su historial vuelve a empezar: una instalación en la fecha dada, como la que registra la app. */
+async function instalar(q: QueryRunner, objeto: Record<string, any>, { usuario_id, en, precision }: InstalacionDemo) {
+  await filas(q, 'DELETE FROM movimiento_objeto WHERE objeto_id = $1', [objeto.id]);
+  await filas(
+    q,
+    `INSERT INTO movimiento_objeto (objeto_id, tipo, ubicacion, zona_id, precision_m, usuario_id, capturado_en, registrado_en)
+     SELECT id, 'INSTALACION', ubicacion, zona_id, $2, $3, $4, $4 FROM objeto_campo WHERE id = $1`,
+    [objeto.id, precision, usuario_id, en],
+  );
+  const [{ instalado_en }] = await filas(
+    q,
+    'UPDATE objeto_campo SET instalado_en = $2, creado_en = LEAST(creado_en, $2) WHERE id = $1 RETURNING instalado_en',
+    [objeto.id, en],
+  );
+  objeto.instalado_en = instalado_en;
 }
 
 /**

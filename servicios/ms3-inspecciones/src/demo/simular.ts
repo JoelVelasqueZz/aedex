@@ -1,3 +1,4 @@
+import { TECNICOS } from './calendario';
 import { Entradas, leerEntradas } from './entradas';
 import { Manifiesto, generar, huellaDe } from './generador';
 
@@ -14,6 +15,13 @@ export function simularDemo({ manifiesto, entradas, ahora, tecnico }: { manifies
     huella: huellaDe(datos),
     ...cuenta(datos.lecturas),
     reportes: datos.reportes.length,
+    reportes_con_foto: datos.reportes.filter((r) => r.conFoto).length,
+    lecturas_con_foto: datos.lecturas.filter((l) => l.foto !== undefined).length,
+    tecnicos: TECNICOS.map((t) => ({
+      tecnico: t,
+      ovitrampas: datos.instalaciones.filter((i) => i.tecnico === t).length,
+      lecturas: datos.lecturas.filter((l) => l.tecnico === t).length,
+    })),
     intervenciones: datos.intervenciones.map((i) => ({ zona: i.zona_id, tipo: i.tipo, fecha: i.fecha })),
     semanas: serie.map((s, w) => ({
       semana: s.semana.id, nivel: s.nivel, casos: s.casos, lluvia_mm: lluvia[w],

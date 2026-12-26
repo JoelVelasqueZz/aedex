@@ -1,8 +1,9 @@
 /**
  * Datos de demostración (SIMULADOS) de inspection-service. Lo usa scripts/datos-demo.ps1:
- *   sembrar     entrada estándar: {"manifiesto":…,"token":…,"fecha_fin":…,"entradas":…}
+ *   sembrar     entrada estándar: {"manifiesto":…,"token":…,"fecha_fin":…,"entradas":…,"personas":…}
  *   entradas    {"fecha_fin":…}: pronóstico y lluvia reales de esas semanas
  *   simular     {"manifiesto":…,"fecha_fin":…,"entradas":…}: qué saldría, sin escribir
+ *   calendario  {"manifiesto":…,"fecha_fin":…}: cuándo se instala cada ovitrampa y se crea cada cuenta
  *   previa      qué borraría volver a sembrar
  *   verificar   comprueba que los números coinciden en todas las pantallas
  *   borrar | estado
@@ -15,9 +16,10 @@ import { VerificadorEtiquetas } from '../inspecciones/verificador';
 import { BaseDatos } from '../mongo/base-datos';
 import { crearRedis } from '../redis';
 import { TrampasService } from '../trampas/trampas';
+import { altasDe, instalacionesDe } from './calendario';
 import { Entradas, armarEntradas, corteDe, pedirClima } from './entradas';
-import { Manifiesto } from './generador';
-import { pedirPronostico } from './pronostico';
+import { Manifiesto, azarDe } from './generador';
+import { pedirPronostico, semanasDemo } from './pronostico';
 import { borrarDemo, estadoDemo, sembrarDemo } from './sembrar';
 import { simularDemo } from './simular';
 import { esperarEventos, porApi, previaDemo, verificarDemo } from './verificar';
@@ -27,9 +29,10 @@ interface Entrada {
   token: string;
   fecha_fin?: string;
   entradas?: Entradas;
+  personas?: Record<string, number>;
 }
 
-const CON_ENTRADA = ['sembrar', 'entradas', 'simular'];
+const CON_ENTRADA = ['sembrar', 'entradas', 'simular', 'calendario'];
 const ACCIONES = [...CON_ENTRADA, 'previa', 'verificar', 'borrar', 'estado'];
 
 async function ejecutar(accion: string, config: Config, entrada: Entrada | null) {
@@ -38,6 +41,10 @@ async function ejecutar(accion: string, config: Config, entrada: Entrada | null)
     const pronostico = await pedirPronostico(process.env.ML_SERVICE_URL || 'http://ml-service:3000', config.jwtSecret);
     const clima = await pedirClima(process.env.DATOS_SERVICE_URL || 'http://datos-service:3000', config.jwtSecret, ahora);
     return armarEntradas(fecha, ahora, pronostico, clima);
+  }
+  if (accion === 'calendario') {
+    const [semanas, azar] = [semanasDemo(ahora), azarDe()];
+    return { instalaciones: instalacionesDe(entrada!.manifiesto, semanas, azar), altas: altasDe(semanas, azar) };
   }
   if (accion === 'simular') {
     if (!entrada?.entradas) throw new Error('Faltan las entradas');
@@ -64,6 +71,7 @@ async function ejecutar(accion: string, config: Config, entrada: Entrada | null)
       carpetaFotos: process.env.DEMO_FOTOS || '/tmp/fotos-demo',
       pronostico: () => pedirPronostico(process.env.ML_SERVICE_URL || 'http://ml-service:3000', config.jwtSecret),
       entradas: entrada!.entradas,
+      personas: entrada!.personas,
     });
   } finally {
     await redis.quit().catch(() => undefined);

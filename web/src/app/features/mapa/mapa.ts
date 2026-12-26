@@ -26,7 +26,7 @@ import { formatear } from './simbologia';
 import { csvViviendas, descargar } from './csv';
 import { Dibujo, ZOOM_VIVIENDAS, poligonosDe } from './dibujo';
 import { semanaEpi } from '../../core/semana';
-import { Simulado, quitarSufijoSimulado } from '../../core/simulado';
+import { Simulado, quitarPrefijoSimulado, quitarSufijoSimulado } from '../../core/simulado';
 import { AvisoGraficos } from '../../ui/aviso-graficos';
 import { BarraTiempo } from './barra-tiempo';
 import { FichaBarrio } from './ficha-barrio';
@@ -347,7 +347,7 @@ export class Mapa {
       id,
       huevos,
       severidad: s,
-      barrio: this.nombres().get(p.barrio_id ?? '') ?? p.nombre ?? id,
+      barrio: this.nombres().get(p.barrio_id ?? '') ?? this.simulado.codigo(p.nombre ?? id),
       canton: p.canton ?? 'Machala',
       fecha: p.fecha ? diaMes.format(new Date(p.fecha)) : '',
     })),
@@ -375,7 +375,7 @@ export class Mapa {
     const suyos = this.todos().filter((f) => f.properties.ovitrampa_id === o.id);
     return {
       id: o.id,
-      barrio: this.nombres().get(p.barrio_id ?? '') ?? p.nombre ?? o.id,
+      barrio: this.nombres().get(p.barrio_id ?? '') ?? this.simulado.codigo(p.nombre ?? o.id),
       canton: p.canton ?? 'Machala',
       lectura: p.lectura!,
       huevos: p.mayor!,
@@ -627,7 +627,7 @@ export class Mapa {
       // Después de encuadrar, para que el punto pedido gane
       if (this.enfoque && !this.enfocado) {
         this.enfocado = true;
-        untracked(() => d.enfocar(this.enfoque!.donde, this.enfoque!.etiqueta));
+        untracked(() => d.enfocar(this.enfoque!.donde, this.simulado.codigo(this.enfoque!.etiqueta)));
       }
     });
     effect(() => {
@@ -774,6 +774,7 @@ export class Mapa {
         escala: (m, pixeles) => this.regla.set({ texto: m >= 1000 ? `${m / 1000} km` : `${m} m`, pixeles }),
         movida: () => this.rotularPlano(),
       },
+      (id) => this.simulado.codigo(id),
     );
     // El hueco cambia al aparecer avisos o al girar el móvil; Leaflet no se entera solo
     if (typeof ResizeObserver !== 'undefined') {
@@ -1147,7 +1148,7 @@ export class Mapa {
     const barrio =
       this.densidad().find((d) => [d.nombre, quitarSufijoSimulado(d.nombre)].some((n) => n.toLowerCase() === q) || d.barrio_id === q) ??
       this.densidad().find((d) => d.nombre.toLowerCase().includes(q));
-    const trampa = this.ovitrampas().find((o) => o.id.toLowerCase() === q)?.id;
+    const trampa = this.ovitrampas().find((o) => [o.id, quitarPrefijoSimulado(o.id)].some((c) => c.toLowerCase() === q))?.id;
     if (barrio) {
       this.plano.set(true);
       this.verCalles(true);
@@ -1188,7 +1189,7 @@ export class Mapa {
     else if (this.modo() === 'cercanas') void this.buscarCercanas(p);
     else if (this.modo() === 'radio' && f.properties.capa === 'focos') {
       if (this.focos().includes(f)) void this.verRadio(f);
-      else this.avisoHerramienta.set('Esta ovitrampa se registró a mano: no hay viviendas simuladas a su alrededor.');
+      else this.avisoHerramienta.set('Esta ovitrampa se registró a mano: no hay viviendas a su alrededor en el mapa.');
     }
   }
 
@@ -1201,7 +1202,7 @@ export class Mapa {
       const [lng, lat] = foco.geometry.coordinates;
       this.dibujo()?.radio(L.latLng(lat, lng), radio.radio_m, radio.viviendas);
     } catch {
-      this.avisoHerramienta.set(`No se pudo calcular el radio del foco ${foco.id}. Vuelve a intentarlo.`);
+      this.avisoHerramienta.set(`No se pudo calcular el radio del foco ${this.simulado.codigo(foco.id)}. Vuelve a intentarlo.`);
     }
   }
 
