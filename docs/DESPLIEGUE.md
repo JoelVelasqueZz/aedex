@@ -888,7 +888,7 @@ bash scripts/huella-datos.sh comparar ~/antes.txt ~/despues.txt
 
 ## Actualizar a las fotos, los técnicos y los roles
 
-> **Sin desplegar** todavía.
+> **Desplegado** en producción el 26/12/2026 (PR 22, `07aee2a`), con la asignación aplicada y la APK 1.3.0 publicada.
 
 Lleva una migración (`V4`, se aplica sola y no cambia ninguna cuenta) y una colección nueva. No hay variables nuevas ni hace falta volver a cargar datos.
 

@@ -614,7 +614,7 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. En 
 
 **Pendiente:**
 
-- **No se ven las fotos** en producción: resuelto en la rama `feature/fotos-asignacion`, sin desplegar.
+- ~~No se ven las fotos en producción~~: resuelto y desplegado ([abajo](#fotos-técnicos-y-roles-26122026-rama-featurefotos-asignacion)).
 - **La VM sigue encendida** (unos 2,30 USD al día): apagarla desde el portal cuando se terminen las revisiones.
 - **`.env` de la VM:** se bajó una copia a la PC; falta pasarla a un lugar seguro y borrarla de Descargas.
 - **Fecha de la defensa** sin definir. Si el 15/01/2027 sigue así, o es posterior al 23/01/2027, cargar una gaceta nueva y reentrenar.
@@ -622,15 +622,24 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. En 
 
 ## Fotos, técnicos y roles (26/12/2026, rama `feature/fotos-asignacion`)
 
-Hecho y probado en local; **sin desplegar**.
+Hecho, probado y **en producción** desde el 26/12/2026 (abajo).
 
 - **Fotos:** estaban guardadas, pero varias pantallas no las pedían. Ahora salen en miniatura y se amplían: en el panel, en Inspecciones, Reportes y la ficha de la ovitrampa; en la app, en el historial y las ovitrampas del técnico (solo las suyas) y en el reporte del ciudadano (solo los propios). Siempre con sesión.
 - **Quién instaló cada ovitrampa:** nombre, fecha y sitio en Ovitrampas, con filtro por técnico.
-- **Parroquias por técnico:** pestaña «Técnicos» en el panel y «Mis parroquias» en la app, con «Ver todas». La asignación inicial sale de las visitas de demostración y ya está aplicada en local ([DATOS-DEMO.md](DATOS-DEMO.md#quién-visita-qué)).
+- **Parroquias por técnico:** pestaña «Técnicos» en el panel y «Mis parroquias» en la app, con «Ver todas». La asignación inicial sale de las visitas de demostración y está aplicada en local y en producción ([DATOS-DEMO.md](DATOS-DEMO.md#quién-visita-qué)).
 - **Cambio de rol de la ciudadanía** a técnico o supervisión desde Usuarios, con sus parroquias en el mismo paso, y vuelta atrás para quien entra solo con Google. La persona tiene que entrar de nuevo.
 - **Verificación en dos pasos** para cuentas sin contraseña: se confirma con Google.
 - **Esquema:** colección `asignaciones` en `inspection_db` y `V4__personal_con_google.sql` en `auth_db`. **Gateway:** una ruta, `/api/asignaciones`.
 - **Aula:** instalar una etiqueta y visitarla enseguida funciona con la regla de 30 m ([DATOS-DEMO.md](DATOS-DEMO.md#instalar-y-visitar-en-el-aula)).
-- **App 1.3.0** (`versionCode 4`): APK de prueba por USB, sin publicar. La 1.2.0 sigue funcionando, sin las novedades.
-- **Falta probar a mano:** Google con una cuenta real tras cambiarle el rol, la APK en el teléfono y el GPS dentro del aula.
-- **Al desplegar:** [DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-las-fotos-los-técnicos-y-los-roles).
+- **App 1.3.0** (`versionCode 4`): publicada en la web, con la misma firma que la 1.2.0. Quien tenga la 1.2.0 puede seguir usándola, sin las novedades.
+- **Falta probar a mano:** el GPS dentro del aula (para instalar hacen falta 15 m de precisión o menos).
+
+### En producción (26/12/2026, PR 22)
+
+- **Desplegado** `main` (`07aee2a`), con `V4` aplicada. Se partía de `c164a87`, cuyas imágenes quedaron en la VM como `:previa`. Pasos y vuelta atrás en [DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-las-fotos-los-técnicos-y-los-roles).
+- **Respaldo** `20261227T023353Z`, en la VM y en Azure, restaurado aparte con los mismos conteos en 40 tablas y colecciones. Sin instantánea del disco, porque la VM no se apagó.
+- **Datos:** no se borró ni se recargó nada. Ningún registro falta ni cambió; solo se añadieron las 8 asignaciones y la fila de la migración.
+- **Asignación inicial** aplicada a los 8 técnicos tras comprobar que coincidía con la tabla de [DATOS-DEMO.md](DATOS-DEMO.md#quién-visita-qué).
+- **Verificación en dos pasos:** sigue siendo voluntaria (`SEGUNDO_FACTOR_OBLIGATORIO` vacío).
+- **Probado por el usuario:** la versión en local antes de desplegar, y la APK 1.3.0 firmada en su teléfono contra producción.
+- **`huella-datos.sh comparar`** se detenía sin dar el resultado cuando aparecía una tabla nueva: corregido.
