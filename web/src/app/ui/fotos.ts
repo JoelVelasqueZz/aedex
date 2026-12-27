@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterRenderEffect, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, booleanAttribute, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Esqueleto } from './esqueleto';
 import { Icono } from './icono';
 
@@ -22,6 +22,7 @@ interface Vista extends Foto {
 @Component({
   selector: 'app-fotos',
   imports: [Esqueleto, Icono],
+  host: { '[class.ancha]': 'ancha()' },
   template: `
     <ul>
       @for (f of vistas(); track f.id) {
@@ -52,6 +53,9 @@ interface Vista extends Foto {
     p { margin: 0 0 var(--espacio-2); }
     .miniatura { display: block; width: 100%; max-width: 168px; min-height: 0; padding: 0; overflow: hidden; border-radius: var(--radio-s); background: none; cursor: zoom-in; }
     .miniatura img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+    :host(.ancha) ul { grid-template-columns: minmax(0, 1fr); }
+    :host(.ancha) .miniatura { max-width: none; }
+    :host(.ancha) .miniatura img { height: auto; aspect-ratio: auto; }
     .pie { display: block; padding-top: var(--espacio-1); color: var(--suave); font-size: var(--letra-detalle); }
     dialog { max-width: calc(100vw - 2 * var(--espacio-4)); max-height: calc(100dvh - 2 * var(--espacio-4)); padding: var(--espacio-3); overflow: auto; border: 0; border-radius: var(--radio-l); background: var(--superficie); color: var(--texto); }
     dialog::backdrop { background: var(--velo); }
@@ -62,6 +66,8 @@ interface Vista extends Foto {
 })
 export class Fotos {
   readonly fotos = input.required<Foto[]>();
+  /** Una por fila, a todo el ancho y sin recortar. */
+  readonly ancha = input(false, { transform: booleanAttribute });
 
   protected readonly vistas = signal<Vista[]>([]);
   protected readonly ampliada = signal<Vista | null>(null);

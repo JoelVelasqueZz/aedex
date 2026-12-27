@@ -76,7 +76,7 @@ Los criaderos que avisa la ciudadanía, **solo para consultar** (se revisan en l
 
 ## Inspecciones
 
-- Tabla con filtros de tipo y fechas, paginada con `X-Total-Count`, siempre de la más reciente a la más antigua. «Solo con foto» deja las que la tienen. Detalle en panel lateral, con miniaturas que se amplían al tocarlas (`ui/fotos.ts`, la misma pieza en Reportes y Ovitrampas).
+- Tabla con filtros de tipo y fechas, paginada con `X-Total-Count`, siempre de la más reciente a la más antigua. «Solo con foto» deja las que la tienen. Detalle en panel lateral, con miniaturas que se amplían al tocarlas (`ui/fotos.ts`, la misma pieza en Reportes, donde la foto va a lo ancho del panel, y en Ovitrampas).
 - **Exportar CSV** de lo filtrado (hasta 5.000), con «DATOS SIMULADOS», separador `;` y las celdas que empiezan por `=`, `+`, `-` o `@` neutralizadas. No incluye al técnico.
 
 ## Mapa

@@ -108,6 +108,8 @@ describe('Reportes ciudadanos', () => {
     await asentar();
     const panel = el().querySelector('[role=dialog]')!;
     for (const dato of ['Tanque', 'Machala', 'Descartado', 'Duplicado']) expect(panel.textContent).toContain(dato);
+    // Es la única foto del reporte: ocupa el ancho del panel, no el de una miniatura
+    expect(panel.querySelector('app-fotos')!.classList).toContain('ancha');
     panel.querySelector<HTMLElement>('app-fotos button')!.click();
     await asentar();
     expect(panel.querySelector('dialog img')!.getAttribute('src')).toBe('blob:reporte');

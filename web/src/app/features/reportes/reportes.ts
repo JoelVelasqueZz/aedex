@@ -102,7 +102,7 @@ const reportes = (n: number) => `${numero.format(n)} ${n === 1 ? 'reporte' : 're
         </dl>
         <h3 class="sobretitulo">Foto</h3>
         @if (r.tiene_foto) {
-          <app-fotos [fotos]="fotos()" />
+          <app-fotos ancha [fotos]="fotos()" />
         } @else {
           <p class="suave">Sin foto.</p>
         }
