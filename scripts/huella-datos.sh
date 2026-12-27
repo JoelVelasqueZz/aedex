@@ -12,9 +12,10 @@ if [ "${1:-}" = comparar ]; then
   if [ ! -s "$antes" ] || [ ! -s "$despues" ]; then morir "uso: $0 comparar antes.txt despues.txt"; fi
   protegido() { awk '$2 == "propio" || $1 ~ /\.etiqueta$/' "$1" | LC_ALL=C sort; }
   perdido="$(LC_ALL=C comm -23 <(protegido "$antes") <(protegido "$despues"))"
-  resumen() { awk '{n[$1 " " $2]++} END {for (k in n) print k, n[k]}' "$1" | LC_ALL=C sort; }
+  # Con la barra ya puesta: join exige el mismo orden que compara, y «_» va antes que «|»
+  resumen() { awk '{n[$1 "|" $2]++} END {for (k in n) print k, n[k]}' "$1" | LC_ALL=C sort -k 1,1; }
   echo "== registros por tabla: antes y después"
-  LC_ALL=C join -a 1 -a 2 -e 0 -o 0,1.2,2.2 <(resumen "$antes" | sed 's/ /|/') <(resumen "$despues" | sed 's/ /|/') | tr '|' ' ' | column -t
+  LC_ALL=C join -a 1 -a 2 -e 0 -o 0,1.2,2.2 <(resumen "$antes") <(resumen "$despues") | tr '|' ' ' | column -t
   if [ -n "$perdido" ]; then
     echo "== faltan o cambiaron"
     printf '%s\n' "$perdido" | awk '{n[$1]++} END {for (k in n) print k, n[k]}'
