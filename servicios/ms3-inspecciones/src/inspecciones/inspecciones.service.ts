@@ -6,6 +6,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate, ValidationError } from 'class-validator';
 import { GridFSBucket, ObjectId } from 'mongodb';
 import { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { Usuario } from '../auth/jwt-roles.guard';
 import { CONFIG, Config } from '../config';
@@ -16,7 +17,7 @@ import { CoberturaService } from '../trampas/cobertura.service';
 import { TrampasService } from '../trampas/trampas';
 import { AuditoriaService } from './auditoria';
 import { FiltrosInspeccionDto, NuevaInspeccionDto } from './dto';
-import { limpiarFoto } from './limpiar-foto';
+import { limpiarFoto, miniatura } from './limpiar-foto';
 import { inicios } from './periodos';
 import { tipoImagen } from './tipo-imagen';
 import { VerificadorEtiquetas } from './verificador';
@@ -199,10 +200,11 @@ export class InspeccionesService {
   }
 
   /** `total` cuenta todo lo que cumple el filtro, no solo la página devuelta. */
-  async listar({ objeto_id, zona_id, tipo, parroquia, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
+  async listar({ objeto_id, con_foto, zona_id, tipo, parroquia, desde, hasta, pagina = 1, tamano = 100 }: FiltrosInspeccionDto, tecnico?: number) {
     const filtro = {
       ...(tecnico !== undefined && { tecnico_id: tecnico }),
       ...(objeto_id && { objeto_id: objeto_id.toLowerCase() }),
+      ...(con_foto && { 'fotos.0': { $exists: true } }),
       ...(zona_id && { zona_id }),
       ...(tipo && { tipo }),
       // En $and: así no pisa el filtro por objeto_id
@@ -245,7 +247,7 @@ export class InspeccionesService {
     return r ?? { hoy: 0, semana: 0, total: 0, positivas: 0, huevos: 0 };
   }
 
-  async foto(inspeccionId: string, fotoId: string, tecnico?: number) {
+  async foto(inspeccionId: string, fotoId: string, tecnico?: number, mini = false) {
     const noExiste = new NotFoundException('La foto no existe');
     if (!UUID.test(inspeccionId) || !ObjectId.isValid(fotoId)) throw noExiste;
     const _id = new ObjectId(fotoId);
@@ -256,7 +258,9 @@ export class InspeccionesService {
     });
     const [archivo] = inspeccion ? await this.fotos.find({ _id }).toArray() : [];
     if (!archivo) throw noExiste;
-    return { tipo: String(archivo.metadata?.contentType), contenido: this.fotos.openDownloadStream(_id) };
+    const original = this.fotos.openDownloadStream(_id);
+    if (mini) return { tipo: 'image/jpeg', contenido: Readable.from([await miniatura(await buffer(original))]) };
+    return { tipo: String(archivo.metadata?.contentType), contenido: original };
   }
 }
 

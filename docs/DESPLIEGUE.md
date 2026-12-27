@@ -886,6 +886,38 @@ bash scripts/huella-datos.sh comparar ~/antes.txt ~/despues.txt
 - **El nivel de dengue tiene fecha de caducidad.** La portada lo oculta cuando el último dato del Ministerio tiene más de 6 semanas. Con la semana 49 de 2026 se ve hasta el **23 de enero de 2027 a las 19:00**; después hay que cargar una gaceta más reciente y reentrenar.
 - La semana cambia el domingo: una defensa en domingo, lunes o martes enseña la semana en curso sin visitas, y en el panel conviene elegir la anterior.
 
+## Actualizar a las fotos, los técnicos y los roles
+
+> **Sin desplegar** todavía.
+
+Lleva una migración (`V4`, se aplica sola y no cambia ninguna cuenta) y una colección nueva. No hay variables nuevas ni hace falta volver a cargar datos.
+
+1. Desplegar como [siempre](#desplegar-una-versión-nueva), con la instantánea del disco.
+2. Ver la asignación inicial, que todavía no guarda nada:
+
+   ```bash
+   docker compose exec inspection-service node dist/asignaciones/inicial.js
+   ```
+
+3. Si coincide con la tabla de [DATOS-DEMO.md](DATOS-DEMO.md#quién-visita-qué), guardarla. Repetirlo no cambia a quien ya tenga una:
+
+   ```bash
+   docker compose exec inspection-service node dist/asignaciones/inicial.js --aplicar
+   ```
+
+4. Mirar si la verificación en dos pasos es obligatoria para supervisión:
+
+   ```bash
+   grep '^SEGUNDO_FACTOR_OBLIGATORIO=' .env
+   ```
+
+   Si dice `SUPERVISOR`, quien pase a supervisión necesita una app autenticadora instalada antes de entrar.
+5. [Publicar la APK](#publicar-la-apk) 1.3.0 cuando esté probada. La 1.2.0 sigue sirviendo, también para cambiar de rol.
+
+**Comprobación:** en el panel, «Técnicos» enseña las parroquias de los 8; en Inspecciones, «Solo con foto» y abrir una enseña la miniatura.
+
+**Volver a la versión anterior:** antes, en Usuarios, devolver a ciudadanía a quien haya pasado al equipo entrando solo con Google, porque la versión anterior no contempla personal sin contraseña. La colección nueva no estorba.
+
 ## Uso diario
 
 ### Desplegar una versión nueva

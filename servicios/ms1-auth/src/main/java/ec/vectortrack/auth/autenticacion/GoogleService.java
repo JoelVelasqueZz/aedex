@@ -76,10 +76,10 @@ public class GoogleService {
     }
 
     /**
-     * Para borrar la cuenta sin contraseña: el token debe ser de la cuenta de Google unida a ella.
+     * En lugar de la contraseña: el token debe ser de la cuenta de Google unida a esta.
      * Un fallo responde 403, no 401: la sesión de AEDEX sigue siendo válida.
      */
-    void confirmar(Usuario u, String googleToken, boolean gastar) {
+    public void confirmar(Usuario u, String googleToken, boolean gastar) {
         try {
             VerificadorGoogle.Identidad quien = verificar(googleToken);
             if (!quien.sub().equals(u.getGoogleSub())) {

@@ -91,6 +91,8 @@ Al leer un QR, la app decide: trampa conocida, abre la inspección; sin instalar
 
 - **Mapa:** Leaflet con teselas de OpenStreetMap y atribución visible. Marcadores con forma y signo además del color. Solo pide las teselas que se ven, con la pestaña abierta; las vistas quedan en Cache Storage (30 días, 400 como máximo), según la [política de teselas de OSM](https://operations.osmfoundation.org/policies/tiles/). Sin conexión queda la lista por distancia. El mapa ocupa al menos media pantalla y la lista va en un panel plegable; las trampas que se encimarían se agrupan y, desde el zoom 18, se abren en círculo.
 - **Parroquia:** «Hoy», el mapa y Revisión se filtran por parroquia, y el mapa dibuja los contornos oficiales (CONALI) y, si están, los de las urbanas (Prefectura de El Oro). Sin señal usa la última copia. No sale en el modo demostración ni para ciudadanía, que sigue por cantón.
+- **Mis parroquias:** el técnico abre «Hoy» y el mapa con las que le asignó supervisión; el mismo botón ofrece «Ver todas». Sin asignación ve todas, con una nota. La lista se guarda para usarla sin señal. Es solo un filtro: escanear un QR de otra zona funciona igual.
+- **Fotos:** el técnico ve las de sus visitas en el historial y al abrir una ovitrampa («Tus fotos anteriores»); la ciudadanía, la de su reporte. Miniatura que se amplía al tocarla (`componentes/fotos.ts`). Necesitan conexión y no se guardan.
 - **Historial** (desde «Más»): las inspecciones propias aceptadas por el servidor y «Mis números» (hoy, semana, total, con huevos y huevos contados). Necesita conexión.
 - **Código de trampa:** en «Hoy» y en el historial filtra por nombre o identificador.
 - **Cómo llegar:** botón grande (`componentes/como-llegar.ts`, lógica en `core/como-llegar.ts`) en la ficha de inspección de una ovitrampa, con sus coordenadas en texto debajo, y en el detalle de un reporte para supervisión, con el punto de unos 100 m. Abre `https://www.google.com/maps/dir/?api=1&destination=LAT,LNG` (Google Maps en modo ruta o, si no está, el navegador) y, solo en el teléfono, «Abrir en otra app de mapas» con `geo:LAT,LNG`, que deja elegir la app. No usa claves, servicios de pago ni plugins: Capacitor entrega el enlace a Android. Si el reporte tiene ubicación aproximada, avisa antes («Esta ubicación es aproximada, confírmala antes de ir») y deja continuar; sin conexión lo dice y deja abrir igual.
@@ -132,7 +134,7 @@ El botón aparece solo si auth-service tiene `GOOGLE_CLIENT_ID` (`POST /api/auth
 
 ## Verificación en dos pasos
 
-Solo supervisión y administración. Se gestiona en **Más → Mi cuenta y mis datos**. Al entrar, con contraseña o Google, pide el código o, si el rol la exige, la activa allí mismo; hasta terminar no hay sesión ni token guardado. El QR se dibuja en el teléfono y, si la app autenticadora está en el mismo, se copia la clave. Técnicos y ciudadanía no ven nada de esto: la cola y el envío no cambian. Pruebas en el teléfono: [PRUEBA-MOVIL.md](../docs/PRUEBA-MOVIL.md#verificación-en-dos-pasos).
+Solo supervisión y administración. Se gestiona en **Más → Mi cuenta y mis datos**. Al entrar, con contraseña o Google, pide el código o, si el rol la exige, la activa allí mismo; hasta terminar no hay sesión ni token guardado. El QR se dibuja en el teléfono y, si la app autenticadora está en el mismo, se copia la clave. Quien entra solo con Google confirma con Google donde a los demás se les pide la contraseña. Técnicos y ciudadanía no ven nada de esto: la cola y el envío no cambian. Pruebas en el teléfono: [PRUEBA-MOVIL.md](../docs/PRUEBA-MOVIL.md#verificación-en-dos-pasos).
 
 ## Cuenta desactivada o con otro rol
 
@@ -144,6 +146,7 @@ La cola se guarda por usuario en IndexedDB; ni cerrar sesión, ni un 401, ni la 
 | Reactivada | Entra normal | Sale solo, si no pasaron 7 días desde la captura |
 | Pasa a supervisión o administración | Entra con su rol nuevo; «Más» muestra una fila «Cola» mientras haya algo guardado | Las inspecciones salen. Las instalaciones quedan «En espera»: tag-service solo las acepta de un técnico |
 | Vuelve a ser técnico | Entra normal | Las instalaciones salen solas |
+| Ciudadanía pasa al equipo | Entra con su rol nuevo | Los reportes sin enviar esperan y salen si vuelve a ciudadanía |
 
 Pasados los 7 días el servidor las rechaza, pero siguen en el teléfono: se puede subir `MAX_DIAS_OFFLINE` un tiempo en el servidor y pulsar «Reintentar». Desinstalar la app o borrar sus datos elimina la cola sin remedio.
 

@@ -13,6 +13,7 @@ La ruta no se reescribe.
 | `/api/auth` | auth-service |
 | `/api/zonas`, `/api/objetos`, `/api/etiquetas` | tag-service |
 | `/api/inspecciones`, `/api/trampas`, `/api/geolab` | inspection-service |
+| `/api/asignaciones` | inspection-service (TECNICO, SUPERVISOR o ADMIN; escribir, SUPERVISOR o ADMIN) |
 | `/api/notificaciones` | notification-service |
 | `/api/datos` | datos-service (SUPERVISOR o ADMIN; escribir, ADMIN) |
 | `/api/datos/situacion/ciudadano` (ruta exacta) | datos-service (cualquier rol) |

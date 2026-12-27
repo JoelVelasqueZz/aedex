@@ -280,6 +280,36 @@ describe('instalación y reubicación por escaneo (e2e)', () => {
     });
   });
 
+  describe('quién instaló cada una', () => {
+    const instalaciones = (rol: string) => e.http().get('/api/objetos/instalaciones').set('Authorization', token(rol));
+
+    it('dice quién, cuándo y dónde, y reubicarla no cambia al autor', async () => {
+      const id = await nueva();
+      const datos = cuerpo(id);
+      await instalar(id, datos, 'TECNICO', '77').expect(201);
+      await reubicar(id).expect(201);
+      const lista = (await instalaciones('SUPERVISOR').expect(200)).body as { objeto_id: string }[];
+      expect(lista.filter((i) => i.objeto_id === id)).toEqual([
+        {
+          objeto_id: id, usuario_id: 77, instalado_en: datos.capturado_en, zona_id: 'z-centro',
+          ubicacion: { type: 'Point', coordinates: [AQUI.lng, AQUI.lat] },
+        },
+      ]);
+    });
+
+    it('una sin instalar no aparece', async () => {
+      const id = await nueva();
+      const lista = (await instalaciones('ADMIN').expect(200)).body as { objeto_id: string }[];
+      expect(lista.map((i) => i.objeto_id)).not.toContain(id);
+    });
+
+    it('solo para supervisión y administración', async () => {
+      await instalaciones('TECNICO').expect(403);
+      await instalaciones('CIUDADANO').expect(403);
+      await e.http().get('/api/objetos/instalaciones').expect(401);
+    });
+  });
+
   describe('edición desde el panel', () => {
     it('la ubicación de una ovitrampa ya no se escribe a mano', async () => {
       const id = await nueva();

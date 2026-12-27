@@ -4,6 +4,18 @@ import { ESCRITURA, Roles } from '../auth/roles';
 import { EscaneoDto } from './instalacion.dto';
 import { InstalacionService } from './instalacion.service';
 
+/** Se registra antes que ObjetosController: si no, `instalaciones` caería en `/api/objetos/:id`. */
+@Controller('api/objetos/instalaciones')
+@Roles(...ESCRITURA)
+export class InstalacionesController {
+  constructor(private readonly instalacion: InstalacionService) {}
+
+  @Get()
+  listar() {
+    return this.instalacion.instaladas();
+  }
+}
+
 @Controller('api/objetos/:id')
 export class InstalacionController {
   constructor(private readonly instalacion: InstalacionService) {}

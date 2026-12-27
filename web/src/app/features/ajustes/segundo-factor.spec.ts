@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { CARGAR_GOOGLE } from '../../core/google';
 import { sesionInterceptor } from '../../core/interceptor';
 import { Sesion } from '../../core/sesion';
 import { token } from '../../testing/pruebas';
@@ -16,6 +17,7 @@ const ACTIVA = { disponible: true, activo: true, desde: '2026-12-20T15:00:00Z', 
 describe('Ajustes: verificación en dos pasos', () => {
   let vista: ComponentFixture<Ajustes>;
   let api: HttpTestingController;
+  const gis = { initialize: vi.fn(), renderButton: vi.fn() };
 
   const bloque = () => (vista.nativeElement as HTMLElement).querySelector<HTMLElement>('app-cuenta-segundo-factor')!;
   const el = <T extends HTMLElement = HTMLElement>(s: string) => bloque().querySelector<T>(s) as T;
@@ -45,7 +47,7 @@ describe('Ajustes: verificación en dos pasos', () => {
   };
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(withInterceptors([sesionInterceptor])), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(withInterceptors([sesionInterceptor])), provideHttpClientTesting(), { provide: CARGAR_GOOGLE, useValue: async () => gis }] });
     TestBed.inject(Sesion).usar(token({ rol: 'SUPERVISOR' }));
     api = TestBed.inject(HttpTestingController);
     vista = TestBed.createComponent(Ajustes);
@@ -134,6 +136,67 @@ describe('Ajustes: verificación en dos pasos', () => {
     enviar();
     expect((await responder('POST', '/codigos', { codigosRecuperacion: CODIGOS })).body).toEqual({ password: 'clave-123', codigo: '123456' });
     expect(bloque().querySelectorAll('.codigos li')).toHaveLength(10);
+  });
+
+  describe('cuenta que entra solo con Google', () => {
+    const abrirSinClave = async (estado: object, tienePassword = false) => {
+      await pulsar(boton('Configurar'));
+      api.expectOne({ method: 'GET', url: 'http://127.0.0.1:8080/api/auth/me' }).flush({ nombre: 'Ana', tienePassword });
+      await responder('GET', '', estado);
+    };
+    const elegirCuenta = async (credential: string) => {
+      const antes = gis.initialize.mock.calls.length;
+      await vi.waitFor(() => api.expectOne((r) => r.url.endsWith('/api/auth/google/inicio')).flush({ activo: true, clientId: 'c', nonce: 'n' }));
+      await vi.waitFor(() => expect(gis.initialize.mock.calls.length).toBeGreaterThan(antes));
+      gis.initialize.mock.calls.at(-1)![0].callback({ credential });
+      await asentar();
+    };
+
+    it('la activa confirmando con Google, sin que se le pida contraseña', async () => {
+      expect(texto()).not.toContain('Además de la contraseña');
+      await abrirSinClave(INACTIVA);
+      expect(el('#dos-password')).toBeNull();
+      expect(texto()).toContain('confirma con tu cuenta de Google');
+
+      await elegirCuenta('g-1');
+      expect((await responder('POST', '/alta', ALTA)).body).toEqual({ googleToken: 'g-1' });
+      expect(el('svg.qr path')).toBeTruthy();
+    });
+
+    it('para códigos nuevos escribe el código y elige su cuenta', async () => {
+      await abrirSinClave(ACTIVA);
+      await pulsar(boton('Nuevos códigos'));
+      expect(el('#dos-password')).toBeNull();
+      escribir('dos-codigo', '123 456');
+      await elegirCuenta('g-2');
+      expect((await responder('POST', '/codigos', { codigosRecuperacion: CODIGOS })).body).toEqual({ googleToken: 'g-2', codigo: '123456' });
+    });
+
+    it('sin el código no envía nada; después no hay que repetir Google', async () => {
+      await abrirSinClave(ACTIVA);
+      await pulsar(boton('Desactivar'));
+      await elegirCuenta('g-3');
+      expect(texto(el('[role=alert]'))).toContain('Escribe el código');
+      api.expectNone(URL + '/desactivar');
+      escribir('dos-codigo', '654321');
+      enviar();
+      expect((await responder('POST', '/desactivar', { activo: false, sesionCerrada: false })).body).toEqual({ googleToken: 'g-3', codigo: '654321' });
+    });
+
+    it('con otra cuenta de Google lo explica y deja elegir de nuevo', async () => {
+      await abrirSinClave(INACTIVA);
+      await elegirCuenta('ajena');
+      await responder('POST', '/alta', { codigo: 'OTRA_CUENTA_GOOGLE', detail: 'Esa no es la cuenta de Google con la que entras' }, 403);
+      expect(texto(el('[role=alert]'))).toContain('Esa no es la cuenta de Google');
+      await elegirCuenta('g-4');
+      expect((await responder('POST', '/alta', ALTA)).body).toEqual({ googleToken: 'g-4' });
+    });
+
+    it('quien tiene contraseña la sigue escribiendo, aunque también use Google', async () => {
+      await abrirSinClave(INACTIVA, true);
+      expect(el('#dos-password')).toBeTruthy();
+      expect(el('app-boton-google')).toBeNull();
+    });
   });
 
   it('el bloqueo dice cuánto esperar', async () => {

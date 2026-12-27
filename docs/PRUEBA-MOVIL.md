@@ -46,6 +46,10 @@ Requiere `GOOGLE_CLIENT_ID` en `.env` y el cliente OAuth de Android ([DESPLIEGUE
 - [ ] **Cómo llegar:** en la ficha de una ovitrampa (tocarla en Hoy), botón «Cómo llegar» con las coordenadas debajo. Al tocarlo se abre Google Maps con la ruta hacia ese punto. «Abrir en otra app de mapas» muestra el selector de Android. Con `adb reverse --remove-all` (sin conexión) sale el aviso «Estás sin conexión…» y «Abrir igual» abre el mapa.
 - [ ] Más → Preferencias: activar «Avisarme de ovitrampas sin lectura»; al abrir Hoy se programa el aviso de las 8:00.
 
+- [ ] **Mis parroquias:** Hoy y Mapa abren con las tuyas; «Ver todas» enseña el resto; escanear el QR de otra zona abre su inspección. Sin conexión sigue igual.
+- [ ] **Fotos:** en el historial, las visitas con foto la enseñan en pequeño; al tocarla se amplía y el gesto de volver la cierra. Al abrir una ovitrampa ya visitada con foto sale «Tus fotos anteriores».
+- [ ] **Cambio de rol:** con una cuenta de ciudadanía abierta en el teléfono, un ADMIN la pasa a técnico en Usuarios y le marca parroquias. Al cambiar de pestaña sale «Tu cuenta cambió»; al entrar de nuevo con Google salen las pestañas de técnico. Al terminar, devolverla a ciudadanía.
+
 ## Instalación de ovitrampas
 
 Generar antes un lote en el panel (Ovitrampas → Generar etiquetas QR) e imprimirlo al 100 %.

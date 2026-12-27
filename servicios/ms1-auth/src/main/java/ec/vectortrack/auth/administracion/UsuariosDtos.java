@@ -13,11 +13,16 @@ public final class UsuariosDtos {
     private UsuariosDtos() {
     }
 
-    /** Lo que ve la administración. El hash de la contraseña no sale nunca. */
+    /**
+     * Lo que ve la administración. Ni el hash de la contraseña ni el identificador de Google salen nunca;
+     * `solo_google` va únicamente en las cuentas sin contraseña, las que pueden volver a ciudadanía.
+     */
     public record UsuarioAdmin(Long id, String nombre, String email, Rol rol, boolean activo,
-            @JsonProperty("creado_en") Instant creadoEn) {
+            @JsonProperty("creado_en") Instant creadoEn,
+            @JsonProperty("solo_google") @JsonInclude(JsonInclude.Include.NON_NULL) Boolean soloGoogle) {
         static UsuarioAdmin de(Usuario u) {
-            return new UsuarioAdmin(u.getId(), u.getNombre(), u.getEmail(), u.getRol(), u.isActivo(), u.getCreadoEn());
+            return new UsuarioAdmin(u.getId(), u.getNombre(), u.getEmail(), u.getRol(), u.isActivo(), u.getCreadoEn(),
+                    u.soloGoogle() ? true : null);
         }
     }
 

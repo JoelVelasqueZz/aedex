@@ -9,9 +9,11 @@ Todas, salvo `/health`, exigen el JWT de auth-service con rol `TECNICO`, `SUPERV
 | Método y ruta | Qué hace |
 |---|---|
 | `POST /api/inspecciones` | Registra una inspección. Multipart: `datos` (JSON) y hasta 4 fotos en `fotos` (se admite también `foto`). |
-| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=&mias=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. **TECNICO recibe solo las suyas** (los parámetros de técnico se ignoran); SUPERVISOR y ADMIN, todas, o las propias con `mias=true`. |
+| `GET /api/inspecciones?objeto_id=&zona_id=&tipo=&desde=&hasta=&pagina=&tamano=&mias=&con_foto=` | Inspecciones, de la más reciente a la más antigua. Todo es opcional; sin parámetros, las 100 últimas. `desde` incluida, `hasta` excluida; `tamano` máximo 100. El total del filtro va en la cabecera `X-Total-Count`. **TECNICO recibe solo las suyas** (los parámetros de técnico se ignoran); SUPERVISOR y ADMIN, todas, o las propias con `mias=true`. |
 | `GET /api/inspecciones/mias/resumen` | Conteos del propio técnico: `{hoy, semana, total, positivas, huevos}`. Día y semana (desde el lunes) en hora de Ecuador. |
-| `GET /api/inspecciones/:id/fotos/:fotoId` | Foto guardada en GridFS. TECNICO solo las de sus inspecciones (404 en las demás). |
+| `GET /api/inspecciones/:id/fotos/:fotoId?mini=` | Foto guardada en GridFS. TECNICO solo las de sus inspecciones (404 en las demás). Con `mini=true`, una versión de 320 px hecha al momento. Va con `Cache-Control: no-store`. |
+| `GET /api/asignaciones` · `PUT /api/asignaciones/:tecnicoId` | SUPERVISOR o ADMIN. Parroquias de cada técnico; `{parroquias: [códigos]}` sustituye la lista (400 si un código no existe) y queda en `auditoria`. |
+| `GET /api/asignaciones/mias` | Solo TECNICO. Las suyas. No limita qué puede ver o registrar. |
 | `POST /api/inspecciones/reportes` | Solo CIUDADANO. Reporte de un criadero. Multipart: `datos` (`{id, tipo_criadero, ubicacion:{lat,lng}}`) y `foto` opcional. 201 nuevo, 200 reenvío, 409 id ajeno, 413 foto de más de 5 MB, 415 no es imagen, 429 límite del día, 503 sin Redis. |
 | `GET /api/inspecciones/reportes/mios` | Solo CIUDADANO. Sus 100 reportes más recientes, con `estado` (RECIBIDO si nunca se revisó), `motivo` (uno de la lista) y `actualizado_en`; nunca el revisor ni el historial. Cada uno trae `version` (huella de lo que se puede editar; no se guarda). |
 | `GET /api/inspecciones/reportes/:id` · `GET …/:id/foto` | Solo CIUDADANO. El detalle y la foto de uno propio; 404 si es ajeno o no existe. |
@@ -101,6 +103,8 @@ Con los [datos de demostración](../../docs/DATOS-DEMO.md) la geobase pasa a cub
 | `GET /api/parroquias/geojson` | Personal | Contornos simplificados para dibujar. |
 | `GET /api/parroquias/resumen?desde=&hasta=` | `SUPERVISOR`, `ADMIN` | Ovitrampas, lecturas y huevos por parroquia. |
 | `GET /api/geolab/intervenciones?desde=&hasta=` | `SUPERVISOR`, `ADMIN` | Intervenciones **simuladas**. |
+
+**Asignación inicial.** `node dist/asignaciones/inicial.js` propone las parroquias de cada técnico según sus visitas de demostración y con `--aplicar` las guarda. No cambia a quien ya tiene una ni toca otros datos.
 
 Trampas, inspecciones y revisión de reportes admiten `parroquia=` (código oficial o urbano). Fuentes: [FUENTES.md](../../docs/fase5/FUENTES.md); evidencia: [parroquias.md](../../docs/evidencias/parroquias.md).
 

@@ -64,6 +64,9 @@ public class Usuario {
     public void cambiarRol(Rol nuevoRol) { this.rol = nuevoRol; }
     public void cambiarActivo(boolean nuevoEstado) { this.activo = nuevoEstado; }
 
+    /** Sin contraseña: solo puede entrar con Google. */
+    public boolean soloGoogle() { return passwordHash == null; }
+
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public String getEmail() { return email; }

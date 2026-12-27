@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, effect, inject, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Config } from '../core/config';
 import { CARGAR_GOOGLE, InicioGoogle } from '../core/google';
@@ -17,7 +17,7 @@ const ANCHO = { min: 200, max: 400 };
 @Component({
   selector: 'app-boton-google',
   template: `
-    @if (listo()) {
+    @if (listo() && separador()) {
       <p class="suave">o</p>
     }
     <div #sitio [class.oscuro]="tema.oscuro()"></div>
@@ -51,6 +51,7 @@ export class BotonGoogle {
   private temporizador?: ReturnType<typeof setTimeout>;
   private destruido = false;
 
+  readonly separador = input(true);
   protected readonly listo = signal(false);
   /** El token que dio Google. */
   readonly elegida = output<string>();

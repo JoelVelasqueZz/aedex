@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { Aviso } from '../componentes/aviso';
+import { Fotos } from '../componentes/fotos';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { TurnoAvisos } from '../componentes/turno-avisos';
 import { mensajeError } from '../core/mensajes';
@@ -11,11 +12,12 @@ import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { coincideCodigo } from '../ruta/progreso';
 import { UiBanner, UiCampo, UiSkeleton, UiVacio } from '../ui';
 import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
+import { fotosDeVisita } from './fotos-visita';
 
 /** Mis inspecciones aceptadas por el servidor y mis conteos. Solo datos agregados, nada clínico. */
 @Component({
   selector: 'app-historial',
-  imports: [Aviso, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBanner, UiCampo, UiSkeleton, UiVacio],
+  imports: [Aviso, Fotos, RotuloDemo, DatePipe, IonBackButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, UiBanner, UiCampo, UiSkeleton, UiVacio],
   styles: `
     h2, p, dl, dd { margin: 0; }
     .ui-pagina { gap: var(--espacio-6); }
@@ -27,6 +29,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
     dd { font-family: var(--fuente-titulo); font-size: var(--letra-cifra-s); font-weight: var(--peso-titulo); line-height: 1; color: var(--titulo); }
     .ui-filas { margin: 0; }
     .ui-linea > .detalle { grid-column: 1 / -1; }
+    app-fotos { margin-top: var(--espacio-2); }
     .ui-linea .dato { grid-row: 1; font-weight: var(--peso-texto); color: var(--suave); }
   `,
   template: `
@@ -70,6 +73,7 @@ import { ApiHistorial, InspeccionPropia, MisNumeros } from './api-historial';
                     <span class="nombre">{{ i.nombre }}</span>
                     @if (i.codigo) { <span class="detalle">{{ i.codigo }}</span> }
                     <span class="detalle">{{ i.detalle }}</span>
+                    @if (i.vistas.length) { <app-fotos class="detalle" [fotos]="i.vistas" /> }
                     <span class="dato">{{ i.timestamp | date: (deEsteAnio(i.timestamp) ? 'dd/MM, HH:mm' : 'dd/MM/yyyy, HH:mm') }}</span>
                   </li>
                 }
@@ -114,6 +118,7 @@ export class HistorialPage {
           ...i,
           trampa,
           ...this.rotular()(nombreTrampa(trampa)),
+          vistas: fotosDeVisita(this.api, i),
           detalle: `${estado === 'CON_AGUA' ? 'Con agua' : 'Seca'}, ${huevos} ${huevos === 1 ? 'huevo' : 'huevos'}`,
         };
       })

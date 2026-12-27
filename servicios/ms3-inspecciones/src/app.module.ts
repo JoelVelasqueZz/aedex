@@ -1,6 +1,8 @@
 import { INestApplication, Module, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { AsignacionesController } from './asignaciones/asignaciones.controller';
+import { AsignacionesService } from './asignaciones/asignaciones.service';
 import { JwtRolesGuard } from './auth/jwt-roles.guard';
 import { CONFIG, Config, cargarConfig } from './config';
 import { PublicadorInspecciones } from './eventos/publicador';
@@ -41,6 +43,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     // RevisionController antes que InspeccionesController: /api/inspecciones/revision no es un :id
     HealthController, TrampasController, RevisionController, InspeccionesController, ReportesController, GeolabController,
     CoberturaController, ParticipacionController, ParroquiasController, PublicoController,
+    AsignacionesController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => cargarConfig() },
@@ -60,6 +63,7 @@ import { TrampasController, TrampasService } from './trampas/trampas';
     ParticipacionService,
     CachePublica,
     PublicoService,
+    AsignacionesService,
   ],
 })
 export class AppModule {}

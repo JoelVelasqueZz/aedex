@@ -3,7 +3,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Roles } from '../auth/roles';
-import { MAXIMO_FOTO } from '../inspecciones/inspecciones.controller';
+import { FotoSinCopia, MAXIMO_FOTO } from '../inspecciones/inspecciones.controller';
 import { EdicionReporteDto } from './dto';
 import { ReportesService } from './reportes.service';
 
@@ -39,6 +39,7 @@ export class ReportesController {
   }
 
   @Get(':id/foto')
+  @FotoSinCopia()
   async foto(@Param('id') id: string, @Req() req: any) {
     return new StreamableFile(await this.reportes.foto(id, String(req.usuario.sub)), { type: 'image/jpeg' });
   }

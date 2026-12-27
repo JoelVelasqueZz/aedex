@@ -1,14 +1,16 @@
 import {
-  Body, Controller, Get, Param, Post, Query, Req, Res, StreamableFile, UploadedFiles, UseInterceptors,
+  Body, Controller, Get, Header, Param, Post, Query, Req, Res, StreamableFile, UploadedFiles, UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { Usuario } from '../auth/jwt-roles.guard';
 import { LECTURA, Roles } from '../auth/roles';
-import { FiltrosInspeccionDto } from './dto';
+import { FiltrosInspeccionDto, TamanoFotoDto } from './dto';
 import { Foto, InspeccionesService } from './inspecciones.service';
 
 export const MAXIMO_FOTO = 5 * 1024 * 1024;
 export const MAXIMO_FOTOS = 4;
+/** Las fotos piden sesión: el navegador no debe guardarlas para después de cerrarla. */
+export const FotoSinCopia = () => Header('Cache-Control', 'no-store');
 
 /** El técnico solo ve lo suyo; supervisor y administrador, todo (salvo que pidan `mias`). */
 const soloDe = (usuario: Usuario, mias = false) =>
@@ -56,8 +58,9 @@ export class InspeccionesController {
   }
 
   @Get(':id/fotos/:fotoId')
-  async foto(@Param('id') id: string, @Param('fotoId') fotoId: string, @Req() req: any) {
-    const { tipo, contenido } = await this.inspecciones.foto(id, fotoId, soloDe(req.usuario));
+  @FotoSinCopia()
+  async foto(@Param('id') id: string, @Param('fotoId') fotoId: string, @Query() { mini }: TamanoFotoDto, @Req() req: any) {
+    const { tipo, contenido } = await this.inspecciones.foto(id, fotoId, soloDe(req.usuario), !!mini);
     return new StreamableFile(contenido, { type: tipo });
   }
 }

@@ -19,13 +19,14 @@ Registro, login con JWT (HS256) y roles `TECNICO`, `SUPERVISOR`, `ADMIN`, `CIUDA
 | GET | `/api/auth/users` | solo `ADMIN`; `?q=&rol=&activo=&pagina=1&tamano=25` (máximo 100) → `{items, pagina, tamano, total}`. Sin `rol` devuelve solo personal |
 | PATCH | `/api/auth/users/{id}` | solo `ADMIN`; `{activo?, rol?}`; responde el usuario actualizado |
 | GET | `/api/auth/users/nombres?ids=1,2` | `SUPERVISOR` y `ADMIN`; hasta 100 ids; solo `{id, nombre}` del personal |
+| GET | `/api/auth/users/nombres?rol=TECNICO` | `SUPERVISOR` y `ADMIN`; `{id, nombre}` de los técnicos activos |
 | POST | `/api/auth/segundo-factor` | con ticket; `{pendiente, codigo \| recuperacion}` → `accessToken` |
 | POST | `/api/auth/segundo-factor/alta` y `/alta/confirmar` | con ticket, solo si el rol lo exige; la segunda da la sesión y los códigos |
 | GET | `/api/auth/me/segundo-factor` | `SUPERVISOR` y `ADMIN`; estado |
 | POST | `/api/auth/me/segundo-factor/alta`, `/confirmar`, `/desactivar`, `/codigos` | `SUPERVISOR` y `ADMIN`; ver «Verificación en dos pasos» |
 | GET, DELETE | `/api/auth/users/{id}/segundo-factor` | solo `ADMIN`; estado y restablecer (nunca el propio; 409 si no hay nada que quitar y el rol no usa dos pasos) |
 
-**Administración de usuarios.** Nadie puede desactivarse ni quitarse el rol a sí mismo (**409**), y las cuentas de ciudadanía se desactivan pero no cambian de rol (**409**); nadie pasa a `CIUDADANO` (**400**). Cada cambio bloquea las filas de los `ADMIN` activos y exige que quien llama esté entre ellas, así que siempre queda uno aunque dos se desactiven a la vez. Las rutas de administración comprueban en la base que quien llama sigue siendo `ADMIN` activo (**403**): su token puede ser anterior al cambio. El registro lleva solo ids, nunca correos.
+**Administración de usuarios.** Nadie puede desactivarse ni quitarse el rol a sí mismo (**409**). La ciudadanía puede pasar a `TECNICO` o `SUPERVISOR`, nunca directo a `ADMIN`, y solo vuelve a `CIUDADANO` quien entra únicamente con Google (**409** en los demás casos). La lista marca esas cuentas con `solo_google`. Cada cambio bloquea las filas de los `ADMIN` activos y exige que quien llama esté entre ellas, así que siempre queda uno aunque dos se desactiven a la vez. Las rutas de administración comprueban en la base que quien llama sigue siendo `ADMIN` activo (**403**): su token puede ser anterior al cambio. El registro lleva solo ids, nunca correos.
 
 **Cuenta desactivada.** `POST /login` responde **403** «Tu cuenta está desactivada» solo si la contraseña es correcta; si no, el **401** de siempre, igual que con un correo que no existe.
 
@@ -44,9 +45,9 @@ Registro, login con JWT (HS256) y roles `TECNICO`, `SUPERVISOR`, `ADMIN`, `CIUDA
 | Ese correo está unido a otra cuenta de Google | 409 `OTRA_CUENTA_GOOGLE` |
 | Sin cuenta | `crear: false` → 404 `SIN_CUENTA`; `crear: true` → cuenta nueva, siempre `CIUDADANO` |
 
-El rol sale siempre de la base. Se guardan solo identificador (`google_sub`), correo y nombre. Una cuenta sin contraseña solo puede ser `CIUDADANO` con `google_sub` (restricción de la tabla, `V2__google.sql`) y confirma su borrado con un token de Google recién emitido. Los registros llevan solo ids: `logServerErrorDetail=false` evita que PostgreSQL escriba correos en ellos.
+El rol sale siempre de la base. Se guardan solo identificador (`google_sub`), correo y nombre. Una cuenta sin contraseña necesita `google_sub` y no puede ser `ADMIN` (restricción de la tabla, `V4__personal_con_google.sql`), y confirma su borrado con un token de Google recién emitido. Los registros llevan solo ids: `logServerErrorDetail=false` evita que PostgreSQL escriba correos en ellos.
 
-**Verificación en dos pasos** (paquete `segundofactor`; el diseño está en [ARQUITECTURA.md](../../docs/ARQUITECTURA.md#verificación-en-dos-pasos)). `login` y `google` responden 409 `{codigo, pendiente, venceEnSegundos}` en vez de un token.
+**Verificación en dos pasos** (paquete `segundofactor`; el diseño está en [ARQUITECTURA.md](../../docs/ARQUITECTURA.md#verificación-en-dos-pasos)). `login` y `google` responden 409 `{codigo, pendiente, venceEnSegundos}` en vez de un token. En `/me/segundo-factor/alta`, `/codigos` y `/desactivar`, una cuenta sin contraseña manda `googleToken` en lugar de `password`; si la cuenta tiene contraseña, se rechaza.
 
 | Situación | Respuesta |
 |---|---|

@@ -5,6 +5,7 @@ import ec.vectortrack.auth.administracion.CorteSesiones;
 import ec.vectortrack.auth.autenticacion.AuthService;
 import ec.vectortrack.auth.autenticacion.Dtos;
 import ec.vectortrack.auth.autenticacion.EmisorTokens;
+import ec.vectortrack.auth.autenticacion.GoogleService;
 import ec.vectortrack.auth.errores.Errores;
 import ec.vectortrack.auth.usuario.Usuario;
 import ec.vectortrack.auth.usuario.UsuarioRepository;
@@ -42,6 +43,7 @@ class SegundoFactorService {
     private final UsuarioRepository usuarios;
     private final EmisorTokens tokens;
     private final AuthService auth;
+    private final GoogleService google;
     private final AdministracionService administracion;
     private final CorteSesiones cortes;
     private final TransactionTemplate transaccion;
@@ -49,7 +51,7 @@ class SegundoFactorService {
 
     SegundoFactorService(AjustesSegundoFactor ajustes, Cifrado cifrado, Totp totp, Reloj reloj,
             AlmacenSegundoFactor almacen, AlmacenTemporal temporal, UsuarioRepository usuarios, EmisorTokens tokens,
-            AuthService auth, AdministracionService administracion, CorteSesiones cortes,
+            AuthService auth, GoogleService google, AdministracionService administracion, CorteSesiones cortes,
             PlatformTransactionManager transacciones) {
         this.ajustes = ajustes;
         this.cifrado = cifrado;
@@ -60,6 +62,7 @@ class SegundoFactorService {
         this.usuarios = usuarios;
         this.tokens = tokens;
         this.auth = auth;
+        this.google = google;
         this.administracion = administracion;
         this.cortes = cortes;
         this.transaccion = new TransactionTemplate(transacciones);
@@ -110,13 +113,14 @@ class SegundoFactorService {
                 ajustes.obligatorio(u.getRol()));
     }
 
-    SegundoFactorDtos.Alta iniciarAlta(long id, String password) {
+    SegundoFactorDtos.Alta iniciarAlta(long id, Dtos.Confirmacion persona) {
         Usuario u = personal(id);
         exigirDisponible();
-        auth.verificar(id, password);
+        confirmar(u, persona);
         if (almacen.activo(id)) {
             throw yaActivo();
         }
+        gastar(u, persona);
         return nuevoSecreto(u);
     }
 
@@ -125,15 +129,16 @@ class SegundoFactorService {
         return new SegundoFactorDtos.Codigos(activar(id, codigo, null, HttpStatus.FORBIDDEN));
     }
 
-    /** Con la contraseña y un código de la app o de recuperación (teléfono perdido). */
-    SegundoFactorDtos.Desactivado desactivar(long id, String password, String codigo, String recuperacion) {
+    /** Con la contraseña (o Google) y un código de la app o de recuperación (teléfono perdido). */
+    SegundoFactorDtos.Desactivado desactivar(long id, Dtos.Confirmacion persona, String codigo, String recuperacion) {
         Usuario u = personal(id);
-        auth.verificar(id, password);
+        confirmar(u, persona);
         AlmacenSegundoFactor.Fila fila = almacen.leer(id).orElseThrow(SegundoFactorService::noActivo);
         exigirDisponible();
         comprobar(id, HttpStatus.FORBIDDEN, () -> codigo != null && !codigo.isBlank()
                 ? usarCodigoDeLaApp(id, fila, codigo)
                 : usarRecuperacion(id, recuperacion));
+        gastar(u, persona);
         // Si su rol lo exige, además se cierran las sesiones: la siguiente entrada pide activarlo otra vez
         boolean obligado = ajustes.obligatorio(u.getRol());
         Long corte = transaccion.execute(t -> {
@@ -146,12 +151,13 @@ class SegundoFactorService {
         return new SegundoFactorDtos.Desactivado(false, corte != null && cortes.cortar(id, corte));
     }
 
-    SegundoFactorDtos.Codigos regenerar(long id, String password, String codigo) {
-        personal(id);
-        auth.verificar(id, password);
+    SegundoFactorDtos.Codigos regenerar(long id, Dtos.Confirmacion persona, String codigo) {
+        Usuario u = personal(id);
+        confirmar(u, persona);
         AlmacenSegundoFactor.Fila fila = almacen.leer(id).orElseThrow(SegundoFactorService::noActivo);
         exigirDisponible();
         comprobar(id, HttpStatus.FORBIDDEN, () -> usarCodigoDeLaApp(id, fila, codigo));
+        gastar(u, persona);
         List<String> codigos = codigosNuevos();
         transaccion.executeWithoutResult(t -> {
             almacen.ponerCodigos(id, huellas(id, codigos));
@@ -195,6 +201,28 @@ class SegundoFactorService {
     }
 
     // --- Piezas ---
+
+    /**
+     * Con Google solo confirma quien no tiene contraseña: si no, una sesión de Google abierta en un equipo
+     * ajeno bastaría para quitarle la protección a una cuenta que sí la tiene.
+     */
+    private void confirmar(Usuario u, Dtos.Confirmacion persona) {
+        if (!persona.conGoogle()) {
+            auth.verificar(u.getId(), persona.password());
+            return;
+        }
+        if (!u.soloGoogle()) {
+            throw Errores.con(HttpStatus.FORBIDDEN, "USA_TU_CONTRASENA", "Confirma con tu contraseña");
+        }
+        google.confirmar(u, persona.googleToken(), false);
+    }
+
+    /** Al final: un código mal escrito no obliga a repetir la confirmación con Google. */
+    private void gastar(Usuario u, Dtos.Confirmacion persona) {
+        if (persona.conGoogle()) {
+            google.confirmar(u, persona.googleToken(), true);
+        }
+    }
 
     /**
      * Con la fila del usuario bloqueada (la comparte con `emitir`): si restablecieron la cuenta después de

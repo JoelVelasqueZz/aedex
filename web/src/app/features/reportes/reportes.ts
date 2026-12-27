@@ -7,19 +7,21 @@ import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
+import { Foto, Fotos } from '../../ui/fotos';
 import { NotaParroquia } from '../../ui/nota-parroquia';
+import { PanelLateral } from '../../ui/panel-lateral';
 import { ESTADOS, MOTIVOS, ReporteCiudadano, ReportesApi, ResumenReportes, TIPOS } from './reportes-api';
 
 const numero = new Intl.NumberFormat('es-EC');
 const reportes = (n: number) => `${numero.format(n)} ${n === 1 ? 'reporte' : 'reportes'}`;
 
 /**
- * Los criaderos que avisa la ciudadanía, solo para consultar: se revisan en la app. Sin autor,
- * ubicación ni foto. Los anulados se ven como tales y no cuentan.
+ * Los criaderos que avisa la ciudadanía, solo para consultar: se revisan en la app. Sin autor ni
+ * ubicación; la foto, solo al abrir el reporte. Los anulados se ven como tales y no cuentan.
  */
 @Component({
   selector: 'app-reportes',
-  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, NotaParroquia],
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Fotos, NotaParroquia, PanelLateral],
   template: `
     <div class="listado">
       <app-encabezado-pagina titulo="Reportes" sobretitulo="Criaderos que avisa la ciudadanía; se revisan en la app" [simulado]="haySimulados()" />
@@ -59,8 +61,8 @@ const reportes = (n: number) => `${numero.format(n)} ${n === 1 ? 'reporte' : 're
               </thead>
               <tbody>
                 @for (r of items(); track r.id) {
-                  <tr [class.anulado]="r.estado === 'ANULADO'">
-                    <td class="cuando">{{ fechaHora(r.creado_en) }}</td>
+                  <tr data-abre [class.elegida]="detalle()?.id === r.id" [class.anulado]="r.estado === 'ANULADO'" (click)="detalle.set(r)">
+                    <td class="cuando"><button type="button" class="abrir" [attr.aria-label]="'Ver el reporte del ' + fechaHora(r.creado_en)" (click)="$event.stopPropagation(); detalle.set(r)">{{ fechaHora(r.creado_en) }}</button>@if (r.tiene_foto) {<span class="menor">Con foto</span>}</td>
                     <td class="tipo">{{ tipos[r.tipo_criadero] }}</td>
                     <td data-campo="Cantón">{{ r.canton ?? 'Sin dato' }}</td>
                     <td class="estado">{{ nombres[r.estado] }}</td>
@@ -81,8 +83,37 @@ const reportes = (n: number) => `${numero.format(n)} ${n === 1 ? 'reporte' : 're
         </section>
       }
     </div>
+
+    @if (detalle(); as r) {
+      <app-panel-lateral titulo="Detalle del reporte" (cerrar)="detalle.set(null)">
+        <dl>
+          <dt>Tipo</dt>
+          <dd>{{ tipos[r.tipo_criadero] }}</dd>
+          <dt>Fecha</dt>
+          <dd>{{ fechaHora(r.creado_en) }}</dd>
+          <dt>Cantón</dt>
+          <dd>{{ r.canton ?? 'Sin dato' }}</dd>
+          <dt>Estado</dt>
+          <dd>{{ nombres[r.estado] }}</dd>
+          @if (r.motivo) {
+            <dt>Motivo</dt>
+            <dd>{{ motivos[r.motivo] }}</dd>
+          }
+        </dl>
+        <h3 class="sobretitulo">Foto</h3>
+        @if (r.tiene_foto) {
+          <app-fotos ancha [fotos]="fotos()" />
+        } @else {
+          <p class="suave">Sin foto.</p>
+        }
+      </app-panel-lateral>
+    }
   `,
   styles: `
+    p, h3 { margin: 0; }
+    dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espacio-2) var(--espacio-4); margin: 0; }
+    dt { color: var(--suave); }
+    dd { margin: 0; }
     /* Es el único filtro: en teléfono ocupa las dos columnas de la rejilla, o el texto no cabe */
     .filtros select { grid-column: 1 / -1; }
     .cuando { white-space: nowrap; }
@@ -114,6 +145,11 @@ export class Reportes {
   protected readonly siguiente = signal<string | null>(null);
   protected readonly trayendo = signal(false);
   protected readonly falloMas = signal(false);
+  protected readonly detalle = signal<ReporteCiudadano | null>(null);
+  protected readonly fotos = computed<Foto[]>(() => {
+    const r = this.detalle();
+    return r?.tiene_foto ? [{ id: r.id, alt: `Foto del reporte del ${fechaHora(r.creado_en)}`, mini: () => this.api.foto(r.id) }] : [];
+  });
   private readonly resumen = signal<ResumenReportes | null>(null);
   private pedido = 0;
 
@@ -145,6 +181,7 @@ export class Reportes {
 
   protected async cargar(): Promise<void> {
     const pedido = ++this.pedido;
+    this.detalle.set(null);
     this.datos.set('cargando');
     this.falloMas.set(false);
     this.trayendo.set(false);

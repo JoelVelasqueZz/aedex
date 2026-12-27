@@ -3,6 +3,7 @@ import { tipoImagen } from './tipo-imagen';
 
 /** Unos 40 megapíxeles: una imagen mayor es casi seguro una bomba de descompresión. */
 const MAXIMO_PIXELES = 40_000_000;
+const LADO_MINIATURA = 320;
 
 /**
  * Re-codifica a JPEG: sharp no copia EXIF (GPS incluido), XMP ni ICC, y `rotate()`
@@ -15,5 +16,13 @@ export async function limpiarFoto(bytes: Buffer): Promise<Buffer> {
     .rotate()
     .flatten({ background: '#ffffff' })
     .jpeg({ quality: 80 })
+    .toBuffer();
+}
+
+/** Se hace al momento y no se guarda: la foto completa sigue siendo la única copia. */
+export function miniatura(bytes: Buffer): Promise<Buffer> {
+  return sharp(bytes, { limitInputPixels: MAXIMO_PIXELES })
+    .resize({ width: LADO_MINIATURA, height: LADO_MINIATURA, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 70 })
     .toBuffer();
 }

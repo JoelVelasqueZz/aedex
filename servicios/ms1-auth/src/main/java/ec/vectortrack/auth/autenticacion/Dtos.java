@@ -36,8 +36,8 @@ public final class Dtos {
     }
 
     /**
-     * Confirma una operación delicada (borrar la cuenta) con la contraseña actual o, si la cuenta está
-     * unida a Google, con un ID token recién emitido. Exactamente una de las dos.
+     * Confirma una operación delicada (borrar la cuenta, el segundo factor) con la contraseña actual o, si la
+     * cuenta está unida a Google, con un ID token recién emitido. Exactamente una de las dos.
      */
     public record Confirmacion(@Size(max = 72) String password, @Size(max = 4096) String googleToken) {
         @AssertTrue(message = "Envía la contraseña o la confirmación de Google, solo una")
@@ -45,7 +45,7 @@ public final class Dtos {
             return vacio(password) != vacio(googleToken);
         }
 
-        boolean conGoogle() {
+        public boolean conGoogle() {
             return !vacio(googleToken);
         }
     }

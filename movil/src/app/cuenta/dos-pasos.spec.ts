@@ -5,7 +5,8 @@ import { Router, provideRouter } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { Sincronizador } from '../cola/sincronizador';
 import { ApiCuenta } from '../core/cuenta';
-import { GOOGLE_NATIVO } from '../core/google';
+import { CARGAR_GOOGLE, GOOGLE_NATIVO } from '../core/google';
+import { RedireccionGoogle } from '../core/google-redireccion';
 import { sesionInterceptor } from '../core/interceptor';
 import { Sesion } from '../core/sesion';
 import { tokenDePrueba } from '../testing/testing';
@@ -20,8 +21,14 @@ const ACTIVA = { disponible: true, activo: true, desde: '2026-12-20T15:00:00Z', 
 
 describe('hoja de verificación en dos pasos', () => {
   let http: HttpTestingController;
+  const gis = { initialize: vi.fn(), renderButton: vi.fn() };
 
-  const montar = async (estado: object) => {
+  const montar = async (estado: object, tienePassword?: boolean) => {
+    if (tienePassword !== undefined) {
+      const perfil = TestBed.inject(ApiCuenta).cargarNombre();
+      http.expectOne({ method: 'GET', url: '/api/auth/me' }).flush({ nombre: 'Ana', tienePassword });
+      await perfil;
+    }
     const vista = TestBed.createComponent(DosPasos);
     const salida = vi.fn();
     const aLaVista: boolean[] = [];
@@ -66,6 +73,7 @@ describe('hoja de verificación en dos pasos', () => {
         provideHttpClient(withInterceptors([sesionInterceptor])),
         provideHttpClientTesting(),
         { provide: GOOGLE_NATIVO, useValue: { disponible: false, elegir: vi.fn(), olvidar: vi.fn(async () => undefined) } },
+        { provide: CARGAR_GOOGLE, useValue: async () => gis },
       ],
     });
     TestBed.inject(Sesion).usar(tokenDePrueba('SUPERVISOR', '9'));
@@ -134,6 +142,82 @@ describe('hoja de verificación en dos pasos', () => {
     await m.enviar();
     expect((await m.responder('POST', '/codigos', { codigosRecuperacion: CODIGOS })).body).toEqual({ password: 'clave-123', codigo: '123456' });
     expect(m.html.querySelectorAll('.codigos li')).toHaveLength(10);
+  });
+
+  describe('cuenta que entra solo con Google', () => {
+    beforeEach(() => void gis.initialize.mockClear());
+    /** Google devuelve el token de la cuenta elegida, una vez dibujado su botón. */
+    const elegirCuenta = async (token: string) => {
+      const antes = gis.initialize.mock.calls.length;
+      await vi.waitFor(() => http.expectOne('/api/auth/google/inicio').flush({ activo: true, clientId: 'c', nonce: 'n' }));
+      await vi.waitFor(() => expect(gis.initialize.mock.calls.length).toBeGreaterThan(antes));
+      gis.initialize.mock.calls.at(-1)![0].callback({ credential: token });
+    };
+
+    it('la activa confirmando con Google, sin que se le pida contraseña', async () => {
+      const m = await montar(INACTIVA, false);
+      expect(m.html.querySelector('input[type=password]')).toBeNull();
+      expect(m.texto()).toContain('confirma con tu cuenta de Google');
+      expect(m.texto()).not.toContain('Además de la contraseña');
+      expect(m.html.querySelector('button[type=submit]')).toBeNull();
+      await elegirCuenta('g-1');
+      expect((await m.responder('POST', '/alta', ALTA)).body).toEqual({ googleToken: 'g-1' });
+      expect(m.html.querySelector('svg.qr path')).toBeTruthy();
+    });
+
+    it('para códigos nuevos y para desactivar escribe el código y elige su cuenta', async () => {
+      const m = await montar(ACTIVA, false);
+      await m.pulsar(m.boton('Nuevos códigos'));
+      expect(m.html.querySelector('input[type=password]')).toBeNull();
+      await m.escribir('123 456');
+      await elegirCuenta('g-2');
+      expect((await m.responder('POST', '/codigos', { codigosRecuperacion: CODIGOS })).body).toEqual({ googleToken: 'g-2', codigo: '123456' });
+      await m.pulsar(m.html.querySelector<HTMLInputElement>('#guardados')!);
+      await m.pulsar(m.boton('Continuar'));
+      await m.responder('GET', '', ACTIVA);
+      await m.pulsar(m.boton('Desactivar'));
+      await m.escribir('654321');
+      await elegirCuenta('g-3');
+      expect((await m.responder('POST', '/desactivar', { activo: false, sesionCerrada: false })).body).toEqual({ googleToken: 'g-3', codigo: '654321' });
+    });
+
+    it('sin el código no envía nada; después usa la cuenta ya elegida, sin repetir Google', async () => {
+      const m = await montar(ACTIVA, false);
+      await m.pulsar(m.boton('Desactivar'));
+      await elegirCuenta('g-4');
+      await new Promise((listo) => setTimeout(listo));
+      expect(m.texto(m.html.querySelector('[role=alert]'))).toContain('Escribe el código');
+      http.expectNone(URL_2F + '/desactivar');
+      await m.escribir('654321');
+      await m.enviar();
+      expect((await m.responder('POST', '/desactivar', { detail: 'Código incorrecto' }, 403)).body).toEqual({ googleToken: 'g-4', codigo: '654321' });
+      // El servidor no gasta el token por un código mal escrito
+      await m.escribir('111111');
+      await m.enviar();
+      expect((await m.responder('POST', '/desactivar', { activo: false, sesionCerrada: false })).body).toEqual({ googleToken: 'g-4', codigo: '111111' });
+    });
+
+    it('con otra cuenta de Google lo explica y deja elegir de nuevo', async () => {
+      const m = await montar(INACTIVA, false);
+      await elegirCuenta('ajena');
+      await m.responder('POST', '/alta', { codigo: 'OTRA_CUENTA_GOOGLE', detail: 'Esa no es la cuenta de Google con la que entras' }, 403);
+      expect(m.texto(m.html.querySelector('[role=alert]'))).toContain('Esa no es la cuenta de Google');
+      await elegirCuenta('g-5');
+      expect((await m.responder('POST', '/alta', ALTA)).body).toEqual({ googleToken: 'g-5' });
+    });
+
+    it('en la app de la pantalla de inicio del iPhone lo manda a Safari', async () => {
+      Object.defineProperty(TestBed.inject(RedireccionGoogle), 'aplica', { value: true });
+      const m = await montar(INACTIVA, false);
+      expect(m.texto()).toContain('Abre AEDEX en Safari');
+      expect(m.html.querySelector('app-boton-google')).toBeNull();
+    });
+
+    it('quien tiene contraseña la sigue escribiendo, aunque también use Google', async () => {
+      const m = await montar(INACTIVA, true);
+      expect(m.html.querySelector('input[type=password]')).toBeTruthy();
+      expect(m.html.querySelector('app-boton-google')).toBeNull();
+    });
   });
 
   it('si el servidor no la tiene configurada, no ofrece activarla', async () => {

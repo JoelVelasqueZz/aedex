@@ -6,7 +6,8 @@ import { Canton } from '../../core/canton';
 import * as csv from '../../core/csv';
 import { Ovitrampas } from './ovitrampas';
 import { UsuariosApi } from '../usuarios/usuarios-api';
-import { Lote, Movimiento, Ovitrampa } from './ovitrampas-api';
+import { Inspeccion, InspeccionesApi } from '../../core/inspecciones-api';
+import { Instalacion, Lote, Movimiento, Ovitrampa, OvitrampasApi } from './ovitrampas-api';
 
 const API = 'http://127.0.0.1:8080/api';
 const LOTE = '11111111-2222-4333-8444-555555555555';
@@ -28,6 +29,7 @@ describe('Ovitrampas', () => {
   let vista: ComponentFixture<Ovitrampas>;
   let api: HttpTestingController;
   let guardar: ReturnType<typeof vi.spyOn>;
+  let visitas: ReturnType<typeof vi.spyOn>;
   const el = () => vista.nativeElement as HTMLElement;
   const texto = (e: Element = el()) => e.textContent!.replace(/\s+/g, ' ').trim();
   const todos = <T extends Element = HTMLElement>(s: string) => [...el().querySelectorAll<T>(s)];
@@ -54,9 +56,16 @@ describe('Ovitrampas', () => {
     api.expectOne(`${API}/objetos/lotes`).flush(lotes);
     await asentar();
   };
-  const crear = async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  /** `null`: no se puede saber quién las instaló. */
+  const crear = async (instaladas: Instalacion[] | null = [], direccion = '/') => {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }]), provideHttpClient(), provideHttpClientTesting()] });
+    await TestBed.inject(Router).navigateByUrl(direccion);
+    vi.spyOn(TestBed.inject(OvitrampasApi), 'instalaciones').mockImplementation(async () => {
+      if (!instaladas) throw new Error();
+      return instaladas;
+    });
     api = TestBed.inject(HttpTestingController);
+    visitas = vi.spyOn(TestBed.inject(InspeccionesApi), 'listar').mockResolvedValue({ items: [], total: 0 });
     vista = TestBed.createComponent(Ovitrampas);
     vista.autoDetectChanges();
     await asentar();
@@ -168,6 +177,47 @@ describe('Ovitrampas', () => {
     });
   });
 
+  describe('quién las instaló', () => {
+    const instalada = (objeto_id: string, usuario_id: number): Instalacion => ({
+      objeto_id, usuario_id, instalado_en: '2026-12-20T15:00:00Z', zona_id: 'z-b', ubicacion: punto(-79.96, -3.25),
+    });
+    const OTRA = trampa('t5', 'OV-0005', { instalado_en: '2026-12-21T15:00:00Z', zona_id: 'z-a' });
+    const montar = async (direccion?: string) => {
+      await crear([instalada('t2', 4), instalada('t5', 9)], direccion);
+    };
+    const opciones = () => todos<HTMLOptionElement>('#tecnico option').map((o) => texto(o));
+
+    it('dice el nombre bajo la fecha y deja ver solo las de un técnico', async () => {
+      await montar();
+      api.expectOne((r) => r.url.includes('/users/nombres?ids=4,9')).flush([{ id: 4, nombre: 'Rosa Mora' }, { id: 9, nombre: 'Luis Paz' }]);
+      await listas([VIEJA, NUEVA, INSTALADA, OTRA]);
+      const instaladas = () => todos('tbody .fija').map((c) => texto(c));
+      expect(instaladas()).toEqual(['20/12/2026 Rosa Mora', '21/12/2026 Luis Paz', '—', 'Sin fecha']);
+      expect(opciones()).toEqual(['Instaladas por cualquiera', 'Luis Paz', 'Rosa Mora']);
+      await poner('#tecnico', '4');
+      expect(codigos()).toEqual(['OV-0002']);
+      await pulsar(boton('Limpiar filtros'));
+      expect(codigos()).toHaveLength(4);
+    });
+
+    it('llega filtrada desde Técnicos', async () => {
+      await montar('/ovitrampas?tecnico=9');
+      api.expectOne((r) => r.url.includes('/users/nombres')).flush([{ id: 9, nombre: 'Luis Paz' }]);
+      await listas([VIEJA, NUEVA, INSTALADA, OTRA]);
+      expect(codigos()).toEqual(['OV-0005']);
+      expect(el().querySelector<HTMLSelectElement>('#tecnico')!.value).toBe('9');
+      // Sin su nombre se reconoce por el número
+      expect(opciones()).toContain('Usuario 4');
+    });
+
+    it('si no se puede saber, la lista se ve igual y sin ese filtro', async () => {
+      await crear(null);
+      await listas();
+      expect(codigos()).toHaveLength(4);
+      expect(el().querySelector('#tecnico')).toBeNull();
+    });
+  });
+
   describe('generar etiquetas', () => {
     const PDF = new Blob(['%PDF-'], { type: 'application/pdf' });
     const enviar = async (cantidad = '3', nota = ' Barrio sur ') => {
@@ -266,6 +316,35 @@ describe('Ovitrampas', () => {
       expect(t).toContain('Barrio norte');
     });
 
+    it('enseña sus fotos más recientes, con fecha, y ninguna si no hay', async () => {
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:mini', revokeObjectURL: () => {} }));
+      await cargar();
+      const visita = (id: string, fotos: string[]) => ({ id, fotos, timestamp: '2026-12-21T15:00:00Z' }) as Inspeccion;
+      visitas.mockResolvedValue({ items: [visita('i1', ['f1', 'f2']), visita('i2', ['f3', 'f4', 'f5', 'f6', 'f7'])], total: 2 });
+      await abrir('OV-0002');
+      expect(visitas).toHaveBeenLastCalledWith({ objeto_id: 't2', con_foto: true, tamano: 6 });
+      for (const p of api.match((r) => r.url.includes('/fotos/'))) {
+        expect(p.request.urlWithParams).toMatch(/mini=true$/);
+        p.flush(new Blob(['x']));
+      }
+      await asentar();
+      expect(panel()!.querySelectorAll('app-fotos img')).toHaveLength(6);
+      expect(texto(panel()!)).toContain('21/12/2026');
+      visitas.mockResolvedValue({ items: [], total: 0 });
+      await abrir('OV-SIM-01');
+      expect(texto(panel()!)).toContain('Sin fotos');
+      vi.unstubAllGlobals();
+    });
+
+    it('si no se pueden pedir sus fotos, lo dice y se reintenta', async () => {
+      await cargar();
+      visitas.mockRejectedValueOnce(new Error('x'));
+      await abrir('OV-0002');
+      expect(texto(panel()!)).toContain('No se pudieron cargar las fotos');
+      await pulsar(boton('Reintentar'));
+      expect(texto(panel()!)).toContain('Sin fotos');
+    });
+
     it('una reubicación dentro de la misma zona no dice «de X a X»', async () => {
       await cargar();
       await abrir('OV-0002', [mov('REUBICACION', { zona_anterior: 'z-b', zona_id: 'z-b' })]);
@@ -346,6 +425,7 @@ describe('Ovitrampas', () => {
         api.expectOne(NOMBRES).flush([{ id: 4, nombre: 'Ana Ríos' }]);
         await asentar();
         const t = texto(panel()!);
+        expect(t).toMatch(/Instalada el 20\/12\/2026[^A-Z]* por Ana Ríos/);
         expect(t).toMatch(/Instalación.*Ana Ríos/);
         expect(t).not.toContain('Usuario 4');
         expect(t).toContain('Usuario 5');

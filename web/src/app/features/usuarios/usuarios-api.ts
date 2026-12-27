@@ -12,6 +12,8 @@ export interface Usuario {
   rol: Rol;
   activo: boolean;
   creado_en: string;
+  /** Solo en las cuentas sin contraseña: entran únicamente con Google. */
+  solo_google?: true;
 }
 
 export interface FiltrosUsuarios {
@@ -19,6 +21,12 @@ export interface FiltrosUsuarios {
   /** Vacío: todo el personal. La ciudadanía hay que pedirla. */
   rol: Rol | '';
   activo: '' | 'true' | 'false';
+}
+
+/** Lo único que auth-service da a supervisión: ni correos ni estado. */
+export interface Persona {
+  id: number;
+  nombre: string;
 }
 
 export type Cambio = { activo: boolean } | { rol: Rol };
@@ -50,6 +58,11 @@ export class UsuariosApi {
 
   /** Como mucho 100 ids, el tope del servidor. */
   nombres(ids: number[]) {
-    return firstValueFrom(this.http.get<{ id: number; nombre: string }[]>(`${this.url}/nombres?ids=${ids.slice(0, 100).join(',')}`));
+    return firstValueFrom(this.http.get<Persona[]>(`${this.url}/nombres?ids=${ids.slice(0, 100).join(',')}`));
+  }
+
+  /** Los técnicos activos, por nombre: a quiénes se les pueden asignar parroquias. */
+  tecnicos() {
+    return firstValueFrom(this.http.get<Persona[]>(`${this.url}/nombres?rol=TECNICO`));
   }
 }

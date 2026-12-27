@@ -15,7 +15,7 @@ import { Visitas } from '../core/visitas';
 import { Demo } from '../core/demo/demo';
 import { CENTRO_DEMO } from '../core/demo/demo-datos';
 import { Posicion, distanciaMetros } from '../core/geo';
-import { Parroquias, TEXTO_CABECERA, enParroquia, textoFuentes } from '../core/parroquias';
+import { Parroquias, TEXTO_CABECERA, textoFuentes } from '../core/parroquias';
 import { mensajeError } from '../core/mensajes';
 import { Trampa, Trampas, nombreTrampa } from '../core/trampas';
 import { NombresZona, SIMULADO, Zonas, nombreClaro, nombreZona } from '../core/zonas';
@@ -95,7 +95,11 @@ import { distanciaLegible, estadoTrampa, tipoLegible } from './progreso';
           }
         </ul>
         @if (!ordenadas().length) {
-          <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí." />
+          @if (lista().length && parroquias.mias()) {
+            <ui-vacio ilustracion="sin-resultados" titulo="Tus parroquias aún no tienen ovitrampas" texto="Elige «Ver todas» arriba para ver las demás." />
+          } @else {
+            <ui-vacio ilustracion="sin-resultados" titulo="Todavía no hay ovitrampas" texto="Cuando tengas ovitrampas en tu ruta, aparecerán aquí." />
+          }
         }
         @if (notaUrbana(); as nota) {
           <p class="vt-suave limites">{{ parroquias.nombre() }}: {{ nota }}</p>
@@ -122,10 +126,7 @@ export class MapaPage {
   readonly parroquias = inject(Parroquias);
   readonly textoCabecera = TEXTO_CABECERA;
   readonly textoFuentes = textoFuentes;
-  private readonly delLugar = computed(() => {
-    const codigo = this.parroquias.elegida();
-    return codigo ? this.lista().filter((t) => enParroquia(codigo, t)) : this.lista();
-  });
+  private readonly delLugar = computed(() => this.parroquias.deRuta(this.lista()));
   /** Zonas de demostración: los nombres van limpios y la pantalla lleva una sola etiqueta. */
   readonly simulada = computed(() => this.delLugar().some((t) => SIMULADO.test(nombreZona(this.nombres(), t.zona_id))));
   readonly notaUrbana = computed(() => this.parroquias.datos()?.parroquias.flatMap((p) => p.urbanas).find((u) => u.codigo === this.parroquias.elegida())?.nota);
@@ -208,7 +209,8 @@ export class MapaPage {
   async cargar(): Promise<void> {
     this.error.set('');
     try {
-      this.lista.set((await this.trampas.cargar()).lista);
+      const [{ lista }] = await Promise.all([this.trampas.cargar(), this.parroquias.cargarMias()]);
+      this.lista.set(lista);
       this.turnoAvisos.olvidar('mapa');
       if (this.lista().some((t) => t.parroquia_id)) void this.parroquias.cargarContornos();
     } catch (e) {

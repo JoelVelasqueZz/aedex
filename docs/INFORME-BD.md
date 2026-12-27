@@ -16,7 +16,7 @@ Cada servicio es dueño de sus datos: ninguno lee la base de otro, solo usa su A
 |---|---|---|---|
 | PostgreSQL `auth_db` | auth-service | Usuarios y roles | Datos relacionales, pocos y estables, con restricciones (`UNIQUE`, `CHECK`). |
 | PostgreSQL + PostGIS `tag_db` | tag-service | Zonas, objetos de campo y etiquetas | Integridad referencial (zona 1-N objeto 1-N etiqueta) y geometrías validadas. |
-| MongoDB `inspection_db` | inspection-service | `inspecciones`, `trampas` (copia de lectura), `reportes_ciudadanos` (con su subdocumento `revision`), `auditoria`, fotos en GridFS | Documentos autosuficientes (formulario y revisión embebidos), índices 2dsphere, GridFS y change streams. |
+| MongoDB `inspection_db` | inspection-service | `inspecciones`, `trampas` (copia de lectura), `reportes_ciudadanos` (con su subdocumento `revision`), `asignaciones` (parroquias de cada técnico, en una lista embebida), `auditoria`, fotos en GridFS | Documentos autosuficientes (formulario y revisión embebidos), índices 2dsphere, GridFS y change streams. |
 | MongoDB `notification_db` | notification-service | `alertas`, `positivas` | Índices únicos parciales para no duplicar alertas y TTL para la ventana móvil. |
 | MongoDB `vectortrack_datos` | datos-service | `casos_semanales`, `clima_semanal`, `enos_mensual`, `provincias`, `fuentes`, `ingestas` | Varias fuentes con esquema propio, upsert por clave natural y agregaciones. |
 | MongoDB `vectortrack_epi` | epi-service | `conteos_huevos` (time-series), `zonas` (copia de lectura) | Series de tiempo y aggregation pipelines. |
@@ -524,7 +524,7 @@ CREATE TABLE usuario (
 );
 ```
 
-`zona_id` no tiene clave foránea a propósito: la zona vive en la base de otro servicio. Solo se guarda el hash de la contraseña.
+`zona_id` no tiene clave foránea a propósito: la zona vive en la base de otro servicio. Solo se guarda el hash de la contraseña. Después, `password_hash` pasó a ser opcional para quien entra con Google, y una restricción cuida la regla: sin contraseña hace falta `google_sub` y un rol que no sea `ADMIN` (`V4__personal_con_google.sql`).
 
 ![ERD de auth_db](evidencias/bd/pg_auth_db_erd.png)
 

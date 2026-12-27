@@ -80,9 +80,7 @@
                       <span class="suave tu">Tú</span>
                     } @else {
                       <div class="acciones">
-                        @if (u.rol !== 'CIUDADANO') {
-                          <button type="button" class="enlace" [disabled]="ocupado()" (click)="pedir(u, 'rol')">Cambiar rol</button>
-                        }
+                        <button type="button" class="enlace" [disabled]="ocupado()" (click)="pedir(u, 'rol')">Cambiar rol</button>
                         @if (admiteDosPasos(u)) {
                           <button type="button" class="enlace" [disabled]="ocupado()" (click)="verDosPasos(u)">Dos pasos</button>
                         }
@@ -118,16 +116,31 @@
                             <button type="button" class="principal" [disabled]="ocupado()" (click)="aplicar(u, { activo: false })">Sí, desactivar</button>
                           } @else {
                             <label for="rol-nuevo">Nuevo rol de {{ u.nombre }}</label>
-                            <select #nuevo id="rol-nuevo">
+                            <select #nuevo id="rol-nuevo" (change)="elegirRol(u, $any(nuevo.value))">
                               @for (r of rolesPara(u); track r.valor) {
                                 <option [value]="r.valor">{{ r.nombre }}</option>
                               }
                             </select>
+                            @if (rolNuevo() === 'TECNICO') {
+                              @if (guardadas() === 'error') {
+                                <p>No se pudieron consultar sus parroquias. Podrás asignarle parroquias en Técnicos.</p>
+                              } @else if (guardadas() === 'cargando') {
+                                <p role="status">Consultando sus parroquias…</p>
+                              } @else {
+                                <div class="parroquias" role="group" aria-label="Sus parroquias">
+                                  <p>Sus parroquias. Sin ninguna, verá todas.</p>
+                                  <app-elegir-parroquias [(seleccion)]="parroquias" />
+                                </div>
+                              }
+                            }
                             <p>Saldrá de su sesión y tendrá que entrar de nuevo.</p>
+                            @if (u.rol === 'CIUDADANO') {
+                              <p>Si tiene reportes sin enviar en su teléfono, pídele que los envíe antes.</p>
+                            }
                             @if (u.rol === 'TECNICO') {
                               <p>Las inspecciones que tenga sin enviar en su teléfono se enviarán igual, pero las instalaciones de ovitrampas solo las envía un técnico. Pídele que sincronice antes.</p>
                             }
-                            <button type="button" class="principal" [disabled]="ocupado()" (click)="aplicar(u, { rol: $any(nuevo.value) })">Cambiar el rol</button>
+                            <button type="button" class="principal" [disabled]="ocupado() || (rolNuevo() === 'TECNICO' && guardadas() === 'cargando')" (click)="cambiarRol(u)">Cambiar el rol</button>
                           }
                           <button type="button" [disabled]="ocupado()" (click)="pendiente.set(null)">{{ p.tipo === 'dospasos' && factor() !== 'activa' ? 'Cerrar' : 'Cancelar' }}</button>
                         </div>

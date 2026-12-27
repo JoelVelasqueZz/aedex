@@ -46,13 +46,15 @@ export type ResultadoAviso = 'activado' | 'sin-permiso' | 'no-disponible';
 export class AvisoSinLectura {
   private readonly preferencias = inject(Preferencias);
   readonly disponible = Capacitor.isNativePlatform();
+  /** Las que contó «Hoy» la última vez: solo las de lo que se está viendo. */
+  private contadas?: number;
 
-  async activar(cantidad: number, dias: number): Promise<ResultadoAviso> {
+  async activar(todas: number, dias: number): Promise<ResultadoAviso> {
     if (!this.disponible) return 'no-disponible';
     const permiso = await LocalNotifications.requestPermissions();
     if (permiso.display !== 'granted') return 'sin-permiso';
     await this.preferencias.poner('avisoSinLectura', true);
-    await this.sincronizar(cantidad, dias);
+    await this.sincronizar(this.contadas ?? todas, dias);
     return 'activado';
   }
 
@@ -63,6 +65,7 @@ export class AvisoSinLectura {
 
   /** Reemplaza el aviso anterior por uno con la cuenta de ahora; sin trampas atrasadas, lo quita. */
   async sincronizar(cantidad: number, dias: number, ahora = new Date()): Promise<void> {
+    this.contadas = cantidad;
     if (!this.disponible || !this.preferencias.avisoSinLectura()) return;
     try {
       if ((await LocalNotifications.checkPermissions()).display !== 'granted') return;

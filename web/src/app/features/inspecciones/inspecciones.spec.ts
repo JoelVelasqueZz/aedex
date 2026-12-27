@@ -161,6 +161,35 @@ describe('Inspecciones', () => {
     expect(liberar).toHaveBeenCalledWith('blob:foto-1');
   });
 
+  it('la foto se amplía al tocarla sin pedirla otra vez, y Escape no cierra el detalle', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:foto-1', revokeObjectURL: () => {} }));
+    await cargar([inspeccion('a', { fotos: ['f1'] })]);
+    await pulsar(el().querySelector<HTMLElement>('tbody button')!);
+    api.expectOne(`${API}/inspecciones/a/fotos/f1`).flush(new Blob(['x']));
+    await asentar();
+    await pulsar(panel().querySelector<HTMLElement>('app-fotos button')!);
+    const grande = panel().querySelector('dialog')!;
+    expect(grande.querySelector('img')!.getAttribute('src')).toBe('blob:foto-1');
+    api.expectNone((r) => r.url.includes('/fotos/'));
+    grande.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await asentar();
+    expect(panel().querySelector('dialog')).toBeNull();
+    expect(panel()).toBeTruthy();
+  });
+
+  it('la tabla dice cuáles tienen foto y se pueden ver solo esas', async () => {
+    await cargar([inspeccion('a', { fotos: ['f1'] }), inspeccion('b')]);
+    expect(todos('tbody tr').map((f) => f.textContent!.includes('Con foto'))).toEqual([true, false]);
+    const casilla = el().querySelector<HTMLInputElement>('#con-foto')!;
+    casilla.checked = true;
+    casilla.dispatchEvent(new Event('change'));
+    await asentar();
+    expect(await responder([inspeccion('a', { fotos: ['f1'] })])).toBe('con_foto=true&tamano=20');
+    await pulsar(boton('Limpiar filtros'));
+    expect(await responder([])).toBe('tamano=20');
+    expect(casilla.checked).toBe(false);
+  });
+
   it('exporta todas las páginas de lo filtrado, con la leyenda de simulados y sin fórmulas', async () => {
     const descargar = vi.spyOn(csv.descargas, 'guardar').mockImplementation(() => {});
     await cargar([inspeccion('a')], 150);

@@ -3,7 +3,7 @@
  * movil/src/app/cuenta: web/test/privacidad.test.mjs falla si se diferencian.
  * Cada afirmación tiene su base técnica en docs/PRIVACIDAD.md: no cambiar una sin la otra.
  */
-export const VIGENCIA = '25 de diciembre de 2026';
+export const VIGENCIA = '26 de diciembre de 2026';
 export const CONTACTO = 'velajoel2005@gmail.com';
 export const CONEXIONES_GOOGLE = 'https://myaccount.google.com/linkedapps';
 
@@ -89,6 +89,11 @@ export const SECCIONES: Seccion[] = [
         que: 'Cuando instalas o mueves una ovitrampa: su ubicación, la hora y tu cuenta',
         para: 'Para saber dónde está y quién la colocó. Lo ve supervisión. No seguimos tu ubicación en otro momento.',
         cuanto: 'Mientras exista la ovitrampa.',
+      },
+      {
+        que: 'Si eres técnico: qué parroquias tienes asignadas, quién las asignó y cuándo',
+        para: 'Para mostrarte primero las ovitrampas de tu zona.',
+        cuanto: 'Hasta que supervisión las cambie. Si se elimina tu cuenta, queda solo con tu número de usuario.',
       },
       {
         que: 'Si activas la verificación en dos pasos (supervisión y administración): la clave compartida con tu app autenticadora, cifrada, y tus códigos de recuperación, guardados de forma que no se pueden leer',

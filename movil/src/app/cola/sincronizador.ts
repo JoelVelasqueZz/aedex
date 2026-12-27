@@ -4,7 +4,7 @@ import { Network } from '@capacitor/network';
 import { Ajustes } from '../core/ajustes';
 import { motivoError } from '../core/mensajes';
 import { Red } from '../core/red';
-import { Sesion } from '../core/sesion';
+import { ROL_CIUDADANO, Sesion } from '../core/sesion';
 import { Trampas, nombreGuardado } from '../core/trampas';
 import { ApiInspecciones, CambioNoGuardado } from './api-inspecciones';
 import { OBJETO_REPORTE } from '../ciudadano/reporte';
@@ -151,9 +151,13 @@ export class Sincronizador {
     await this.contar();
   }
 
-  /** tag-service solo acepta instalaciones de un técnico: con otro rol esperan, sin marcarse rechazadas. */
+  /**
+   * El servidor solo acepta instalaciones de un técnico y reportes de la ciudadanía: si a la cuenta le cambian el
+   * rol, esperan sin marcarse rechazadas. El reporte, desde que el servidor lo dice (`soloCiudadania`).
+   */
   esperaRol(p: Pendiente): boolean {
-    return esInstalacion(p.datos) && this.sesion.usuario()?.rol !== 'TECNICO';
+    const rol = this.sesion.usuario()?.rol;
+    return (esInstalacion(p.datos) && rol !== 'TECNICO') || (!!p.soloCiudadania && rol !== ROL_CIUDADANO);
   }
 
   /** Las del usuario actual. */
@@ -236,6 +240,10 @@ export class Sincronizador {
       }
       const status = e instanceof HttpErrorResponse ? e.status : 0;
       if (status === 401) return false; // el interceptor pide login; al entrar se reintenta
+      if (status === 403 && esReporte(p.datos) && this.sesion.usuario()?.rol !== ROL_CIUDADANO) {
+        await this.cola.actualizar(p.id, { soloCiudadania: true, intentos: p.intentos + 1 });
+        return true;
+      }
       if (RECHAZOS.includes(status)) {
         this.fallo.set('rechazo');
         await this.cola.actualizar(p.id, { estado: 'rechazada', motivo: motivoError(e), intentos: p.intentos + 1 });

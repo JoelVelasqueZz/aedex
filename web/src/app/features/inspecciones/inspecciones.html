@@ -22,8 +22,9 @@
       <label for="hasta">Hasta</label>
       <input #hasta id="hasta" type="date" [value]="filtros().hasta" (change)="filtrar({ hasta: hasta.value })" />
     </span>
+    <label class="con-foto" for="con-foto"><input #conFoto id="con-foto" type="checkbox" [checked]="filtros().conFoto" (change)="filtrar({ conFoto: conFoto.checked })" />Solo con foto</label>
     @if (hayFiltros()) {
-      <button type="button" class="enlace" (click)="filtrar({ tipo: '', desde: '', hasta: '' })">Limpiar filtros</button>
+      <button type="button" class="enlace" (click)="filtrar(sinFiltros)">Limpiar filtros</button>
     }
   </section>
   <app-nota-parroquia texto="También en el CSV." />
@@ -55,7 +56,7 @@
           <tbody>
             @for (i of d.items; track i.id) {
               <tr data-abre [class.elegida]="detalle()?.id === i.id" (click)="abrir(i)">
-                <td class="cuando"><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button></td>
+                <td class="cuando"><button type="button" class="abrir" [attr.aria-label]="'Ver detalle del ' + fechaHora(i.timestamp)" (click)="$event.stopPropagation(); abrir(i)">{{ fechaHora(i.timestamp) }}</button>@if (i.fotos.length) {<span class="menor">Con foto</span>}</td>
                 @let r = trampa(i);
                 <td class="punto">{{ r?.nombre ?? nombreTipo[i.tipo] }}@if (r?.codigo) {<span class="menor">{{ r!.codigo }}</span>}@if (r) {<span class="menor" [class.solo-lectores]="i.tipo === 'OVITRAMPA'">{{ nombreTipo[i.tipo] }}</span>}@if (!r?.codigo) {<span class="menor zona-corta">{{ zona(i.zona_id) }}</span>}</td>
                 <td class="zona">{{ zona(i.zona_id) }}</td>
@@ -113,15 +114,9 @@
       <dd>{{ canales[i.canal] }}{{ i.validacion.manual ? ', sin firma' : '. ' + validacion(i) }}</dd>
     </dl>
     <h3 class="sobretitulo">Fotos</h3>
-    @for (f of fotos(); track f.id; let n = $index) {
-      @if (f.url) {
-        <img [src]="f.url" [alt]="'Foto ' + (n + 1) + ' de la inspección del ' + fechaHora(i.timestamp)" />
-      } @else if (f.error) {
-        <p class="aviso error" role="alert">No se pudo cargar la foto {{ n + 1 }}.</p>
-      } @else {
-        <app-esqueleto />
-      }
-    } @empty {
+    @if (fotos().length) {
+      <app-fotos [fotos]="fotos()" />
+    } @else {
       <p class="suave">Sin fotos.</p>
     }
     <button type="button" class="principal" (click)="verEnMapa(i)">Ver en el mapa</button>

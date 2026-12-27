@@ -3,21 +3,25 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { Router } from '@angular/router';
 import { descargarArchivo } from '../../core/csv';
 import { dia, fechaHora } from '../../core/fechas';
+import { InspeccionesApi } from '../../core/inspecciones-api';
 import { Simulado } from '../../core/simulado';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
+import { Foto, Fotos } from '../../ui/fotos';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { UsuariosApi } from '../usuarios/usuarios-api';
 import { ESTADOS } from './estados';
 import { Lote, Movimiento, Ovitrampa, OvitrampasApi, Punto } from './ovitrampas-api';
 
 const TIPOS: Record<Movimiento['tipo'], string> = { INSTALACION: 'Instalación', REUBICACION: 'Reubicación', RETIRO: 'Retiro' };
+/** Las más recientes: el resto está en Inspecciones. */
+const FOTOS = 6;
 const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 
 /** Detalle de una ovitrampa: dónde está, su historial, reimprimir su QR y retirarla. */
 @Component({
   selector: 'app-ficha-ovitrampa',
-  imports: [Esqueleto, EstadoError, PanelLateral],
+  imports: [Esqueleto, EstadoError, Fotos, PanelLateral],
   template: `
     @let t = trampa();
     <app-panel-lateral [titulo]="simulado.codigo(t.nombre)" (cerrar)="cerrar.emit()">
@@ -26,7 +30,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
         <dd>{{ situacion() }}</dd>
         @if (t.estado !== 'SIN_INSTALAR') {
           <dt>Registro</dt>
-          <dd>{{ t.instalado_en ? 'Instalada el ' + fechaHora(t.instalado_en) : !t.ubicacion ? 'Nunca se instaló' : t.creado_en ? 'Registrada el ' + fechaHora(t.creado_en) : 'Registrada con coordenadas' }}</dd>
+          <dd>{{ t.instalado_en ? 'Instalada el ' + fechaHora(t.instalado_en) + instalador() : !t.ubicacion ? 'Nunca se instaló' : t.creado_en ? 'Registrada el ' + fechaHora(t.creado_en) : 'Registrada con coordenadas' }}</dd>
         }
         @if (t.ubicacion; as u) {
           <dt>Zona</dt>
@@ -41,6 +45,20 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
       </dl>
       @if (t.estado === 'SIN_INSTALAR') {
         <p class="suave">Se instala cuando un técnico escanee su QR en el sitio. Hasta entonces no sale en el mapa ni en los indicadores.</p>
+      }
+
+      @if (t.estado !== 'SIN_INSTALAR') {
+        <h3 class="sobretitulo">Fotos de las visitas</h3>
+        @let f = fotos();
+        @if (f === 'cargando') {
+          <app-esqueleto />
+        } @else if (f === 'error') {
+          <app-estado-error mensaje="No se pudieron cargar las fotos." (reintentar)="traerFotos()" />
+        } @else if (f.length) {
+          <app-fotos [fotos]="f" />
+        } @else {
+          <p class="suave">Sin fotos.</p>
+        }
       }
 
       <h3 class="sobretitulo">Historial</h3>
@@ -106,6 +124,7 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 })
 export class FichaOvitrampa {
   private readonly api = inject(OvitrampasApi);
+  private readonly inspecciones = inject(InspeccionesApi);
   private readonly usuarios = inject(UsuariosApi);
   private readonly router = inject(Router);
   protected readonly simulado = inject(Simulado);
@@ -120,6 +139,7 @@ export class FichaOvitrampa {
   protected readonly fechaHora = fechaHora;
   protected readonly dia = dia;
   protected readonly historial = signal<Movimiento[] | 'cargando' | 'error'>('cargando');
+  protected readonly fotos = signal<Foto[] | 'cargando' | 'error'>('cargando');
   protected readonly confirmando = signal(false);
   protected readonly ocupado = signal(false);
   protected readonly error = signal('');
@@ -129,6 +149,12 @@ export class FichaOvitrampa {
   protected readonly movimientos = computed(() => {
     const h = this.historial();
     return typeof h === 'string' ? [] : h;
+  });
+  /** « por Ana Ríos», cuando ya se sabe el nombre. */
+  protected readonly instalador = computed(() => {
+    const m = this.movimientos().find((x) => x.tipo === 'INSTALACION');
+    const nombre = m && this.nombres().get(m.usuario_id);
+    return nombre ? ` por ${nombre}` : '';
   });
   protected readonly situacion = computed(() => {
     const { estado } = this.trampa();
@@ -144,8 +170,28 @@ export class FichaOvitrampa {
         this.confirmando.set(false);
         this.error.set('');
         void this.cargar();
+        void this.traerFotos();
       });
     });
+  }
+
+  protected async traerFotos(): Promise<void> {
+    const { id, estado } = this.trampa();
+    if (estado === 'SIN_INSTALAR') return;
+    this.fotos.set('cargando');
+    try {
+      const { items } = await this.inspecciones.listar({ objeto_id: id, con_foto: true, tamano: FOTOS });
+      if (id !== this.trampa().id) return;
+      this.fotos.set(items.flatMap((i) => i.fotos.map((foto) => ({
+        id: `${i.id}/${foto}`,
+        alt: `Foto de la visita del ${fechaHora(i.timestamp)}`,
+        pie: dia(i.timestamp),
+        mini: () => this.inspecciones.foto(i.id, foto, true),
+        completa: () => this.inspecciones.foto(i.id, foto),
+      }))).slice(0, FOTOS));
+    } catch {
+      if (id === this.trampa().id) this.fotos.set('error');
+    }
   }
 
   protected async cargar(): Promise<void> {

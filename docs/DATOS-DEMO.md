@@ -106,7 +106,30 @@ En total **37 zonas y 185 ovitrampas en los 14 cantones**, con 17 semanas de lec
 | 7 | Piñas, Portovelo y Zaruma | 30 |
 | 8 | Balsas y Marcabelí | 20 |
 
-El reparto está solo en los datos (`ms3-inspecciones/src/demo/calendario.ts`): la app no asigna zonas, así que cada técnico ve las 185 en su ruta.
+El reparto de las visitas está en `ms3-inspecciones/src/demo/calendario.ts`. Aparte, cada técnico tiene **parroquias asignadas**, que supervisión cambia en el panel («Técnicos»). La app le muestra primero las suyas; «Ver todas» enseña las 185 y escanear funciona con cualquiera.
+
+La asignación inicial sale de las visitas de este lote. Sin `--aplicar` solo la enseña; repetirla no cambia a quien ya tenga una:
+
+```powershell
+docker compose exec inspection-service node dist/asignaciones/inicial.js
+```
+
+```powershell
+docker compose exec inspection-service node dist/asignaciones/inicial.js --aplicar
+```
+
+| Técnico | Parroquias |
+|---|---|
+| 1 | Machala, 9 de Mayo, Jambelí y Jubones (urbanas de Machala) |
+| 2 | La Providencia, El Cambio, Puerto Bolívar y Jubones (urbanas de Machala); El Retiro |
+| 3 | Huaquillas |
+| 4 | Arenillas, Palmales, La Victoria, La Libertad |
+| 5 | Santa Rosa, Bellamaría (Santa Rosa), Paccha, Ayapamba |
+| 6 | Pasaje, El Guabo, Barbones, Chilla |
+| 7 | Piñas, Moromoro, Portovelo, Curtincapa, Zaruma, Huertas |
+| 8 | Balsas, Bellamaría (Balsas), Marcabelí |
+
+No llevan lote: `resembrar` y `borrar` no las tocan, porque van con la cuenta.
 
 ### La cronología
 
@@ -160,6 +183,37 @@ Van en `datos-demo/fotos/`; nombres y formato en [su README](../datos-demo/fotos
 - **Reportes:** 50 de los 125 llevan foto, según el tipo. Cada una de las 18 sale 3 veces como máximo. Los de tipo «Otro» van sin foto.
 - **Visitas:** una de cada diez, con las 4 de ovitrampas por igual. La foto coincide con lo registrado: 1 y 2 enseñan huevos; 3 y 4, no. Si cambias una, corrige `FOTOS_DE_OVITRAMPA` en `generador.ts`.
 - **Las 4 de ovitrampas son imágenes generadas con IA**, no fotos de campo.
+
+## Instalar y visitar en el aula
+
+Un técnico puede instalar una de las 12 etiquetas (OV-0001 a OV-0012) y visitarla enseguida: el sitio donde la instala queda como su lugar oficial, y sigue a menos de 30 m. La regla no cambia.
+
+**Antes**
+
+- Imprimir los QR desde el panel de **producción** (Ovitrampas, «Reimprimir QR»). Los de la PC no valen allí: la firma es otra.
+- Una cuenta de técnico, el GPS activado y conexión. En «Más», «Datos de demostración» apagado.
+- Asignar al técnico la parroquia del aula, para que la ovitrampa nueva siga saliendo en «Mis parroquias».
+
+**Pasos**
+
+1. Escanear el QR y tocar «Instalar aquí».
+2. Esperar a que la **Cola** quede vacía.
+3. Volver a escanear el mismo QR, registrar la visita y enviarla.
+4. En el panel: Ovitrampas la muestra con el nombre de quien la instaló; Inspecciones, con la visita y su foto.
+
+**Si algo falla**
+
+| Qué pasa | Qué hacer |
+|---|---|
+| «Instalar aquí» no se activa | El GPS tiene más de 15 m de error, algo normal bajo techo. Ir a una ventana o al patio y tocar «Volver a medir» |
+| La visita sale rechazada por distancia | Acercarse y tocar «Corregir» en la Cola: vuelve a tomar la ubicación y conserva el conteo y las fotos |
+| Dice que la ovitrampa no está registrada | Esperar unos segundos y «Reintentar» en la Cola |
+| Se instaló en el sitio equivocado | Supervisión la escanea en el sitio bueno y toca «Reubicar aquí» |
+
+- **Ensayar antes en la misma aula:** solo allí se sabe si el GPS baja de 15 m. Una etiqueta instalada no vuelve a «sin instalar», así que cada ensayo gasta una de las 12.
+- Lo instalado y visitado así es un registro hecho a mano: `resembrar` no lo borra y cuenta en los indicadores.
+
+**Comprobado el 26/12/2026** por el gateway, en un stack aparte: instalada con 12 m de precisión; visita a 8 m aceptada al primer intento, a los 0,3 s; a 29 m, aceptada; a 46 m, rechazada; instalar con 20 m de precisión, rechazado. El 22/12/2026 se había hecho con un teléfono en producción (11,8 m).
 
 ## Quitar restos de pruebas
 

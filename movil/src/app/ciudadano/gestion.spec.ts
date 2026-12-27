@@ -153,6 +153,21 @@ describe('detalle de un reporte propio', () => {
     expect(boton(raiz, 'Anular reporte')).toBeTruthy();
   });
 
+  it('la foto se amplía al tocarla y, si no llega, lo dice y se reintenta', async () => {
+    api.foto.mockClear();
+    api.foto.mockRejectedValueOnce(new Error('sin red'));
+    api.detalle.mockResolvedValueOnce({ ...base, tiene_foto: true, estado: 'EN_REVISION' });
+    const { raiz: el } = await abrir(DetalleReportePage);
+    const boton = (texto: string) => [...el.querySelectorAll<HTMLButtonElement>('app-fotos button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent!).includes(texto));
+    await vi.waitFor(() => expect(boton('Reintentar')).toBeTruthy());
+    boton('Reintentar')!.click();
+    await vi.waitFor(() => expect(boton('Ampliar')).toBeTruthy());
+    boton('Ampliar')!.click();
+    await vi.waitFor(() => expect(el.querySelector('dialog img')).toBeTruthy());
+    // Ampliarla no la vuelve a pedir
+    expect(api.foto).toHaveBeenCalledTimes(2);
+  });
+
   it('dice que la ubicación es aproximada, sin coordenadas y sin fila de foto', async () => {
     const { raiz } = await abrir(DetalleReportePage);
     const filas = [...raiz.querySelectorAll('dl > div')].map((d) => [d.querySelector('dt')!.textContent, d.querySelector('dd')!.textContent]);

@@ -26,6 +26,7 @@ export const rutas: Routes = [
       { path: 'pronostico', loadComponent: () => import('./features/pronostico/pronostico').then((m) => m.Pronostico), title: 'Pronóstico · AEDEX' },
       { path: 'mapa', loadComponent: () => import('./features/mapa/mapa').then((m) => m.Mapa), title: 'Mapa · AEDEX' },
       { path: 'ovitrampas', loadComponent: () => import('./features/ovitrampas/ovitrampas').then((m) => m.Ovitrampas), title: 'Ovitrampas · AEDEX' },
+      { path: 'tecnicos', loadComponent: () => import('./features/tecnicos/tecnicos').then((m) => m.Tecnicos), title: 'Técnicos · AEDEX' },
       { path: 'inspecciones', loadComponent: () => import('./features/inspecciones/inspecciones').then((m) => m.Inspecciones), title: 'Inspecciones · AEDEX' },
       { path: 'reportes', loadComponent: () => import('./features/reportes/reportes').then((m) => m.Reportes), title: 'Reportes · AEDEX' },
       { path: 'alertas', loadComponent: () => import('./features/alertas/alertas').then((m) => m.Alertas), title: 'Alertas · AEDEX' },

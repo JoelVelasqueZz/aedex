@@ -3,8 +3,6 @@ import { Trampa } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
 import { OFICIALES, Parroquia, ParroquiaUrbana, URBANAS } from './carga';
 
-/** Código oficial de seis cifras, o `u` y el código de la parroquia urbana. */
-export const CODIGO_PARROQUIA = /^(07\d{4}|u\d{1,6})$/;
 const esUrbana = (codigo: string) => codigo.startsWith('u');
 
 interface Conteo {
@@ -56,6 +54,16 @@ export class ParroquiasService {
       this.urbanas.find({}, { projection }).sort({ canton: 1, _id: 1 }).toArray(),
     ]);
     return { oficiales, urbanas, rotulos: etiquetas([...oficiales, ...urbanas]) };
+  }
+
+  /** Los códigos de la lista que no existen. */
+  async desconocidas(codigos: string[]): Promise<string[]> {
+    const [oficiales, urbanas] = await Promise.all([
+      this.oficiales.distinct('_id', { _id: { $in: codigos } }),
+      this.urbanas.distinct('_id', { _id: { $in: codigos } }),
+    ]);
+    const existen = new Set([...oficiales, ...urbanas]);
+    return codigos.filter((c) => !existen.has(c));
   }
 
   private fuentes(oficiales: Parroquia[], urbanas: ParroquiaUrbana[]) {

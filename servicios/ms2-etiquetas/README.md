@@ -20,6 +20,7 @@ Valida el JWT de auth-service con el mismo `JWT_SECRET` (HS256), sin consultar s
 | POST | `/objetos/:id/instalacion` | solo `TECNICO` |
 | POST | `/objetos/:id/reubicacion` | sí |
 | GET | `/objetos/:id/movimientos` | sí |
+| GET | `/objetos/instalaciones`: quién instaló cada ovitrampa, cuándo y dónde | sí |
 | GET | `/etiquetas/:id/qr.png` | |
 | PATCH | `/etiquetas/:id` `{ uid_fisico, bloqueada, activa }` | sí |
 | POST | `/etiquetas/verificar` `{ objeto_id, firma }` → `{ valida, objeto }` | |

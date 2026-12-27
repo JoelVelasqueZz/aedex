@@ -17,7 +17,8 @@ import { Lecturas, sinLectura, textoHace, textoUltima } from '../core/lecturas';
 import { Preferencias } from '../core/preferencias';
 import { AvisoSinLectura } from './aviso-sin-lectura';
 import { TurnoAvisos } from '../componentes/turno-avisos';
-import { Parroquias, enParroquia } from '../core/parroquias';
+import { Parroquias } from '../core/parroquias';
+import { semanaDe } from '../core/semana';
 import { mensajeError } from '../core/mensajes';
 import { Red } from '../core/red';
 import { ROLES_SUPERVISION } from '../core/guards';
@@ -116,11 +117,8 @@ export class RutaPage {
 
   readonly hoy = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'short' }).format(new Date());
 
-  /** La ruta, o solo la parroquia elegida: propuesta, avance, atrasadas y sectores salen de aquí. */
-  private readonly delLugar = computed(() => {
-    const codigo = this.parroquias.elegida();
-    return codigo ? this.lista().filter((t) => enParroquia(codigo, t)) : this.lista();
-  });
+  /** Sus parroquias, la elegida o la ruta entera: propuesta, avance, atrasadas y sectores salen de aquí. */
+  private readonly delLugar = computed(() => this.parroquias.deRuta(this.lista()));
   private readonly items = computed(() =>
     this.delLugar().map((trampa) => {
       const estado = estadoTrampa(trampa.objeto_id, this.visitadas(), this.cola());
@@ -163,19 +161,29 @@ export class RutaPage {
     return l.length > 1 && l.every((d) => d.lectura === NUNCA) ? 'nunca leídas' : '';
   });
 
-  /** Un solo avance: el de la semana, que da el servidor. El de hoy, que sabe el teléfono, solo cuando falta ese. */
+  /** La semana la da el servidor para toda la ruta; de una parte se cuenta con las últimas lecturas. null: toda la ruta, o no se sabe. */
+  readonly semanaDelLugar = computed(() => {
+    const lecturas = this.lecturas.lista();
+    if (!this.parroquias.parcial() || !lecturas.length || this.lecturas.copiaDe()) return null;
+    const suyas = new Set(this.delLugar().map((t) => t.objeto_id));
+    const semana = semanaDe(new Date());
+    const activas = lecturas.filter((l) => suyas.has(l.objeto_id));
+    const visitadas = activas.filter((l) => l.ultima_lectura && semanaDe(new Date(l.ultima_lectura)) === semana).length;
+    return { activas: activas.length, visitadas, porcentaje: activas.length ? (100 * visitadas) / activas.length : null };
+  });
+
+  /** Un solo avance: el de la semana. El de hoy, que sabe el teléfono, solo cuando falta ese. */
   readonly deHoy = computed(() => {
-    // La semana la da el servidor para toda la ruta, no por parroquia
-    if (this.parroquias.elegida() || this.demo.datos() || !this.red.conectado() || this.sinConexion()) return true;
-    return typeof this.semanal()?.estado() === 'string';
+    if (this.demo.datos() || !this.red.conectado() || this.sinConexion()) return true;
+    return this.parroquias.parcial() ? !this.semanaDelLugar() : typeof this.semanal()?.estado() === 'string';
   });
 
   readonly rechazadas = computed(() => this.sincronizador.rechazadas());
 
   protected readonly atrasadas = computed(() => sinLectura(this.lecturas.lista(), this.preferencias.diasSinLectura(), new Date()));
-  /** El aviso del teléfono cuenta todas; la pantalla, las del lugar elegido. */
+  /** Las de lo que se está viendo; también las que cuenta el aviso del teléfono. */
   readonly atrasadasLugar = computed(() => {
-    if (!this.parroquias.elegida()) return this.atrasadas();
+    if (!this.parroquias.parcial()) return this.atrasadas();
     const suyas = new Set(this.delLugar().map((t) => t.objeto_id));
     return this.atrasadas().filter((l) => suyas.has(l.objeto_id));
   });
@@ -209,11 +217,12 @@ export class RutaPage {
     // Otra parroquia es otra ruta: se vuelve a proponer desde la primera
     effect(() => {
       this.parroquias.elegida();
+      this.parroquias.mias();
       untracked(() => this.saltos.set(0));
     });
     // El aviso local de «sin lectura» se rehace cada vez que cambia la cuenta de trampas atrasadas
     effect(() => {
-      const n = this.atrasadas().length;
+      const n = this.atrasadasLugar().length;
       const dias = this.preferencias.diasSinLectura();
       untracked(() => void this.avisoLectura.sincronizar(n, dias));
     });
@@ -292,7 +301,7 @@ export class RutaPage {
   async cargar(): Promise<void> {
     this.error.set('');
     try {
-      const [{ lista, sinConexion }, nombres] = await Promise.all([this.trampas.cargar(), this.zonasApi.cargar()]);
+      const [{ lista, sinConexion }, nombres] = await Promise.all([this.trampas.cargar(), this.zonasApi.cargar(), this.parroquias.cargarMias()]);
       this.nombres.set(nombres);
       this.lista.set(lista);
       this.sinConexion.set(sinConexion);

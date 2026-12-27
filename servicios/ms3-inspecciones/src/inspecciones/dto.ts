@@ -3,8 +3,7 @@ import {
   IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min,
   ValidateNested,
 } from 'class-validator';
-import { CANALES, ESTADOS_AGUA, TIPOS } from '../dominio';
-import { CODIGO_PARROQUIA } from '../parroquias/parroquias.service';
+import { CANALES, CODIGO_PARROQUIA, ESTADOS_AGUA, TIPOS } from '../dominio';
 
 export class GpsDto {
   @IsNumber() @Min(-90) @Max(90)
@@ -57,6 +56,12 @@ export class NuevaInspeccionDto {
   capturada_offline?: boolean;
 }
 
+export class TamanoFotoDto {
+  /** La miniatura en lugar de la foto completa. */
+  @IsOptional() @IsIn(['true'])
+  mini?: 'true';
+}
+
 export class FiltrosInspeccionDto {
   /** Solo las de quien pregunta. */
   @IsOptional() @IsIn(['true'])
@@ -77,6 +82,10 @@ export class FiltrosInspeccionDto {
 
   @IsOptional() @IsUUID()
   objeto_id?: string;
+
+  /** Solo las que tienen alguna foto. */
+  @IsOptional() @IsIn(['true'])
+  con_foto?: 'true';
 
   @IsOptional() @IsString()
   zona_id?: string;

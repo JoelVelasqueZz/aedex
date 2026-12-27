@@ -9,7 +9,7 @@ import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
 import { Simulado } from '../core/simulado';
 import { Demo } from '../core/demo/demo';
 import { Sesion } from '../core/sesion';
-import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, Enviada, Pendiente, fotosDe } from './cola';
+import { BorradorGuardado, ColaInspecciones, esInspeccion, esInstalacion, esReporte, Enviada, Pendiente, fotosDe } from './cola';
 import { motivoEspera } from './espera';
 import { Sincronizador } from './sincronizador';
 import { UiBoton, UiSkeleton, UiVacio } from '../ui';
@@ -94,7 +94,7 @@ import { Visitas } from '../core/visitas';
                   <li>
                     <ng-container [ngTemplateOutlet]="cual" [ngTemplateOutletContext]="{ $implicit: rotuloDe(p) }" />
                     @if (sincronizador.esperaRol(p)) {
-                      <p class="ui-texto motivo">Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.</p>
+                      <p class="ui-texto motivo">{{ esReporte(p.datos) ? 'Es un reporte ciudadano. Se enviará solo si tu cuenta vuelve a ciudadanía.' : 'Solo la envía un técnico. Se enviará sola si vuelves a tener ese rol.' }}</p>
                     } @else if (sinCodigo(titulo(p))) {
                       <p class="ui-texto motivo">Recibirá su código al enviarla.</p>
                     }
@@ -162,6 +162,7 @@ export class PendientesPage {
   readonly vacio = computed(() => !this.lista().length && !this.borradores().length);
   readonly atencion = computed(() => this.lista().filter((p) => p.estado === 'rechazada'));
   readonly porEnviar = computed(() => this.lista().filter((p) => p.estado !== 'rechazada'));
+  protected readonly esReporte = esReporte;
   readonly puedeEnviar = computed(() => this.porEnviar().some((p) => !this.sincronizador.esperaRol(p)));
   /** Por qué no han salido todavía y si hace falta hacer algo. */
   readonly espera = motivoEspera(this.puedeEnviar);

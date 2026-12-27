@@ -50,6 +50,8 @@ export interface Pendiente {
   editado?: boolean;
   /** Solo reportes: llegó con lo anterior y el cambio ya no se admite. Reenviarlo no sirve. */
   yaLlego?: boolean;
+  /** Solo reportes: la cuenta cambió de rol y el servidor ya no se lo admite. Espera a que vuelva a ciudadanía. */
+  soloCiudadania?: boolean;
 }
 
 export const esReporte = (d: Pendiente['datos']): d is DatosReporte => 'tipo_criadero' in d;

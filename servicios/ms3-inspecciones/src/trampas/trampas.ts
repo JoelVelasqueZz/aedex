@@ -2,9 +2,9 @@ import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 import { LECTURA, Roles } from '../auth/roles';
-import { ESTADOS, TIPOS, Trampa } from '../dominio';
+import { CODIGO_PARROQUIA, ESTADOS, TIPOS, Trampa } from '../dominio';
 import { BaseDatos } from '../mongo/base-datos';
-import { CODIGO_PARROQUIA, ParroquiasService } from '../parroquias/parroquias.service';
+import { ParroquiasService } from '../parroquias/parroquias.service';
 
 export class FiltrosTrampaDto {
   @IsOptional() @IsString()
