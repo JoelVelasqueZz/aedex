@@ -9,6 +9,7 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, cameraOutline, checkmarkCircleOutline, checkmarkOutline, locateOutline, sunnyOutline, warningOutline, waterOutline } from 'ionicons/icons';
 import { Aviso } from '../componentes/aviso';
 import { ComoLlegarBloque } from '../componentes/como-llegar';
+import { Foto, Fotos } from '../componentes/fotos';
 import { PermisoDenegado } from '../componentes/permiso-denegado';
 import { RotuloDemo } from '../componentes/rotulo-demo';
 import { BorradorGuardado, ColaInspecciones, DatosInspeccion, FotoGuardada } from '../cola/cola';
@@ -32,10 +33,15 @@ import { Borrador, GEOCERCA_M, Gps, chipUbicacion, erroresPorCampo } from './for
 import { UiBoton } from '../ui';
 import { Tecla, UiTeclado, teclear } from './teclado';
 import { Lecturas, diasDesde, textoUltima } from '../core/lecturas';
+import { ApiHistorial } from '../historial/api-historial';
+import { fotosDeVisita } from '../historial/fotos-visita';
 
 interface FotoVista extends FotoGuardada {
   url: string;
 }
+
+/** Las demás están en Historial. */
+const FOTOS_ANTERIORES = 6;
 
 /** En el orden en que se ven. */
 const CAMPOS = ['gps', 'estado', 'huevos', 'observaciones'] as const;
@@ -43,7 +49,7 @@ const CAMPOS = ['gps', 'estado', 'huevos', 'observaciones'] as const;
 @Component({
   selector: 'app-inspeccion',
   imports: [
-    Aviso, ComoLlegarBloque, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader,
+    Aviso, ComoLlegarBloque, Fotos, PermisoDenegado, RotuloDemo, FormsModule, IonBackButton, IonButtons, IonContent, IonFooter, IonHeader,
     IonIcon, IonSpinner, IonTextarea, IonTitle, IonToolbar, UiBoton, UiTeclado,
   ],
   templateUrl: 'inspeccion.page.html',
@@ -60,6 +66,7 @@ export class InspeccionPage {
   private readonly visitas = inject(Visitas);
   private readonly ajustes = inject(Ajustes);
   private readonly lecturas = inject(Lecturas);
+  private readonly historial = inject(ApiHistorial);
   private readonly alertas = inject(AlertController);
   private readonly raiz = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -96,6 +103,8 @@ export class InspeccionPage {
     const l = this.lecturas.lista().find((x) => x.objeto_id.toLowerCase() === this.objetoId().toLowerCase());
     return l ? textoUltima(diasDesde(l.ultima_lectura, new Date())) : '';
   });
+  /** Las que esta persona tomó aquí en otras visitas; sin señal o sin ninguna, no sale nada. */
+  readonly anteriores = signal<Foto[]>([]);
   readonly estado = signal<Borrador['estado']>(undefined);
   readonly fotos = signal<FotoVista[]>([]);
   readonly maximoFotos = MAXIMO_FOTOS;
@@ -179,11 +188,23 @@ export class InspeccionPage {
     this.limpiar();
     // La fecha de la última lectura es un dato extra: si no llega, la ficha se ve igual
     if (!this.lecturas.lista().length) void this.lecturas.cargar();
+    void this.traerAnteriores();
     this.trampa.set(await this.trampas.buscar(this.objetoId()));
     this.rotulo.set(await this.nombres.de(this.titulo(), this.trampa()?.zona_id));
     await this.recuperar();
     this.listo.set(true);
     await this.ubicar();
+  }
+
+  private async traerAnteriores(): Promise<void> {
+    const id = this.objetoId();
+    if (esDemo(id)) return;
+    try {
+      const visitas = await this.historial.conFoto(id, FOTOS_ANTERIORES);
+      if (id === this.objetoId()) this.anteriores.set(visitas.flatMap((v) => fotosDeVisita(this.historial, v, true)).slice(0, FOTOS_ANTERIORES));
+    } catch {
+      this.anteriores.set([]);
+    }
   }
 
   ionViewWillLeave(): void {

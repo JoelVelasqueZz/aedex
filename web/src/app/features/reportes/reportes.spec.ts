@@ -93,6 +93,42 @@ describe('Reportes ciudadanos', () => {
     expect(texto()).toContain('En Machala: 7 reportes, sin contar los anulados.');
   });
 
+  it('la fila dice si hay foto; se pide una sola vez al abrir el reporte y se amplía', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:reporte', revokeObjectURL: () => {} }));
+    await crear();
+    await responder([reporte('a', { estado: 'DESCARTADO', motivo: 'DUPLICADO' }), reporte('b', { tiene_foto: false })]);
+    await resumir();
+    expect([...el().querySelectorAll('tbody tr')].map((f) => f.textContent!.includes('Con foto'))).toEqual([true, false]);
+    // Cada foto que se pide queda registrada como vista: la lista no puede pedir ninguna
+    api.expectNone((r) => r.url.endsWith('/foto'));
+
+    el().querySelector<HTMLElement>('tbody .abrir')!.click();
+    await asentar();
+    api.expectOne(`${API}/a/foto`).flush(new Blob(['x']));
+    await asentar();
+    const panel = el().querySelector('[role=dialog]')!;
+    for (const dato of ['Tanque', 'Machala', 'Descartado', 'Duplicado']) expect(panel.textContent).toContain(dato);
+    panel.querySelector<HTMLElement>('app-fotos button')!.click();
+    await asentar();
+    expect(panel.querySelector('dialog img')!.getAttribute('src')).toBe('blob:reporte');
+    api.expectNone((r) => r.url.endsWith('/foto'));
+    vi.unstubAllGlobals();
+  });
+
+  it('un reporte sin foto lo dice y no pide nada; al cambiar el filtro se cierra', async () => {
+    await crear();
+    await responder([reporte('b', { tiene_foto: false })]);
+    await resumir();
+    el().querySelector<HTMLElement>('tbody .abrir')!.click();
+    await asentar();
+    expect(el().querySelector('[role=dialog]')!.textContent).toContain('Sin foto');
+    api.expectNone((r) => r.url.endsWith('/foto'));
+    TestBed.inject(Canton).elegir('machala');
+    await asentar();
+    await responder([]);
+    expect(el().querySelector('[role=dialog]')).toBeNull();
+  });
+
   it('«Ver más» añade la página siguiente con su cursor', async () => {
     await crear();
     await responder([reporte('a')], '2026-12-13T15:00:00.000Z');

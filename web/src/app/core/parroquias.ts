@@ -87,6 +87,8 @@ export class Parroquias {
   private readonly formas = signal<Contorno[]>([]);
   readonly contornosFallidos = signal(false);
 
+  /** Toda la provincia, para asignar parroquias a un técnico. */
+  readonly lista = this.todas.asReadonly();
   readonly fuentes = this.origen.asReadonly();
   readonly estado = this.situacion.asReadonly();
   /** Las del cantón de la barra; en toda la provincia no se elige parroquia. */

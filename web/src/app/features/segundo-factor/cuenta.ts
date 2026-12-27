@@ -1,6 +1,8 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Sesion } from '../../core/sesion';
-import { Alta, Estado, SegundoFactorApi, mensajeSegundoFactor, sinEspacios } from './api';
+import { BotonGoogle } from '../../ui/boton-google';
+import { Alta, Confirmacion, Estado, SegundoFactorApi, googleRechazado, mensajeSegundoFactor, sinEspacios } from './api';
 import { CodigosRecuperacion } from './codigos';
 import { QrClave } from './qr-clave';
 
@@ -11,8 +13,20 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
 /** La verificación en dos pasos de la propia cuenta. No pide nada al servidor hasta que se abre. */
 @Component({
   selector: 'app-cuenta-segundo-factor',
-  imports: [CodigosRecuperacion, QrClave],
+  imports: [BotonGoogle, CodigosRecuperacion, NgTemplateOutlet, QrClave],
   template: `
+    <!-- Quién eres: la contraseña o, si la cuenta no tiene, la misma cuenta de Google -->
+    <ng-template #quien>
+      @if (!conGoogle()) {
+        <label for="dos-password">Contraseña</label>
+        <input #clave id="dos-password" type="password" autocomplete="current-password" maxlength="72" />
+      } @else if (googleToken()) {
+        <p role="status">Cuenta de Google elegida.</p>
+      } @else {
+        <app-boton-google [separador]="false" (elegida)="elegida($event)" />
+      }
+    </ng-template>
+
     <div class="cabecera">
       <div class="que">
         <span class="nombre">Verificación en dos pasos</span>
@@ -44,10 +58,11 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
           </div>
         } @else if (estado()?.disponible) {
           <form class="cuerpo" (submit)="empezar($event)" novalidate>
-            <p>Para activarla, confirma tu contraseña.</p>
-            <label for="dos-password">Contraseña</label>
-            <input #clave id="dos-password" type="password" autocomplete="current-password" maxlength="72" />
-            <button type="submit" class="principal" [disabled]="enviando()">Empezar</button>
+            <p>Para activarla, confirma {{ conGoogle() ? 'con tu cuenta de Google' : 'tu contraseña' }}.</p>
+            <ng-container [ngTemplateOutlet]="quien" />
+            @if (!conGoogle() || googleToken()) {
+              <button type="submit" class="principal" [disabled]="enviando()">Empezar</button>
+            }
           </form>
         }
       }
@@ -68,12 +83,11 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
       }
       @case ('desactivar') {
         <form class="cuerpo" (submit)="desactivar($event)" novalidate>
-          <p>Volverás a entrar solo con tu contraseña o con Google.</p>
+          <p>Volverás a entrar solo con {{ conGoogle() ? 'Google' : 'tu contraseña o con Google' }}.</p>
           @if (estado()?.obligatorio) {
             <p class="aviso medio">Tu rol la exige: al desactivarla se cerrará tu sesión y tendrás que activarla otra vez al entrar.</p>
           }
-          <label for="dos-password">Contraseña</label>
-          <input #clave id="dos-password" type="password" autocomplete="current-password" maxlength="72" />
+          @if (!conGoogle()) { <ng-container [ngTemplateOutlet]="quien" /> }
           @if (recuperacion()) {
             <label for="dos-recuperacion">Código de recuperación</label>
             <input #codigo id="dos-recuperacion" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" />
@@ -81,6 +95,7 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
             <label for="dos-codigo">Código de 6 dígitos</label>
             <input #codigo id="dos-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="20" />
           }
+          @if (conGoogle()) { <ng-container [ngTemplateOutlet]="quien" /> }
           <button type="submit" class="principal" [disabled]="enviando()">Sí, desactivar</button>
           <button type="button" (click)="recuperacion.set(!recuperacion())">{{ recuperacion() ? 'Usar el código de la app' : 'Usar un código de recuperación' }}</button>
         </form>
@@ -88,10 +103,10 @@ const fecha = new Intl.DateTimeFormat('es-EC', { day: 'numeric', month: 'long', 
       @case ('regenerar') {
         <form class="cuerpo" (submit)="regenerar($event)" novalidate>
           <p>Los códigos de recuperación que tienes dejarán de servir.</p>
-          <label for="dos-password">Contraseña</label>
-          <input #clave id="dos-password" type="password" autocomplete="current-password" maxlength="72" />
+          @if (!conGoogle()) { <ng-container [ngTemplateOutlet]="quien" /> }
           <label for="dos-codigo">Código de 6 dígitos</label>
           <input #codigo id="dos-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="20" />
+          @if (conGoogle()) { <ng-container [ngTemplateOutlet]="quien" /> }
           <button type="submit" class="principal" [disabled]="enviando()">Generar códigos nuevos</button>
         </form>
       }
@@ -123,6 +138,9 @@ export class CuentaSegundoFactor {
   protected readonly alta = signal<Alta | null>(null);
   protected readonly codigos = signal<string[]>([]);
   protected readonly recuperacion = signal(false);
+  /** La cuenta no tiene contraseña de AEDEX: confirma con Google. */
+  protected readonly conGoogle = signal(false);
+  protected readonly googleToken = signal('');
   protected readonly enviando = signal(false);
   protected readonly error = signal('');
   protected readonly hecho = signal('');
@@ -131,7 +149,7 @@ export class CuentaSegundoFactor {
     // Recién activada o con códigos nuevos: el estado anterior ya no vale
     if (this.vista() === 'codigos') return 'Activada. Guarda tus códigos de recuperación.';
     const e = this.estado();
-    if (!e) return 'Además de la contraseña, pide un código de tu app autenticadora al entrar.';
+    if (!e) return 'Pide un código de tu app autenticadora al entrar.';
     if (e.activo) return `Activada desde el ${fecha.format(new Date(e.desde!))}. Códigos de recuperación sin usar: ${e.codigosRestantes}.`;
     if (!e.disponible) return 'No está disponible en este servidor.';
     return e.obligatorio ? 'Desactivada. Tu rol la exige.' : 'Desactivada. Pide un código de tu app autenticadora al entrar.';
@@ -139,10 +157,20 @@ export class CuentaSegundoFactor {
 
   protected async abrir(): Promise<void> {
     this.hecho.set('');
+    // Si no se puede saber, se pide la contraseña, como siempre
+    void this.api.sinPassword().then((sin) => this.conGoogle.set(sin), () => undefined);
     await this.cargar();
   }
 
+  /** Google ya dijo quién es: sigue lo que se estaba haciendo. */
+  protected elegida(token: string): Promise<void> {
+    this.googleToken.set(token);
+    const vista = this.vista();
+    return vista === 'regenerar' ? this.regenerar() : vista === 'desactivar' ? this.desactivar() : this.empezar();
+  }
+
   protected cerrar(): void {
+    this.googleToken.set('');
     this.alta.set(null);
     this.error.set('');
     this.hecho.set('');
@@ -153,15 +181,27 @@ export class CuentaSegundoFactor {
     this.error.set('');
     this.hecho.set('');
     this.recuperacion.set(false);
+    this.googleToken.set('');
     this.vista.set(vista);
   }
 
-  protected async empezar(evento: Event): Promise<void> {
-    evento.preventDefault();
-    const password = this.clave()!.nativeElement.value;
-    if (!password) return this.error.set('Escribe tu contraseña.');
+  /** Lo que confirma quién es, o null después de decir qué falta. */
+  private quienEs(conCodigo: string | null): Confirmacion | null {
+    const google = this.conGoogle();
+    const clave = google ? this.googleToken() : this.clave()!.nativeElement.value;
+    if (clave && conCodigo !== '') return google ? { googleToken: clave } : { password: clave };
+    this.error.set(
+      google ? (clave ? 'Escribe el código.' : 'Elige tu cuenta de Google.') : conCodigo === null ? 'Escribe tu contraseña.' : 'Escribe tu contraseña y el código.',
+    );
+    return null;
+  }
+
+  protected async empezar(evento?: Event): Promise<void> {
+    evento?.preventDefault();
+    const quien = this.quienEs(null);
+    if (!quien) return;
     await this.intentar(async () => {
-      this.alta.set(await this.api.alta(password));
+      this.alta.set(await this.api.alta(quien));
       this.vista.set('alta');
     });
   }
@@ -175,24 +215,24 @@ export class CuentaSegundoFactor {
     });
   }
 
-  protected async regenerar(evento: Event): Promise<void> {
-    evento.preventDefault();
-    const password = this.clave()!.nativeElement.value;
+  protected async regenerar(evento?: Event): Promise<void> {
+    evento?.preventDefault();
     const codigo = sinEspacios(this.campo()!.nativeElement.value);
-    if (!password || !codigo) return this.error.set('Escribe tu contraseña y el código.');
+    const quien = this.quienEs(codigo);
+    if (!quien) return;
     await this.intentar(async () => {
-      this.verCodigos((await this.api.regenerar(password, codigo)).codigosRecuperacion);
+      this.verCodigos((await this.api.regenerar(quien, codigo)).codigosRecuperacion);
     });
   }
 
-  protected async desactivar(evento: Event): Promise<void> {
-    evento.preventDefault();
-    const password = this.clave()!.nativeElement.value;
+  protected async desactivar(evento?: Event): Promise<void> {
+    evento?.preventDefault();
     const escrito = this.campo()!.nativeElement.value;
-    if (!password || !sinEspacios(escrito)) return this.error.set('Escribe tu contraseña y el código.');
+    const quien = this.quienEs(sinEspacios(escrito));
+    if (!quien) return;
     const prueba = this.recuperacion() ? { recuperacion: escrito.trim() } : { codigo: sinEspacios(escrito) };
     await this.intentar(async () => {
-      const r = await this.api.desactivar(password, prueba);
+      const r = await this.api.desactivar(quien, prueba);
       // El servidor cerró las sesiones: se sale ya, sin esperar a que una petición lo descubra
       if (r.sesionCerrada) return this.sesion.expirar('Desactivaste la verificación en dos pasos. Entra para activarla de nuevo.');
       this.hecho.set('Verificación desactivada.');
@@ -213,6 +253,7 @@ export class CuentaSegundoFactor {
 
   private async cargar(): Promise<void> {
     this.error.set('');
+    this.googleToken.set('');
     this.vista.set('cargando');
     try {
       this.estado.set(await this.api.estado());
@@ -229,6 +270,7 @@ export class CuentaSegundoFactor {
     try {
       await accion();
     } catch (e) {
+      if (googleRechazado(e)) this.googleToken.set('');
       this.error.set(mensajeSegundoFactor(e));
     } finally {
       this.enviando.set(false);

@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowBackOutline } from 'ionicons/icons';
 import { EtiquetaSimulado } from '../componentes/etiqueta-simulado';
+import { Foto, Fotos } from '../componentes/fotos';
 import { mensajeError, puntuar } from '../core/mensajes';
 import { Red } from '../core/red';
 import { UiBanner, UiBoton, UiSkeleton } from '../ui';
@@ -16,7 +17,7 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
 /** Un reporte propio: cómo va y, mientras nadie lo haya atendido, editarlo o anularlo. */
 @Component({
   selector: 'app-detalle-reporte',
-  imports: [DatePipe, EtiquetaSimulado, IconoCriadero, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiSkeleton],
+  imports: [DatePipe, EtiquetaSimulado, Fotos, IconoCriadero, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, UiBanner, UiBoton, UiSkeleton],
   styleUrl: 'reportar.page.scss',
   styles: `
     .cabeza { display: flex; align-items: center; gap: var(--espacio-3); }
@@ -54,7 +55,7 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
             @if (r.estado === 'ANULADO') { <p class="ui-texto">Anulaste este reporte: ya no cuenta y su foto se borró.</p> }
           </section>
 
-          @if (foto()) { <img class="foto" [src]="foto()" alt="La foto de tu reporte" /> }
+          @if (r.tiene_foto) { <app-fotos ancha [fotos]="fotos()" /> }
 
           <dl class="resumen">
             <div><dt>Creado</dt><dd>{{ r.creado_en | date: 'dd/MM/yyyy, HH:mm' }}</dd></div>
@@ -78,7 +79,7 @@ import { EstadoReporte, Reporte, TEXTO_CERRADO, TEXTO_ESTADO, TEXTO_MOTIVO, nomb
     </ion-content>
   `,
 })
-export class DetalleReportePage implements OnDestroy {
+export class DetalleReportePage {
   private readonly api = inject(ApiReportes);
   private readonly router = inject(Router);
   private readonly alertas = inject(AlertController);
@@ -86,7 +87,10 @@ export class DetalleReportePage implements OnDestroy {
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   readonly r = signal<Reporte | null>(null);
-  readonly foto = signal('');
+  protected readonly fotos = computed<Foto[]>(() => {
+    const r = this.r();
+    return r?.tiene_foto ? [{ id: r.id, alt: 'La foto de tu reporte', mini: () => this.api.foto(r.id) }] : [];
+  });
   readonly error = signal('');
   readonly aviso = signal('');
   readonly ocupado = signal(false);
@@ -119,10 +123,6 @@ export class DetalleReportePage implements OnDestroy {
     } catch (e) {
       this.error.set(puntuar(`No se puede cargar el reporte. ${mensajeError(e)}`));
     }
-  }
-
-  ngOnDestroy(): void {
-    this.soltarFoto();
   }
 
   volver(): void {
@@ -163,21 +163,5 @@ export class DetalleReportePage implements OnDestroy {
 
   private mostrar(r: Reporte): void {
     this.r.set(r);
-    if (!r.tiene_foto) this.soltarFoto();
-    else if (!this.foto()) void this.cargarFoto(r.id);
-  }
-
-  /** Si no llega, el resto del detalle se lee igual: se vuelve a pedir al entrar de nuevo. */
-  private async cargarFoto(id: string): Promise<void> {
-    try {
-      this.foto.set(URL.createObjectURL(await this.api.foto(id)));
-    } catch {
-      this.foto.set('');
-    }
-  }
-
-  private soltarFoto(): void {
-    if (this.foto()) URL.revokeObjectURL(this.foto());
-    this.foto.set('');
   }
 }

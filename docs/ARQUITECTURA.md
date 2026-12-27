@@ -134,6 +134,7 @@ Supervisión imprime las etiquetas **antes** de saber dónde irá cada ovitrampa
 | `POST`, `GET /api/objetos/lotes`; `GET …/lotes/:id/qr.pdf`, `GET /api/objetos/:id/qr.pdf` | SUPERVISOR, ADMIN |
 | `POST /api/objetos/:id/instalacion` | TECNICO |
 | `POST /api/objetos/:id/reubicacion`, `GET /api/objetos/:id/movimientos` | SUPERVISOR, ADMIN |
+| `GET /api/objetos/instalaciones` (quién instaló cada una, cuándo y dónde) | SUPERVISOR, ADMIN |
 
 - El cuerpo lleva un UUID del teléfono (repetirlo no duplica), la firma de la etiqueta, el GPS con su precisión y la hora de captura. El usuario y el rol salen del token.
 - Precisión máxima `INSTALACION_PRECISION_MAX_M` (15 m). La app recibe el valor en `POST /api/etiquetas/verificar` y lo guarda para trabajar sin señal; manda el servidor.
@@ -154,7 +155,7 @@ Supervisión imprime las etiquetas **antes** de saber dónde irá cada ovitrampa
 
 | Servicio | Colecciones de MongoDB |
 |---|---|
-| inspection-service | `inspecciones`, `trampas`, `parroquias`, `parroquias_urbanas`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
+| inspection-service | `inspecciones`, `trampas`, `parroquias`, `parroquias_urbanas`, `asignaciones`, `auditoria`, `reportes_ciudadanos`, `fs.files` / `fs.chunks`, `fotos_reportes.files` / `.chunks` |
 | datos-service (base `vectortrack_datos`) | `casos_semanales`, `clima_semanal`, `enos_mensual`, `provincias`, `fuentes`, `ingestas` |
 | epi-service | `conteos_huevos`, `zonas` (su copia de lectura) |
 | ml-service | `predicciones`, `modelos`, `backtests` (base `vectortrack_ml`) |
@@ -175,6 +176,7 @@ Dos términos parecidos que no son lo mismo: en las **alertas**, una ovitrampa *
 | trampas | Normal (lectura) | Copia de lectura en inspection-service, con `nombre`, `tipo`, `estado`, `zona_id` y GeoJSON para consultas geográficas. Se actualiza con `tag.registered`. `parroquia_id` y `urbana_id` se calculan aquí con `$geoIntersects`. |
 | parroquias | Normal (2dsphere) | Las 64 parroquias oficiales de El Oro (CONALI), con su `MultiPolygon`, fuente y licencia. Se cargan al arrancar. Son las únicas que suman: cada ovitrampa cae en una. |
 | parroquias_urbanas | Normal (2dsphere) | Opcional: subdivisión de la cabecera (Prefectura de El Oro, LOTAIP 2023), con referencia a su `parroquia_id`. Se quita con `PARROQUIAS_URBANAS=no`. |
+| asignaciones | Normal | Un documento por técnico: `_id` es su número de usuario y `parroquias` una lista **embebida** de códigos, porque se lee y se cambia entera. También quién la cambió y cuándo. No limita lo que el técnico puede ver ni registrar: solo ordena lo que la app enseña primero. |
 | zonas | Normal (lectura) | Copia de lectura en epi-service. Se actualiza con `zona.updated`. |
 | conteos_huevos | Time-series | Un punto por inspección de ovitrampa: trampa y zona como metadatos; huevos, `inspeccion_id`, semana epidemiológica y `origen` (`SIMULADO` o `CAMPO`) como medidas. Sin técnico. No admite índice único ni se corrige: se conserva la primera lectura de cada inspección. |
 | casos_semanales, clima_semanal | Normal, índice único compuesto | En datos-service. No son time-series porque la ingesta repite las mismas semanas y necesita upsert por (provincia, año, semana, fuente). |
@@ -327,6 +329,7 @@ Solo `SUPERVISOR` y `ADMIN`. TOTP (SHA-1, 6 dígitos, 30 s, se admite un interva
 - **Todos los tokens salen de `EmisorTokens.emitir`**, así que ni la contraseña ni Google se saltan el segundo paso. `login` y `google` responden **409** (`SEGUNDO_FACTOR`, o `ALTA_SEGUNDO_FACTOR` si hay que activarlo) con un ticket que **no es un JWT**: no abre ninguna otra ruta. Es 409 para que las apps anteriores muestren el texto del servidor.
 - **Un código no sirve dos veces:** se guarda el último intervalo aceptado y se avanza con un solo `UPDATE`.
 - **Cinco intentos fallidos:** 15 minutos de espera (429 con `esperaSegundos`), también para códigos de recuperación, desactivar y regenerar.
+- **Cuentas sin contraseña** (solo Google): activar, pedir códigos y desactivar se confirman con Google en su lugar. Quien tiene contraseña no puede usar Google para saltársela.
 - **Tope de 15 errados en 24 horas:** la cuenta espera 24 horas. Acertar no lo reinicia y lo que no se llega a comprobar no cuenta; lo quitan el restablecimiento y el paso de las horas. Con la contraseña en mano quedan unas 45 probabilidades en un millón al día.
 - **Guardado:** secreto de 160 bits con AES-256-GCM ligado al id del usuario; 10 códigos de recuperación de un solo uso como HMAC-SHA256. Las dos claves salen de `SEGUNDO_FACTOR_CLAVE`.
 - **Restablecer** (otro ADMIN, nunca el propio) borra el segundo factor y corta las sesiones. Si no queda ningún ADMIN que pueda entrar: `scripts/restablecer-2fa`.
@@ -434,7 +437,7 @@ Medición recomendada: una tabla comparativa con tiempos de la misma consulta co
 
 1. Login contra auth-service; solo entran `TECNICO`, `SUPERVISOR` y `ADMIN`.
 2. Instalar (técnico) y reubicar (supervisión, con conexión) al escanear una ovitrampa; la instalación pasa por la misma cola que las inspecciones.
-3. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal.
+3. Ruta del día: trampas activas por zona (`GET /api/trampas`), guardadas en el teléfono para trabajar sin señal. El técnico ve primero las de sus parroquias (`GET /api/asignaciones/mias`); el teléfono baja todas, así que «Ver todas» y los QR de otra zona funcionan también sin señal.
 4. Lectura de la etiqueta detrás de la interfaz `CanalLectura`: QR (cámara o URL pegada) y NFC (preparado, sin conectar); como último recurso, `MANUAL` desde la ruta.
 5. Formulario (`CON_AGUA` o `SECA`, huevos, observaciones), hasta 4 fotos y GPS; el formulario a medias se guarda solo como borrador. Al confirmar el envío, la inspección pasa por una cola en IndexedDB con su UUID.
 6. Se envía al confirmar, al volver la red o a mano (solo a mano con «Envío automático» apagado). Un rechazo (400, 403, 409, 413 o 422) queda en «Enviar» con su motivo y se puede corregir; los errores de red y 5xx se reintentan con espera creciente.

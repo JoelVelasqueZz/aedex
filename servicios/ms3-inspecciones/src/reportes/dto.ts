@@ -1,9 +1,8 @@
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsUUID, Matches, Max, Min, ValidateNested } from 'class-validator';
 import {
-  CANTONES, Canton, ESTADOS_REPORTE, ESTADOS_REVISION, EstadoReporte, EstadoRevision, MOTIVOS, TIPOS_CRIADERO, TipoCriadero,
+  CANTONES, CODIGO_PARROQUIA, Canton, ESTADOS_REPORTE, ESTADOS_REVISION, EstadoReporte, EstadoRevision, MOTIVOS, TIPOS_CRIADERO, TipoCriadero,
 } from '../dominio';
-import { CODIGO_PARROQUIA } from '../parroquias/parroquias.service';
 import { VERSION } from './contenido';
 
 class UbicacionDto {

@@ -3,6 +3,7 @@ package ec.vectortrack.auth.segundofactor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import ec.vectortrack.auth.usuario.Rol;
@@ -106,6 +107,26 @@ class SegundoFactorObligatorioTest extends ApoyoSegundoFactor {
     }
 
     @Test
+    void unaCuentaSoloDeGoogleQuePasaASupervisionLoActivaAlEntrarYDespuesSeLePide() throws Exception {
+        assertThat(estado(google(tokenGoogle("g-amigo", "amigo@gmail.com"), true, null))).isEqualTo(200);
+        long id = idDe("amigo@gmail.com");
+        String admin = sesionDeAdmin();
+        assertThat(estado(con(patch("/api/auth/users/" + id), admin, Map.of("rol", "SUPERVISOR")))).isEqualTo(200);
+        assertThat(almacen.hasKey("auth:corte:" + id)).isTrue();
+
+        String ticket = pendiente(google(tokenGoogle("g-amigo", "amigo@gmail.com"), false, null), "ALTA_SEGUNDO_FACTOR");
+        byte[] secreto = secretoDe(ticket);
+        ResultActions r = confirmar(ticket, codigo(secreto));
+        assertThat(estado(r)).isEqualTo(200);
+        assertThat(cuerpo(pedir("/api/auth/me", cuerpo(r).get("accessToken").asText())).get("rol").asText())
+                .isEqualTo("SUPERVISOR");
+
+        siguienteIntervalo();
+        String otro = pendiente(google(tokenGoogle("g-amigo", "amigo@gmail.com"), false, null), "SEGUNDO_FACTOR");
+        assertThat(estado(verificar(otro, codigo(secreto)))).isEqualTo(200);
+    }
+
+    @Test
     void elTicketDeActivacionNoSirveParaVerificar() throws Exception {
         crear("jefe@test.ec", Rol.SUPERVISOR);
         String ticket = pendiente(login("jefe@test.ec", CLAVE), "ALTA_SEGUNDO_FACTOR");
@@ -144,6 +165,12 @@ class SegundoFactorObligatorioTest extends ApoyoSegundoFactor {
         assertThat(cuerpo(r).get("sesionCerrada").asBoolean()).isTrue();
         assertThat(almacen.hasKey("auth:corte:" + id)).isTrue();
         pendiente(login("jefe@test.ec", CLAVE), "ALTA_SEGUNDO_FACTOR");
+    }
+
+    /** El ADMIN también está obligado: entra activándolo. */
+    private String sesionDeAdmin() throws Exception {
+        String ticket = pendiente(login(ADMIN, CLAVE_ADMIN), "ALTA_SEGUNDO_FACTOR");
+        return cuerpo(confirmar(ticket, codigo(secretoDe(ticket)))).get("accessToken").asText();
     }
 
     private byte[] secretoDe(String ticket) throws Exception {

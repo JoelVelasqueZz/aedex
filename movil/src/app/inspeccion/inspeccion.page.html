@@ -17,6 +17,12 @@
       @if (origen().canal === 'MANUAL') { <p class="ui-texto ui-suave">Abierta desde la lista, sin leer su código</p> }
       <app-rotulo-demo />
     </header>
+    @if (anteriores().length) {
+      <section>
+        <h2>Tus fotos anteriores</h2>
+        <app-fotos [fotos]="anteriores()" />
+      </section>
+    }
 
     @if (gpsNegado()) {
       <app-permiso-denegado data-campo="gps" role="status" permiso="ubicacion" enFormulario (ahoraNo)="ubicar()" />

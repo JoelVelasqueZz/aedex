@@ -120,6 +120,33 @@ describe('cuenta desactivada o con otro rol', () => {
     expect(vista.nativeElement.textContent).not.toContain('Lista para enviar');
   });
 
+  it('un reporte ciudadano espera si pasa al equipo, y sale si vuelve a ciudadanía', async () => {
+    const REPORTE = '/api/inspecciones/reportes';
+    await cola.agregar({
+      id: 'r1', usuario: '7', nombre: 'Reporte', creado: 1000,
+      datos: { id: 'r1', tipo_criadero: 'LLANTA', timestamp: new Date(1000).toISOString(), gps: { lat: -3.25, lng: -79.95 } } as unknown as Pendiente['datos'],
+    });
+    entrar('TECNICO');
+    (await llega(REPORTE)).flush({ error: 'Tu rol no permite esta acción' }, { status: 403, statusText: 'x' });
+    await sincronizador.enReposo();
+    // Con saberlo una vez basta: no se vuelve a subir, ni pidiéndolo a mano
+    await sincronizador.sincronizar({ forzar: true });
+    entrar('SUPERVISOR');
+    await sincronizador.enReposo();
+    http.expectNone(REPORTE);
+    expect(await estados()).toEqual(['r1:pendiente']);
+    const vista = TestBed.createComponent(PendientesPage);
+    await vista.componentInstance.ionViewWillEnter();
+    await vista.whenStable();
+    expect(vista.nativeElement.textContent).toContain('Es un reporte ciudadano. Se enviará solo si tu cuenta vuelve a ciudadanía.');
+    expect(vista.nativeElement.textContent).not.toContain('Solo la envía un técnico');
+
+    entrar('CIUDADANO');
+    (await llega(REPORTE)).flush({}, { status: 201, statusText: 'x' });
+    await sincronizador.enReposo();
+    expect(await estados()).toEqual([]);
+  });
+
   it('si vuelve a ser técnico, la instalación sale sola', async () => {
     await cola.agregar(instalacion(1000));
     entrar('ADMIN');

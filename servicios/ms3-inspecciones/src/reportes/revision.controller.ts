@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Query, Req, StreamableFile } from '@nestjs/common';
 import { Roles } from '../auth/roles';
+import { FotoSinCopia } from '../inspecciones/inspecciones.controller';
 import { CambioRevisionDto, FiltrosRevisionDto } from './dto';
 import { RevisionService } from './revision.service';
 
@@ -24,6 +25,7 @@ export class RevisionController {
   }
 
   @Get(':id/foto')
+  @FotoSinCopia()
   async foto(@Param('id') id: string, @Req() req: any) {
     return new StreamableFile(await this.revision.foto(id, String(req.usuario.sub)), { type: 'image/jpeg' });
   }

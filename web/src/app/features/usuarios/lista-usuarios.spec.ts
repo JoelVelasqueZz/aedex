@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Sesion } from '../../core/sesion';
+import { LISTA_PARROQUIAS } from '../../testing/parroquias';
 import { token } from '../../testing/pruebas';
 import { Usuarios } from './usuarios';
 import { Usuario } from './usuarios-api';
@@ -95,7 +96,7 @@ describe('Usuarios (lista, solo ADMIN)', () => {
     expect(await responder([ANA])).toEqual({ q: 'ana', pagina: '1', tamano: '25' });
   });
 
-  it('filtra por rol y estado; la ciudadanía se pide aparte y no cambia de rol', async () => {
+  it('filtra por rol y estado; la ciudadanía se pide aparte', async () => {
     await responder();
     await poner('#rol-filtro', 'SUPERVISOR');
     expect(await responder([LUIS])).toMatchObject({ rol: 'SUPERVISOR' });
@@ -104,8 +105,112 @@ describe('Usuarios (lista, solo ADMIN)', () => {
     await poner('#grupo', 'CIUDADANO');
     expect(await responder([usuario(9, 'Eva', { rol: 'CIUDADANO' })])).toMatchObject({ rol: 'CIUDADANO', activo: 'false' });
     expect(el().querySelector('#rol-filtro')).toBeNull();
-    expect(boton('Cambiar rol', fila('Eva'))).toBeUndefined();
+    expect(boton('Cambiar rol', fila('Eva'))).toBeTruthy();
     expect(boton('Desactivar', fila('Eva'))).toBeTruthy();
+  });
+
+  describe('cambiar el rol de quien entra con Google', () => {
+    const EVA = usuario(9, 'Eva', { rol: 'CIUDADANO', solo_google: true });
+    const ASIGNACIONES = 'http://127.0.0.1:8080/api/asignaciones';
+    const roles = () => [...el().querySelectorAll<HTMLOptionElement>('#rol-nuevo option')].map((o) => o.value);
+    const casilla = (nombre: string) => [...el().querySelectorAll('label')].find((l) => texto(l) === nombre)!.querySelector('input')!;
+    const abrir = async (u = EVA) => {
+      await responder([u]);
+      await pulsar(boton('Cambiar rol', fila(u.nombre)));
+    };
+    const parroquias = async (suyas: string[] = []) => {
+      api.expectOne(ASIGNACIONES).flush(suyas.length ? [{ tecnico_id: 9, parroquias: suyas }] : []);
+      await asentar();
+      api.match((r) => r.url.endsWith('/api/parroquias')).forEach((p) => p.flush({ fuentes: {}, parroquias: LISTA_PARROQUIAS }));
+      await asentar();
+    };
+    const guardarParroquias = async (estado = 200) => {
+      const p = api.expectOne({ method: 'PUT', url: `${ASIGNACIONES}/9` });
+      p.flush({ tecnico_id: 9, parroquias: p.request.body.parroquias }, { status: estado, statusText: 'x' });
+      await asentar();
+      return p.request.body;
+    };
+
+    it('la ciudadanía pasa a técnico o supervisión, nunca a administración', async () => {
+      await abrir();
+      expect(roles()).toEqual(['TECNICO', 'SUPERVISOR']);
+      await parroquias();
+      expect(texto(confirmacion())).toContain('Saldrá de su sesión');
+      expect(texto(confirmacion())).toContain('reportes sin enviar');
+      await poner('#rol-nuevo', 'SUPERVISOR');
+      expect(el().querySelector('app-elegir-parroquias')).toBeNull();
+      await pulsar(boton('Cambiar el rol'));
+      expect(await cambio(9, { ...EVA, rol: 'SUPERVISOR', sesion_cortada: true })).toEqual({ rol: 'SUPERVISOR' });
+      expect(texto(fila('Eva'))).toContain('Supervisión');
+    });
+
+    it('a técnico: guarda primero las parroquias y luego el rol', async () => {
+      await abrir();
+      await parroquias();
+      await pulsar(casilla('El Retiro'));
+      await pulsar(boton('Cambiar el rol'));
+      api.expectNone({ method: 'PATCH', url: `${URL_USUARIOS}/9` });
+      expect(await guardarParroquias()).toEqual({ parroquias: ['070154'] });
+      expect(await cambio(9, { ...EVA, rol: 'TECNICO', sesion_cortada: true })).toEqual({ rol: 'TECNICO' });
+      expect(texto(el().querySelector('[role=status].aviso'))).toContain('Eva ahora tiene el rol Técnico de campo');
+    });
+
+    it('sin elegir parroquias solo cambia el rol', async () => {
+      await abrir();
+      await parroquias();
+      await pulsar(boton('Cambiar el rol'));
+      await cambio(9, { ...EVA, rol: 'TECNICO', sesion_cortada: true });
+    });
+
+    it('las que ya tenía salen marcadas, y si no cambian no se vuelven a guardar', async () => {
+      await abrir();
+      await parroquias(['070154']);
+      expect(casilla('El Retiro').checked).toBe(true);
+      await pulsar(boton('Cambiar el rol'));
+      await cambio(9, { ...EVA, rol: 'TECNICO', sesion_cortada: true });
+    });
+
+    it('si fallan las parroquias, el rol no cambia', async () => {
+      await abrir();
+      await parroquias();
+      await pulsar(casilla('El Retiro'));
+      await pulsar(boton('Cambiar el rol'));
+      await guardarParroquias(503);
+      expect(texto(el().querySelector('[role=alert]'))).toContain('No se guardaron sus parroquias, así que su rol no ha cambiado');
+      expect(texto(fila('Eva'))).toContain('Ciudadanía');
+      expect(casilla('El Retiro').checked).toBe(true);
+    });
+
+    it('si falla el rol, dice que las parroquias quedaron guardadas y se reintenta solo el rol', async () => {
+      await abrir();
+      await parroquias();
+      await pulsar(casilla('El Retiro'));
+      await pulsar(boton('Cambiar el rol'));
+      await guardarParroquias();
+      await cambio(9, {}, 503);
+      expect(texto(el().querySelector('[role=alert]'))).toContain('Sus parroquias están guardadas, pero su rol no ha cambiado');
+      await pulsar(boton('Cambiar el rol'));
+      await cambio(9, { ...EVA, rol: 'TECNICO', sesion_cortada: true });
+      expect(el().querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('sin poder saber sus parroquias, el rol se cambia igual y se le asignan después', async () => {
+      await abrir();
+      api.expectOne(ASIGNACIONES).flush({}, { status: 503, statusText: 'x' });
+      await asentar();
+      expect(texto(confirmacion())).toContain('Podrás asignarle parroquias en Técnicos');
+      await pulsar(boton('Cambiar el rol'));
+      await cambio(9, { ...EVA, rol: 'TECNICO', sesion_cortada: true });
+    });
+
+    it('del equipo puede volver a ciudadanía, y no administrar', async () => {
+      await abrir({ ...EVA, rol: 'TECNICO' });
+      expect(roles()).toEqual(['SUPERVISOR', 'CIUDADANO']);
+      await poner('#rol-nuevo', 'CIUDADANO');
+      await pulsar(boton('Cambiar el rol'));
+      expect(await cambio(9, { ...EVA, sesion_cortada: true })).toEqual({ rol: 'CIUDADANO' });
+      expect(texto(el().querySelector('[role=status].aviso'))).toContain('Eva ahora tiene el rol Ciudadanía');
+    });
   });
 
   it('una respuesta tardía no pisa la búsqueda nueva', async () => {

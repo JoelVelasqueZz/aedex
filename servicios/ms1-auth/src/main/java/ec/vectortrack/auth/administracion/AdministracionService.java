@@ -57,9 +57,6 @@ public class AdministracionService {
         if (cambio.activo() == null && cambio.rol() == null) {
             throw error(HttpStatus.BAD_REQUEST, "Indica el estado o el rol");
         }
-        if (cambio.rol() == Rol.CIUDADANO) {
-            throw error(HttpStatus.BAD_REQUEST, "El personal no puede pasar a ciudadanía");
-        }
         if (!usuarios.bloquearAdminActivos().contains(quien)) {
             throw noAdministra();
         }
@@ -70,10 +67,8 @@ public class AdministracionService {
             throw error(HttpStatus.CONFLICT, "No puedes quitarte el rol de administración");
         }
         Usuario u = usuarios.bloquear(id).orElseThrow(() -> error(HttpStatus.NOT_FOUND, "El usuario no existe"));
-        if (cambio.rol() != null && u.getRol() == Rol.CIUDADANO) {
-            throw error(HttpStatus.CONFLICT, "Una cuenta de ciudadanía no cambia de rol");
-        }
         if (cambio.rol() != null && cambio.rol() != u.getRol()) {
+            exigirRolPosible(u, cambio.rol());
             log.info("usuario {} pasa de {} a {} por {}", id, u.getRol(), cambio.rol(), quien);
             u.cambiarRol(cambio.rol());
         }
@@ -83,6 +78,18 @@ public class AdministracionService {
         }
         boolean corta = id != quien && (cambio.rol() != null || Boolean.FALSE.equals(cambio.activo()));
         return new Resultado(UsuariosDtos.UsuarioAdmin.de(u), corta ? momentoDeCorte() : null);
+    }
+
+    private static void exigirRolPosible(Usuario u, Rol nuevo) {
+        if (nuevo == Rol.CIUDADANO && !u.soloGoogle()) {
+            throw error(HttpStatus.BAD_REQUEST, "Solo vuelve a ciudadanía quien entra únicamente con Google");
+        }
+        if (nuevo == Rol.ADMIN && u.soloGoogle()) {
+            throw error(HttpStatus.CONFLICT, "Para administrar hace falta una cuenta con contraseña");
+        }
+        if (nuevo == Rol.ADMIN && u.getRol() == Rol.CIUDADANO) {
+            throw error(HttpStatus.CONFLICT, "Una cuenta de ciudadanía no pasa directo a administración");
+        }
     }
 
     /**
@@ -100,6 +107,12 @@ public class AdministracionService {
     /** Nombres del personal, también desactivado: el historial lo necesita. La ciudadanía no aparece. */
     public List<UsuariosDtos.Nombre> nombres(List<Long> ids) {
         return usuarios.findByIdInAndRolInOrderById(ids, PERSONAL).stream()
+                .map(u -> new UsuariosDtos.Nombre(u.getId(), u.getNombre()))
+                .toList();
+    }
+
+    public List<UsuariosDtos.Nombre> tecnicosActivos() {
+        return usuarios.activosConRol(Rol.TECNICO).stream()
                 .map(u -> new UsuariosDtos.Nombre(u.getId(), u.getNombre()))
                 .toList();
     }

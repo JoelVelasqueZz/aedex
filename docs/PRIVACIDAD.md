@@ -2,7 +2,7 @@
 
 El aviso público está en `https://aedex.app/privacidad` (sin sesión) y en la app, en «Más», «Aviso de privacidad». El texto vive en un solo archivo, copiado idéntico en [web](../web/src/app/features/privacidad/privacidad.textos.ts) y [movil](../movil/src/app/cuenta/privacidad.textos.ts); `web/test/privacidad.test.mjs` falla si se diferencian.
 
-- **Vigente desde:** 25 de diciembre de 2026. Al cambiar el aviso, cambiar también esta fecha y `VIGENCIA`.
+- **Vigente desde:** 26 de diciembre de 2026. Al cambiar el aviso, cambiar también esta fecha y `VIGENCIA`.
 - **Contacto:** velajoel2005@gmail.com. Es público a propósito.
 - **No es un texto legal:** no lo ha revisado un abogado y no afirma que se siga ninguna norma.
 
@@ -17,6 +17,7 @@ El aviso público está en `https://aedex.app/privacidad` (sin sesión) y en la 
 | Participación, 365 días, con un código | HyperLogLog `activos:ciudadanos:{semana}`; el id entra con HMAC |
 | Inspecciones, sin plazo | `inspecciones` (ms3) |
 | Instalaciones, mientras exista la ovitrampa | `movimiento_objeto` (ms2) |
+| Parroquias asignadas a cada técnico, quién y cuándo | `asignaciones` (ms3): `_id` es el número del técnico, sin nombre. No caduca ni se borra con la cuenta. Cada cambio se anota en `auditoria` (`asignacion.cambiada`), 90 días |
 | Quién vio una foto o cambió algo, 90 días | `auditoria`, índice TTL de `creado_en` |
 | Verificación en dos pasos: clave cifrada y códigos que no se pueden leer | `segundo_factor` (AES-256-GCM) y `segundo_factor_codigo` (HMAC-SHA256); se borran en cascada con la cuenta |
 | Registro de la verificación, 90 días, sin IP | `segundo_factor_registro`: usuario, quién lo hizo, evento y hora. Lo vencido se borra al anotar uno nuevo (`AlmacenSegundoFactor.anotar`) |

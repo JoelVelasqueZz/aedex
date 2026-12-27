@@ -16,7 +16,7 @@
 .codigo, .fija { white-space: nowrap; }
 .nada { color: var(--suave); }
 @media (max-width: 47.5em) {
-  #lote { grid-column: 1 / -1; }
+  #lote, #tecnico { grid-column: 1 / -1; }
   .fija, .estado { text-align: right; }
   .hoja .codigo, .hoja .estado { align-self: center; }
   /* Sin la cabecera de la tabla, la fecha dice de qué es */

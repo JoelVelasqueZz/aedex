@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Permisos por rol en SecurityConfig: `/nombres`, SUPERVISOR y ADMIN; el resto, solo ADMIN. */
 @RestController
@@ -47,9 +49,14 @@ public class UsuariosController {
         return new UsuariosDtos.UsuarioCambiado(r.usuario(), r.corteMs() == null ? null : cortes.cortar(id, r.corteMs()));
     }
 
+    /** Por `ids`, para el historial, o con `rol=TECNICO`, los técnicos activos a los que se asigna trabajo. */
     @GetMapping("/nombres")
-    public List<UsuariosDtos.Nombre> nombres(@RequestParam @Size(max = 100) List<Long> ids) {
-        return administracion.nombres(ids);
+    public List<UsuariosDtos.Nombre> nombres(@RequestParam(required = false) @Size(max = 100) List<Long> ids,
+            @RequestParam(required = false) Rol rol) {
+        if ((ids == null) == (rol == null) || (rol != null && rol != Rol.TECNICO)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Indica `ids` o `rol=TECNICO`");
+        }
+        return rol == null ? administracion.nombres(ids) : administracion.tecnicosActivos();
     }
 
     private static long id(Jwt jwt) {

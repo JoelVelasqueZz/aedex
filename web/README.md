@@ -55,13 +55,17 @@ Línea de tiempo semanal por provincia (El Oro al entrar): casos confirmados, pr
 
 ## Ovitrampas
 
-- Tabla con filtros por código, estado y lote de QR, y totales por estado.
+- Tabla con filtros por código, estado, lote de QR y técnico que la instaló, y totales por estado. Bajo la fecha de instalación sale quién la hizo.
 - **Generar etiquetas QR:** de 1 a 100, con nota; descarga el PDF (12 por hoja). Se pide con el token en la cabecera, nunca en la URL.
-- **Ficha:** estado, zona, coordenadas, historial de instalación y reubicaciones, «Reimprimir QR», «Ver en el mapa» y «Retirar ovitrampa» (final, con confirmación). El panel no instala ni mueve: eso se hace en el sitio con la app.
+- **Ficha:** estado, zona, coordenadas, quién la instaló, sus 6 fotos más recientes, historial de instalación y reubicaciones, «Reimprimir QR», «Ver en el mapa» y «Retirar ovitrampa» (final, con confirmación). El panel no instala ni mueve: eso se hace en el sitio con la app.
+
+## Técnicos
+
+Cada técnico con sus parroquias y cuántas ovitrampas instaló; ese número lleva a Ovitrampas filtrada por esa persona. Al tocar una fila se marcan sus parroquias, agrupadas por cantón. La app le enseña primero esas, pero puede ver y visitar las demás.
 
 ## Reportes
 
-Los criaderos que avisa la ciudadanía, **solo para consultar** (se revisan en la app): fecha, tipo, cantón, estado y motivo, sin autor, ubicación ni foto. Filtra por estado y por el cantón o parroquia de la barra, y «Ver más» trae la página siguiente. Los anulados se ven como «Anulado» y van aparte en los totales. Usa `GET /api/inspecciones/revision` y su `resumen`.
+Los criaderos que avisa la ciudadanía, **solo para consultar** (se revisan en la app): fecha, tipo, cantón, estado y motivo, sin autor ni ubicación. La fila dice «Con foto»; la foto se pide al abrir el reporte, porque cada vista queda registrada. Filtra por estado y por el cantón o parroquia de la barra, y «Ver más» trae la página siguiente. Los anulados se ven como «Anulado» y van aparte en los totales. Usa `GET /api/inspecciones/revision` y su `resumen`.
 
 ## Alertas
 
@@ -72,7 +76,7 @@ Los criaderos que avisa la ciudadanía, **solo para consultar** (se revisan en l
 
 ## Inspecciones
 
-- Tabla con filtros de tipo y fechas, paginada con `X-Total-Count`, siempre de la más reciente a la más antigua. Detalle en panel lateral, con las fotos si la inspección las tiene.
+- Tabla con filtros de tipo y fechas, paginada con `X-Total-Count`, siempre de la más reciente a la más antigua. «Solo con foto» deja las que la tienen. Detalle en panel lateral, con miniaturas que se amplían al tocarlas (`ui/fotos.ts`, la misma pieza en Reportes y Ovitrampas).
 - **Exportar CSV** de lo filtrado (hasta 5.000), con «DATOS SIMULADOS», separador `;` y las celdas que empiezan por `=`, `+`, `-` o `@` neutralizadas. No incluye al técnico.
 
 ## Mapa
@@ -106,7 +110,7 @@ El botón «Instalar la app» de la cabecera pública reconoce el dispositivo (`
 - **Verificación en dos pasos** (SUPERVISOR y ADMIN): se activa en Ajustes; al entrar, con contraseña o Google, pide el código o, si el rol la exige, la activa allí mismo. En **Usuarios**, «Dos pasos» la restablece a otra persona y cierra sus sesiones. El token solo se guarda cuando el ingreso termina.
 - **Inactividad:** se cierra a los 15 minutos, con aviso en el último. Recargar no cuenta como actividad ni alarga la cuenta; mover el ratón sí (como mucho un registro por segundo; el puntero quieto no cuenta). «Cerrar sesión» cierra también las pestañas duplicadas.
 - **Corte de sesión:** si administración desactiva a alguien o le cambia el rol, su siguiente petición recibe un 401 con `codigo: "CUENTA_CAMBIADA"` y el login dice «Tu cuenta cambió. Entra de nuevo». Un 401 tardío del token anterior no cierra la sesión nueva.
-- **Usuarios** (solo ADMIN): lista con búsqueda por nombre o correo y filtros de cuentas, rol y estado; crear, activar, desactivar y cambiar el rol. Desactivar y cambiar el rol piden confirmación. La fila propia no tiene acciones y la ciudadanía no cambia de rol; auth-service impone las mismas reglas. Si Redis no responde, avisa de que la sesión abierta puede seguir hasta 60 minutos y deja reintentar.
+- **Usuarios** (solo ADMIN): lista con búsqueda por nombre o correo y filtros de cuentas, rol y estado; crear, activar, desactivar y cambiar el rol. Desactivar y cambiar el rol piden confirmación. La fila propia no tiene acciones. Una cuenta de ciudadanía puede pasar a técnico o supervisión, y volver si entra solo con Google; al elegir técnico se marcan ahí mismo sus parroquias. La persona sale de su sesión y entra de nuevo. auth-service impone las mismas reglas. Si Redis no responde, avisa de que la sesión abierta puede seguir hasta 60 minutos y deja reintentar.
 - **Nombres en el historial:** la ficha de una ovitrampa pide solo id y nombre (`/api/auth/users/nombres`), nunca correos. Si no llegan, muestra «Usuario N».
 - **Riesgo:** un script inyectado (XSS) podría leer el token de `sessionStorage`. Lo frenan la CSP de `nginx.conf.template` (`script-src` y `connect-src` solo admiten `'self'` y las direcciones de inicio de sesión de `accounts.google.com/gsi/`) y no usar `innerHTML` ni `bypassSecurityTrust*`: no añadirlos. La CSP no cubre una dependencia de npm comprometida ni `ng serve`, que no la lleva.
 

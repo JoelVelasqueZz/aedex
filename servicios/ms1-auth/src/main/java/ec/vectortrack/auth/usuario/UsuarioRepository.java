@@ -29,6 +29,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     List<Usuario> findByIdInAndRolInOrderById(Collection<Long> ids, Collection<Rol> roles);
 
+    @Query("select u from Usuario u where u.rol = :rol and u.activo order by lower(u.nombre), u.id")
+    List<Usuario> activosConRol(Rol rol);
+
     /** `q` llega con `%`, `_` y `!` ya escapados con `!`. */
     @Query("""
             select u from Usuario u

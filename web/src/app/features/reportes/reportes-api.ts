@@ -19,7 +19,7 @@ export const MOTIVOS = {
   VISITADO: 'Visitado por el equipo', RESUELTO_POR_EL_HOGAR: 'Resuelto por el hogar',
 } as const;
 
-/** Un reporte de la ciudadanía, sin autor. Llegan también ubicación y foto: el panel no las usa. */
+/** Un reporte de la ciudadanía, sin autor. Llega también la ubicación: el panel no la usa. */
 export interface ReporteCiudadano {
   id: string;
   tipo_criadero: keyof typeof TIPOS;
@@ -64,6 +64,11 @@ export class ReportesApi {
     return firstValueFrom(
       this.http.get<{ items: ReporteCiudadano[]; siguiente: string | null }>(this.config.api('/api/inspecciones/revision'), { params }),
     );
+  }
+
+  /** Cada vez que se pide queda registrado que alguien del equipo la vio: solo al abrir el reporte. */
+  foto(id: string) {
+    return firstValueFrom(this.http.get(this.config.api(`/api/inspecciones/revision/${encodeURIComponent(id)}/foto`), { responseType: 'blob' }));
   }
 
   resumen() {

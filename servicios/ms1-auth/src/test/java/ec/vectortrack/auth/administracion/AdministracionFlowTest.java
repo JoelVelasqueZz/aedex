@@ -107,6 +107,8 @@ class AdministracionFlowTest {
         cambiar(t, id, "{\"activo\":true}").andExpect(status().isForbidden());
         con(get("/api/auth/users/nombres").param("ids", "1"), t)
                 .andExpect(rol.equals("SUPERVISOR") ? status().isOk() : status().isForbidden());
+        con(get("/api/auth/users/nombres").param("rol", "TECNICO"), t)
+                .andExpect(rol.equals("SUPERVISOR") ? status().isOk() : status().isForbidden());
     }
 
     @Test
@@ -158,6 +160,20 @@ class AdministracionFlowTest {
 
         assertThat(correos("rol", "CIUDADANO")).containsExactly("eva@test.ec");
         assertThat(correos("rol", "TECNICO")).containsExactly("luis@test.ec");
+    }
+
+    @Test
+    void laListaMarcaSoloLasCuentasQueEntranUnicamenteConGoogle() throws Exception {
+        long mixta = crear("Eva", "eva@test.ec", Rol.CIUDADANO);
+        jdbc.update("UPDATE usuario SET google_sub = 'g-mixta' WHERE id = ?", mixta);
+        deGoogle("Zoe", "zoe@gmail.com", "CIUDADANO");
+        String cuerpo = con(get("/api/auth/users").param("rol", "CIUDADANO"), admin)
+                .andExpect(jsonPath("$.items[0].nombre").value("Eva"))
+                .andExpect(jsonPath("$.items[0].solo_google").doesNotExist())
+                .andExpect(jsonPath("$.items[1].nombre").value("Zoe"))
+                .andExpect(jsonPath("$.items[1].solo_google").value(true))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(cuerpo).doesNotContain("g-mixta").doesNotContain("sub-zoe");
     }
 
     @Test
@@ -252,13 +268,47 @@ class AdministracionFlowTest {
         assertThat(usuarios.findById(adminId).orElseThrow().getRol()).isEqualTo(Rol.ADMIN);
     }
 
-    @Test
-    void laCiudadaniaSeDesactivaPeroNoCambiaDeRol() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"TECNICO", "SUPERVISOR"})
+    void laCiudadaniaPasaATecnicoOSupervisionPeroNuncaDirectoAAdmin(String rol) throws Exception {
         long id = crear("Eva", "eva@test.ec", Rol.CIUDADANO);
-        cambiar(admin, id, "{\"activo\":false,\"rol\":\"TECNICO\"}").andExpect(status().isConflict());
-        assertThat(activo(id)).isTrue();
+        long google = deGoogle("Zoe", "zoe@gmail.com", "CIUDADANO");
+        for (long quien : List.of(id, google)) {
+            cambiar(admin, quien, "{\"activo\":false,\"rol\":\"ADMIN\"}").andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").isString());
+            assertThat(activo(quien)).isTrue();
+            assertThat(rol(quien)).isEqualTo("CIUDADANO");
+            cambiar(admin, quien, "{\"rol\":\"" + rol + "\"}").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rol").value(rol))
+                    .andExpect(jsonPath("$.sesion_cortada").exists());
+            assertThat(rol(quien)).isEqualTo(rol);
+        }
         cambiar(admin, id, "{\"activo\":false}").andExpect(status().isOk());
         assertThat(activo(id)).isFalse();
+    }
+
+    @Test
+    void sinContrasenaNadieLlegaAAdmin() throws Exception {
+        long id = deGoogle("Zoe", "zoe@gmail.com", "SUPERVISOR");
+        cambiar(admin, id, "{\"rol\":\"ADMIN\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Para administrar hace falta una cuenta con contraseña"));
+        assertThat(rol(id)).isEqualTo("SUPERVISOR");
+    }
+
+    @Test
+    void soloQuienEntraUnicamenteConGoogleVuelveACiudadania() throws Exception {
+        for (String rol : List.of("TECNICO", "SUPERVISOR")) {
+            long google = deGoogle("G" + rol, "g" + rol.toLowerCase() + "@gmail.com", rol);
+            cambiar(admin, google, "{\"rol\":\"CIUDADANO\"}").andExpect(status().isOk())
+                    .andExpect(jsonPath("$.rol").value("CIUDADANO"));
+            // Unida a Google, pero con contraseña: sigue siendo personal
+            long mixta = crear("M" + rol, "m" + rol.toLowerCase() + "@test.ec", Rol.valueOf(rol));
+            jdbc.update("UPDATE usuario SET google_sub = ? WHERE id = ?", "mixta-" + rol, mixta);
+            cambiar(admin, mixta, "{\"rol\":\"CIUDADANO\"}").andExpect(status().isBadRequest());
+            assertThat(rol(mixta)).isEqualTo(rol);
+        }
+        cambiar(admin, adminId, "{\"rol\":\"CIUDADANO\"}").andExpect(status().isConflict());
+        assertThat(rol(adminId)).isEqualTo("ADMIN");
     }
 
     @Test
@@ -332,6 +382,24 @@ class AdministracionFlowTest {
         con(get("/api/auth/users/nombres").param("ids", ""), admin).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
     }
 
+    @Test
+    void nombresPorRolDaLosTecnicosActivosParaAsignarles() throws Exception {
+        long zoe = crear("Zoe", "zoe@test.ec", Rol.TECNICO);
+        long ana = crear("ana", "ana@test.ec", Rol.TECNICO);
+        long baja = crear("Baja", "baja@test.ec", Rol.TECNICO);
+        crear("Eva", "eva@test.ec", Rol.CIUDADANO);
+        crear("Sup", "sup@test.ec", Rol.SUPERVISOR);
+        cambiar(admin, baja, "{\"activo\":false}").andExpect(status().isOk());
+        String cuerpo = con(get("/api/auth/users/nombres").param("rol", "TECNICO"), token("sup@test.ec", CLAVE))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(json.readTree(cuerpo)).isEqualTo(json.readTree(
+                "[{\"id\":" + ana + ",\"nombre\":\"ana\"},{\"id\":" + zoe + ",\"nombre\":\"Zoe\"}]"));
+        for (String otro : List.of("CIUDADANO", "SUPERVISOR", "ADMIN", "JEFE")) {
+            con(get("/api/auth/users/nombres").param("rol", otro), admin).andExpect(status().isBadRequest());
+        }
+        con(get("/api/auth/users/nombres").param("rol", "TECNICO").param("ids", "1"), admin).andExpect(status().isBadRequest());
+    }
+
     // --- Registro ---
 
     @Test
@@ -362,6 +430,16 @@ class AdministracionFlowTest {
 
     private boolean activo(long id) {
         return Boolean.TRUE.equals(jdbc.queryForObject("SELECT activo FROM usuario WHERE id = ?", Boolean.class, id));
+    }
+
+    private String rol(long id) {
+        return jdbc.queryForObject("SELECT rol FROM usuario WHERE id = ?", String.class, id);
+    }
+
+    /** Una cuenta que entra únicamente con Google. */
+    private long deGoogle(String nombre, String email, String rol) {
+        return jdbc.queryForObject("INSERT INTO usuario (nombre, email, google_sub, rol) VALUES (?, ?, ?, ?) RETURNING id",
+                Long.class, nombre, email, "sub-" + nombre.toLowerCase(), rol);
     }
 
     private long crear(String nombre, String email, Rol rol) {

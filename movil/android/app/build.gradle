@@ -14,8 +14,8 @@ android {
         applicationId "ec.vectortrack.campo"
         minSdkVersion rootProject.ext.minSdkVersion
         // Subir versionCode en cada APK publicada: Android no instala una menor encima
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.3.0"
         // HTTP sin cifrar solo para el flujo de cable: ./gradlew assembleDebug -PaedexUsb
         manifestPlaceholders = [cleartext: project.hasProperty("aedexUsb").toString()]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

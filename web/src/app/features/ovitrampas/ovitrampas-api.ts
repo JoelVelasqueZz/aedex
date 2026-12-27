@@ -47,6 +47,15 @@ export interface Movimiento {
   capturado_offline: boolean;
 }
 
+/** Quién la instaló escaneando su QR. Las registradas con coordenadas no están. */
+export interface Instalacion {
+  objeto_id: string;
+  usuario_id: number;
+  instalado_en: string;
+  zona_id: string;
+  ubicacion: Punto;
+}
+
 export interface Zona {
   id: string;
   nombre: string;
@@ -65,6 +74,7 @@ export class OvitrampasApi {
 
   listar = () => this.pedir<Ovitrampa[]>('objetos?tipo=OVITRAMPA');
   lotes = () => this.pedir<Lote[]>('objetos/lotes');
+  instalaciones = () => this.pedir<Instalacion[]>('objetos/instalaciones');
   zonas = () => this.pedir<Zona[]>('zonas');
   movimientos = (id: string) => this.pedir<Movimiento[]>(`objetos/${id}/movimientos`);
   pdfLote = (id: string) => this.pdf(`objetos/lotes/${id}/qr.pdf`);

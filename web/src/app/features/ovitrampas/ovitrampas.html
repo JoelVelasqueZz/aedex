@@ -39,6 +39,15 @@
           <option [value]="l.id" [selected]="filtros().lote === l.id">{{ dia(l.creado_en) }}, {{ l.nota || l.cantidad + ' etiquetas' }}</option>
         }
       </select>
+      @if (tecnicos().length) {
+        <label class="solo-lectores" for="tecnico">Quién la instaló</label>
+        <select #tecnicoElegido id="tecnico" (change)="filtrar({ tecnico: tecnicoElegido.value })">
+          <option value="" [selected]="!filtros().tecnico">Instaladas por cualquiera</option>
+          @for (t of tecnicos(); track t.id) {
+            <option [value]="t.id" [selected]="filtros().tecnico === t.id">{{ t.nombre }}</option>
+          }
+        </select>
+      }
       @if (filtros().lote; as id) {
         <button type="button" [disabled]="bajando()" (click)="bajarLote(id)">{{ bajando() ? 'Descargando…' : 'Descargar PDF del lote' }}</button>
       }
@@ -75,7 +84,7 @@
                 <td class="codigo"><button type="button" class="abrir" (click)="$event.stopPropagation(); abrir(t)">{{ simulado.codigo(t.nombre) }}</button></td>
                 <td class="estado"><span class="marca-estado" [attr.data-estado]="t.estado" aria-hidden="true"></span>{{ nombreEstado[t.estado].uno }}</td>
                 <td [class.nada]="!t.zona_id" [class.vacia]="!t.zona_id">{{ zona(t.zona_id) }}</td>
-                <td class="fija" [class.puesta]="t.instalado_en" [class.nada]="!t.instalado_en" [class.vacia]="!t.instalado_en && !t.ubicacion">{{ t.instalado_en ? dia(t.instalado_en) : !t.ubicacion ? '—' : t.creado_en ? 'Registrada el ' + dia(t.creado_en) : 'Sin fecha' }}</td>
+                <td class="fija" [class.puesta]="t.instalado_en" [class.nada]="!t.instalado_en" [class.vacia]="!t.instalado_en && !t.ubicacion">{{ t.instalado_en ? dia(t.instalado_en) : !t.ubicacion ? '—' : t.creado_en ? 'Registrada el ' + dia(t.creado_en) : 'Sin fecha' }}@if (instalador(t); as quien) {&ngsp;<span class="menor">{{ quien }}</span>}</td>
                 @if (!filtros().lote) {
                   <td class="solo-ancho lote" [class.nada]="!t.lote_qr_id">{{ nombreLote(t.lote_qr_id) }}</td>
                 }

@@ -18,7 +18,7 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--espac
 dt { color: var(--suave); }
 dd { margin: 0; overflow-wrap: anywhere; }
 dd .menor { display: block; color: var(--suave); font-size: var(--letra-detalle); }
-img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radio-s); }
+.con-foto { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--control); }
 
 /* Más estrecho, la zona baja bajo el punto: ninguna columna se corta */
 @media (max-width: 68.75em) {

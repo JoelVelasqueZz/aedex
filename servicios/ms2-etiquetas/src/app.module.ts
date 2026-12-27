@@ -12,7 +12,7 @@ import { FirmaService } from './etiquetas/firma.service';
 import { EventosService } from './eventos/eventos.service';
 import { ImpresionController } from './impresion/impresion.controller';
 import { ImpresionService } from './impresion/impresion.service';
-import { InstalacionController } from './instalacion/instalacion.controller';
+import { InstalacionController, InstalacionesController } from './instalacion/instalacion.controller';
 import { InstalacionService } from './instalacion/instalacion.service';
 import { LotesController } from './lotes/lotes.controller';
 import { LotesService } from './lotes/lotes.service';
@@ -65,6 +65,7 @@ export class HealthController {
     HealthController,
     ZonasController,
     LotesController, // antes que ObjetosController: /objetos/lotes no es un /objetos/:id
+    InstalacionesController, // ídem
     ObjetosController,
     InstalacionController,
     ImpresionController,

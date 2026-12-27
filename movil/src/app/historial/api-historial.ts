@@ -29,6 +29,17 @@ export class ApiHistorial {
     return firstValueFrom(this.http.get<InspeccionPropia[]>(`${this.base()}?mias=true&tamano=100`).pipe(timeout(8000)));
   }
 
+  /** Mis visitas con foto a una ovitrampa, de la más reciente a la más antigua. */
+  conFoto(objetoId: string, tamano: number): Promise<InspeccionPropia[]> {
+    const params = new URLSearchParams({ mias: 'true', con_foto: 'true', objeto_id: objetoId.toLowerCase(), tamano: String(tamano) });
+    return firstValueFrom(this.http.get<InspeccionPropia[]>(`${this.base()}?${params}`).pipe(timeout(8000)));
+  }
+
+  /** Con el token, por eso no es una dirección para `img`. `mini`: la versión pequeña. */
+  foto(id: string, fotoId: string, mini = false): Promise<Blob> {
+    return firstValueFrom(this.http.get(`${this.base()}/${id}/fotos/${fotoId}${mini ? '?mini=true' : ''}`, { responseType: 'blob' }).pipe(timeout(30_000)));
+  }
+
   numeros(): Promise<MisNumeros> {
     return firstValueFrom(this.http.get<MisNumeros>(`${this.base()}/mias/resumen`).pipe(timeout(8000)));
   }

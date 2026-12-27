@@ -45,6 +45,13 @@ export function mensajeSegundoFactor(e: unknown): string {
   return 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.';
 }
 
+/** Con qué se confirma: la contraseña o, si la cuenta no tiene, un token recién dado por Google. */
+export type Confirmacion = { password: string } | { googleToken: string };
+
+/** El token de Google no sirve (otra cuenta, vencido o usado): hay que elegir la cuenta de nuevo. */
+export const googleRechazado = (e: unknown): boolean =>
+  e instanceof HttpErrorResponse && ['OTRA_CUENTA_GOOGLE', 'GOOGLE_NO_VALIDO'].includes(e.error?.codigo);
+
 @Injectable({ providedIn: 'root' })
 export class SegundoFactorApi {
   private readonly http = inject(HttpClient);
@@ -63,20 +70,25 @@ export class SegundoFactorApi {
     return firstValueFrom(this.http.get<Estado>(this.url('/me/segundo-factor')));
   }
 
-  alta(password: string) {
-    return this.enviar<Alta>('/me/segundo-factor/alta', { password });
+  /** ¿La cuenta entra solo con Google? */
+  async sinPassword(): Promise<boolean> {
+    return (await firstValueFrom(this.http.get<{ tienePassword?: boolean }>(this.url('/me')))).tienePassword === false;
+  }
+
+  alta(quien: Confirmacion) {
+    return this.enviar<Alta>('/me/segundo-factor/alta', quien);
   }
 
   confirmar(codigo: string) {
     return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/confirmar', { codigo });
   }
 
-  desactivar(password: string, prueba: Prueba) {
-    return this.enviar<{ activo: boolean; sesionCerrada: boolean }>('/me/segundo-factor/desactivar', { password, ...prueba });
+  desactivar(quien: Confirmacion, prueba: Prueba) {
+    return this.enviar<{ activo: boolean; sesionCerrada: boolean }>('/me/segundo-factor/desactivar', { ...quien, ...prueba });
   }
 
-  regenerar(password: string, codigo: string) {
-    return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/codigos', { password, codigo });
+  regenerar(quien: Confirmacion, codigo: string) {
+    return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/codigos', { ...quien, codigo });
   }
 
   deUsuario(id: number) {

@@ -53,6 +53,18 @@ export interface Inspeccion {
   lote?: string;
 }
 
+/** Código oficial de seis cifras, o `u` y el código de la parroquia urbana. */
+export const CODIGO_PARROQUIA = /^(07\d{4}|u\d{1,6})$/;
+
+/** Las parroquias que recorre un técnico. Ordena lo que ve primero: no limita dónde puede trabajar. */
+export interface Asignacion {
+  _id: number; // usuario de auth-service
+  parroquias: string[];
+  /** null en la carga inicial. */
+  asignado_por: number | null;
+  actualizado_en: Date;
+}
+
 export interface Auditoria {
   creado_en: Date;
   accion: string;

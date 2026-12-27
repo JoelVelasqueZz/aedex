@@ -26,6 +26,7 @@ const PESTANAS: { ruta: string; texto: string; icono: NombreIcono }[] = [
   { ruta: '/pronostico', texto: 'Pronóstico', icono: 'pronostico' },
   { ruta: '/mapa', texto: 'Mapa', icono: 'mapa' },
   { ruta: '/ovitrampas', texto: 'Ovitrampas', icono: 'ovitrampas' },
+  { ruta: '/tecnicos', texto: 'Técnicos', icono: 'tecnicos' },
   { ruta: '/inspecciones', texto: 'Inspecciones', icono: 'inspecciones' },
   { ruta: '/reportes', texto: 'Reportes', icono: 'reportes' },
   { ruta: '/alertas', texto: 'Alertas', icono: 'alertas' },

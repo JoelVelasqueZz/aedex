@@ -44,8 +44,8 @@ class SegundoFactorController {
     }
 
     @PostMapping("/me/segundo-factor/alta")
-    SegundoFactorDtos.Alta alta(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody SegundoFactorDtos.Password p) {
-        return servicio.iniciarAlta(id(jwt), p.password());
+    SegundoFactorDtos.Alta alta(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Dtos.Confirmacion c) {
+        return servicio.iniciarAlta(id(jwt), c);
     }
 
     @PostMapping("/me/segundo-factor/confirmar")
@@ -56,13 +56,13 @@ class SegundoFactorController {
     @PostMapping("/me/segundo-factor/desactivar")
     SegundoFactorDtos.Desactivado desactivar(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody SegundoFactorDtos.Desactivacion d) {
-        return servicio.desactivar(id(jwt), d.password(), d.codigo(), d.recuperacion());
+        return servicio.desactivar(id(jwt), d.getPersona(), d.codigo(), d.recuperacion());
     }
 
     @PostMapping("/me/segundo-factor/codigos")
     SegundoFactorDtos.Codigos regenerar(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody SegundoFactorDtos.Regeneracion r) {
-        return servicio.regenerar(id(jwt), r.password(), r.codigo());
+        return servicio.regenerar(id(jwt), r.getPersona(), r.codigo());
     }
 
     @GetMapping("/users/{id}/segundo-factor")

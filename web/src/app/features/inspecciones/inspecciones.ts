@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertasApi, Trampa } from '../../core/alertas-api';
 import { descargar } from '../../core/csv';
@@ -13,6 +13,7 @@ import { EstadoError } from '../../ui/estado-error';
 import { EstadoVacio } from '../../ui/estado-vacio';
 import { NotaParroquia } from '../../ui/nota-parroquia';
 import { Paginacion } from '../../ui/paginacion';
+import { Foto, Fotos } from '../../ui/fotos';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { AGUA, CANALES, TIPOS, csvInspecciones, validacion } from './exportar';
 
@@ -24,15 +25,11 @@ const numero = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 1 });
 /** «Bellamaría (Balsas)» → «bellamaria-balsas». */
 const enArchivo = (nombre: string) => nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-interface Foto {
-  id: string;
-  url: string | null;
-  error: boolean;
-}
+const SIN_FILTROS = { tipo: '', desde: '', hasta: '', conFoto: false };
 
 @Component({
   selector: 'app-inspecciones',
-  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, NotaParroquia, Paginacion, PanelLateral],
+  imports: [EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Fotos, NotaParroquia, Paginacion, PanelLateral],
   templateUrl: './inspecciones.html',
   styleUrl: './inspecciones.scss',
 })
@@ -51,13 +48,22 @@ export class Inspecciones {
   protected readonly numero = (n: number) => numero.format(n);
   protected readonly tamano = TAMANO;
 
-  protected readonly filtros = signal({ tipo: '', desde: '', hasta: '' });
+  protected readonly filtros = signal(SIN_FILTROS);
+  protected readonly sinFiltros = SIN_FILTROS;
   protected readonly pagina = signal(1);
   protected readonly datos = signal<{ items: Inspeccion[]; total: number } | 'cargando' | 'error'>('cargando');
   private readonly zonas = signal<{ id: string; nombre: string }[]>([]);
   private readonly trampas = signal<Trampa[]>([]);
   protected readonly detalle = signal<Inspeccion | null>(null);
-  protected readonly fotos = signal<Foto[]>([]);
+  /** Se piden al abrir el detalle, con la sesión. */
+  protected readonly fotos = computed<Foto[]>(() => {
+    const i = this.detalle();
+    return (i?.fotos ?? []).map((id, n) => ({
+      id: `${i!.id}/${id}`,
+      alt: `Foto ${n + 1} de la inspección del ${fechaHora(i!.timestamp)}`,
+      mini: () => this.api.foto(i!.id, id),
+    }));
+  });
   protected readonly exportando = signal(false);
   protected readonly avisoCsv = signal('');
   private pedido = 0;
@@ -92,7 +98,6 @@ export class Inspecciones {
     void this.cargar();
     void this.catalogo.zonas().then((z) => this.zonas.set(z), () => {});
     void this.catalogo.trampas().then((t) => this.trampas.set(t), () => {});
-    inject(DestroyRef).onDestroy(() => this.soltarFotos());
   }
 
   private readonly simulado = inject(Simulado);
@@ -108,8 +113,8 @@ export class Inspecciones {
   }
 
   private consulta(): Omit<FiltrosInspeccion, 'tamano'> {
-    const { tipo, desde, hasta } = this.filtros();
-    return { tipo, desde: desdeDia(desde), hasta: hastaDia(hasta), parroquia: this.parroquia()?.codigo };
+    const { tipo, desde, hasta, conFoto } = this.filtros();
+    return { con_foto: conFoto, tipo, desde: desdeDia(desde), hasta: hastaDia(hasta), parroquia: this.parroquia()?.codigo };
   }
 
   protected async cargar(): Promise<void> {
@@ -123,7 +128,7 @@ export class Inspecciones {
     }
   }
 
-  protected filtrar(cambio: Partial<{ tipo: string; desde: string; hasta: string }>): void {
+  protected filtrar(cambio: Partial<typeof SIN_FILTROS>): void {
     this.filtros.update((f) => ({ ...f, ...cambio }));
     this.pagina.set(1);
     this.avisoCsv.set('');
@@ -136,34 +141,10 @@ export class Inspecciones {
   }
 
   protected abrir(i: Inspeccion): void {
-    this.soltarFotos();
     this.detalle.set(i);
-    this.fotos.set(i.fotos.map((id) => ({ id, url: null, error: false })));
-    for (const id of i.fotos) void this.traerFoto(i, id);
-  }
-
-  private async traerFoto(i: Inspeccion, id: string): Promise<void> {
-    let cambio: Partial<Foto>;
-    try {
-      cambio = { url: URL.createObjectURL(await this.api.foto(i.id, id)) };
-    } catch {
-      cambio = { error: true };
-    }
-    // Si mientras tanto se cerró o se abrió otra, la foto ya no tiene dónde ir
-    if (this.detalle() !== i) {
-      if (cambio.url) URL.revokeObjectURL(cambio.url);
-      return;
-    }
-    this.fotos.update((l) => l.map((f) => (f.id === id ? { ...f, ...cambio } : f)));
-  }
-
-  private soltarFotos(): void {
-    for (const f of this.fotos()) if (f.url) URL.revokeObjectURL(f.url);
-    this.fotos.set([]);
   }
 
   protected cerrar(): void {
-    this.soltarFotos();
     this.detalle.set(null);
   }
 

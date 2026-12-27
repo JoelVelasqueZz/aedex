@@ -13,7 +13,7 @@ describe('DatosLocales', () => {
   });
 
   it('borra la caché y las visitas, y deja la cola, la sesión y los ajustes', async () => {
-    for (const key of ['ruta', 'ruta-demo', 'zonas', 'visitas:7', 'ajustes', 'demo']) {
+    for (const key of ['ruta', 'ruta-demo', 'zonas', 'visitas:7', 'asignadas:7', 'ajustes', 'demo']) {
       await Preferences.set({ key, value: '1' });
     }
     // El token ya no está en Preferences: vive en el almacén seguro

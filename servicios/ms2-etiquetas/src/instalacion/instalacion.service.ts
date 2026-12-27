@@ -113,6 +113,18 @@ export class InstalacionService {
     return { nuevo: true, objeto: movido };
   }
 
+  /** Quién instaló cada ovitrampa, cuándo y dónde quedó ese día. Las registradas con coordenadas no están. */
+  async instaladas() {
+    return enTransaccion(this.ds, (q) =>
+      filas(
+        q,
+        `SELECT objeto_id, usuario_id::float8 AS usuario_id, capturado_en AS instalado_en, zona_id,
+                ST_AsGeoJSON(ubicacion)::json AS ubicacion
+           FROM movimiento_objeto WHERE tipo = 'INSTALACION' ORDER BY capturado_en DESC`,
+      ),
+    );
+  }
+
   /** Del más nuevo al más antiguo. */
   async historial(objetoId: string) {
     return enTransaccion(this.ds, async (q) => {

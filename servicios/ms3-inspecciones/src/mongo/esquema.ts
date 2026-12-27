@@ -1,5 +1,5 @@
 import { CreateIndexesOptions, Db, Document, IndexSpecification } from 'mongodb';
-import { CANALES, CANTONES, ESTADOS, ESTADOS_AGUA, ESTADOS_REPORTE, MAXIMO_HISTORIAL, MOTIVOS, TIPOS, TIPOS_CRIADERO } from '../dominio';
+import { CANALES, CODIGO_PARROQUIA, CANTONES, ESTADOS, ESTADOS_AGUA, ESTADOS_REPORTE, MAXIMO_HISTORIAL, MOTIVOS, TIPOS, TIPOS_CRIADERO } from '../dominio';
 
 const texto = { bsonType: 'string' };
 const fecha = { bsonType: 'date' };
@@ -133,6 +133,19 @@ const VALIDADORES: Record<string, Document> = {
       lote: texto,
     },
   },
+  // Qué parroquias recorre cada técnico; _id es su usuario de auth-service
+  asignaciones: {
+    bsonType: 'object',
+    required: ['_id', 'parroquias', 'asignado_por', 'actualizado_en'],
+    additionalProperties: false,
+    properties: {
+      _id: { bsonType: ['int', 'long'] },
+      parroquias: { bsonType: 'array', uniqueItems: true, items: { bsonType: 'string', pattern: CODIGO_PARROQUIA.source } },
+      // Vacío en la carga inicial
+      asignado_por: { bsonType: ['int', 'long', 'null'] },
+      actualizado_en: fecha,
+    },
+  },
   auditoria: {
     bsonType: 'object',
     required: ['creado_en', 'accion'],
@@ -158,6 +171,7 @@ const INDICES: Record<string, [IndexSpecification, CreateIndexesOptions?][]> = {
     // La bandeja de revisión filtra por estado y lista lo más reciente primero
     [{ 'revision.estado': 1, creado_en: -1 }],
   ],
+  asignaciones: [],
   auditoria: [[{ creado_en: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 }]],
 };
 

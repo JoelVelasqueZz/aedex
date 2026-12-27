@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Canton } from '../../core/canton';
 import { PROVINCIA, delCanton } from '../../core/cantones';
 import { descargarArchivo } from '../../core/csv';
@@ -12,13 +13,14 @@ import { EstadoVacio } from '../../ui/estado-vacio';
 import { Icono } from '../../ui/icono';
 import { NotaParroquia } from '../../ui/nota-parroquia';
 import { Paginacion } from '../../ui/paginacion';
+import { UsuariosApi } from '../usuarios/usuarios-api';
 import { ESTADOS } from './estados';
 import { FichaOvitrampa } from './ficha-ovitrampa';
 import { GenerarLote, archivoLote } from './generar-lote';
 import { Estado, Lote, Ovitrampa, OvitrampasApi, Zona } from './ovitrampas-api';
 
 const TAMANO = 20;
-const SIN_FILTROS = { estado: '', lote: '', codigo: '' };
+const SIN_FILTROS = { estado: '', lote: '', codigo: '', tecnico: '' };
 const orden = new Intl.Collator('es', { numeric: true });
 
 /** Alta por lotes de QR y seguimiento de las ovitrampas: sin instalar, instaladas y retiradas. */
@@ -30,6 +32,7 @@ const orden = new Intl.Collator('es', { numeric: true });
 })
 export class Ovitrampas {
   private readonly api = inject(OvitrampasApi);
+  private readonly usuarios = inject(UsuariosApi);
   protected readonly canton = inject(Canton).actual;
   protected readonly parroquias = inject(Parroquias);
   protected readonly simulado = inject(Simulado);
@@ -42,7 +45,11 @@ export class Ovitrampas {
   protected readonly datos = signal<Ovitrampa[] | 'cargando' | 'error'>('cargando');
   protected readonly lotes = signal<Lote[]>([]);
   private readonly zonas = signal<Map<string, Zona>>(new Map());
-  protected readonly filtros = signal(SIN_FILTROS);
+  /** Quién instaló cada una, por ovitrampa, y sus nombres. */
+  private readonly instaladores = signal<ReadonlyMap<string, number>>(new Map());
+  private readonly nombres = signal<ReadonlyMap<number, string>>(new Map());
+  /** Desde Técnicos se llega con el suyo ya puesto. */
+  protected readonly filtros = signal({ ...SIN_FILTROS, tecnico: inject(ActivatedRoute).snapshot.queryParamMap.get('tecnico') ?? '' });
   private readonly pagina = signal(1);
   private readonly elegida = signal<string | null>(null);
   protected readonly generando = signal(false);
@@ -74,12 +81,16 @@ export class Ovitrampas {
   protected readonly hayAlguna = computed(() => this.totales().some((t) => t.n));
   protected readonly hayFiltros = computed(() => Object.values(this.filtros()).some(Boolean));
   protected readonly filtradas = computed(() => {
-    const { estado, lote, codigo } = this.filtros();
+    const { estado, lote, codigo, tecnico } = this.filtros();
     const buscado = codigo.trim().toLowerCase();
     return this.delLugar()
-      .filter((t) => (!estado || t.estado === estado) && (!lote || t.lote_qr_id === lote) && t.nombre.toLowerCase().includes(buscado))
+      .filter((t) => (!estado || t.estado === estado) && (!lote || t.lote_qr_id === lote)
+        && (!tecnico || String(this.instaladores().get(t.id)) === tecnico) && t.nombre.toLowerCase().includes(buscado))
       .sort((a, b) => orden.compare(a.nombre, b.nombre));
   });
+  protected readonly tecnicos = computed(() =>
+    [...new Set(this.instaladores().values())].map((id) => ({ id: String(id), nombre: this.nombre(id) })).sort((a, b) => orden.compare(a.nombre, b.nombre)),
+  );
   /** Si el listado se acortó, la página elegida puede ya no existir. */
   protected readonly paginaActual = computed(() => Math.min(this.pagina(), Math.max(1, Math.ceil(this.filtradas().length / TAMANO))));
   protected readonly visibles = computed(() => this.filtradas().slice((this.paginaActual() - 1) * TAMANO, this.paginaActual() * TAMANO));
@@ -91,6 +102,11 @@ export class Ovitrampas {
   }
 
   protected readonly zona = (id: string | null) => (id ? quitarSufijoSimulado(this.zonas().get(id)?.nombre ?? '—') : '—');
+  private readonly nombre = (id: number) => this.nombres().get(id) ?? `Usuario ${id}`;
+  protected instalador(t: Ovitrampa): string {
+    const id = this.instaladores().get(t.id);
+    return id === undefined ? '' : this.nombre(id);
+  }
   protected lote(id: string | null): Lote | undefined {
     return this.lotes().find((l) => l.id === id);
   }
@@ -101,12 +117,22 @@ export class Ovitrampas {
     if (typeof this.datos() === 'string') this.datos.set('cargando');
     // Sin los lotes la página sirve igual: solo falta su filtro
     void this.api.lotes().then((l) => turno === this.turno && this.lotes.set(l), () => {});
+    void this.traerInstaladores(turno).catch(() => {});
     try {
       const lista = await this.api.listar();
       if (turno === this.turno) this.datos.set(lista);
     } catch {
       if (turno === this.turno) this.datos.set('error');
     }
+  }
+
+  /** Llega aparte: sin esto la lista se ve igual, solo falta el nombre y su filtro. */
+  private async traerInstaladores(turno: number): Promise<void> {
+    const lista = await this.api.instalaciones();
+    if (turno !== this.turno) return;
+    this.instaladores.set(new Map(lista.map((i) => [i.objeto_id, i.usuario_id])));
+    const ids = [...new Set(lista.map((i) => i.usuario_id))];
+    if (ids.length) this.nombres.set(new Map((await this.usuarios.nombres(ids)).map((u) => [u.id, u.nombre])));
   }
 
   protected filtrar(cambio: Partial<typeof SIN_FILTROS>): void {

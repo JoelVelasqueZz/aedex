@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { urlApi } from './api';
+import type { Confirmacion } from './cuenta';
 import { mensajeError } from './mensajes';
 
 /** Lo que el primer paso del ingreso responde (409) cuando falta el segundo. */
@@ -19,6 +20,12 @@ export function retoDe(e: unknown): Reto | null {
 
 /** El código de la app o uno de recuperación, solo uno. */
 export type Prueba = { codigo: string } | { recuperacion: string };
+
+const cuerpoDe = (c: Confirmacion) => (typeof c === 'string' ? { password: c } : c);
+
+/** El token de Google no sirve (otra cuenta, vencido o usado): hay que elegir la cuenta de nuevo. */
+export const googleRechazado = (e: unknown): boolean =>
+  e instanceof HttpErrorResponse && ['OTRA_CUENTA_GOOGLE', 'GOOGLE_NO_VALIDO'].includes(e.error?.codigo);
 
 export interface Alta {
   secreto: string;
@@ -63,20 +70,21 @@ export class ApiSegundoFactor {
     return firstValueFrom(this.http.get<Estado>(this.url('/me/segundo-factor')).pipe(timeout(10_000)));
   }
 
-  alta(password: string) {
-    return this.enviar<Alta>('/me/segundo-factor/alta', { password });
+  /** Con la contraseña o, en una cuenta que no tiene, con el token recién dado por Google. Igual en las otras dos. */
+  alta(quien: Confirmacion) {
+    return this.enviar<Alta>('/me/segundo-factor/alta', cuerpoDe(quien));
   }
 
   confirmar(codigo: string) {
     return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/confirmar', { codigo });
   }
 
-  desactivar(password: string, prueba: Prueba) {
-    return this.enviar<{ activo: boolean; sesionCerrada: boolean }>('/me/segundo-factor/desactivar', { password, ...prueba });
+  desactivar(quien: Confirmacion, prueba: Prueba) {
+    return this.enviar<{ activo: boolean; sesionCerrada: boolean }>('/me/segundo-factor/desactivar', { ...cuerpoDe(quien), ...prueba });
   }
 
-  regenerar(password: string, codigo: string) {
-    return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/codigos', { password, codigo });
+  regenerar(quien: Confirmacion, codigo: string) {
+    return this.enviar<{ codigosRecuperacion: string[] }>('/me/segundo-factor/codigos', { ...cuerpoDe(quien), codigo });
   }
 
   private url(ruta: string): string {

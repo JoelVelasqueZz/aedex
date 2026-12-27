@@ -2,6 +2,8 @@ package ec.vectortrack.auth.segundofactor;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import ec.vectortrack.auth.autenticacion.Dtos;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -28,21 +30,29 @@ final class SegundoFactorDtos {
     record ConfirmacionAlta(@NotBlank @Size(max = 100) String pendiente, @NotBlank @Size(max = 20) String codigo) {
     }
 
-    record Password(@NotBlank @Size(max = 72) String password) {
-    }
 
     record Codigo(@NotBlank @Size(max = 20) String codigo) {
     }
 
-    record Desactivacion(@NotBlank @Size(max = 72) String password, @Size(max = 20) String codigo,
+    /** La persona (ver `Confirmacion`) y además un código: el de la app o uno de recuperación. */
+    record Desactivacion(String password, String googleToken, @Size(max = 20) String codigo,
             @Size(max = 40) String recuperacion) {
+        @Valid
+        public Dtos.Confirmacion getPersona() {
+            return new Dtos.Confirmacion(password, googleToken);
+        }
+
         @AssertTrue(message = "Envía el código de la app o uno de recuperación, solo uno")
         public boolean isUnSoloCodigo() {
             return vacio(codigo) != vacio(recuperacion);
         }
     }
 
-    record Regeneracion(@NotBlank @Size(max = 72) String password, @NotBlank @Size(max = 20) String codigo) {
+    record Regeneracion(String password, String googleToken, @NotBlank @Size(max = 20) String codigo) {
+        @Valid
+        public Dtos.Confirmacion getPersona() {
+            return new Dtos.Confirmacion(password, googleToken);
+        }
     }
 
     /** Lo que se muestra una vez para configurar la app autenticadora. */

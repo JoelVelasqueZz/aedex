@@ -1,6 +1,6 @@
 # Progreso de la Fase 3 (inspection-service y app móvil)
 
-**Trabajo en curso (23/12/2026): [Rediseño v2](#rediseño-v2-rama-featurerediseno-v2), al final de este archivo. Empezar por ahí.**
+**Lo último (26/12/2026): [Fotos, técnicos y roles](#fotos-técnicos-y-roles-26122026-rama-featurefotos-asignacion), al final de este archivo. Empezar por ahí.**
 
 Para retomar: leer este archivo, [ARQUITECTURA.md](ARQUITECTURA.md) y CLAUDE.md. **La Fase 3 está terminada (H1 a H8). Todo está en `main`.**
 
@@ -600,7 +600,7 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. En 
 - **Limpieza:** `scripts/limpiar-pruebas.ps1` quita los restos de pruebas, con respaldo restaurado de prueba (`scripts/probar-respaldo-local.ps1`) y lista previa.
 - **Rótulos:** «simulado» sale solo en el pie fijo, el portal público y los CSV.
 - **Códigos:** con `MOSTRAR_ETIQUETA_SIMULADO=false`, el panel y la app enseñan `CHILLA-10` en lugar de `SIM-CHILLA-10`. El código guardado y el QR no cambian; en el panel, buscar funciona con y sin el prefijo.
-- **Sin hacer:** asignar zonas a cada técnico. Pide tabla, permiso, pantalla en el panel, filtro en la ruta, aviso de privacidad y otra APK.
+- **Asignar parroquias a cada técnico:** hecho después ([abajo](#fotos-técnicos-y-roles-26122026-rama-featurefotos-asignacion)).
 
 ### En producción (26/12/2026, PR 17 a 20)
 
@@ -614,8 +614,23 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. En 
 
 **Pendiente:**
 
-- **No se ven las fotos** en producción. Sin investigar: se revisará en otra sesión. Falta saber en qué pantallas pasa. En MongoDB sí están guardadas: 248 de visitas y 50 de reportes. `verificar` no comprueba que se puedan abrir.
+- **No se ven las fotos** en producción: resuelto en la rama `feature/fotos-asignacion`, sin desplegar.
 - **La VM sigue encendida** (unos 2,30 USD al día): apagarla desde el portal cuando se terminen las revisiones.
 - **`.env` de la VM:** se bajó una copia a la PC; falta pasarla a un lugar seguro y borrarla de Descargas.
 - **Fecha de la defensa** sin definir. Si el 15/01/2027 sigue así, o es posterior al 23/01/2027, cargar una gaceta nueva y reentrenar.
 - **Después de la defensa:** `MOSTRAR_ETIQUETA_SIMULADO=true` y `docker compose up -d api-gateway`.
+
+## Fotos, técnicos y roles (26/12/2026, rama `feature/fotos-asignacion`)
+
+Hecho y probado en local; **sin desplegar**.
+
+- **Fotos:** estaban guardadas, pero varias pantallas no las pedían. Ahora salen en miniatura y se amplían: en el panel, en Inspecciones, Reportes y la ficha de la ovitrampa; en la app, en el historial y las ovitrampas del técnico (solo las suyas) y en el reporte del ciudadano (solo los propios). Siempre con sesión.
+- **Quién instaló cada ovitrampa:** nombre, fecha y sitio en Ovitrampas, con filtro por técnico.
+- **Parroquias por técnico:** pestaña «Técnicos» en el panel y «Mis parroquias» en la app, con «Ver todas». La asignación inicial sale de las visitas de demostración y ya está aplicada en local ([DATOS-DEMO.md](DATOS-DEMO.md#quién-visita-qué)).
+- **Cambio de rol de la ciudadanía** a técnico o supervisión desde Usuarios, con sus parroquias en el mismo paso, y vuelta atrás para quien entra solo con Google. La persona tiene que entrar de nuevo.
+- **Verificación en dos pasos** para cuentas sin contraseña: se confirma con Google.
+- **Esquema:** colección `asignaciones` en `inspection_db` y `V4__personal_con_google.sql` en `auth_db`. **Gateway:** una ruta, `/api/asignaciones`.
+- **Aula:** instalar una etiqueta y visitarla enseguida funciona con la regla de 30 m ([DATOS-DEMO.md](DATOS-DEMO.md#instalar-y-visitar-en-el-aula)).
+- **App 1.3.0** (`versionCode 4`): APK de prueba por USB, sin publicar. La 1.2.0 sigue funcionando, sin las novedades.
+- **Falta probar a mano:** Google con una cuenta real tras cambiarle el rol, la APK en el teléfono y el GPS dentro del aula.
+- **Al desplegar:** [DESPLIEGUE.md](DESPLIEGUE.md#actualizar-a-las-fotos-los-técnicos-y-los-roles).

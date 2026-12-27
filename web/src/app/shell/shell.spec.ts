@@ -66,16 +66,16 @@ describe('Barra superior', () => {
 
   it('Usuarios está en el menú principal, solo para quien administra', async () => {
     await crear('ADMIN');
-    expect(todos('nav a')).toHaveLength(8);
+    expect(todos('nav a')).toHaveLength(9);
     const ultimo = todos('nav a').at(-1)!;
     expect(ultimo.querySelector('.texto')!.textContent).toBe('Usuarios');
     expect(ultimo.getAttribute('href')).toBe('/usuarios');
   });
 
-  it('supervisión tiene las siete pestañas y el contenido principal', async () => {
+  it('supervisión tiene las ocho pestañas y el contenido principal', async () => {
     await crear('SUPERVISOR');
-    expect(todos('nav a app-icono svg')).toHaveLength(7);
-    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Ovitrampas', 'Inspecciones', 'Reportes', 'Alertas']);
+    expect(todos('nav a app-icono svg')).toHaveLength(8);
+    expect(todos('nav a').map((a) => a.querySelector('.texto')!.textContent)).toEqual(['Resumen', 'Pronóstico', 'Mapa', 'Ovitrampas', 'Técnicos', 'Inspecciones', 'Reportes', 'Alertas']);
     expect($('main#contenido')).toBeTruthy();
     expect($('.saltar')).toBeTruthy();
   });

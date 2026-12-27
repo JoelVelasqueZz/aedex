@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { AsignacionesApi } from '../../core/asignaciones-api';
 import { Sesion } from '../../core/sesion';
+import { ElegirParroquias } from '../../ui/elegir-parroquias';
 import { EncabezadoPagina } from '../../ui/encabezado-pagina';
 import { Esqueleto } from '../../ui/esqueleto';
 import { EstadoError } from '../../ui/estado-error';
@@ -10,8 +12,8 @@ import { Paginacion } from '../../ui/paginacion';
 import { PanelLateral } from '../../ui/panel-lateral';
 import { SegundoFactorApi, mensajeSegundoFactor } from '../segundo-factor/api';
 import { AltaUsuario } from './alta-usuario';
-import { ROLES_PERSONAL, nombreRol } from './roles';
-import { Cambio, FiltrosUsuarios, Usuario, UsuariosApi } from './usuarios-api';
+import { ROLES_PERSONAL, nombreRol, rolesPara } from './roles';
+import { Cambio, FiltrosUsuarios, Rol, Usuario, UsuariosApi } from './usuarios-api';
 
 const TAMANO = 25;
 const ESPERA_BUSQUEDA_MS = 300;
@@ -19,18 +21,20 @@ const ESPERA_BUSQUEDA_MS = 300;
 /** Lista de cuentas: buscar, activar o desactivar y cambiar el rol. Las reglas las impone auth-service. */
 @Component({
   selector: 'app-usuarios',
-  imports: [AltaUsuario, EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Icono, Paginacion, PanelLateral],
+  imports: [AltaUsuario, ElegirParroquias, EncabezadoPagina, Esqueleto, EstadoError, EstadoVacio, Icono, Paginacion, PanelLateral],
   templateUrl: './usuarios.html',
   styleUrl: './usuarios.scss',
 })
 export class Usuarios {
   private readonly api = inject(UsuariosApi);
   private readonly dosPasos = inject(SegundoFactorApi);
+  private readonly asignaciones = inject(AsignacionesApi);
   private readonly sesion = inject(Sesion);
   private readonly caja = viewChild<ElementRef<HTMLElement>>('caja');
 
   protected readonly roles = ROLES_PERSONAL;
   protected readonly nombreRol = nombreRol;
+  protected readonly rolesPara = rolesPara;
   protected readonly tamano = TAMANO;
   protected readonly filtros = signal<FiltrosUsuarios>({ q: '', rol: '', activo: '' });
   protected readonly pagina = signal(1);
@@ -44,6 +48,10 @@ export class Usuarios {
   protected readonly sinCortarFactor = signal<Usuario | null>(null);
   /** Cambio guardado cuya sesión no se pudo cortar. */
   protected readonly sinCortar = signal<{ usuario: Usuario; cambio: Cambio } | null>(null);
+  protected readonly rolNuevo = signal<Rol>('TECNICO');
+  /** Las parroquias que ya tiene guardadas quien va a pasar a técnico. */
+  protected readonly guardadas = signal<string[] | 'cargando' | 'error'>('cargando');
+  protected readonly parroquias = signal<string[]>([]);
   protected readonly ocupado = signal(false);
   protected readonly hecho = signal('');
   protected readonly error = signal('');
@@ -66,7 +74,7 @@ export class Usuarios {
   }
 
   protected esYo = (u: Usuario) => String(u.id) === this.sesion.usuario()?.id;
-  protected rolesPara = (u: Usuario) => ROLES_PERSONAL.filter((r) => r.valor !== u.rol);
+
 
   protected async cargar(): Promise<void> {
     const pedido = ++this.pedido;
@@ -135,6 +143,46 @@ export class Usuarios {
     this.hecho.set('');
     this.error.set('');
     this.pendiente.set({ usuario, tipo });
+    if (tipo === 'rol') this.elegirRol(usuario, rolesPara(usuario)[0].valor);
+  }
+
+  protected elegirRol(usuario: Usuario, rol: Rol): void {
+    this.rolNuevo.set(rol);
+    if (rol === 'TECNICO') void this.traerParroquias(usuario.id);
+  }
+
+  private async traerParroquias(id: number): Promise<void> {
+    this.guardadas.set('cargando');
+    let suyas: string[] | 'error';
+    try {
+      suyas = (await this.asignaciones.listar()).find((a) => a.tecnico_id === id)?.parroquias ?? [];
+    } catch {
+      suyas = 'error';
+    }
+    if (this.pendiente()?.usuario.id !== id) return;
+    this.parroquias.set(suyas === 'error' ? [] : suyas);
+    this.guardadas.set(suyas);
+  }
+
+  /** Primero las parroquias: así las tiene desde que vuelve a entrar. Si fallan, el rol no se toca. */
+  protected async cambiarRol(usuario: Usuario): Promise<void> {
+    const [rol, antes, elegidas] = [this.rolNuevo(), this.guardadas(), this.parroquias()];
+    let nuevas = false;
+    if (rol === 'TECNICO' && Array.isArray(antes) && antes.join() !== elegidas.join()) {
+      this.error.set('');
+      this.ocupado.set(true);
+      try {
+        this.guardadas.set((await this.asignaciones.asignar(usuario.id, elegidas)).parroquias);
+        nuevas = true;
+      } catch {
+        this.error.set('No se guardaron sus parroquias, así que su rol no ha cambiado. Vuelve a intentarlo.');
+        return;
+      } finally {
+        this.ocupado.set(false);
+      }
+    }
+    await this.aplicar(usuario, { rol });
+    if (nuevas && this.error()) this.error.update((motivo) => `Sus parroquias están guardadas, pero su rol no ha cambiado. ${motivo}`);
   }
 
   protected async aplicar(usuario: Usuario, cambio: Cambio): Promise<void> {
