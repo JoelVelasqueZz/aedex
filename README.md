@@ -53,6 +53,16 @@ Entrar con Google es opcional. Supervisión y administración pueden activar la 
   <img alt="Producción: la app Android, la app web y el panel entran por HTTPS a Caddy, en una VM de Azure con Docker Compose. Caddy sirve el panel y la app con nginx y envía /api al gateway, que reparte entre siete servicios con PostgreSQL, MongoDB y Redis." src="docs/img/arquitectura.png">
 </picture>
 
+<details>
+<summary>El mismo sistema en local, con Docker Compose</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/arquitectura-local-oscuro.png">
+  <img alt="Local: la app web (8089) y el panel (8088) los sirve nginx, que reenvía /api al gateway (8080); la app Android llega al gateway por cable USB. Todo corre con Docker Compose en la PC." src="docs/img/arquitectura-local.png">
+</picture>
+
+</details>
+
 Cada servicio es dueño de sus datos: ninguno lee la base de otro. Se comunican por eventos en Redis Streams y, cuando hace falta una respuesta inmediata, por REST.
 
 | Servicio | Carpeta | Tecnología | Datos |
