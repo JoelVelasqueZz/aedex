@@ -212,7 +212,7 @@ ssh -T git@github.com
 La primera vez muestra la huella de GitHub. Aceptar **solo** si es `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` (ED25519). Después:
 
 ```bash
-git clone git@github.com:JoelVelasqueZz/vectortrack-el-oro.git aedex
+git clone git@github.com:JoelVelasqueZz/aedex.git aedex
 cd aedex
 ```
 
