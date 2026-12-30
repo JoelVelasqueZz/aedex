@@ -12,6 +12,13 @@ Antes se llamaba VectorTrack El Oro; los nombres técnicos (carpetas, contenedor
 
 Es un servidor de un proyecto académico y **puede estar apagado**. La portada se ve sin cuenta.
 
+## Instalar la app
+
+- **Android (8 o posterior):** descarga el APK de [Releases](https://github.com/JoelVelasqueZz/aedex/releases/latest), ábrelo y permite instalar desde esa fuente.
+- **iPhone:** abre [app.aedex.app](https://app.aedex.app) en Safari y, en **Compartir**, toca **Añadir a pantalla de inicio**. Todavía no se ha probado en un iPhone real.
+
+La app necesita el servidor de la demostración encendido: si está apagado, no se puede entrar. Para usarla con tu propio servidor, mira [cómo montar tu instancia](docs/DESPLIEGUE.md#montar-tu-propia-instancia).
+
 ## Capturas
 
 Tomadas en una instalación local con datos de demostración. Ovitrampas, visitas, reportes y personas son **simulados**; las series de casos de dengue son públicas y reales.
