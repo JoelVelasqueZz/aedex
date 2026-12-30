@@ -1,6 +1,6 @@
 # Pendientes
 
-- [ ] **Antes de hacer público el repositorio:** quitar o parametrizar (por ejemplo, desde `.env`) las contraseñas de las cuentas de demostración de `scripts/demo-inspeccion.ps1`. Ya están en la historia de git, así que quitarlas del archivo no las borra de commits anteriores: hay que dejar de usarlas o reescribir la historia antes de publicar.
+- [x] **Antes de hacer público el repositorio:** las contraseñas de las cuentas de demostración se leen de `.env`.
 - [x] **Cierre de la fase 4:** actualizar `CLAUDE.md` y `docs/PROGRESO.md`.
 
 ## Panel web
@@ -87,13 +87,3 @@ Un token de acceso de 10 a 15 minutos y uno de refresco opaco, de un solo uso, q
 - Exponer los pronósticos pasados y el nivel del intervalo.
 - Usar las semanas preliminares como punto de partida. Para validarlo hacen falta las gacetas antiguas tal como se publicaron.
 - El extractor de la gaceta está fijado a 2026: revisarlo con la primera gaceta de 2027.
-
-## Seguridad de las imágenes (visto el 21/12/2026 con Trivy 0.76.2)
-
-Ninguno se usa tal como está montado; revisar al volver a escanear.
-
-- [ ] Spring Boot 3.5 ya no publica parches gratuitos. Quedan dos críticas de `spring-webmvc` 6.2 (`XsltView` y SSE, que auth y epi no usan) que solo se arreglan en Spring 7: migrar ms1 y ms5 a Spring Boot 4.
-- [ ] Driver `mongodb` 6 en ms3 y ms4: la crítica afecta solo a `mongodb+srv`. El 7 rompe las pruebas con Jest.
-- [ ] `nginx` del panel: la versión la fija `nginxinc/nginx-unprivileged`; las críticas son de correo, HTTP/2 y HTTP/3, y solo recibe HTTP/1.1 de Caddy. Se cierra al subir la imagen base.
-- [ ] Sin efecto: `tar` del `npm` incluido en las imágenes Node (no se ejecuta), `pebble` en las imágenes Java y paquetes de Debian sin arreglo publicado en ml-service.
-- [ ] Altas con arreglo que no se subieron: `pgjdbc` 42.7.11 en ms1 (solo con TLS, que la red interna no usa), `golang.org/x/net` en ms6 (solo habla con fuentes públicas) y las de `caddy:2-alpine`, que es la imagen más reciente.

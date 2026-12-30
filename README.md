@@ -1,66 +1,151 @@
-# AEDEX
+# AEDEX El Oro
 
-**Vigilancia del dengue en El Oro.** Antes se llamaba VectorTrack El Oro; los nombres técnicos (carpetas, servicios, contenedores, bases de datos, paquetes e identificador de la app) siguen usando `vectortrack`.
+AEDEX junta los reportes de la ciudadanía y el trabajo de campo con los datos públicos de dengue, para saber dónde se acumula agua donde cría el mosquito en la provincia de El Oro (Ecuador) y qué se espera en las próximas semanas.
 
-Vigilancia del dengue con NFC, IA y microservicios, con enfoque NoSQL (MongoDB y Redis como núcleo de los datos, PostgreSQL para los maestros relacionales). Proyecto académico.
+**In English:** AEDEX is an academic project for dengue surveillance in El Oro, Ecuador: a field app (Android and web), a web dashboard and a weekly forecast, built with microservices, MongoDB, Redis and PostgreSQL/PostGIS. Field data in the demo is simulated; the case, climate and ENSO series come from public sources. The documentation is in Spanish.
 
-## Estado
+Antes se llamaba VectorTrack El Oro; los nombres técnicos (carpetas, contenedores, bases de datos y paquetes) siguen usando `vectortrack`.
 
-Hechos: bases de datos en docker-compose, [auth-service](servicios/ms1-auth/README.md), [tag-service](servicios/ms2-etiquetas/README.md), [inspection-service](servicios/ms3-inspecciones/README.md), [notification-service](servicios/ms4-notificaciones/README.md), [api-gateway](servicios/ms0-gateway/README.md), [epi-service](servicios/ms5-epi/README.md), `datos-service` (datos reales, en Go), `ml-service` (pronóstico), el [panel web](web/README.md) y la [app de campo](movil/README.md). La fase 5 (datos, pronóstico e indicadores) está en la rama `fase-5-ia`, todavía sin unir a `main`. Las ovitrampas se instalan escaneando su QR ([cómo funciona](docs/ARQUITECTURA.md#instalación-de-ovitrampas-por-qr)). Detalle en [docs/PROGRESO.md](docs/PROGRESO.md).
+## Demo en línea
 
-## Estructura
+[aedex.app](https://aedex.app)
 
-`servicios/` (un microservicio por carpeta, con el patrón `ms{N}-{tema}`), `web/` (panel web), `movil/` (app de campo), `infra/`, `scripts/` y `docs/`. El mapa de carpetas y los criterios de orden están en [docs/ESTRUCTURA.md](docs/ESTRUCTURA.md).
+Es un servidor de un proyecto académico y **puede estar apagado**. La portada se ve sin cuenta.
 
-## Cómo levantarlo
+## Capturas
 
-Requiere Docker Desktop. Copiar `.env.example` a `.env`, cambiar las claves y ejecutar:
+Tomadas en una instalación local con datos de demostración. Ovitrampas, visitas, reportes y personas son **simulados**; las series de casos de dengue son públicas y reales.
 
-```powershell
-docker compose up -d --build
-```
+### Panel web
 
-| Servicio | Desde Windows |
+| Resumen semanal | Mapa de ovitrampas |
 |---|---|
-| api-gateway (entrada única) | `http://localhost:8080` |
-| auth-service | `http://localhost:8081` |
-| tag-service | `http://localhost:8082` |
-| inspection-service | `http://localhost:8083` |
-| notification-service | `http://localhost:8084` |
-| epi-service | `http://localhost:8085` |
-| datos-service | `http://localhost:8086` |
-| ml-service | `http://localhost:8087` |
-| Panel web (nginx) | `http://localhost:8088` (en desarrollo, 4200) |
-| App móvil (en desarrollo) | `http://localhost:8100` |
-| PostgreSQL + PostGIS | `localhost:5433` |
-| Redis | `localhost:6380` |
-| MongoDB (replica set `rs0`) | `localhost:27018`, `27019`, `27020` |
+| ![Resumen con los focos de la semana y el mapa de la provincia](docs/img/panel-resumen.jpg) | ![Mapa en relieve con las ovitrampas y sus lecturas](docs/img/panel-mapa.jpg) |
 
-Los puertos evitan chocar con un PostgreSQL (5432) o MongoDB (27017) instalados en el equipo, y solo escuchan en `127.0.0.1`. MongoDB no tiene autenticación en esta fase.
+| Pronóstico | Reporte ciudadano con su foto |
+|---|---|
+| ![Casos reales y estimados por semana en El Oro](docs/img/panel-pronostico.jpg) | ![Detalle de un reporte simulado de una llanta con agua](docs/img/panel-reporte-foto.jpg) |
 
-### Conectarse a MongoDB
+El reporte de la última captura es simulado y su foto está generada con IA.
 
-- Desde un contenedor: `mongodb://mongo1:27018,mongo2:27019,mongo3:27020/?replicaSet=rs0`
-- Desde Windows a un nodo: `mongodb://localhost:27018/?directConnection=true`
-- Desde Windows al replica set completo: añadir `127.0.0.1 mongo1 mongo2 mongo3` al archivo `C:\Windows\System32\drivers\etc\hosts` (como administrador) y usar la misma URI que en un contenedor.
+### App
 
-## Hooks de git
+| Inicio de la ciudadanía | Reportar un criadero | «Hoy» del personal técnico |
+|:---:|:---:|:---:|
+| <img src="docs/img/app-inicio.jpg" width="250" alt="Nivel de dengue en El Oro y botón para reportar"> | <img src="docs/img/app-reportar.jpg" width="250" alt="Primer paso del reporte: qué tiene agua acumulada"> | <img src="docs/img/app-hoy.jpg" width="250" alt="Ovitrampa que lleva más tiempo sin revisar y las siguientes"> |
 
-Una vez por clon:
+## Qué hace cada rol
 
-```powershell
-git config core.hooksPath .githooks
+| Rol | Dónde | Qué hace |
+|---|---|---|
+| Visitante | Web, sin cuenta | Ve la situación del dengue en la provincia: niveles y tendencia, sin datos de personas. |
+| Ciudadanía | App | Ve el nivel de dengue y consejos de prevención, reporta criaderos con foto y ubicación (también sin señal) y sigue, corrige o anula sus reportes. |
+| Técnico | App | Ve qué ovitrampas revisar, las instala y las lee escaneando su QR, registra la visita sin señal y sincroniza después. |
+| Supervisión | Panel y app | Sigue indicadores, mapa, pronóstico y alertas en vivo; asigna parroquias a cada técnico; revisa los reportes en la app; exporta inspecciones a CSV. |
+| Administración | Panel y app | Lo de supervisión, más la gestión de usuarios y roles. |
+
+Entrar con Google es opcional. Supervisión y administración pueden activar la verificación en dos pasos.
+
+## Arquitectura
+
+```mermaid
+flowchart TB
+    app["App<br/>Ionic + Angular + Capacitor"] --> gw
+    web["Panel web<br/>Angular"] --> gw
+    gw["api-gateway<br/>JWT, rutas y límites"] --> servicios
+    fuentes["Fuentes públicas<br/>MSP, OpenDengue, Open-Meteo, NOAA"] --> servicios
+
+    subgraph servicios [Microservicios]
+        direction LR
+        auth["auth"] ~~~ tag["tag"] ~~~ insp["inspection"] ~~~ noti["notification"] ~~~ epi["epi"] ~~~ datos["datos"] ~~~ ml["ml"]
+    end
+
+    servicios --> pg[("PostgreSQL + PostGIS<br/>usuarios, zonas y etiquetas")]
+    servicios --> mongo[("MongoDB, 3 nodos<br/>inspecciones, series y predicciones")]
+    servicios <-->|eventos y caché| redis[("Redis<br/>Streams y caché")]
 ```
 
-`.githooks/commit-msg` quita de los mensajes de commit las líneas de coautoría de Claude y «Generated with Claude». No actúa sobre las descripciones de los PR; de eso se ocupa `.claude/settings.json`.
+Cada servicio es dueño de sus datos: ninguno lee la base de otro. Se comunican por eventos en Redis Streams y, cuando hace falta una respuesta inmediata, por REST.
 
-## Documentación
+| Servicio | Carpeta | Tecnología | Datos |
+|---|---|---|---|
+| api-gateway | [ms0-gateway](servicios/ms0-gateway/README.md) | Node.js, NestJS | Redis |
+| auth-service | [ms1-auth](servicios/ms1-auth/README.md) | Java 21, Spring Boot | PostgreSQL, Redis |
+| tag-service | [ms2-etiquetas](servicios/ms2-etiquetas/README.md) | Node.js, NestJS | PostgreSQL + PostGIS, Redis |
+| inspection-service | [ms3-inspecciones](servicios/ms3-inspecciones/README.md) | Node.js, NestJS | MongoDB + GridFS, Redis |
+| notification-service | [ms4-notificaciones](servicios/ms4-notificaciones/README.md) | Node.js, NestJS | MongoDB, Redis |
+| epi-service | [ms5-epi](servicios/ms5-epi/README.md) | Java 21, Spring Boot | MongoDB, Redis |
+| datos-service | [ms6-datos](servicios/ms6-datos/README.md) | Go | MongoDB, Redis |
+| ml-service | [ms7-ml](servicios/ms7-ml/README.md) | Python, FastAPI, scikit-learn | MongoDB, Redis, modelos joblib |
 
-- [Arquitectura](docs/ARQUITECTURA.md)
-- [Estructura del repositorio](docs/ESTRUCTURA.md)
-- [Progreso](docs/PROGRESO.md)
-- [Documento original (PDF)](<docs/Arquitectura VectorTrack con NoSQL.pdf>)
+El [panel web](web/README.md) y la [app](movil/README.md) tienen su propio README. Las decisiones de diseño están en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
-## Configuración
+## Cómo ejecutarlo en local
 
-Las variables de entorno van en un archivo `.env` local, que no se sube al repositorio; `.env.example` las lista todas. El contenedor `postgres-init` crea en cada arranque la base y el usuario que falten; si un usuario ya existe, no cambia su contraseña aunque cambie en `.env`.
+Hace falta Docker Desktop. Los comandos son de PowerShell, desde la raíz del repositorio.
+
+1. Copiar la plantilla de variables y cambiar las contraseñas y claves:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Construir y levantar todo:
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+3. Abrir el panel en `http://localhost:8088` y entrar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`. La app en el navegador está en `http://localhost:8089`.
+
+4. Cargar los datos reales de dengue, clima y El Niño. La primera vez baja unos 130 MB y tarda unos 10 minutos. Conviene detener antes el pronóstico y arrancarlo al terminar:
+
+   ```powershell
+   docker compose stop ml-service
+   ```
+
+   ```powershell
+   docker compose exec datos-service datos-service ingest todas
+   ```
+
+   ```powershell
+   docker compose start ml-service
+   ```
+
+Los **datos de demostración** de las capturas necesitan además 22 fotos, que no están en el repositorio, y tres claves en `.env`. Los pasos están en [docs/DATOS-DEMO.md](docs/DATOS-DEMO.md).
+
+Puertos, variables y pruebas: [docs/DESARROLLO.md](docs/DESARROLLO.md). Cómo compilar la app para Android: [movil/README.md](movil/README.md). Despliegue en un servidor: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+
+## Qué es real, qué es simulado y qué falta
+
+**Real**
+
+- Casos de dengue (Ministerio de Salud Pública y OpenDengue), clima (Open-Meteo), índice de El Niño (NOAA) y población (INEC).
+- El pronóstico semanal, calculado con esas series. Es una estimación académica, **no información oficial**: sus errores y límites están en la [ficha del modelo](servicios/ms7-ml/FICHA_MODELO.md).
+- Límites de parroquias (CONALI y Prefectura de El Oro).
+
+**Simulado**
+
+- Ovitrampas, visitas, conteos de huevos, alertas, reportes ciudadanos y las cuentas de demostración.
+- Las fotos de demostración, generadas con IA.
+- La geobase de barrios y viviendas que se usa para las consultas geográficas.
+
+**Qué falta**
+
+- Leer etiquetas NFC: solo existe la interfaz; hoy se usa QR.
+- Probar en un iPhone real y completar la lista de pruebas en Android ([docs/PRUEBA-MOVIL.md](docs/PRUEBA-MOVIL.md)).
+- Avisos push, PIN o biometría y mapa sin conexión.
+- Asignar reportes a técnicos y confirmar la visita en campo.
+- Mediciones, observabilidad e integración continua.
+
+El estado detallado está en [docs/PROGRESO.md](docs/PROGRESO.md) y los pendientes en [docs/BACKLOG.md](docs/BACKLOG.md).
+
+## Mi rol y créditos
+
+Proyecto académico de Programación Móvil y Bases de datos no estructuradas, hecho por **Joel Velásquez** ([@JoelVelasqueZz](https://github.com/JoelVelasqueZz)), que desarrolló la mayor parte, con la colaboración de [@IamCris0](https://github.com/IamCris0). Gracias por su aporte: el cierre de sesión por inactividad en el panel.
+
+Se desarrolló con asistencia de Claude Code, y las fotos de demostración se generaron con IA.
+
+## Licencia
+
+El código propio está bajo la [licencia MIT](LICENSE). Los datos, mapas, límites, relieve, tipografías y bibliotecas de terceros conservan sus propias licencias, y algunos **no** se pueden reutilizar como MIT: ver [docs/ATRIBUCIONES.md](docs/ATRIBUCIONES.md).
