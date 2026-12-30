@@ -34,17 +34,6 @@ Requieren Docker Desktop y `docker compose up -d --build` (**un solo comando lev
 - [ ] **B1. Línea de tiempo semanal con histograma en el mapa (panel web, prioridad alta).** Un control bajo el mapa que muestra los focos por semana y filtra el mapa al elegir un rango. Usa `GET /api/geolab/geojson?capas=focos` y las fechas de los focos; la agrupación por semana ya existe en `features/resumen/resumen-datos.ts` y `core/semana.ts`. Detalle del mapa en [MAPA.md](MAPA.md).
 - [ ] **B2. Cambiar contraseña (backend y panel).** Endpoint en `auth-service` (Java; compilar y probar en contenedores, ver `CLAUDE.md`) y formulario en Ajustes del panel. Es la primera tarea de la fase 4c; se acuerda antes de empezar porque toca dos servicios.
 
-## Cristian3007: diseño de la app móvil y del panel web
-
-- [ ] Mejorar la apariencia sin cambiar el comportamiento. Las reglas están en [DISENO.md](DISENO.md): un solo acento, escala de letra y espacios en `tokens.css`, severidad con texto, forma y color, y contraste AA en claro y oscuro. `npm test` del panel comprueba varias de esas reglas.
-- Para no chocar con las tareas A1 a A3, conviene ponerse de acuerdo antes de tocar `shell/` (panel) o las páginas de Ajustes (móvil), que usan las dos partes.
-
-## jeanzambranocarlin2610-maker: NFC
-
-- [ ] Conseguir las etiquetas NFC (por ejemplo NTAG213 o NTAG215) y un teléfono Android con NFC.
-- [ ] Grabar en cada etiqueta la misma URL que lleva el QR (formato en `movil/src/app/etiquetas/url.ts`).
-- [ ] Conectar la lectura: implementar `disponible()` y `leer()` en `CanalNfc`, en `movil/src/app/etiquetas/canales.ts`. Necesita compilar el APK (guía en el [README de la app](../movil/README.md)).
-
 ## Joel: las fases siguientes
 
 - [x] `epi-service` (Java): indicadores de ovitrampas con aggregation pipelines, alimentado por eventos de Redis Streams (casos y clima quedaron en `datos-service`).

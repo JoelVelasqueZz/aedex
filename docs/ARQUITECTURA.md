@@ -114,7 +114,7 @@ Relaciones:  zona 1-N objeto_campo 1-N etiqueta
 
 **Zonas cantonales de respaldo.** Los 14 cantones de El Oro están también como zonas (`canton-machala`, `canton-pinas`…), para que una ovitrampa instalada fuera de las zonas pequeñas tenga una. Si un punto cae en varias zonas, se elige la de menor área, así que las pequeñas siempre ganan.
 
-**Limitación: no son límites oficiales.** Los polígonos salen de OpenStreetMap (© colaboradores de OpenStreetMap, [ODbL](https://www.openstreetmap.org/copyright)), los dibujan voluntarios y están simplificados, con hasta unos 23 m de diferencia respecto al original. Cerca de un borde, una ovitrampa puede quedar asignada al cantón vecino. Sirven para agrupar lecturas, no como referencia legal ni catastral. Procedencia y comprobaciones: [fase5/FUENTES.md](fase5/FUENTES.md#límites-cantonales-openstreetmap).
+**Limitación: están simplificadas.** Los polígonos son la unión de las parroquias oficiales de cada cantón (Ministerio de Gobierno del Ecuador, CONALI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es)), simplificada con una tolerancia de unos 22 m. Cerca de un borde, una ovitrampa puede quedar asignada al cantón vecino. Sirven para agrupar lecturas, no como referencia legal ni catastral. Procedencia y comprobaciones: [fase5/FUENTES.md](fase5/FUENTES.md#límites-cantonales-y-parroquiales).
 
 ### Instalación de ovitrampas por QR
 

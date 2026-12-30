@@ -587,7 +587,7 @@ Falta por probar:
 - **APK 1.1.0** firmada con llave propia, descargable desde la web («Descargar para Android»).
 - **Probado a mano:** Google con una cuenta de supervisión que ya existía (pide la contraseña una vez y conserva el rol) y con una cuenta nueva (pregunta antes de crearla y entra como ciudadanía).
 - **Datos:** gaceta SE 49, clima y pronóstico al día; 185 ovitrampas simuladas en los 14 cantones, `verificar` 11 de 11, y ningún registro propio ni QR anterior cambió.
-- **Falta:** el resto de las pruebas a mano (Android e iPhone), un segundo ADMIN y guardar en 1Password la llave de la APK (`aedex-release.jks`, hoy en una sola PC) y el `.env` nuevo de la VM.
+- **Falta:** el resto de las pruebas a mano (Android e iPhone).
 - **Para la defensa:** resembrar el día anterior. El pronóstico termina el 23/01/2027; si es después, cargar antes una gaceta nueva y reentrenar.
 
 ## Datos de demostración realistas (26/12/2026, rama `feature/datos-realistas`)
@@ -615,8 +615,6 @@ La demostración parece usada durante 17 semanas por 50 personas inventadas. En 
 **Pendiente:**
 
 - ~~No se ven las fotos en producción~~: resuelto y desplegado ([abajo](#fotos-técnicos-y-roles-26122026-rama-featurefotos-asignacion)).
-- **La VM sigue encendida** (unos 2,30 USD al día): apagarla desde el portal cuando se terminen las revisiones.
-- **`.env` de la VM:** se bajó una copia a la PC; falta pasarla a un lugar seguro y borrarla de Descargas.
 - **Fecha de la defensa** sin definir. Si el 15/01/2027 sigue así, o es posterior al 23/01/2027, cargar una gaceta nueva y reentrenar.
 - **Después de la defensa:** `MOSTRAR_ETIQUETA_SIMULADO=true` y `docker compose up -d api-gateway`.
 

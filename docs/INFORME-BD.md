@@ -573,7 +573,7 @@ El historial (`movimiento_objeto`) guarda la zona como texto, sin clave foránea
 
 *`tag_db` antes de la instalación por QR: `zona` 1-N `objeto_campo` 1-N `etiqueta`, más la tabla `migrations` de TypeORM. La imagen no incluye `lote_qr` ni `movimiento_objeto`.*
 
-**Limitación de las zonas cantonales.** Las 14 zonas `canton-…` son una referencia aproximada de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL), **no los límites oficiales**. Cerca de un borde, la asignación de cantón puede ser errónea. Ver [ARQUITECTURA.md](ARQUITECTURA.md), sección 4.
+**Limitación de las zonas cantonales.** Las 14 zonas `canton-…` salen de los límites oficiales de CONALI (CC BY 4.0), pero están simplificadas. Cerca de un borde, la asignación de cantón puede ser errónea. Ver [ARQUITECTURA.md](ARQUITECTURA.md), sección 4.
 
 ## 5. Cómo reproducir las evidencias
 
