@@ -48,22 +48,10 @@ Entrar con Google es opcional. Supervisión y administración pueden activar la 
 
 ## Arquitectura
 
-```mermaid
-flowchart TB
-    app["App<br/>Ionic + Angular + Capacitor"] --> gw
-    web["Panel web<br/>Angular"] --> gw
-    gw["api-gateway<br/>JWT, rutas y límites"] --> servicios
-    fuentes["Fuentes públicas<br/>MSP, OpenDengue, Open-Meteo, NOAA"] --> servicios
-
-    subgraph servicios [Microservicios]
-        direction LR
-        auth["auth"] ~~~ tag["tag"] ~~~ insp["inspection"] ~~~ noti["notification"] ~~~ epi["epi"] ~~~ datos["datos"] ~~~ ml["ml"]
-    end
-
-    servicios --> pg[("PostgreSQL + PostGIS<br/>usuarios, zonas y etiquetas")]
-    servicios --> mongo[("MongoDB, 3 nodos<br/>inspecciones, series y predicciones")]
-    servicios <-->|eventos y caché| redis[("Redis<br/>Streams y caché")]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/arquitectura-oscuro.png">
+  <img alt="Producción: la app Android, la app web y el panel entran por HTTPS a Caddy, en una VM de Azure con Docker Compose. Caddy sirve el panel y la app con nginx y envía /api al gateway, que reparte entre siete servicios con PostgreSQL, MongoDB y Redis." src="docs/img/arquitectura.png">
+</picture>
 
 Cada servicio es dueño de sus datos: ninguno lee la base de otro. Se comunican por eventos en Redis Streams y, cuando hace falta una respuesta inmediata, por REST.
 

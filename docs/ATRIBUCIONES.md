@@ -12,6 +12,7 @@ La [licencia MIT](../LICENSE) cubre el código propio de AEDEX. **No cambia la l
 | Coordenadas de lugares públicos para la demostración | `servicios/ms2-etiquetas/src/demo/catalogo.ts` | [ODbL](https://www.openstreetmap.org/copyright) | © Colaboradores de OpenStreetMap |
 | Relieve y sus derivados | `web/public/relieve/`, `movil/src/app/ui/curvas-trazos.ts` | Licencia de Copernicus DEM GLO-90: uso gratuito con este aviso | © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, facilitado en el marco de COPERNICUS por la Unión Europea y la ESA; todos los derechos reservados |
 | Logotipo de Google | `movil/src/assets/google.svg` | Marca de Google, solo para el botón «Continuar con Google» | Google |
+| Logotipos de los diagramas de arquitectura (vía [svgl](https://svgl.app), [devicon](https://devicon.dev), [Azure Public Service Icons](https://learn.microsoft.com/azure/architecture/icons/), [Lucide](https://lucide.dev) y caddyserver.com) | `docs/img/arquitectura*.png` | Marcas de sus dueños, solo para identificar cada tecnología. Diagramas hechos con [stack-diagram](https://github.com/caru-ini/stack-diagram) | Sus respectivos dueños |
 
 Las capturas de `docs/` muestran estos datos y, en algunas, mapas de [OpenStreetMap](https://www.openstreetmap.org/copyright) o [Stadia Maps](https://stadiamaps.com/) (© Stadia Maps © OpenMapTiles © OpenStreetMap).
 

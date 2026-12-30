@@ -2,6 +2,13 @@
 
 Cómo levantar el proyecto está en el [README](../README.md#cómo-ejecutarlo-en-local). Aquí va lo técnico. El estado del proyecto está en [PROGRESO.md](PROGRESO.md) y el mapa de carpetas en [ESTRUCTURA.md](ESTRUCTURA.md).
 
+## Arquitectura en local
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="img/arquitectura-local-oscuro.png">
+  <img alt="Local: la app web (8089) y el panel (8088) los sirve nginx, que reenvía /api al gateway (8080); la app Android llega al gateway por cable USB. Todo corre con Docker Compose en la PC." src="img/arquitectura-local.png">
+</picture>
+
 ## Puertos
 
 | Servicio | Desde Windows |
