@@ -2,7 +2,7 @@
 
 Los 15 contenedores de `docker-compose.yml`, más Caddy, en una sola VM Linux. Solo Caddy publica puertos (80 y 443): `/api/*` va al gateway y el resto al panel; `app.aedex.app` sirve la app de campo.
 
-**Lo más buscado:** [desplegar una versión nueva](#desplegar-una-versión-nueva) · [firmar y publicar la APK](#publicar-la-apk) · [volver atrás](#plan-para-volver-atrás).
+**Lo más buscado:** [montar tu propia instancia](#montar-tu-propia-instancia) · [desplegar una versión nueva](#desplegar-una-versión-nueva) · [firmar y publicar la APK](#publicar-la-apk) · [volver atrás](#plan-para-volver-atrás).
 
 Cada paso termina con una **comprobación**. No pasar al siguiente hasta que salga bien.
 
@@ -29,6 +29,56 @@ Cada paso termina con una **comprobación**. No pasar al siguiente hasta que sal
 | [12](#12-la-app-del-teléfono) | La app del teléfono |
 
 Después: [Uso diario](#uso-diario), [Si algo falla](#si-algo-falla) y el [Plan para volver atrás](#plan-para-volver-atrás).
+
+## Montar tu propia instancia
+
+El resto de la guía describe la de `aedex.app`. Para montar otra, sigue los mismos pasos cambiando lo de esta lista. Ningún valor secreto está en el repositorio: se generan o los pones tú.
+
+**Cuentas que necesitas**
+
+| Para qué | Servicio | Obligatorio |
+|---|---|---|
+| El servidor | Una VM Linux con 2 vCPU y 8 GiB, IP fija y puertos 80 y 443. La guía usa Azure; los pasos 3 a 9 sirven en cualquier Ubuntu 24.04 | Sí |
+| HTTPS | Un dominio con su DNS. El certificado lo pide Caddy solo a Let's Encrypt | Sí |
+| El código | Un fork en GitHub (o una copia), y en él la clave de despliegue del [paso 4](#4-clonar-el-repositorio) | Sí |
+| Guardar el `.env` y la llave de la APK | Un gestor de contraseñas | Sí |
+| Mapas | [Stadia Maps](https://stadiamaps.com/): crear la cuenta y autorizar `tudominio` y `app.tudominio`. Sin esto, el mapa usa OpenStreetMap de respaldo ([MAPA.md](MAPA.md)) | No |
+| Entrar con Google | Google Cloud, sin tarjeta ([Entrar con Google](#entrar-con-google), con tus dominios, tu correo y la SHA-1 de tu llave) | No |
+| Respaldos fuera de la VM | Azure Blob ([paso 10](#10-respaldos-en-azure-blob)) | No |
+
+**Valores escritos en el código** (cambiarlos en tu fork antes de compilar)
+
+| Qué | Dónde |
+|---|---|
+| Dirección del servidor de la app Android | `movil/src/environments/environment.prod.ts` (`gateway`) |
+| Correo de contacto del aviso de privacidad | `CONTACTO` en `web/src/app/features/privacidad/privacidad.textos.ts` y en `movil/src/app/cuenta/privacidad.textos.ts`. Revisar también el texto y su fecha: describe esta instalación ([PRIVACIDAD.md](PRIVACIDAD.md)) |
+| Identificador de la app Android, si vas a distribuirla aparte | `applicationId` en `movil/android/app/build.gradle` y `appId` en `movil/capacitor.config.ts` |
+
+**El `.env`** lo crea `bash scripts/generar-env.sh tudominio` ([paso 6](#6-crear-el-env-y-guardarlo)): genera contraseñas y claves nuevas y pone `DOMINIO` y `DOMINIO_APP=app.tudominio`. A mano quedan:
+
+| Variable | Qué poner |
+|---|---|
+| `CONTACTO_APP` | Correo de la Ayuda de la app, o vacío |
+| `GOOGLE_CLIENT_ID` | ID del cliente web de Google, o vacío |
+| `APK_URL` | Vacío hasta [publicar tu APK](#publicar-la-apk) |
+| `AZURE_BLOB_URL` | Dirección del contenedor de respaldos, o vacío |
+| `SEGUNDO_FACTOR_OBLIGATORIO` | Roles obligados a la verificación en dos pasos, o vacío |
+| `DEMO_CLAVE_SUPERVISORES`, `DEMO_CLAVE_TECNICOS`, `DEMO_CLAVE_CIUDADANOS` | Solo para los datos de demostración ([paso 9](#9-cuentas-y-datos-de-demostración)) |
+| `TAG_BASE_URL` | Solo si tu dominio tiene **más de 9 caracteres** (ver abajo) |
+
+El resto ya trae un valor que funciona; qué hace cada uno está en [`.env.prod.example`](../.env.prod.example) y [`.env.example`](../.env.example).
+
+**Dominios largos.** La dirección que va dentro de cada QR admite 100 caracteres, así que su base (`https://` más el dominio) no puede pasar de 17. Con un dominio más largo, `tag-service` no arranca. Añade al `.env`, **antes de generar el primer QR**:
+
+```
+TAG_BASE_URL=https://e.invalid
+```
+
+La app solo lee el identificador y la firma, no el dominio. Con esa base, la cámara del teléfono no abrirá nada al leer el QR: hay que escanearlo desde AEDEX.
+
+**La APK publicada en GitHub Releases solo sirve para `aedex.app`.** Para tu servidor hay que [compilar y firmar la tuya](#publicar-la-apk), con una llave nueva. La app web (`app.tudominio`) no necesita nada de esto: usa el servidor que la sirve.
+
+**Datos.** El [paso 8](#8-primera-carga-de-datos) descarga fuentes públicas; sus condiciones están en [ATRIBUCIONES.md](ATRIBUCIONES.md). Las 22 fotos de demostración no están en git: sin ellas, salta los datos de demostración.
 
 ## 0. Antes de empezar
 
@@ -227,6 +277,8 @@ cd aedex
 1. Borrar los registros que ya existan con el *Host* vacío (A, ANAME o redirección de estacionamiento).
 2. Añadir: **Type** `A`, **Host** vacío, **Answer** la IP de la VM, **TTL** `300`.
 3. No añadir registro `AAAA`.
+
+Para la app en el navegador, añadir otro registro igual con **Host** `app` (`app.aedex.app`). Sin él, Caddy no obtiene su certificado; si no la quieres, deja `DOMINIO_APP=` vacío en el paso 6.
 
 **Comprobación** (repetir hasta que las dos respondan solo con la IP de la VM; puede tardar):
 
