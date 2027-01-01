@@ -2,7 +2,15 @@
 
 AEDEX junta los reportes de la ciudadanía y el trabajo de campo con los datos públicos de dengue, para saber dónde se acumula agua donde cría el mosquito en la provincia de El Oro (Ecuador) y qué se espera en las próximas semanas.
 
-**In English:** AEDEX is an academic project for dengue surveillance in El Oro, Ecuador: a field app (Android and web), a web dashboard and a weekly forecast, built with microservices, MongoDB, Redis and PostgreSQL/PostGIS. Field data in the demo is simulated; the case, climate and ENSO series come from public sources. The documentation is in Spanish.
+[Demo](#demo-en-línea) · [Instalar](#instalar-la-app) · [Capturas](#capturas) · [Arquitectura](#arquitectura) · [Decisiones técnicas](#decisiones-técnicas) · [Ejecutarlo](#cómo-ejecutarlo-en-local) · [Real y simulado](#qué-es-real-qué-es-simulado-y-qué-falta)
+
+**In English:** AEDEX is a university project for dengue surveillance in El Oro, Ecuador. Residents report standing water with a photo, field technicians record visits to mosquito egg traps even without signal, and supervisors follow both on a web dashboard that also shows a weekly case forecast. It runs on eight services in TypeScript, Java, Go and Python, with MongoDB, Redis and PostgreSQL/PostGIS.
+
+If you only have a few minutes, start with the [technical decisions](#decisiones-técnicas): each one links to the code. Traps, visits, reports and demo accounts are simulated. Dengue cases, climate and ENSO data are real and public, and the forecast uses only those. The [live demo](https://aedex.app) may be offline. The interface and the documentation are in Spanish.
+
+![Recorrido en ocho pasos por la app ciudadana, el panel y la app del técnico: una persona reporta una llanta con agua, el reporte aparece en el panel y supervisión lo pasa a revisión en la app. Aparte, un técnico lee el QR de una ovitrampa, registra la visita sin señal, la envía cuando vuelve la conexión y el mapa muestra la lectura. Al final se ve el pronóstico de casos.](docs/img/demo.gif)
+
+Datos simulados; GPS y cámara emulados. El reporte y la visita de este recorrido son independientes.
 
 Antes se llamaba VectorTrack El Oro; los nombres técnicos (carpetas, contenedores, bases de datos y paquetes) siguen usando `vectortrack`.
 
@@ -84,6 +92,15 @@ Cada servicio es dueño de sus datos: ninguno lee la base de otro. Se comunican 
 | ml-service | [ms7-ml](servicios/ms7-ml/README.md) | Python, FastAPI, scikit-learn | MongoDB, Redis, modelos joblib |
 
 El [panel web](web/README.md) y la [app](movil/README.md) tienen su propio README. Las decisiones de diseño están en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
+## Decisiones técnicas
+
+- **Una visita guardada no se pierde si Redis se cae.** La inspección se guarda en MongoDB con `sincronizado: false`. Un change stream publica su evento y un barrido periódico recoge los que quedaron pendientes ([publicador.ts](servicios/ms3-inspecciones/src/eventos/publicador.ts)). El servicio de indicadores confirma cada evento después de aplicarlo y, si falla cinco veces, lo aparta en otra cola ([Consumidor.java](servicios/ms5-epi/src/main/java/ec/vectortrack/epi/eventos/Consumidor.java)).
+- **Reenviar una visita no la duplica.** El id se crea en el teléfono ([inspeccion.page.ts](movil/src/app/inspeccion/inspeccion.page.ts)). Si la respuesta se pierde y la app vuelve a enviarla, el servidor reconoce el id y devuelve la que ya tenía ([inspecciones.service.ts](servicios/ms3-inspecciones/src/inspecciones/inspecciones.service.ts)).
+- **El servidor comprueba la etiqueta y el sitio.** El QR lleva una firma HMAC ([firma.service.ts](servicios/ms2-etiquetas/src/etiquetas/firma.service.ts)) y MongoDB calcula con `$geoNear` si la visita se hizo como máximo a 30 m de la ovitrampa ([trampas.ts](servicios/ms3-inspecciones/src/trampas/trampas.ts)). Tiene un límite: si el técnico elige la ovitrampa en la lista no hay firma que comprobar, y la visita queda marcada como manual.
+- **El pronóstico no usa datos simulados.** `ml-service` solo lee la API de datos públicos, y unas pruebas fallan si alguien le abre otro camino ([test_solo_datos_reales.py](servicios/ms7-ml/tests/test_solo_datos_reales.py)).
+- **La vista pública no señala casas.** Muestra niveles en lugar de cifras, y una parroquia con menos de 5 ovitrampas leídas aparece igual que una sin lecturas ([niveles.ts](servicios/ms3-inspecciones/src/publico/niveles.ts)).
+- **Cambiar un rol cierra las sesiones abiertas.** El gateway rechaza los tokens emitidos antes del cambio ([corte.ts](servicios/ms0-gateway/src/corte.ts)). Si Redis no responde los deja pasar hasta que venzan, una hora por defecto.
 
 ## Cómo ejecutarlo en local
 
